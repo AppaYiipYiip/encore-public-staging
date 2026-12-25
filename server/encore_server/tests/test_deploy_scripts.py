@@ -491,6 +491,7 @@ docker() { echo "docker $*" >>"$DIR/calls"; }
             settings_block(DEPLOY / "encore"),
             stubs,
             function("dc"),
+            function("holds_more_than_downloads"),
             function("soulseek_downloads"),
             f'soulseek_downloads "{shell_path(folder)}"',
             f'rmdir "{shell_path(folder)}"',
@@ -506,3 +507,42 @@ docker() { echo "docker $*" >>"$DIR/calls"; }
     override = (install / "compose.soulseek.yaml").read_text(encoding="utf-8")
     assert "read_only: true" in override and "ENCORE_SLSKD_DOWNLOADS: /slskd-downloads" in override
     assert "slskd downloads" in (install / ".env").read_text(encoding="utf-8")
+
+
+@pytest.mark.parametrize("which", ["root", "etc", "music", "music-parent", "install"])
+def test_a_folder_that_holds_more_than_downloads_is_not_shared(tmp_path: Path, which: str) -> None:
+    assert BASH is not None
+    install, music = tmp_path / "install", tmp_path / "library" / "music"
+    install.mkdir()
+    music.mkdir(parents=True)
+    env = f'ENCORE_MUSIC_DIR="{shell_path(music)}"\n'
+    (install / ".env").write_text(env, encoding="utf-8", newline="\n")
+    folder = {
+        "root": "/",
+        "etc": "/etc",
+        "music": shell_path(music),
+        "music-parent": shell_path(music.parent),
+        "install": shell_path(install),
+    }[which]
+    stubs = """
+die() { echo "die: $*"; exit 1; }
+ok() { echo "ok: $*"; }
+guard_password_key() { :; }
+wait_answers() { :; }
+docker() { echo "docker $*" >>"$DIR/calls"; }
+"""
+    body = "\n".join(
+        [
+            f'DIR="{shell_path(install)}"; set -Eeuo pipefail',
+            settings_block(DEPLOY / "encore"),
+            stubs,
+            function("dc"),
+            function("holds_more_than_downloads"),
+            function("soulseek_downloads"),
+            f'soulseek_downloads "{folder}"',
+        ]
+    )
+    done = subprocess.run([BASH, "-c", body], capture_output=True, text=True, encoding="utf-8", check=False, timeout=60)
+    assert done.returncode != 0 and "die:" in done.stdout, (done.stdout, done.stderr)
+    assert not (install / "compose.soulseek.yaml").exists() and not (install / "calls").exists()
+    assert (install / ".env").read_text(encoding="utf-8") == env, "a refusal changes nothing"

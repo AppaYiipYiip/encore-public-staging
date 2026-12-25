@@ -29,7 +29,7 @@ from tests.conftest import FakeVerifier
 from tests.devtools import Browser, find_browser
 from tests.slskd_fake import KEY, FakeSlskd
 from tests.test_accounts import FakeAdmin
-from tests.test_lossless import FakeNavidrome, flac_bytes
+from tests.test_lossless import FakeNavidrome, fake_fingerprint, flac_bytes
 
 EXECUTABLE = find_browser()
 pytestmark = pytest.mark.skipif(
@@ -549,11 +549,14 @@ def quality_server(tmp_path: Path) -> Iterator[tuple[Server, Any]]:
     slskd = FakeSlskd(downloads)
     lossless._slskd, lossless._navidrome = slskd.client, FakeNavidrome(tmp_path / "music")  # noqa: SLF001 - the stand-ins
     lossless._check_file = lambda part, wanted: None  # noqa: SLF001 - the real check needs ffmpeg (tests/integration)
+    lossless._fingerprint = fake_fingerprint  # noqa: SLF001
+    (tmp_path / "music" / "a.mp3").write_bytes(b"the person's own copy")
     with app.state.services.db.tx() as conn:
         ref = refs.resolve(conn, {"title": "Paper Lanterns", "artists": ["The Quiet Rivers"], "durationMs": 215000})
         refs.attach_file(
             conn, ref["id"], navidrome_song_id="nd-1", path="a.mp3", codec="mp3", bitrate_kbps=128, meta={"suffix": "mp3"}
         )
+        conn.execute("UPDATE song_file SET path_real = 1")
     running = uvicorn.Server(uvicorn.Config(app, host="127.0.0.1", port=0, log_level="warning"))
     thread = threading.Thread(target=running.run, daemon=True)
     thread.start()

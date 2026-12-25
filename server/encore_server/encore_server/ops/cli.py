@@ -128,7 +128,15 @@ def _reset_password(argv: Sequence[str], db: Database, admin: NavidromeAdmin, st
 def _soulseek(argv: Sequence[str], db: Database, settings: Settings, stdin: TextIO, out: TextIO, err: TextIO) -> int:
     """Higher-quality songs from the terminal: the same service the admin page uses (`lossless/service.py`). No line holds the key."""
     navidrome = NavidromeClient(settings.navidrome_url, settings.navidrome_admin_user, settings.navidrome_admin_password)
-    service = Lossless(db, settings.music_dir, settings.slskd_downloads, navidrome)
+    service = Lossless(
+        db,
+        settings.music_dir,
+        settings.slskd_downloads,
+        navidrome,
+        data_dir=settings.data_dir,
+        host_downloads=settings.slskd_downloads_host,
+        host_music=settings.music_host,
+    )
     what, rest = (argv[0], list(argv[1:])) if argv else ("status", [])
     if what == "warning" and not rest:
         print(f"version={ADDON.risk_text_version}", file=out)

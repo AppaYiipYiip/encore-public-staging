@@ -11,7 +11,10 @@ import json
 import logging
 import os
 import socket
+import sqlite3
 import struct
+import subprocess
+import sys
 import time
 from collections.abc import Iterator
 from pathlib import Path
@@ -92,8 +95,15 @@ class Clock:
         return self.now
 
 
+def fake_fingerprint(path: Path, *, flac: bool = False) -> list[int]:
+    """Stands in for ffmpeg listening to a file (the real one is proved in `integration/test_lossless.py`): every file sounds the same."""
+    return [(n * 2654435761) % 2**32 for n in range(200)]
+
+
 class Rig:
-    def __init__(self, tmp_path: Path, *, connect: bool = True, on: bool = True) -> None:
+    def __init__(self, tmp_path: Path, *, connect: bool = True, on: bool = True, real: bool = False) -> None:
+        #: [real]: ffmpeg judges and listens to the files; else both are stood in for.
+        self.real = real
         self.music = tmp_path / "music"
         self.downloads = tmp_path / "downloads"
         (self.music / "Encore").mkdir(parents=True)
@@ -118,16 +128,19 @@ class Rig:
             if self.refuse_check:
                 raise Refused(self.refuse_check.pop(0))
 
-        return Lossless(
+        made = Lossless(
             self.db,
             self.music,
             self.downloads,
             self.navidrome,  # type: ignore[arg-type]
             slskd_factory=self.slskd.client,
             clock=self.clock,
-            check_file=check,
+            **({} if self.real else {"check_file": check}),  # type: ignore[arg-type]
             min_free_gb=0.0,
         )
+        if not self.real:
+            made._fingerprint = fake_fingerprint  # noqa: SLF001 - ffmpeg's place
+        return made
 
     def add_song(self, title: str, artist: str, navidrome_id: str, *, suffix: str = "mp3", rate: int = 128) -> str:
         with self.db.tx() as conn:
@@ -143,6 +156,11 @@ class Rig:
                 bitrate_kbps=rate,
                 meta={"suffix": suffix, "bitRate": rate},
             )
+            conn.execute("UPDATE song_file SET path_real = 1 WHERE ref = ?", (ref["id"],))
+        original = self.music / artist / f"{title}.{suffix}"
+        original.parent.mkdir(parents=True, exist_ok=True)
+        if not original.exists():
+            original.write_bytes(b"the person's own copy")
         return str(ref["id"])
 
     def run(self, steps: int = 12) -> dict[str, Any]:
@@ -235,7 +253,7 @@ def test_the_copy_carries_what_says_which_album_the_original_is_on(rig: Rig, whe
                 return {"nd-old-1": f"{ARTIST}/{TITLE}.mp3"}
 
         with rig.db.tx() as conn:
-            conn.execute("UPDATE song_file SET path = 'built/from/tags.mp3' WHERE ref = ?", (rig.ref,))
+            conn.execute("UPDATE song_file SET path = 'built/from/tags.mp3', path_real = 0 WHERE ref = ?", (rig.ref,))
         rig.service._places = Places()  # noqa: SLF001
     rig.slskd.shares("peer-one", REMOTE, flac_bytes())
     rig.service.want(rig.ref, by="pn_owner")
@@ -325,7 +343,7 @@ def test_what_the_original_does_not_say_the_copy_does_not_say(rig: Rig) -> None:
     from mutagen.id3 import ID3, TALB, TPE1
 
     original = rig.music / ARTIST / f"{TITLE}.mp3"
-    original.parent.mkdir(parents=True)
+    original.parent.mkdir(parents=True, exist_ok=True)
     original.write_bytes((b"\xff\xfb\x90\x00" + bytes(413)) * 8)
     tags = ID3()
     tags.add(TPE1(encoding=3, text=[f"{ARTIST} feat. Guest"]))
@@ -767,3 +785,95 @@ def test_the_command_does_the_same_as_the_page(tmp_path: Path, monkeypatch: pyte
         assert code == 0 and "No song" in out
         assert run("off")[0] == 0 and "off" in run()[1]
         assert run("bogus")[0] == 2
+
+
+# ------------------------------------------------------------------------------------------------ the second review (PR 331)
+
+
+@pytest.mark.parametrize(
+    "which", ["the music folder", "a folder that holds the music", "the whole disk", "the server's own data"]
+)
+def test_a_download_folder_that_holds_more_than_downloads_is_refused(rig: Rig, tmp_path: Path, which: str) -> None:
+    folder = {
+        "the music folder": rig.music,
+        "a folder that holds the music": tmp_path,
+        "the whole disk": Path(rig.music.anchor),
+        "the server's own data": tmp_path / "data",
+    }[which]
+    rig.service._downloads = folder  # noqa: SLF001 - what ENCORE_SLSKD_DOWNLOADS can name without the command
+    rig.service._data_dir = tmp_path / "data"  # noqa: SLF001
+    assert rig.service.downloads_folder().ok is False, which
+    assert rig.service.blocker() is not None
+
+
+@pytest.mark.parametrize(
+    ("shared", "music"),
+    [("/", "/srv/music"), ("/etc", "/srv/music"), ("/srv/music", "/srv/music"), ("/srv", "/srv/music"), ("/srv/", "/srv/music/")],
+)
+def test_the_computers_folder_that_was_shared_is_judged_too(rig: Rig, shared: str, music: str) -> None:
+    """Inside the container every shared folder is `/slskd-downloads`: the override also says which folder of the computer it is."""
+    rig.service._host_downloads, rig.service._host_music = shared, music  # noqa: SLF001
+    assert rig.service.downloads_folder().ok is False, shared
+    rig.service._host_downloads = "/var/lib/slskd/downloads"  # noqa: SLF001
+    assert rig.service.downloads_folder().ok is True
+
+
+def test_a_file_by_somebody_else_is_refused_even_when_the_album_is_by_the_right_artist() -> None:
+    wanted = Wanted(TITLE, (ARTIST,), LENGTH_S * 1000)
+    with pytest.raises(Refused, match="another artist"):
+        check_same_song(wanted, {"title": TITLE, "artist": "Loud Mountains", "album_artist": ARTIST}, LENGTH_S * 1000)
+    check_same_song(wanted, {"title": TITLE, "album_artist": ARTIST}, LENGTH_S * 1000)  # no artist at all: the album's counts
+
+
+#: Run on its own: a disk without hard links, and the power goes while the copy is being written.
+POWER_CUT = """
+import os, shutil, sys
+from pathlib import Path
+from encore_server.lossless import deliver
+
+def no_links(*a, **k):
+    raise PermissionError(1, "not supported")
+
+def cut(source, target, *a):
+    target.write(source.read(5))
+    target.flush()
+    os._exit(9)
+
+os.link = no_links
+shutil.copyfileobj = cut
+deliver.publish(Path(sys.argv[1]), Path(sys.argv[2]))
+"""
+
+
+def test_a_power_cut_on_a_disk_without_hard_links_leaves_no_cut_off_song(tmp_path: Path) -> None:
+    part, target = tmp_path / ".encore-lossless-x.flac", tmp_path / "song.flac"
+    part.write_bytes(b"the whole song")
+    subprocess.run(
+        [sys.executable, "-c", POWER_CUT, str(part), str(target)], cwd=Path(__file__).parent.parent, check=False, timeout=60
+    )
+    assert not target.exists() or target.read_bytes() == b"the whole song"
+
+
+def test_half_copies_left_anywhere_are_removed_when_the_worker_starts(rig: Rig) -> None:
+    leftover = rig.music / "Encore" / "Somebody" / "Somewhere" / ".encore-lossless-0123456789abcdef.flac"
+    keep = leftover.with_name("01 - A Song.flac")
+    leftover.parent.mkdir(parents=True)
+    leftover.write_bytes(b"half")
+    keep.write_bytes(b"theirs")
+    worker = service.LosslessWorker(rig.service, busy_s=0.05, idle_s=0.05)
+    worker.start()
+    deadline = time.monotonic() + 5
+    while leftover.exists() and time.monotonic() < deadline:
+        time.sleep(0.05)
+    worker.ask_to_stop()
+    assert not leftover.exists() and keep.read_bytes() == b"theirs"
+
+
+def test_the_address_and_the_key_are_saved_together_or_not_at_all(rig: Rig) -> None:
+    with rig.db.tx() as conn:
+        conn.execute(
+            "CREATE TRIGGER stop BEFORE UPDATE ON host_setting WHEN NEW.key = 'lossless.key' BEGIN SELECT RAISE(ABORT, 'stopped'); END"
+        )
+    with pytest.raises(sqlite3.DatabaseError):
+        rig.service.connect("http://elsewhere.invalid:5030", "another-key-000000000000", by="x")
+    assert HostSettings(rig.db).get(ADDRESS_KEY) == ADDRESS, "the old key must never stand beside a new address"

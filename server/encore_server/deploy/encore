@@ -993,11 +993,33 @@ cmd_soulseek() {
     esac
 }
 
+# Whether the folder $1 is more than a download folder: Encore reads all of it. $2 is the music folder, $3 the install (its settings hold passwords); all three resolved.
+# The server holds the same rule (encore_server/lossless/folders.py).
+holds_more_than_downloads() {
+    case "$1" in
+        / | /var | /var/lib | /home | /root | /opt | /srv | /mnt | /media | /tmp) return 0 ;;
+        /run/media/* | /dev/shm/*) ;;
+        /etc | /etc/* | /proc | /proc/* | /sys | /sys/* | /dev | /dev/* | /boot | /boot/* | /bin | /bin/* | /sbin | /sbin/*) return 0 ;;
+        /lib | /lib/* | /lib32 | /lib32/* | /lib64 | /lib64/* | /libx32 | /libx32/* | /usr | /usr/* | /run | /run/*) return 0 ;;
+    esac
+    case "$2/" in "$1"/*) return 0 ;; esac
+    case "$3/" in "$1"/*) return 0 ;; esac
+    case "$1/" in "$3"/*) return 0 ;; esac
+    return 1
+}
+
 soulseek_downloads() {
     local folder="$1"
     case "$folder" in /*) ;; *) die "Give the whole path of the folder, starting with /" ;; esac
     case "$folder" in *[$'\n\r']*) die "The folder cannot contain a line break." ;; esac
     [ -d "$folder" ] || die "There is no folder $folder on this computer."
+    local music
+    folder="$(realpath -e -- "$folder")"
+    music="$(env_value ENCORE_MUSIC_DIR)"
+    music="$(realpath -m -- "${music:-/srv/music}")"
+    if holds_more_than_downloads "$folder" "$music" "$(realpath -m -- "$DIR")"; then
+        die "$folder holds more than slskd's downloads (the whole disk, a system folder, your music folder, Encore's own folder, or a folder around one of them). Give slskd's download folder alone."
+    fi
     set_env ENCORE_SLSKD_DOWNLOADS_DIR "$folder"
     cat >"$DIR/compose.soulseek.yaml" <<'COMPOSE'
 # Written by `encore soulseek downloads`: slskd's download folder, which Encore only reads.
@@ -1005,6 +1027,9 @@ services:
   encore-server:
     environment:
       ENCORE_SLSKD_DOWNLOADS: /slskd-downloads
+      # Where the two folders are on the computer, so that the server too can refuse a download folder that holds too much.
+      ENCORE_SLSKD_DOWNLOADS_HOST: ${ENCORE_SLSKD_DOWNLOADS_DIR:?set ENCORE_SLSKD_DOWNLOADS_DIR in .env}
+      ENCORE_MUSIC_HOST: ${ENCORE_MUSIC_DIR:?set ENCORE_MUSIC_DIR in .env}
     volumes:
       - type: bind
         source: ${ENCORE_SLSKD_DOWNLOADS_DIR:?set ENCORE_SLSKD_DOWNLOADS_DIR in .env}

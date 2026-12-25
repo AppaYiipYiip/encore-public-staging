@@ -9,14 +9,16 @@ The steps are made so that stopping at any one leaves nothing half made in the l
 1. the downloaded file is **copied** (slskd's own file stays where it is) to a hidden name in the destination folder, which the music server ignores;
 2. that copy, not the download, is checked (`verify.py`), so nothing can change under the check;
 3. it gets the library's own tags, so that the music server files it as this very song;
-4. it is published by making a second name for it with `link`, which **fails** when something is already there, instead of replacing it. A disk without hard
-   links (some network shares) has no such step: there the file is written straight under its final name (still never over another), and a power cut in the middle
-   would leave a cut-off file.
+4. it is flushed to the disk and published by making a second name for it with `link`, which **fails** when something is already there, instead of replacing
+   it. A disk without hard links (some network shares) moves it instead, with a rename that fails in the same way. So a song appears under its name whole or not
+   at all. A disk that can do neither gets nothing.
 """
 
 from __future__ import annotations
 
 import contextlib
+import ctypes
+import errno
 import filecmp
 import logging
 import os
@@ -130,10 +132,14 @@ def publish(part: Path, wanted: Path) -> Path:
     """Gives [part] its final name without ever replacing anything: the name itself, or `name (2)` and so on. Returns it; [part] is gone.
 
     A name that already holds these very bytes is used as it is (a run that was stopped just after publishing does not make a second copy)."""
+    with part.open(
+        "rb+"
+    ) as handle:  # the tags were written into it after the copy: all of it is on the disk before it has a name people see
+        os.fsync(handle.fileno())
     for number in range(1, MAX_SAME_NAME + 1):
         target = wanted if number == 1 else wanted.with_name(f"{wanted.stem} ({number}){wanted.suffix}")
         try:
-            _link_new(part, target)
+            _name(part, target)
         except FileExistsError:
             with contextlib.suppress(OSError):
                 if target.is_file() and not target.is_symlink() and filecmp.cmp(part, target, shallow=False):
@@ -145,23 +151,39 @@ def publish(part: Path, wanted: Path) -> Path:
     raise LibraryProblem("The library already has too many files with that name.")
 
 
-def _link_new(part: Path, target: Path) -> None:
-    """Creates [target] with the content of [part]; raises `FileExistsError` when anything is already there."""
+def _name(part: Path, target: Path) -> None:
+    """Makes the whole of [part] appear as [target] in one step; raises `FileExistsError` when anything is already there."""
     try:
         os.link(part, target)
         return
     except FileExistsError:
         raise
     except OSError as error:
-        log.info("this disk has no hard links (%s): the copy is written under its name instead", error.strerror)
-    # A disk without hard links (some network shares): `x` mode creates only, so nothing is replaced here either.
-    with part.open("rb") as incoming, target.open("xb") as out:
-        try:
-            shutil.copyfileobj(incoming, out, 1 << 20)
-        except BaseException:
-            out.close()
-            target.unlink(missing_ok=True)
-            raise
+        log.info("this disk has no hard links (%s): the copy is moved to its name instead", error.strerror)
+    try:
+        _rename_new(part, target)
+    except FileExistsError:
+        raise
+    except OSError as error:
+        log.warning("the music disk cannot name a file without risk to another: %s", error.strerror)
+        raise LibraryProblem("The disk your music is on cannot add a file safely, so nothing was added.") from None
+
+
+#: `renameat2`: "relative to the folder the program is in", and "never replace".
+_AT_FDCWD, _RENAME_NOREPLACE = -100, 1
+
+
+def _rename_new(part: Path, target: Path) -> None:
+    """A rename that refuses to replace. Plain `rename` on Linux replaces silently, so it is `renameat2` with its flag; Windows' own rename already refuses."""
+    if os.name == "nt":
+        os.rename(part, target)
+        return
+    renameat2 = getattr(ctypes.CDLL(None, use_errno=True), "renameat2", None)
+    if renameat2 is None:
+        raise OSError(errno.ENOSYS, os.strerror(errno.ENOSYS))
+    if renameat2(_AT_FDCWD, os.fsencode(part), _AT_FDCWD, os.fsencode(target), _RENAME_NOREPLACE) != 0:
+        code = ctypes.get_errno()
+        raise OSError(code, os.strerror(code), str(target))  # EEXIST comes out as FileExistsError
 
 
 def add_to_library(

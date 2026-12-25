@@ -17,6 +17,7 @@ from encore_server.lossless.verify import Refused, Wanted, verify
 from encore_server.scanner import link_library
 from tests.integration.conftest import MUSIC, Rig, ffmpeg, scan_and_wait
 from tests.slskd_fake import KEY, FakeSlskd
+from tests.test_lossless import Rig as SongRig
 
 pytestmark = [pytest.mark.integration, pytest.mark.skipif(shutil.which("ffprobe") is None, reason="needs ffmpeg")]
 
@@ -116,7 +117,7 @@ def test_a_lossless_copy_is_added_beside_the_original_and_the_music_server_lists
         tags["album_artist"] = artist
     if with_id:
         tags["musicbrainz_albumid"] = "0f0f0f0f-0000-4000-8000-000000000001"
-    sound(original, **tags)
+    tune(original, 1, seconds=30, **tags)
     before = original.read_bytes()
     scan_and_wait(rig.svc.music)
     assert link_library(rig.svc.db, rig.svc.music).complete
@@ -130,7 +131,7 @@ def test_a_lossless_copy_is_added_beside_the_original_and_the_music_server_lists
     downloads = tmp_path / "downloads"
     downloads.mkdir()
     slskd = FakeSlskd(downloads)
-    peer = sound(tmp_path / "peer.flac", title=TITLE, artist=artist, album="Some Other Release")
+    peer = tune(tmp_path / "peer.flac", 1, seconds=30, artist=artist, album="Some Other Release")
     slskd.shares("peer-one", f"m\\{artist}\\{TITLE}.flac", peer.read_bytes())
     lossless = rig.svc.lossless
     lossless._slskd, lossless._downloads = slskd.client, downloads  # noqa: SLF001 - the fake in slskd's place
@@ -158,3 +159,47 @@ def test_a_lossless_copy_is_added_beside_the_original_and_the_music_server_lists
     assert listed["album"] == was["album"] and listed["albumId"] == was["albumId"], "on the very same album, not a second one"
     assert rows == 1, "the copy is the same song to the server, not a second one"
     assert not list((MUSIC / "Encore").rglob(".encore-lossless-*"))
+
+
+# ------------------------------------------------------------------------------------------------ the sound itself
+
+
+def tune(path: Path, seed: int, *, seconds: int, switch: int | None = None, **tags: str) -> Path:
+    """A file with a tune in it: a new note every half second, picked by [seed]. From [switch] seconds on, another tune."""
+
+    def notes(n: int) -> str:
+        step = f"mod(floor(abs(sin(floor(t*2)*12.9898+{n})*43758.5453)),24)"
+        low = f"mod(floor(abs(sin(floor(t*2)*78.233+{n})*12345.6789)),12)"
+        return f"0.4*sin(2*PI*220*pow(2,{step}/12)*t)+0.2*sin(2*PI*440*pow(2,{step}/12)*t)+0.3*sin(2*PI*110*pow(2,{low}/12)*t)"
+
+    wave = notes(seed) if switch is None else f"if(lt(t,{switch}),{notes(seed)},{notes(seed + 40)})"
+    codec = {".flac": "flac", ".mp3": "libmp3lame", ".opus": "libopus", ".m4a": "aac"}[path.suffix]
+    path.parent.mkdir(parents=True, exist_ok=True)
+    meta = [arg for key, value in {"title": TITLE, "artist": ARTIST, **tags}.items() for arg in ("-metadata", f"{key}={value}")]
+    ffmpeg("-f", "lavfi", "-i", f"aevalsrc='{wave}':d={seconds}:s=44100", "-c:a", codec, *meta, str(path))
+    return path
+
+
+@pytest.mark.parametrize("peer", ["the same song", "another tune with the right tags", "right for half the song"])
+def test_only_a_copy_that_sounds_like_the_persons_own_is_added(tmp_path: Path, peer: str) -> None:
+    rig = SongRig(tmp_path, real=True)
+    length = 215  # the rig's song
+    own = rig.music / ARTIST / f"{TITLE}.mp3"
+    own.unlink()
+    tune(own, 1, seconds=length)
+    sent = tune(
+        tmp_path / "peer.flac",
+        2 if peer == "another tune with the right tags" else 1,
+        seconds=length,
+        switch=length // 2 if peer == "right for half the song" else None,
+    )
+    rig.slskd.shares("peer-one", f"m\\{ARTIST}\\{TITLE}.flac", sent.read_bytes())
+    rig.service.want(rig.ref, by="pn_owner")
+    done = rig.run()
+    with rig.db.read() as conn:
+        preferred = refs.get_ref(conn, rig.ref)["file"]["navidromeSongId"]
+    if peer == "the same song":
+        assert done["state"] == "done" and preferred == "nd-new-1", done
+    else:
+        assert done["state"] == "failed" and "sound" in done["words"], done
+        assert preferred == "nd-old-1" and rig.library_flacs() == [], "the person's own copy stays in use"

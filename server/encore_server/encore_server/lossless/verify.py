@@ -6,8 +6,10 @@ The file came from a stranger on the Soulseek network, so nothing about it is be
    a playlist or a video cannot make ffmpeg open anything else. An MP3 renamed `.flac` fails here.
 2. **It is whole.** Every sample is decoded. The number of samples must be what the file's own header says, and the checksum of the decoded audio that FLAC stores
    must match. A download that stopped half way, or was damaged, fails here.
-3. **It is this song.** Its title (with the same version words: a live or remixed one is another recording), its artist and its length must agree with the song in
-   the library. A file with no title or artist tag is refused: there is nothing to compare.
+3. **It says it is this song.** Its title (with the same version words: a live or remixed one is another recording), its track artist and its length must agree
+   with the song in the library. A file with no title or artist tag is refused: there is nothing to compare.
+
+What a file says about itself is its sender's word; that it **sounds** like the person's own copy is checked after this, in `sound.py`.
 
 **What this cannot tell:** a lossy file (an MP3) that somebody converted to FLAC is valid FLAC in every way this looks at. Finding that needs a look at the sound's
 spectrum, which is not done here.
@@ -172,7 +174,10 @@ def _same_artist(found: Sequence[str], wanted: Sequence[str]) -> bool:
 
 def check_same_song(wanted: Wanted, tags: dict[str, str], length_ms: int) -> None:
     title = tags.get("title", "").strip()
-    artists = [tags.get(name, "").strip() for name in ("artist", "album_artist", "albumartist", "artists")]
+    # Who plays this TRACK. The album's artist says who the record is by, and counts only when the file names nobody else.
+    artists = [tags.get(name, "").strip() for name in ("artist", "artists")]
+    if not any(artists):
+        artists = [tags.get(name, "").strip() for name in ("album_artist", "albumartist")]
     if not title or not any(artists):
         raise Refused("The file does not say which song and artist it is.")
     if title_key(title) != title_key(wanted.title) or version_signature(title) != version_signature(wanted.title):

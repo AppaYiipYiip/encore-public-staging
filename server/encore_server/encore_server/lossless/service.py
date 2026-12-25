@@ -12,6 +12,7 @@ One song is in hand at a time: Soulseek is a shared network, and this is a perso
 
 from __future__ import annotations
 
+import contextlib
 import json
 import logging
 import os
@@ -37,9 +38,11 @@ from ..place import on_disk
 from ..real_paths import Places
 from ..textnorm import fold, mentions_version, title_key, words
 from .album_tags import album_tags
-from .deliver import LibraryProblem, add_to_library
+from .deliver import PART_PREFIX, LibraryProblem, add_to_library
+from .folders import holds_more_than_downloads
 from .slskd import Busy, NotAllowed, Slskd, SlskdProblem, Unreachable, clean_address, clean_key
 from .slskd import Refused as KeyRefused
+from .sound import fingerprint, same_sound
 from .verify import MAX_BYTES, Refused, Wanted, verify
 
 log = logging.getLogger("encore_server.lossless")
@@ -47,6 +50,7 @@ log = logging.getLogger("encore_server.lossless")
 ADDRESS_KEY = "lossless.address"
 SECRET_KEY = "lossless.key"
 
+NO_OWN_COPY = "Encore could not read your own copy of this song, so a new one could not be compared with it. Nothing was added."
 #: Endings that are lossless, and ones that are not. Anything else (an `.m4a` can be either) is counted as unknown rather than guessed.
 LOSSLESS = frozenset({"flac", "wav", "aiff", "aif", "ape", "wv", "alac", "dsf", "dff", "tta"})
 LOSSY = frozenset({"mp3", "ogg", "oga", "opus", "aac", "wma", "mpc"})
@@ -203,6 +207,10 @@ class Lossless:
         check_file: Callable[[Path, Wanted], object] = verify,
         min_free_gb: float = 10.0,
         places: Places | None = None,
+        data_dir: Path | None = None,
+        host_downloads: str = "",
+        host_music: str = "",
+        fingerprint_: Callable[..., list[int]] = fingerprint,
     ) -> None:
         self._db = db
         self._music = music_dir
@@ -215,12 +223,18 @@ class Lossless:
         self._min_free_gb = min_free_gb
         #: The music server's native API: where a library file really lies (its other API builds a path from the tags, N-53).
         self._places = places
+        #: What the download folder must not hold, and where the two folders lie on the computer (`folders.py`).
+        self._data_dir = data_dir
+        self._host_downloads = host_downloads
+        self._host_music = host_music
+        self._fingerprint = fingerprint_
 
     # ------------------------------------------------------------ the Host's two settings
 
     def _stored(self) -> tuple[str, str]:
-        settings = HostSettings(self._db)
-        return settings.get(ADDRESS_KEY) or "", settings.get(SECRET_KEY) or ""
+        """The address and the key as one pair: read apart, a save in between could send the old key to the new address."""
+        found = HostSettings(self._db).get_many(ADDRESS_KEY, SECRET_KEY)
+        return found.get(ADDRESS_KEY, ""), found.get(SECRET_KEY, "")
 
     def configured(self) -> bool:
         return all(self._stored())
@@ -247,9 +261,7 @@ class Lossless:
             if checked is None:
                 raise ApiError("validation", "That is not an slskd key: it is at least 8 characters with no spaces.")
             new_key = checked
-        settings = HostSettings(self._db)
-        settings.put(ADDRESS_KEY, cleaned, by)
-        settings.put(SECRET_KEY, new_key, by)
+        HostSettings(self._db).put_many({ADDRESS_KEY: cleaned, SECRET_KEY: new_key}, by)
 
     # ------------------------------------------------------------ what the page and the command say
 
@@ -270,6 +282,14 @@ class Lossless:
             return Check(
                 False,
                 "Encore cannot see slskd's download folder yet, so it cannot take the files. It is shared once, on the computer that runs Encore.",
+            )
+        if holds_more_than_downloads(
+            self._downloads, music=self._music, data=self._data_dir, host_folder=self._host_downloads, host_music=self._host_music
+        ):
+            return Check(
+                False,
+                "The folder shared as slskd's download folder holds more than downloads (the whole disk, a system folder, your music folder or a folder around it), "
+                "so Encore takes nothing from it. Share slskd's download folder alone.",
             )
         try:
             with os.scandir(self._downloads) as entries:
@@ -431,6 +451,14 @@ class Lossless:
                 )
         return next(r for r in self.requests(1000) if r["ref"] == ref_id)
 
+    def sweep(self) -> None:
+        """Removes the hidden half copies a stop in the middle left anywhere in Encore's folder (when the worker starts, so nothing is being made)."""
+        for folder, _, names in os.walk(self._music / KEPT_FOLDER, followlinks=False):
+            for name in names:
+                if name.startswith(PART_PREFIX) and name.endswith(".flac") and not os.path.islink(os.path.join(folder, name)):
+                    with contextlib.suppress(OSError):
+                        os.unlink(os.path.join(folder, name))
+
     # ------------------------------------------------------------ the one step
 
     def _now(self) -> int:
@@ -516,6 +544,10 @@ class Lossless:
         self._set(row["ref"], "queued", "Waiting to start.", detail)
         with self._db.read() as conn:
             ref = refs.get_ref(conn, row["ref"])
+        # Without the person's own copy to compare with, nothing that is downloaded could be used: said before anything is asked of Soulseek.
+        if self._own_sound(ref["id"])[1] is None:
+            self._set(row["ref"], "failed", NO_OWN_COPY, detail)
+            return
         text = " ".join([*words(fold(ref["artists"][0])), *title_key(ref["title"]).split()])
         search = client.start_search(text)
         self._set(
@@ -613,8 +645,9 @@ class Lossless:
 
     def _check(self, row: sqlite3.Row, detail: dict[str, Any]) -> None:
         current = detail.get("current")
-        if not current or self._downloads is None:
-            self._set(row["ref"], "failed", self.downloads_folder().words, None)
+        folder = self.downloads_folder()
+        if not current or self._downloads is None or not folder.ok:
+            self._set(row["ref"], "failed", folder.words, None)
             return
         source = find_download(self._downloads, current["filename"], current["size"])
         if source is None:
@@ -630,15 +663,25 @@ class Lossless:
             ref = refs.get_ref(conn, row["ref"], facts=True)
             old = _old_ids(conn, ref["id"])
         wanted = Wanted(title=ref["title"], artists=tuple(ref["artists"]), duration_ms=ref.get("durationMs"))
+        original, own = self._own_sound(ref["id"])
+        if original is None or own is None:
+            self._set(row["ref"], "failed", NO_OWN_COPY, detail)
+            return
+
+        def check(part: Path) -> None:
+            self._check_file(part, wanted)
+            if not same_sound(own, self._fingerprint(part, flac=True)):
+                raise Refused("It does not sound like your own copy of this song.")
+
         try:
             placed = add_to_library(
                 source,
                 ref,
                 music_dir=self._music,
                 kept_root=self._music / KEPT_FOLDER,
-                check=lambda part: self._check_file(part, wanted),
+                check=check,
                 cover=self._cover(ref),
-                album=self._album_of(ref["id"]),
+                album=album_tags(original),
                 min_free_gb=self._min_free_gb,
             )
         except LibraryProblem as problem:
@@ -655,9 +698,8 @@ class Lossless:
         if self._navidrome is not None:
             self._navidrome.start_scan()
 
-    def _album_of(self, ref_id: str) -> dict[str, list[str]]:
-        """The album tags of the song's own file, so that the copy lands on the same album. Empty when that file cannot be found: the copy then has
-        the library's own album name, which the music server may file as another album."""
+    def _original(self, ref_id: str) -> Path | None:
+        """The person's own file of the song (never a copy this added), or `None` when it cannot be found on the disk."""
         with self._db.read() as conn:
             rows = conn.execute(
                 "SELECT navidrome_song_id, path, path_real FROM song_file WHERE ref = ? AND navidrome_song_id IS NOT NULL"
@@ -669,13 +711,23 @@ class Lossless:
             if found is None and self._places is not None:
                 try:
                     place = self._places.song_places([str(row["navidrome_song_id"])]).get(str(row["navidrome_song_id"]))
-                except Exception as error:  # noqa: BLE001 - not knowing the album is no reason to lose the copy
+                except Exception as error:  # noqa: BLE001 - an answer that cannot be had is a file that cannot be found
                     log.warning("the music server did not say where a song's file lies (%s)", type(error).__name__)
                     place = None
                 found = on_disk(self._music, place) if place else None
             if found is not None:
-                return album_tags(found)
-        return {}
+                return found
+        return None
+
+    def _own_sound(self, ref_id: str) -> tuple[Path | None, list[int] | None]:
+        """The person's own file and the fingerprint of its sound; `None` for what cannot be had."""
+        original = self._original(ref_id)
+        if original is None:
+            return None, None
+        try:
+            return original, self._fingerprint(original)
+        except Refused:
+            return original, None
 
     def _cover(self, ref: dict[str, Any]) -> bytes | None:
         """The picture the song already has, so that the copy shows the same one. Never a reason to fail."""
@@ -803,6 +855,10 @@ class LosslessWorker:
         self._stop.set()
 
     def _loop(self) -> None:
+        try:
+            self._service.sweep()
+        except Exception:  # noqa: BLE001 - tidying is never a reason not to work
+            log.exception("the leftover copies could not be tidied away")
         while not self._stop.is_set():
             try:
                 busy = self._service.step()
