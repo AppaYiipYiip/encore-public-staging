@@ -32,6 +32,7 @@ class QueueItem {
     this.imageUrl,
     this.videoId,
     this.remoteRef = false,
+    this.queued = false,
   });
 
   /// A whole song streamed from the catalogue that is not in the library yet (D-64: there is no 30-second clip).
@@ -60,8 +61,11 @@ class QueueItem {
         videoId: videoId,
       );
 
-  factory QueueItem.fromTrack(TrackRow t, {required int uid}) => QueueItem(
+  factory QueueItem.fromTrack(TrackRow t,
+          {required int uid, bool queued = false}) =>
+      QueueItem(
         uid: uid,
+        queued: queued,
         id: t.id,
         title: t.title,
         artist: t.artist,
@@ -117,7 +121,37 @@ class QueueItem {
   /// lets a later offline restart keep the queue rather than dropping it.
   final bool remoteRef;
 
+  /// The person put it here (Add to queue, Play next): it is not part of the list being played. Those waiting behind the current song
+  /// stay together, ahead of the rest of the list.
+  final bool queued;
+
   bool get isLibraryTrack => directUri == null;
+
+  QueueItem _asQueued() => QueueItem(
+        uid: uid,
+        id: id,
+        title: title,
+        artist: artist,
+        album: album,
+        albumId: albumId,
+        artistId: artistId,
+        catalogueArtistId: catalogueArtistId,
+        coverArt: coverArt,
+        durationSec: durationSec,
+        suffix: suffix,
+        bitRate: bitRate,
+        size: size,
+        rgTrackGain: rgTrackGain,
+        rgAlbumGain: rgAlbumGain,
+        rgTrackPeak: rgTrackPeak,
+        rgAlbumPeak: rgAlbumPeak,
+        starred: starred,
+        directUri: directUri,
+        imageUrl: imageUrl,
+        videoId: videoId,
+        remoteRef: remoteRef,
+        queued: true,
+      );
 
   Duration? get duration =>
       durationSec == null ? null : Duration(seconds: durationSec!);
@@ -252,6 +286,10 @@ class QueueModel {
     _items
       ..clear()
       ..addAll(items);
+    // These entries were numbered elsewhere (another device's queue): a song added here must not get a number one of them has.
+    for (final item in items) {
+      if (item.uid >= _nextUid) _nextUid = item.uid + 1;
+    }
     _order
       ..clear()
       ..addAll(List.generate(_items.length, (i) => i));
@@ -338,7 +376,7 @@ class QueueModel {
     return true;
   }
 
-  /// Appends to the end of the queue.
+  /// Appends to the list being played (the rest of an album that arrives song by song). Not for a song the person adds: [addToQueue].
   void addToEnd(QueueItem item) {
     if (_items.isEmpty) {
       replace([item], shuffle: _shuffle);
@@ -348,21 +386,35 @@ class QueueModel {
     _order.add(_items.length - 1);
   }
 
-  /// Inserts right after the current item.
-  void playNext(QueueItem item) {
+  /// "Add to queue": after the current song and after what the person queued before, ahead of the rest of the list.
+  void addToQueue(QueueItem item) => _insert(item._asQueued(), _queuedEnd());
+
+  /// "Play next": right after the current song, ahead of everything queued before.
+  void playNext(QueueItem item) => _insert(item._asQueued(), _cursor + 1);
+
+  /// The play-order position behind the queued songs that wait directly after the current one.
+  int _queuedEnd() {
+    var end = _cursor + 1;
+    while (end < _order.length && _items[_order[end]].queued) {
+      end++;
+    }
+    return end;
+  }
+
+  /// Puts [item] at play-order position [position], which is after the current one.
+  void _insert(QueueItem item, int position) {
     if (_items.isEmpty) {
       replace([item], shuffle: _shuffle);
       return;
     }
-    final currentIndex = _order[_cursor];
     // Keep the user-visible order sensible when shuffle is off: the new item
-    // sits right after the current one in [items] too.
-    final at = _shuffle ? _items.length : currentIndex + 1;
+    // sits right after the one it follows in [items] too.
+    final at = _shuffle ? _items.length : _order[position - 1] + 1;
     for (var i = 0; i < _order.length; i++) {
       if (_order[i] >= at) _order[i]++;
     }
     _items.insert(at, item);
-    _order.insert(_cursor + 1, at);
+    _order.insert(position, at);
   }
 
   /// Removes the entry at play-order position [orderIndex]. Returns `true`
@@ -438,22 +490,43 @@ class QueueModel {
     if (value == _shuffle) return;
     _shuffle = value;
     if (_items.isEmpty) return;
+    // Queued songs are not part of the list, so neither way of ordering it moves them away from the current song.
     final currentItem = _order[_cursor];
+    final waiting = _order.sublist(_cursor + 1, _queuedEnd());
     if (value) {
       _order
         ..clear()
         ..add(currentItem)
+        ..addAll(waiting)
         ..addAll(_shuffled([
           for (var i = 0; i < _items.length; i++)
-            if (i != currentItem) i,
+            if (i != currentItem && !waiting.contains(i)) i,
         ]));
       _cursor = 0;
     } else {
-      _order
-        ..clear()
-        ..addAll(List.generate(_items.length, (i) => i));
-      _cursor = currentItem;
+      _unshuffle(currentItem, waiting);
     }
+  }
+
+  /// The list in its own order again, with the queued songs around the current one: those waiting, and, when the current song is itself
+  /// a queued one, it and the queued ones heard just before it, behind the list's last song heard.
+  void _unshuffle(int currentItem, List<int> waiting) {
+    final current = _items[currentItem];
+    var from = _cursor;
+    while (from >= 0 && _items[_order[from]].queued) {
+      from--;
+    }
+    final anchor = from < 0 ? null : _items[_order[from]];
+    final moved = [
+      for (var i = from + 1; i <= _cursor; i++) _items[_order[i]],
+      for (final i in waiting) _items[i],
+    ];
+    _items.removeWhere(moved.contains);
+    _items.insertAll(anchor == null ? 0 : _items.indexOf(anchor) + 1, moved);
+    _order
+      ..clear()
+      ..addAll(List.generate(_items.length, (i) => i));
+    _cursor = _items.indexOf(current);
   }
 
   void setRepeat(QueueRepeat value) => _repeat = value;
@@ -477,7 +550,7 @@ class QueueModel {
       final item = _items[i];
       final row = found[item.id];
       if (item.directUri != null || row == null || row.id == item.id) continue;
-      _items[i] = QueueItem.fromTrack(row, uid: item.uid);
+      _items[i] = QueueItem.fromTrack(row, uid: item.uid, queued: item.queued);
       changed = true;
     }
     return changed;
@@ -491,6 +564,11 @@ class QueueModel {
         'cursor': _cursor,
         'shuffle': _shuffle,
         'repeat': _repeat.name,
+        // By place, not by id: the same song may be in the list and queued as well.
+        'queued': [
+          for (var i = 0; i < _items.length; i++)
+            if (_items[i].queued) i,
+        ],
         'named': {
           for (final i in _items)
             if (i.directUri != null && i.artist != null)
@@ -513,6 +591,10 @@ class QueueModel {
     final order = ((json['order'] as List?) ?? const []).cast<int>();
     final cursor = (json['cursor'] as int?) ?? 0;
     final named = json['named'];
+    // Absent in a queue saved by an earlier version: nothing in it is known as queued.
+    final saidQueued = json['queued'];
+    final queued =
+        saidQueued is List ? saidQueued.whereType<int>().toSet() : <int>{};
     _shuffle = (json['shuffle'] as bool?) ?? false;
     _repeat = QueueRepeat.values.asNameMap()[json['repeat']] ?? QueueRepeat.off;
 
@@ -538,11 +620,13 @@ class QueueModel {
           album: album is String ? album : null,
           durationSec: durationSec is int ? durationSec : null,
           remoteRef: true,
+          queued: queued.contains(i),
         ));
         continue;
       }
       survivors[i] = items.length;
-      items.add(itemFor(track));
+      items.add(QueueItem.fromTrack(track,
+          uid: newUid(), queued: queued.contains(i)));
     }
     _items
       ..clear()

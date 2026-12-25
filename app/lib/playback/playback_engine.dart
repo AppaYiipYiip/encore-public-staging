@@ -1183,9 +1183,15 @@ class PlaybackEngine implements PlaybackFacade {
   // ---------------------------------------------------------- facade: queue
 
   @override
-  Future<void> addToQueue(TrackRow track) => _run(() async {
+  Future<bool> addToQueue(TrackRow track) => _add(track, _queue.addToQueue);
+
+  @override
+  Future<void> appendToSource(TrackRow track) => _add(track, _queue.addToEnd);
+
+  Future<bool> _add(TrackRow track, void Function(QueueItem item) put) =>
+      _run(() async {
         final wasEmpty = _queue.isEmpty;
-        _queue.addToEnd(_queue.itemFor(track));
+        put(_queue.itemFor(track));
         if (wasEmpty) {
           _personStarts();
           await _pressed(_opIntent, () => _loadCurrent(autoplay: true));
@@ -1195,6 +1201,7 @@ class PlaybackEngine implements PlaybackFacade {
         }
         _emitAll();
         _schedulePersist();
+        return true;
       });
 
   @override
@@ -1258,7 +1265,7 @@ class PlaybackEngine implements PlaybackFacade {
   }
 
   @override
-  Future<void> playNext(TrackRow track) => _run(() async {
+  Future<bool> playNext(TrackRow track) => _run(() async {
         final wasEmpty = _queue.isEmpty;
         _queue.playNext(_queue.itemFor(track));
         if (wasEmpty) {
@@ -1269,6 +1276,7 @@ class PlaybackEngine implements PlaybackFacade {
         }
         _emitAll();
         _schedulePersist();
+        return true;
       });
 
   @override
