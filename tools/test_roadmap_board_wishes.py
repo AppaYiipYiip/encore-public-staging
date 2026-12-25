@@ -416,7 +416,6 @@ class BoardTopTests(unittest.TestCase):
         text = rb.PAGE.read_text(encoding="utf-8")
         self.assertIn('"Checked " + new Date().toLocaleTimeString() + freshWords()', text)
         self.assertNotIn('"Checked " + new Date().toLocaleTimeString();', text)
-        self.assertIn('"Counted on " + countedOn(P.bars.generated) + freshWords()', text)
 
 
 class PictureRouteTests(unittest.TestCase):

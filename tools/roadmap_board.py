@@ -640,7 +640,6 @@ def board_state(root: Path = rp.ROOT, wdir: Path | None = None, now: datetime | 
         "proven": {"done": counts["done"], "total": counts["all"]},                     # walked only
         "waiting": [t for t in rp.flat_ids(p.order) + rp.flat_ids(p.later) if items.get(t, {}).get("state") == "built"],
         "bugs": bugs,
-        "bars": read_bars(root),
     }
     # the plain-words numbers at the very top: every one computed (see roadmap_progress.py), never typed by hand
     headline = {
