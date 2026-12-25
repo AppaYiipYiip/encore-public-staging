@@ -235,6 +235,9 @@ class FakeEncoreServer {
   final Map<String, List<String>> savedReleases = {};
   final Map<String, String> keepStates = {};
 
+  /// Each `POST` or `GET refs/{id}/keep` (one song), as `METHOD id`, in order.
+  final List<String> keepSongCalls = [];
+
   /// How the server says each download goes (`keep/progress`'s groups, by `kind:id`: a test sets these). A download that is not here does not exist
   /// for the person: it is left out of every answer, like on the real server.
   final Map<String, Map<String, Object?>> keepGroups = {};
@@ -678,6 +681,19 @@ class FakeEncoreServer {
         'pass': {'p': 'pn_x', 'e': 9999999999, 'sig': 'coversig'},
         'expiresAt': 9999999999000,
       });
+    }
+    final keepSongMatch =
+        RegExp(r'^/encore/api/v1/refs/(sr_\w+)/keep$').firstMatch(path);
+    if (keepSongMatch != null) {
+      final id = keepSongMatch.group(1)!;
+      keepSongCalls.add('${r.method} $id');
+      // Asking again about a song whose keep failed starts it again, as the real server does.
+      if (r.method == 'POST' && keepStates[id] == 'failed') {
+        keepStates[id] = 'queued';
+      }
+      final state = keepStates[id] ?? (r.method == 'POST' ? 'queued' : 'none');
+      if (r.method == 'POST') keepStates[id] = state;
+      return _ok({'state': state});
     }
     final streamMatch =
         RegExp(r'^/encore/api/v1/refs/(sr_\w+)/stream-url$').firstMatch(path);

@@ -17,6 +17,9 @@ const String kLikedPinId = 'liked';
 /// songs).
 typedef PinKey = (PinTargetType, String);
 
+/// What one song's download is doing while it is not on the phone yet: what its row says (H-phone-13).
+enum SongDownload { waiting, downloading, failed }
+
 /// Where a pinned target is on its way to being fully offline.
 enum PinPhase {
   /// Not pinned.
@@ -193,6 +196,44 @@ class DownloadsRepository {
             'WHERE t.server_id = ?1 AND t.id = ?2 '
             'AND t.deleted_at_ms IS NULL',
       };
+
+  /// The songs that are on their way to the phone, or did not come, by id: asked for on their own, or with a playlist, an album or a release.
+  /// A song pinned on its own is waiting from the press on, before the first pass has made its row. Left out: what the person's Stop holds (nothing
+  /// waits for those), a row no pin wants any more, and a row that still names a file (a refresh of a copy, or one that failed: the song is there).
+  Stream<Map<String, SongDownload>> watchSongDownloads() => _db
+      .customSelect(
+        '''
+SELECT d.track_id AS id, d.state AS state FROM downloads d
+ WHERE d.server_id = ?1 AND d.orphaned_at_ms IS NULL AND COALESCE(d.local_path, '') = ''
+   AND d.state IN (${DownloadState.queued}, ${DownloadState.downloading}, ${DownloadState.failed})
+UNION ALL
+SELECT p.target_id AS id, ${DownloadState.queued} AS state FROM pins p
+ WHERE p.server_id = ?1 AND p.target_type = 'track' AND NOT EXISTS (SELECT 1 FROM downloads d
+   WHERE d.server_id = ?1 AND d.track_id = p.target_id AND (d.orphaned_at_ms IS NULL OR COALESCE(d.local_path, '') <> ''))
+''',
+        variables: [Variable.withInt(serverId)],
+        readsFrom: {
+          _db.pins,
+          _db.downloads,
+          _db.tracks,
+          _db.playlistEntries,
+          _db.playlists,
+        },
+      )
+      .watch()
+      .asyncMap((rows) async {
+        if (rows.isEmpty) return const <String, SongDownload>{};
+        final held = await heldTrackIds();
+        return {
+          for (final r in rows)
+            if (!held.contains(r.read<String>('id')))
+              r.read<String>('id'): switch (r.read<int>('state')) {
+                DownloadState.downloading => SongDownload.downloading,
+                DownloadState.failed => SongDownload.failed,
+                _ => SongDownload.waiting,
+              },
+        };
+      });
 
   /// Live state of one "Download" toggle.
   Stream<PinState> watchPinState(PinTargetType type, String targetId) {

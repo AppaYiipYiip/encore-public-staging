@@ -455,6 +455,14 @@ class EncoreApi {
 
   // ------------------------------------------------------------------ how the server keeps the songs of a download
 
+  /// Asks the server to have this one song (first in line; a keep that failed starts again) and answers how it goes (docs/17 "downloads").
+  Future<Result<EncoreKeep>> keepSong(String refId) => guard(() async =>
+      EncoreKeep.fromJson(await _send('POST', '/refs/$refId/keep')));
+
+  /// How the server goes with one song it was asked for, without asking again.
+  Future<Result<EncoreKeep>> keepOfSong(String refId) => guard(
+      () async => EncoreKeep.fromJson(await _send('GET', '/refs/$refId/keep')));
+
   /// Says which downloads this device watches (an empty list stops) and reads how they go now; from then on the server pushes `keep.progress` to
   /// THIS device when the answer changes (it finds the device in the `X-Encore-Device` header, the same id the live channel signs in with). Say it
   /// again on every reconnect: the reply is the current answer. Asking changes nothing on the server (docs/17 "Keep progress").

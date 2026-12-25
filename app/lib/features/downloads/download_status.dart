@@ -65,6 +65,21 @@ final retryDownloadProvider =
   };
 });
 
+/// "Try again" on one song's row: the failed transfers are tried now. No pin is made, so a song that came with a playlist stays the playlist's.
+void retrySongDownload(WidgetRef ref, String trackId) {
+  // A song the server gave up on inside a playlist or a release is asked for again through that download.
+  for (final group in ref.read(keepProvider).groups.values) {
+    if (group.failures.any((f) => f.ref == trackId)) {
+      unawaited(ref.read(keepProvider.notifier).retry(group.key));
+    }
+  }
+  unawaited(
+    ref.read(retryDownloadProvider)(
+      DownloadTarget.pin(PinTargetType.track, trackId),
+    ),
+  );
+}
+
 /// What Stop does: stores the person's Stop and waits until the transfers in flight are cancelled ("Stopping…" is what the line says meanwhile). When the
 /// stop cannot be stored the line goes back to what it was and its Stop, with no sentence (S-16): nothing was lost.
 final stopDownloadProvider =

@@ -18,6 +18,8 @@ import '../common/playability.dart';
 import '../common/track_menu.dart';
 import '../common/track_swipe.dart';
 import '../common/widgets.dart';
+import '../downloads/download_providers.dart';
+import '../downloads/download_status.dart' show retrySongDownload;
 import '../instant/instant_controller.dart';
 import '../instant/song_marks.dart';
 import '../instant/tap_play.dart';
@@ -510,6 +512,11 @@ class _SongRow extends ConsumerWidget {
           showAlbum: true,
           available: playable(local.id),
           mark: ref.watch(libraryMarkProvider(local.markKey)),
+          downloaded:
+              ref.watch(downloadedIdsProvider).value?.contains(local.id) ??
+                  false,
+          download: ref.watch(songDownloadProvider(local.id)),
+          onRetryDownload: () => retrySongDownload(ref, local.id),
           isCurrent: playing?.track?.id == local.id,
           isPlaying: playing?.isPlaying ?? false,
           onTap: () {

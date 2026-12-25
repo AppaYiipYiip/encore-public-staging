@@ -1,15 +1,18 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
 
 import '../../data/db/app_database.dart';
 import '../../data/encore/encore_models.dart' show EncoreUnavailable;
+import '../../data/repos/downloads_repository.dart' show SongDownload;
 import '../../design/tokens.dart';
 import '../../domain/album_names.dart';
 import 'cover_art.dart';
 import 'format.dart';
 import 'playability.dart' show kNotAvailableWords, kNotDownloadedWords;
+import 'song_download_mark.dart';
 
 /// Bold section title with an optional "Show all" action.
 class SectionHeader extends StatelessWidget {
@@ -213,6 +216,8 @@ class TrackTile extends StatelessWidget {
     this.available = true,
     this.mark,
     this.downloaded = false,
+    this.download,
+    this.onRetryDownload,
     this.showAlbum = false,
     this.onTap,
     this.onMore,
@@ -235,6 +240,10 @@ class TrackTile extends StatelessWidget {
   /// says [kNotDownloadedWords] and never both. A tap still calls [onTap]: the play helper says why and does not try.
   final EncoreUnavailable? mark;
   final bool downloaded;
+
+  /// The song's download while it is not on the phone yet (H-phone-13): waiting, downloading or failed; a failed one offers [onRetryDownload].
+  final SongDownload? download;
+  final VoidCallback? onRetryDownload;
   final bool showAlbum;
   final VoidCallback? onTap;
   final VoidCallback? onMore;
@@ -259,6 +268,12 @@ class TrackTile extends StatelessWidget {
                 if (track.artist != null) track.artist!,
                 if (showAlbum && album != null) album,
               ].join(' • ');
+    final state = downloaded ? null : download;
+    final failed = state == SongDownload.failed;
+    final line = [
+      if (failed) songDownloadWords(state!),
+      if (subtitle.isNotEmpty) subtitle,
+    ].join(' • ');
 
     final cover = CoverArt(
       coverArtId: track.coverArt,
@@ -304,7 +319,7 @@ class TrackTile extends StatelessWidget {
                   fontWeight: isCurrent ? FontWeight.w700 : FontWeight.w500,
                 ),
               ),
-              if (subtitle.isNotEmpty)
+              if (line.isNotEmpty || state != null)
                 Row(
                   children: [
                     if (downloaded) ...[
@@ -312,9 +327,13 @@ class TrackTile extends StatelessWidget {
                           size: 14, color: c.accent),
                       const SizedBox(width: 4),
                     ],
+                    if (state != null) ...[
+                      SongDownloadMark(state),
+                      const SizedBox(width: 4),
+                    ],
                     Flexible(
                       child: Text(
-                        subtitle,
+                        line,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: context.text.bodyMedium,
@@ -330,6 +349,12 @@ class TrackTile extends StatelessWidget {
             padding: const EdgeInsets.only(right: Space.xs),
             child: Icon(Icons.cloud_off_rounded, size: 18, color: c.onBgFaint),
           ),
+        if (failed && onRetryDownload != null)
+          IconButton(
+            tooltip: 'Try the download again',
+            icon: Icon(Icons.refresh_rounded, color: c.onBg),
+            onPressed: onRetryDownload,
+          ),
         if (onMore != null) TrackMoreButton(onPressed: onMore!),
       ],
     );
@@ -338,7 +363,15 @@ class TrackTile extends StatelessWidget {
       button: true,
       label: '${track.title}, ${track.artist ?? ''}'
           '${available ? '' : ', not downloaded'}'
-          '${marked ? ', $kNotAvailableWords' : ''}',
+          '${marked ? ', $kNotAvailableWords' : ''}'
+          '${state == null ? '' : ', ${songDownloadWords(state)}'}',
+      // The row's own semantics replace its children's, so the retry button is offered as an action of the row.
+      customSemanticsActions: failed && onRetryDownload != null
+          ? {
+              const CustomSemanticsAction(label: 'Try the download again'):
+                  onRetryDownload!,
+            }
+          : null,
       excludeSemantics: true,
       onTap: onTap,
       onLongPress: onMore,
