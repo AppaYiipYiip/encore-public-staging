@@ -261,5 +261,6 @@ def join_page(code: str, request: Request, key: str | None = Query(None, alias="
         key=key,
         expires_at_ms=invite.get("expiresAt"),
         app_url=svc.settings.app_url,
+        android=join_pages.on_android(request.headers.get("user-agent")),
     )
-    return HTMLResponse(page, headers=join_pages.HEADERS)
+    return HTMLResponse(page, headers=join_pages.VALID_HEADERS)

@@ -268,6 +268,18 @@ DownloadPolicy downloadPolicyFor({
       dataSaver: dataSaverInForce,
     );
 
+/// The file a download of [row] fetches on an Encore server, or `null` while it must wait:
+/// * a ref with a kept file: that file;
+/// * a ref without one: wait - the server may still be getting it (a saved release, D-21);
+/// * a row the server does not know at all (not a ref: the move onto an Encore server kept it because it could not name it):
+///   [SongNotOnServer] - no pass will ever have it, and waiting for it would never end;
+/// * no row yet: wait - the sync may still deliver it.
+String? keptFileOf(TrackRow? row) {
+  if (row == null) return null;
+  if (!row.isRef) throw const SongNotOnServer();
+  return row.fileId;
+}
+
 /// The address a download is fetched from: the untouched file when [quality] cannot improve on the
 /// source, a transcode at the level otherwise. ONE decision ([AudioQuality.targetFor]) for the
 /// address, the file's name and the check after the download; [original] and [transcode] make the
@@ -318,7 +330,7 @@ final downloadManagerProvider = FutureProvider<DownloadManager?>((ref) async {
         final row = await (db.select(db.tracks)
               ..where((t) => t.serverId.equals(serverId) & t.id.equals(id)))
             .getSingleOrNull();
-        final fileId = row?.fileId;
+        final fileId = keptFileOf(row);
         if (fileId == null) {
           // Waiting, not failing: the server is getting it (a saved release, D-21); the next pass asks again.
           throw const SongNotKeptYet();

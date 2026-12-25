@@ -1,7 +1,7 @@
 import 'dart:async';
 
 import 'package:drift/drift.dart' show BooleanExpressionOperators;
-import 'package:flutter/foundation.dart' show listEquals;
+import 'package:flutter/foundation.dart' show ValueNotifier, listEquals;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../app/playback_providers.dart';
@@ -40,6 +40,13 @@ import 'settings/settings_controller.dart';
 
 // ---------------------------------------------------------------- playback
 
+/// True while a tapped song waits for the player to start: the engine then restores without its look-ups (W1).
+final tapWaitsProvider = Provider<ValueNotifier<bool>>((ref) {
+  final waits = ValueNotifier(false);
+  ref.onDispose(waits.dispose);
+  return waits;
+});
+
 /// The real player (the engine), once it is ready (commands issued earlier
 /// wait for it). Only the Jam speaker, which makes the sound a Jam asks for,
 /// and the [playbackFacadeProvider] below use it; everything else goes through
@@ -62,7 +69,9 @@ final enginePlaybackFacadeProvider = Provider<PlaybackFacade>((ref) {
         );
   }
 
-  final facade = DeferredPlaybackFacade(start);
+  final tapWaits = ref.read(tapWaitsProvider);
+  final facade =
+      DeferredPlaybackFacade(start, onTapWaits: () => tapWaits.value = true);
   ref.onDispose(() => unawaited(facade.dispose()));
   return facade;
 });

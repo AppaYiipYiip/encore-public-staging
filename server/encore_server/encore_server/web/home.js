@@ -20,7 +20,9 @@ function clock(ms) {
 // otherwise say "47 minutes ago" on a fresh page (the same class of mistake as the picture tickets, B-115).
 function checked(arrivedAt, now) {
   const s = Math.max(0, Math.round((now - arrivedAt) / 1000));
-  return s < 20 ? "Last checked a moment ago." : `Last checked ${Math.round(s / 60) || 1} minutes ago.`;
+  if (s < 20) return "Last checked a moment ago.";
+  const minutes = Math.max(1, Math.round(s / 60));
+  return `Last checked ${minutes} minute${minutes === 1 ? "" : "s"} ago.`;
 }
 
 // What a row says as words: the server's own words, with the two times a computer's clock is better placed to write (when YouTube is resting until, when the last backup was made).
@@ -56,23 +58,52 @@ function needNode(need, go, label) {
 }
 
 export function renderHome(main, me, serverName, pages) {
-  const head = el("div", { class: "ahead" }, el("div", { class: "tx" }, el("h1", {}, "Home"), el("p", { class: "lead", id: "summary" }, "…")));
+  const summary = el("p", { class: "lead", id: "summary" }, "Asking your server...");
+  const appLine = el("span", {});
+  const whatNow = el("button", { type: "button", class: "small" }, "What now");
+  whatNow.addEventListener("click", () => pages && pages.go && pages.go("start"));
+  const head = el(
+    "div",
+    { class: "ahead" },
+    el("div", { class: "tx" }, el("h1", {}, "Home"), summary, el("p", { class: "muted" }, appLine, " ", whatNow)),
+  );
   const body = el("div", {});
   const problem = el("p", { class: "error", role: "alert" });
   main.replaceChildren(head, problem, body);
   let answer = null;
   let arrivedAt = 0;
+  let failed = false;
+  let pending = 0;
+  let latest = 0; // the newest load: an older one that answers late must change nothing
+
+  // The app address is a fact of the What now page's owner-only route. Until it is known the line says nothing:
+  // "no public download yet" is only said when the server says there is no address.
+  api("GET", "/admin/start")
+    .then((facts) => {
+      if (!facts.appUrl) appLine.textContent = "The phone app has no public download yet.";
+      else if (/^https?:\/\//i.test(facts.appUrl)) appLine.replaceChildren("The phone app: ", el("a", { href: facts.appUrl }, facts.appUrl));
+      else appLine.textContent = `The phone app: ${facts.appUrl}`;
+    })
+    .catch(() => {});
 
   function paintSummary() {
-    if (answer) head.querySelector("#summary").textContent = `${answer.summary.words} ${checked(arrivedAt, Date.now())}`;
+    if (pending || failed || !answer) return;
+    summary.textContent = `${answer.summary.words} ${checked(arrivedAt, Date.now())}`;
   }
 
   async function load() {
+    const mine = ++latest;
+    pending += 1;
+    const slow = setTimeout(() => {
+      if (mine === latest) summary.textContent = "Asking your server...";
+    }, 2000);
     try {
-      answer = await api("GET", "/admin/health");
+      const fresh = await api("GET", "/admin/health");
+      if (mine !== latest) return; // a newer load is the one that is shown
+      answer = fresh;
       arrivedAt = Date.now();
+      failed = false;
       problem.textContent = "";
-      paintSummary();
       const go = (id) => pages && pages.go && pages.has(id) && pages.go(id);
       const known = (id) => !!(pages && pages.has && pages.has(id));
       const label = (id) => (known(id) && pages.label ? pages.label(id) : "");
@@ -81,7 +112,19 @@ export function renderHome(main, me, serverName, pages) {
         el("div", { class: "card hlist" }, ...answer.rows.map(rowNode)),
       );
     } catch (error) {
+      if (mine !== latest) return; // a newer load is the one that is shown
+      failed = true;
       problem.textContent = error instanceof Problem ? error.message : "The page did not load. Try again.";
+      summary.textContent = arrivedAt
+        ? `Your server did not answer. This is what it said at ${clock(arrivedAt)}.`
+        : error instanceof Problem
+          ? error.message
+          : "Your server did not answer. Check that it is on, then try again.";
+      for (const list of body.querySelectorAll(".hlist")) list.classList.add("stale");
+    } finally {
+      pending -= 1;
+      clearTimeout(slow);
+      paintSummary();
     }
   }
 

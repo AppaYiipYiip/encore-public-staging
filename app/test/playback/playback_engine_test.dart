@@ -15,6 +15,7 @@ import 'package:encore/playback/playback_state_store.dart';
 import 'package:encore/playback/queue_model.dart';
 import 'package:encore/playback/replay_gain.dart';
 import 'package:encore/playback/source_resolver.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../support/factories.dart';
@@ -26,6 +27,12 @@ class FakeResolver implements SourceResolver {
 
   /// The server does not answer: the address of a song that is not a file cannot be made (the real resolver throws this).
   bool serverAway = false;
+
+  /// The address of these songs is slow: resolving one waits until its completer is completed (the real resolver can wait up to the
+  /// request's timeout for one answer).
+  final Map<String, Completer<void>> holds = {};
+
+  Completer<void> hold(String id) => holds[id] = Completer<void>();
 
   /// The address cannot be made for another reason: nothing waits for it.
   bool broken = false;
@@ -40,6 +47,8 @@ class FakeResolver implements SourceResolver {
   @override
   Future<AudioSourceSpec> resolve(QueueItem item) async {
     resolveCount++;
+    final held = holds[item.id];
+    if (held != null) await held.future;
     final direct = item.directUri;
     if (direct != null) return AudioSourceSpec(uid: item.uid, uri: direct);
     final isLocal = local.contains(item.id);
@@ -415,12 +424,12 @@ void main() {
       await h.engine.playTracks([h.tracks[0]]);
       expect(h.prepared, isEmpty, reason: 'nothing follows the first song yet');
 
-      await h.engine.addToQueue(h.tracks[1]);
+      await h.engine.appendToSource(h.tracks[1]);
       expect(h.prepared, [
         ['t2']
       ]);
-      await h.engine.addToQueue(h.tracks[2]);
-      await h.engine.addToQueue(h.tracks[3]);
+      await h.engine.appendToSource(h.tracks[2]);
+      await h.engine.appendToSource(h.tracks[3]);
       expect(
           h.prepared,
           [
@@ -487,6 +496,156 @@ void main() {
       expect(h.window, ['t2501', 't2502']);
       expect(h.resolver.resolveCount, 2,
           reason: 'only the window is resolved, not the queue');
+      await h.dispose();
+    });
+
+    test(
+        'the next song is only a preload: a slow address for it does not hold the first sound',
+        () async {
+      // Play on a 2,000-song playlist has to sound at once. The next song is made ready behind it, but its
+      // address is asked for and awaited before the first song is even handed to the player: one slow answer
+      // (up to the request's timeout) for a song nobody asked to hear yet holds the one that was asked for.
+      final h = await Harness.start(tracks: 2000);
+      final held = h.resolver.hold('t2');
+      addTearDown(() {
+        if (!held.isCompleted) held.complete();
+      });
+      final starting = h.engine.playTracks(h.tracks);
+      await h.settle();
+
+      expect(h.backend.state.playing, isTrue,
+          reason:
+              'the first song waits for the next song\'s address before it is loaded');
+      expect(h.window, ['t1'],
+          reason:
+              'the next song is a preload: it joins when its address is there');
+
+      held.complete();
+      await starting;
+      await h.settle();
+      expect(h.window, contains('t2'), reason: 'the preload still arrives');
+      await h.dispose();
+    });
+
+    // The waits a tap must not have (W1): an address is slow, and the song asked for has no need of it.
+    Future<(Harness, Completer<void>)> slow(String id) async {
+      final h = await Harness.start(tracks: 8);
+      final held = h.resolver.hold(id);
+      addTearDown(() {
+        if (!held.isCompleted) held.complete();
+      });
+      return (h, held);
+    }
+
+    test('a tap does not wait for the address of the song tapped before it',
+        () async {
+      final (h, held) = await slow('t1');
+      final first = h.engine.playTracks(h.tracks);
+      await h.settle();
+      final second = h.engine.playTracks(h.tracks, startIndex: 3);
+      await h.settle();
+
+      expect(h.backend.state.playing, isTrue);
+      expect(h.window, ['t4', 't5']);
+
+      held.complete();
+      await first;
+      await second;
+      await h.settle();
+      expect(h.currentId, 't4');
+      expect(h.window, ['t4', 't5'], reason: 'the late answer changes nothing');
+      await h.dispose();
+    });
+
+    test(
+        'a tap does not wait for the address of a preload asked for by a queue edit',
+        () async {
+      final (h, held) = await slow('t7');
+      await h.engine.playTracks(h.tracks);
+      final edit = h.engine.playNext(h.tracks[6]);
+      await h.settle();
+      final tap = h.engine.playTracks(h.tracks, startIndex: 3);
+      await h.settle();
+
+      expect(h.currentId, 't4');
+      expect(h.window, ['t4', 't5']);
+      expect(h.backend.state.playing, isTrue);
+
+      held.complete();
+      await edit;
+      await tap;
+      await h.dispose();
+    });
+
+    test('a late preload is dropped when another song was tapped meanwhile',
+        () async {
+      final (h, held) = await slow('t2');
+      await h.engine.playTracks(h.tracks);
+      await h.engine.playTracks(h.tracks, startIndex: 3);
+      held.complete();
+      await h.settle();
+
+      expect(h.window, ['t4', 't5']);
+      await h.dispose();
+    });
+
+    test('a late preload never takes the place of a song queued meanwhile',
+        () async {
+      final (h, held) = await slow('t2');
+      await h.engine.playTracks(h.tracks);
+      await h.engine.playNext(h.tracks[6]);
+      held.complete();
+      await h.settle();
+
+      expect(h.window, ['t1', 't7']);
+      await h.dispose();
+    });
+
+    test(
+        'a tap that changes nothing does not lose the song that was being loaded',
+        () async {
+      final (h, held) = await slow('t1');
+      final first = h.engine.playTracks(h.tracks);
+      await h.settle();
+      // The server goes away and the next tap is on a song that is not downloaded: it is declined.
+      h.reachable = false;
+      h.serverUp = false;
+      final declined = h.engine.playTracks(h.tracks, startIndex: 3);
+      held.complete();
+      await first;
+      await declined;
+      await h.settle();
+      expect(h.currentId, 't1');
+
+      h.reachable = true;
+      h.serverUp = true;
+      await h.engine.networkChanged(online: true);
+      await h.settle();
+      expect(h.window, ['t1', 't2']);
+      expect(h.backend.state.playing, isTrue);
+      await h.dispose();
+    });
+
+    test('a tap logs where its time to first sound went, without naming a song',
+        () async {
+      final lines = <String>[];
+      final print = debugPrint;
+      debugPrint = (String? m, {int? wrapWidth}) => lines.add(m ?? '');
+      PerfMonitor.instance.logToConsole = true;
+      addTearDown(() {
+        debugPrint = print;
+        PerfMonitor.instance.logToConsole = false;
+      });
+      final h = await Harness.start();
+      await h.engine.playTracks(h.tracks);
+      h.backend.emitPosition(const Duration(milliseconds: 500));
+
+      final line = lines.singleWhere((l) => l.contains('first-sound'));
+      expect(
+          line,
+          matches(RegExp(
+              r'^\[perf\] first-sound total=\d+ms before=\d+ms queued=\d+ms prepare=\d+ms address=\d+ms load=\d+ms '
+              r'start=\d+ms source=stream next=(ready|later)$')));
       await h.dispose();
     });
 
@@ -1129,6 +1288,167 @@ void main() {
       await h.engine.addToQueue(trackRow('a'));
       expect(h.currentId, 'a');
       expect(h.backend.state.playing, isTrue);
+      await h.dispose();
+    });
+
+    /// What Next really plays, [count] times over.
+    Future<List<String?>> nextSongs(Harness h, int count) async {
+      final heard = <String?>[];
+      for (var i = 0; i < count; i++) {
+        await h.engine.skipNext();
+        await h.settle();
+        heard.add(h.currentId);
+      }
+      return heard;
+    }
+
+    Map<String, TrackRow> libraryWith(Harness h, List<String> added) => {
+          for (final t in h.tracks) t.id: t,
+          for (final id in added) id: trackRow(id),
+        };
+
+    test(
+        'H-phone-5: on a queue restored after a restart, added songs play next, in the order added',
+        () async {
+      final store = MemoryPlaybackStateStore();
+      final h = await Harness.start(store: store);
+      await h.engine.playTracks(h.tracks);
+      await h.engine.pause();
+      await h.settle();
+      final h2 =
+          await Harness.start(store: store, library: libraryWith(h, const []));
+      await h2.engine.restore();
+
+      await h2.engine.addToQueue(trackRow('a'));
+      await h2.engine.addToQueue(trackRow('b'));
+
+      expect([for (final i in h2.engine.queue.upNext.take(3)) i.id],
+          ['a', 'b', 't2']);
+      expect(await nextSongs(h2, 3), ['a', 'b', 't2']);
+      await h.dispose();
+      await h2.dispose();
+    });
+
+    test(
+        'H-phone-5: the added song is the one made ready behind a sounding song',
+        () async {
+      final h = await Harness.start();
+      await h.engine.playTracks(h.tracks);
+      await h.engine.addToQueue(trackRow('x'));
+      expect(h.window, ['t1', 'x']);
+      await h.dispose();
+    });
+
+    test('H-phone-5: Play next goes before what was added, Add to queue after',
+        () async {
+      final h = await Harness.start();
+      await h.engine.playTracks(h.tracks);
+      await h.engine.addToQueue(trackRow('a'));
+      await h.engine.playNext(trackRow('p'));
+      await h.engine.addToQueue(trackRow('b'));
+      expect(await nextSongs(h, 4), ['p', 'a', 'b', 't2']);
+      await h.dispose();
+    });
+
+    test('H-phone-5: what was added is still known after a restart', () async {
+      final store = MemoryPlaybackStateStore();
+      final h = await Harness.start(store: store);
+      await h.engine.playTracks(h.tracks);
+      await h.engine.addToQueue(trackRow('a'));
+      await h.engine.pause();
+      await h.engine.dispose();
+      final h2 = await Harness.start(
+          store: store, library: libraryWith(h, const ['a', 'b']));
+      await h2.engine.restore();
+
+      await h2.engine.addToQueue(trackRow('b'));
+
+      expect(await nextSongs(h2, 3), ['a', 'b', 't2']);
+      await h2.dispose();
+    });
+
+    test(
+        'H-phone-5: on a queue taken from another device, an added song is its own entry and plays next',
+        () async {
+      final h = await Harness.start();
+      await h.engine.restorePausedQueue([
+        for (var i = 0; i < 3; i++)
+          QueueItem.fromTrack(h.tracks[i], uid: i + 1),
+      ],
+          currentIndex: 0,
+          position: Duration.zero,
+          shuffle: false,
+          repeat: RepeatKind.off);
+
+      await h.engine.addToQueue(trackRow('a'));
+
+      expect(h.uids.toSet(), hasLength(h.uids.length));
+      expect(await nextSongs(h, 2), ['a', 't2']);
+      await h.dispose();
+    });
+
+    test('H-phone-5: turning shuffle on and off leaves added songs next',
+        () async {
+      final h = await Harness.start(tracks: 8);
+      await h.engine.playTracks(h.tracks);
+      await h.engine.addToQueue(trackRow('a'));
+      await h.engine.addToQueue(trackRow('b'));
+
+      h.engine.toggleShuffle();
+      await h.settle();
+      expect([for (final i in h.engine.queue.upNext.take(2)) i.id], ['a', 'b']);
+      await h.engine.addToQueue(trackRow('c'));
+      expect([for (final i in h.engine.queue.upNext.take(3)) i.id],
+          ['a', 'b', 'c']);
+
+      h.engine.toggleShuffle();
+      await h.settle();
+      expect([for (final i in h.engine.queue.upNext.take(4)) i.id],
+          ['a', 'b', 'c', 't2']);
+      await h.dispose();
+    });
+
+    test(
+        'H-phone-5: shuffle turned off during an added song goes on with the list',
+        () async {
+      final h = await Harness.start(tracks: 3);
+      await h.engine.playTracks(h.tracks);
+      h.engine.toggleShuffle();
+      await h.settle();
+      await h.engine.addToQueue(trackRow('a'));
+      await h.engine.skipNext();
+      await h.settle();
+
+      h.engine.toggleShuffle();
+      await h.settle();
+
+      expect(h.currentId, 'a');
+      expect([for (final i in h.engine.queue.upNext) i.id], ['t2', 't3']);
+      await h.dispose();
+    });
+
+    test('H-phone-5: songs of a list still arriving stay behind a queued one',
+        () async {
+      final h = await Harness.start();
+      await h.engine.playTracks([h.tracks[0]]);
+      await h.engine.appendToSource(h.tracks[1]);
+      await h.engine.addToQueue(trackRow('x'));
+      await h.engine.appendToSource(h.tracks[2]);
+      expect([for (final i in h.engine.queue.upNext) i.id], ['x', 't2', 't3']);
+      await h.dispose();
+    });
+
+    test(
+        'a song is reported as queued when only making it ready fails (the server is away)',
+        () async {
+      final h = await Harness.start();
+      await h.engine.playTracks(h.tracks.sublist(0, 1));
+      h.resolver.serverAway = true;
+
+      expect(await h.engine.addToQueue(h.tracks[1]), isTrue);
+      expect(await h.engine.playNext(h.tracks[2]), isTrue);
+
+      expect([for (final i in h.engine.queue.upNext) i.id], ['t3', 't2']);
       await h.dispose();
     });
 
@@ -4103,6 +4423,39 @@ void main() {
     });
 
     test(
+        'a tap does not wait for the saved queue to look its streamed songs up',
+        () async {
+      final store = MemoryPlaybackStateStore();
+      final h = await Harness.start(store: store);
+      await h.engine.playStreamed([
+        StreamedTrack(
+            id: 'deezer:42',
+            title: 'Weird Fishes',
+            uri: stream,
+            artist: 'Radiohead'),
+      ]);
+      await h.engine.pause();
+      await h.settle();
+
+      // The next launch: the look-up does not answer, and its time limit is far away.
+      final h2 = await Harness.start(
+        store: store,
+        findByName: (artist, title, album) => Completer<TrackRow?>().future,
+        lookupBudget: const Duration(minutes: 1),
+      );
+      final restoring = h2.engine.restore();
+      final tap = h2.engine.playTracks(h2.tracks);
+      await h2.settle();
+
+      expect(h2.currentId, 't1');
+      expect(h2.backend.state.playing, isTrue);
+      await restoring;
+      await tap;
+      await h2.dispose();
+      await h.dispose();
+    });
+
+    test(
         'a lookup that never answers does not hold the restore: the queue still comes back',
         () async {
       final store = MemoryPlaybackStateStore();
@@ -4307,7 +4660,10 @@ void main() {
 
     test('a Next whose song arrives after the music ran out is asked about too',
         () async {
-      for (final told in [const TryAgain.over(), const TryAgain.go()]) {
+      for (final (told, arrives) in [
+        for (final told in [const TryAgain.over(), const TryAgain.go()])
+          for (final arrives in [true, false]) (told, arrives)
+      ]) {
         final h = await Harness.start();
         h.moreComing = true;
         await h.engine.playTracks(h.tracks.sublist(0, 1));
@@ -4320,7 +4676,9 @@ void main() {
           return told;
         };
 
-        await h.engine.addToQueue(h.tracks[1]);
+        arrives
+            ? await h.engine.appendToSource(h.tracks[1])
+            : await h.engine.addToQueue(h.tracks[1]);
         await settle();
 
         expect(asked, 1);

@@ -11,6 +11,8 @@ import 'package:encore/data/encore/encore_upgrade.dart';
 import 'package:encore/data/sync/db_lease.dart';
 import 'package:encore/data/sync/sync_engine.dart';
 import 'package:encore/data/sync/sync_state_store.dart';
+import 'package:encore/playback/playback_state_store.dart';
+import 'package:encore/playback/queue_model.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/fake_encore_server.dart';
@@ -52,16 +54,20 @@ void main() {
           waitForSync: waitForSync);
 
   Future<void> legacySong(String id, String title,
-          {bool starred = false, String? albumId = 'al-1'}) =>
+          {bool starred = false,
+          int? rating,
+          String? albumId = 'al-1',
+          String? artist = 'Artist'}) =>
       db.into(db.tracks).insert(TracksCompanion.insert(
             serverId: serverId,
             id: id,
             title: title,
-            artist: const Value('Artist'),
+            artist: Value(artist),
             album: const Value('Album'),
             albumId: Value(albumId),
             durationSec: const Value(200),
             starredAtMs: Value(starred ? 1700000000000 : null),
+            userRating: Value(rating),
           ));
 
   Future<TrackRow?> track(String id) =>
@@ -383,6 +389,123 @@ void main() {
 
     expect(result.isErr, isTrue);
     expect(await track('nd-a'), isNotNull);
+  });
+
+  test(
+      'a song only in the saved queue or a single-song pin is kept, and both name a ref afterwards',
+      () async {
+    // Neither song has a file on the server, a like, a playlist, a download or a listen: the queue and the pin are the only things that name them.
+    await legacySong('nd-queued', 'Queued Only');
+    await legacySong('nd-pinned', 'Pinned Only');
+    final queue = QueueModel()
+      ..replace([
+        QueueItem(uid: 1, id: 'nd-queued', title: 'Queued Only'),
+        QueueItem(uid: 2, id: 'nd-never', title: 'Not on this phone'),
+      ], startIndex: 0);
+    final store = SyncStateStore(db, serverId);
+    await DbPlaybackStateStore(store)
+        .save(PersistedPlayback(queue: queue.toJson(), positionMs: 4000));
+    await store.set(
+        'playback.progress', jsonEncode({'id': 'nd-queued', 'ms': 4000}));
+    await db.into(db.pins).insert(PinsCompanion.insert(
+        serverId: serverId,
+        targetType: 'track',
+        targetId: 'nd-pinned',
+        createdAtMs: 1));
+
+    (await upgrade().run()).getOrThrow();
+
+    final saved = (jsonDecode((await store.get('playback.state'))!)
+        as Map)['queue'] as Map;
+    final ids = (saved['ids'] as List).cast<String>();
+    expect(ids, hasLength(2), reason: 'no queue entry is removed');
+    expect(saved['cursor'], 0);
+    final queued = await track(ids.first);
+    expect(queued, isNotNull, reason: 'the queued song is not deleted');
+    expect((queued!.title, queued.isRef), ('Queued Only', true));
+    expect((jsonDecode((await store.get('playback.progress'))!) as Map)['id'],
+        ids.first);
+    final pin = (await db.select(db.pins).get()).single;
+    final pinned = await track(pin.targetId);
+    expect(pinned, isNotNull, reason: 'the pinned song is not deleted');
+    expect((pinned!.title, pinned.isRef), ('Pinned Only', true));
+  });
+
+  test('a song the server cannot describe does not stop the move, and is kept',
+      () async {
+    // An untagged file (no artist) and a song with no title: `refs/resolve` refuses the whole request for either, so they are never
+    // sent. They stay, with the queue entries that name them.
+    await legacySong('nd-noartist', 'No Artist', artist: null);
+    await legacySong('nd-notitle', '', artist: 'Artist');
+    final queue = QueueModel()
+      ..replace([
+        QueueItem(uid: 1, id: 'nd-noartist', title: 'No Artist'),
+        QueueItem(uid: 2, id: 'nd-notitle', title: 'No Title'),
+      ], startIndex: 0);
+    final store = SyncStateStore(db, serverId);
+    await DbPlaybackStateStore(store)
+        .save(PersistedPlayback(queue: queue.toJson(), positionMs: 0));
+
+    final report = (await upgrade().run()).getOrThrow();
+
+    expect(await track('nd-noartist'), isNotNull);
+    expect(await track('nd-notitle'), isNotNull);
+    expect(
+        (((jsonDecode((await store.get('playback.state'))!) as Map)['queue']
+            as Map)['ids'] as List),
+        ['nd-noartist', 'nd-notitle']);
+    expect(report.songsDropped, 0);
+  });
+
+  test('a waiting edit names the ref afterwards, and its song is not deleted',
+      () async {
+    await legacySong('nd-liked', 'Liked Only');
+    // A like the old server turned down: it stays parked, naming the song, until the person retries it.
+    await db.into(db.outbox).insert(OutboxCompanion.insert(
+        serverId: serverId,
+        kind: 'star',
+        payloadJson: jsonEncode({
+          'songIds': ['nd-liked']
+        }),
+        createdAtMs: 1,
+        status: const Value('failed')));
+
+    (await upgrade().run()).getOrThrow();
+
+    final row = (await db.select(db.outbox).get()).single;
+    final id = (((jsonDecode(row.payloadJson) as Map)['songIds'] as List).single
+        as String);
+    final song = await track(id);
+    expect(song, isNotNull, reason: 'the song the edit names is not deleted');
+    expect((song!.title, song.isRef), ('Liked Only', true));
+  });
+
+  test(
+      'a liked or rated song the server cannot name survives the move, with its mark',
+      () async {
+    // No artist, so the server cannot be asked about them; the like and the rating are the only things that make them the person's.
+    await legacySong('nd-liked', 'Liked Untagged', starred: true, artist: null);
+    await legacySong('nd-rated', 'Rated Untagged', rating: 4, artist: null);
+
+    final report = (await upgrade().run()).getOrThrow();
+
+    expect((await track('nd-liked'))?.starredAtMs, isNotNull);
+    expect((await track('nd-rated'))?.userRating, 4);
+    expect(report.songsDropped, 0);
+  });
+
+  test(
+      'a liked song whose ref comes back with an empty id survives, with its like',
+      () async {
+    await legacySong('nd-liked', 'Liked Song', starred: true);
+    server.answerEmptyId = true; // a server fault: the answer names no ref
+
+    final report = (await upgrade().run()).getOrThrow();
+
+    final row = await track('nd-liked');
+    expect(row, isNotNull);
+    expect(row!.starredAtMs, isNotNull);
+    expect(report.songsMoved, 0);
   });
 
   test('running it again after it finished changes nothing', () async {

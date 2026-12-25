@@ -68,6 +68,11 @@ abstract interface class PlaybackStateStore {
   Future<PlaybackProgress?> loadProgress();
   Future<void> saveProgress(PlaybackProgress progress);
 
+  /// The queue ids a move onto an Encore server renamed since the snapshot was written (old -> new), kept until the player has saved
+  /// the queue under the new ones.
+  Future<Map<String, String>> loadRenames();
+  Future<void> clearRenames();
+
   /// Forgets the queue AND the progress.
   Future<void> clear();
 }
@@ -82,6 +87,26 @@ class DbPlaybackStateStore implements PlaybackStateStore {
 
   static const key = 'playback.state';
   static const progressKey = 'playback.progress';
+
+  /// The queue ids a move onto an Encore server renamed, old -> new: the move re-keys the saved snapshot, but the running player holds
+  /// the old ids and saves them again; this record is what tells it (and a restore) the new ones.
+  static const renamesKey = 'playback.renamed';
+
+  @override
+  Future<Map<String, String>> loadRenames() async {
+    final raw = await _store.get(renamesKey);
+    if (raw == null) return const {};
+    try {
+      final decoded = jsonDecode(raw);
+      if (decoded is! Map) return const {};
+      return {for (final e in decoded.entries) '${e.key}': '${e.value}'};
+    } on FormatException {
+      return const {}; // a damaged record is no mapping
+    }
+  }
+
+  @override
+  Future<void> clearRenames() => _store.set(renamesKey, null);
 
   @override
   Future<PlaybackProgress?> loadProgress() async {
@@ -130,6 +155,9 @@ class MemoryPlaybackStateStore implements PlaybackStateStore {
   PlaybackProgress? progress;
   int progressSaves = 0;
 
+  /// What the move onto an Encore server renamed, old -> new (see [DbPlaybackStateStore.renamesKey]).
+  Map<String, String> renames = {};
+
   @override
   Future<PersistedPlayback?> load() async => value;
 
@@ -147,6 +175,12 @@ class MemoryPlaybackStateStore implements PlaybackStateStore {
     progress = p;
     progressSaves++;
   }
+
+  @override
+  Future<Map<String, String>> loadRenames() async => Map.of(renames);
+
+  @override
+  Future<void> clearRenames() async => renames = {};
 
   @override
   Future<void> clear() async {

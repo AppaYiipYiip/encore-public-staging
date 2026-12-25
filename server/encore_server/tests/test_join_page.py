@@ -67,13 +67,19 @@ def join_url(code: str) -> str:
     return f"/encore/join/{code}"
 
 
+#: The User-Agent of a browser on each kind of device: only an Android phone can open an `intent://` link.
+ANDROID = "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Mobile Safari/537.36"
+DESKTOP = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Safari/537.36"
+IPHONE = "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1"
+
+
 # ------------------------------------------------------------------------------------------------ a live invitation
 
 
 def test_a_live_invitation_says_what_it_is_who_invited_and_how_to_open_it(rig: Rig) -> None:
     code = rig.invite()["code"]
 
-    answer = rig.client.get(join_url(code))
+    answer = rig.client.get(join_url(code), headers={"User-Agent": ANDROID})
 
     assert answer.status_code == 200
     assert answer.headers["content-type"].startswith("text/html")
@@ -90,7 +96,7 @@ def test_a_live_invitation_says_what_it_is_who_invited_and_how_to_open_it(rig: R
 def test_the_server_key_in_the_link_travels_into_the_open_link_and_the_pasted_link(rig: Rig) -> None:
     code = rig.invite()["code"]
 
-    body = rig.client.get(join_url(code), params={"id": "abcDEF123_-xyz"}).text
+    body = rig.client.get(join_url(code), params={"id": "abcDEF123_-xyz"}, headers={"User-Agent": ANDROID}).text
 
     assert f"{join_url(code)}?id=abcDEF123_-xyz#Intent;" in body
     assert f"http://testserver{join_url(code)}?id=abcDEF123_-xyz" in body
@@ -108,10 +114,13 @@ def test_a_server_key_that_could_carry_anything_else_is_dropped(rig: Rig) -> Non
 def test_behind_a_tunnel_the_link_is_written_with_the_scheme_the_visitor_used(rig: Rig) -> None:
     code = rig.invite()["code"]
 
-    body = rig.client.get(join_url(code), headers={"Host": "our-music.tail1234.ts.net", "X-Forwarded-Proto": "https"}).text
+    body = rig.client.get(
+        join_url(code),
+        headers={"Host": "our-music.example.test", "X-Forwarded-Proto": "https", "User-Agent": ANDROID},
+    ).text
 
-    assert f"intent://our-music.tail1234.ts.net{join_url(code)}#Intent;scheme=https;" in body
-    assert f"https://our-music.tail1234.ts.net{join_url(code)}" in body
+    assert f"intent://our-music.example.test{join_url(code)}#Intent;scheme=https;" in body
+    assert f"https://our-music.example.test{join_url(code)}" in body
 
 
 def test_the_page_never_reaches_the_music_server(rig: Rig, music: RecordingMusicServer) -> None:
@@ -176,6 +185,15 @@ def test_the_dead_page_says_one_sentence_and_offers_nothing(rig: Rig) -> None:
     assert "<a " not in body and "intent://" not in body
 
 
+def test_the_dead_page_is_the_same_for_every_device(rig: Rig) -> None:
+    bodies = [
+        rig.client.get(join_url("AAAA-BBBB-CCCC"), headers={"User-Agent": user_agent}).content
+        for user_agent in (ANDROID, DESKTOP, IPHONE, "")
+    ]
+
+    assert bodies == [page.DEAD_PAGE.encode()] * 4, "nothing about the device may show on it"
+
+
 # ------------------------------------------------------------------------------------------------ a page that is public
 
 
@@ -228,11 +246,27 @@ def test_asking_over_and_over_is_slowed_like_the_invitation_check(rig: Rig) -> N
 # ------------------------------------------------------------------------------------------------ getting the app
 
 
-def test_without_an_app_address_the_page_says_to_ask_the_person_who_invited(rig: Rig) -> None:
-    body = rig.client.get(join_url(rig.invite()["code"])).text
+def test_without_an_app_address_the_page_says_the_app_is_not_public_and_how_to_get_it(rig: Rig) -> None:
+    body = rig.client.get(join_url(rig.invite()["code"]), headers={"User-Agent": ANDROID}).text
 
-    assert "Ask marwa for the Encore app." in body
+    assert (
+        "The Encore app for Android is not public yet. If marwa sent you the app file, install it, then press Open in Encore. There is no iPhone app."
+        in body
+    )
     assert "download the app" not in body
+
+
+@pytest.mark.parametrize("user_agent", [ANDROID, DESKTOP, IPHONE, ""])
+def test_the_open_button_and_the_words_to_press_it_are_for_an_android_phone_only(rig: Rig, user_agent: str) -> None:
+    answer = rig.client.get(join_url(rig.invite()["code"]), headers={"User-Agent": user_agent})
+    body = answer.text
+    android = "android" in user_agent.lower()
+
+    assert ("Open in Encore</a>" in body) is android, "the intent link opens only on Android"
+    assert ("press Open in Encore" in body) is android
+    assert ("open this page on that Android phone" in body) is not android
+    assert 'class="box"' in body, "the link to copy is for every device"
+    assert answer.headers["vary"] == "User-Agent", "a cache must keep the two pages apart"
 
 
 def test_with_an_app_address_the_page_offers_it(tmp_path: Path, verifier: FakeVerifier, music: RecordingMusicServer) -> None:
@@ -240,10 +274,16 @@ def test_with_an_app_address_the_page_offers_it(tmp_path: Path, verifier: FakeVe
         body = rig.client.get(join_url(rig.invite()["code"])).text
 
         assert '<a href="https://example.org/encore.apk">download the app</a>' in body
-        assert "Ask marwa" not in body
+        assert "There is no iPhone app." in body
 
 
 # ------------------------------------------------------------------------------------------------ the pieces
+
+
+def test_only_an_android_user_agent_is_read_as_android() -> None:
+    assert page.on_android(ANDROID)
+    assert not page.on_android(DESKTOP) and not page.on_android(IPHONE)
+    assert not page.on_android(None) and not page.on_android("")
 
 
 def test_an_app_address_that_could_break_out_of_the_page_is_not_used() -> None:
@@ -262,9 +302,10 @@ def test_an_app_address_that_could_break_out_of_the_page_is_not_used() -> None:
             key=None,
             expires_at_ms=None,
             app_url=hostile,
+            android=True,
         )
         assert "download the app" not in body, hostile
-        assert "Ask marwa for the Encore app." in body
+        assert "If marwa sent you the app file" in body
 
 
 def test_hostile_values_are_escaped_wherever_they_land() -> None:
@@ -276,6 +317,7 @@ def test_hostile_values_are_escaped_wherever_they_land() -> None:
         key=None,
         expires_at_ms=None,
         app_url="",
+        android=True,
     )
 
     assert "<b>" not in body and "<i>" not in body
@@ -291,10 +333,11 @@ def test_an_invitation_with_no_inviter_still_reads_well() -> None:
         key=None,
         expires_at_ms=None,
         app_url="",
+        android=True,
     )
 
     assert "You are invited to listen on Our music." in body
-    assert "Ask the person who invited you for the Encore app." in body
+    assert "If the person who invited you sent you the app file" in body
     assert "Invited by" not in body
 
 
@@ -310,7 +353,14 @@ def test_the_origin_is_only_what_a_browser_could_have_used() -> None:
 
 def test_without_a_usable_host_the_page_still_says_what_to_do_but_offers_no_link() -> None:
     body = page.valid_page(
-        server_name="Our music", invited_by="marwa", code="ABCD-EFGH-IJKL", origin=None, key=None, expires_at_ms=None, app_url=""
+        server_name="Our music",
+        invited_by="mia",
+        code="ABCD-EFGH-IJKL",
+        origin=None,
+        key=None,
+        expires_at_ms=None,
+        app_url="",
+        android=True,
     )
 
     assert "intent://" not in body and "Open in Encore</a>" not in body

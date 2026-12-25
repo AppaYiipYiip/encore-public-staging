@@ -50,6 +50,23 @@ class SectionHeader extends StatelessWidget {
   }
 }
 
+/// The hint of a text field as Flutter draws it, but kept out of the semantics
+/// tree: [NamedForReader.namedForReader] says the same words once, as the
+/// field's name, and keeps saying them after the hint fades.
+Widget quietHint(BuildContext context, String words, {TextStyle? style}) {
+  final theme = Theme.of(context);
+  final hintStyle = theme.textTheme.bodyLarge!
+      .merge(style)
+      .merge(theme.inputDecorationTheme.hintStyle);
+  return ExcludeSemantics(child: Text(words, style: hintStyle));
+}
+
+/// Names this widget for a screen reader. The name joins what is under it and
+/// stays after a hint fades: a hint alone leaves a filled field nameless.
+extension NamedForReader on Widget {
+  Widget namedForReader(String name) => Semantics(label: name, child: this);
+}
+
 /// Square (or circular) artwork card with title and subtitle - the unit of
 /// every horizontal shelf.
 class MediaCard extends StatelessWidget {
