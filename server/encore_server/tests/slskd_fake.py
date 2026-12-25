@@ -28,6 +28,7 @@ class FakeSlskd:
         self.files: dict[tuple[str, str], bytes | None] = {}
         self.refuse: set[str] = set()
         self.busy = False
+        self.read_only = False  # a key with the read role: it can look, not ask
         self.search_done = True
         self.auto = True  # a download completes the moment it is looked at
         self.requests: list[tuple[str, str]] = []
@@ -73,6 +74,8 @@ class FakeSlskd:
         if request.headers.get("X-API-Key") != KEY:
             return httpx.Response(401)
         path = path.removeprefix("/api/v0")
+        if self.read_only and request.method != "GET":
+            return httpx.Response(403)
         body = json.loads(request.content) if request.content else None
         if path == "/application":
             return httpx.Response(200, json={"server": {"isConnected": True, "isLoggedIn": self.logged_in}})

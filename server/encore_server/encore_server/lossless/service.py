@@ -33,9 +33,12 @@ from ..ids import now_ms
 from ..keeper.keeper import KEPT_FOLDER
 from ..keeper.placement import DURATION_TOLERANCE_MS
 from ..navidrome import NavidromeClient, file_meta
+from ..place import on_disk
+from ..real_paths import Places
 from ..textnorm import fold, mentions_version, title_key, words
+from .album_tags import album_tags
 from .deliver import LibraryProblem, add_to_library
-from .slskd import Busy, Slskd, SlskdProblem, Unreachable, clean_address, clean_key
+from .slskd import Busy, NotAllowed, Slskd, SlskdProblem, Unreachable, clean_address, clean_key
 from .slskd import Refused as KeyRefused
 from .verify import MAX_BYTES, Refused, Wanted, verify
 
@@ -60,6 +63,8 @@ MOVE_S = 120
 STALL_S = 15 * 60
 #: The longest one request may take in all.
 TOTAL_S = 3 * 3600
+#: How long slskd may stay busy (it takes one search at a time) before a request that has not started is given up.
+BUSY_S = 10 * 60
 #: How long to wait for the music server to list the new file.
 ADD_S = 20 * 60
 #: How many people are tried for one request.
@@ -197,6 +202,7 @@ class Lossless:
         clock: Callable[[], float] = time.time,
         check_file: Callable[[Path, Wanted], object] = verify,
         min_free_gb: float = 10.0,
+        places: Places | None = None,
     ) -> None:
         self._db = db
         self._music = music_dir
@@ -207,6 +213,8 @@ class Lossless:
         self._clock = clock
         self._check_file = check_file
         self._min_free_gb = min_free_gb
+        #: The music server's native API: where a library file really lies (its other API builds a path from the tags, N-53).
+        self._places = places
 
     # ------------------------------------------------------------ the Host's two settings
 
@@ -444,7 +452,11 @@ class Lossless:
                 self._cancel(detail)
                 self._set(ref_id, "failed", "Higher-quality songs was switched off.", detail)
                 return True
-            if state != "queued" and state != "adding" and self._now() - detail.get("started", self._now()) > TOTAL_S * 1000:
+            waited = self._now() - detail.get("started", self._now())
+            if state == "queued" and waited > BUSY_S * 1000:
+                self._set(ref_id, "failed", "slskd stayed busy, so the search never started. You can ask again.", detail)
+                return True
+            if state != "adding" and waited > TOTAL_S * 1000:
                 self._cancel(detail)
                 self._set(ref_id, "failed", "It took too long, so it was stopped. You can ask again.", detail)
                 return True
@@ -499,13 +511,16 @@ class Lossless:
         if blocker is not None or client is None:
             self._set(row["ref"], "failed", blocker or "Not connected.", None)
             return
+        # The time limit of a request that cannot start counts from its first try, not from when it was asked for (it may have waited behind another).
+        detail.setdefault("started", self._now())
+        self._set(row["ref"], "queued", "Waiting to start.", detail)
         with self._db.read() as conn:
             ref = refs.get_ref(conn, row["ref"])
         text = " ".join([*words(fold(ref["artists"][0])), *title_key(ref["title"]).split()])
         search = client.start_search(text)
         self._set(
             row["ref"], "searching", "Looking for it on Soulseek.",
-            {"search": search, "started": self._now(), "queue": [], "why": ""},
+            {"search": search, "started": detail["started"], "queue": [], "why": ""},
         )  # fmt: skip
 
     def _search(self, row: sqlite3.Row, detail: dict[str, Any]) -> None:
@@ -547,6 +562,8 @@ class Lossless:
             current = detail["queue"][0]
             try:
                 ours = client.enqueue(current["username"], current["filename"], current["size"])
+            except NotAllowed:
+                raise
             except (Unreachable, KeyRefused, Busy):
                 detail["current"] = None
                 self._set(ref_id, "downloading", "Waiting for slskd.", detail)
@@ -621,6 +638,7 @@ class Lossless:
                 kept_root=self._music / KEPT_FOLDER,
                 check=lambda part: self._check_file(part, wanted),
                 cover=self._cover(ref),
+                album=self._album_of(ref["id"]),
                 min_free_gb=self._min_free_gb,
             )
         except LibraryProblem as problem:
@@ -636,6 +654,28 @@ class Lossless:
         self._set(row["ref"], "adding", "Waiting for the music server to notice the new file.", detail)
         if self._navidrome is not None:
             self._navidrome.start_scan()
+
+    def _album_of(self, ref_id: str) -> dict[str, list[str]]:
+        """The album tags of the song's own file, so that the copy lands on the same album. Empty when that file cannot be found: the copy then has
+        the library's own album name, which the music server may file as another album."""
+        with self._db.read() as conn:
+            rows = conn.execute(
+                "SELECT navidrome_song_id, path, path_real FROM song_file WHERE ref = ? AND navidrome_song_id IS NOT NULL"
+                " AND source != 'quality' ORDER BY preferred DESC, added_at DESC",
+                (ref_id,),
+            ).fetchall()
+        for row in rows:
+            found = on_disk(self._music, str(row["path"])) if row["path_real"] and row["path"] else None
+            if found is None and self._places is not None:
+                try:
+                    place = self._places.song_places([str(row["navidrome_song_id"])]).get(str(row["navidrome_song_id"]))
+                except Exception as error:  # noqa: BLE001 - not knowing the album is no reason to lose the copy
+                    log.warning("the music server did not say where a song's file lies (%s)", type(error).__name__)
+                    place = None
+                found = on_disk(self._music, place) if place else None
+            if found is not None:
+                return album_tags(found)
+        return {}
 
     def _cover(self, ref: dict[str, Any]) -> bytes | None:
         """The picture the song already has, so that the copy shows the same one. Never a reason to fail."""

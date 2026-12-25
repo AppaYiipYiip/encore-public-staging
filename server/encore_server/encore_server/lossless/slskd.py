@@ -20,6 +20,8 @@ import httpx
 
 log = logging.getLogger("encore_server.lossless")
 
+#: "Is it there" is asked while a page waits (the admin page gives up after 10 s), so it gets far less time than a request for a file.
+STATUS_TIMEOUT_S = 3.0
 #: An answer bigger than this is not slskd's.
 _MAX_ANSWER = 8_000_000
 _KEY = re.compile(r"[\x21-\x7e]{8,255}")
@@ -36,6 +38,10 @@ class Unreachable(SlskdProblem):
 
 class Refused(SlskdProblem):
     """The key was not accepted."""
+
+
+class NotAllowed(SlskdProblem):
+    """The key is good, but it may only read: slskd answers 403 to what needs more."""
 
 
 class Busy(SlskdProblem):
@@ -69,8 +75,9 @@ class Slskd:
         self._client = client
         self._timeout = timeout
 
-    def _call(self, method: str, path: str, body: Any = None) -> tuple[int, Any]:
-        client = self._client or httpx.Client(timeout=self._timeout, follow_redirects=False, trust_env=False)
+    def _call(self, method: str, path: str, body: Any = None, timeout: float | None = None) -> tuple[int, Any]:
+        timeout = timeout or self._timeout
+        client = self._client or httpx.Client(timeout=timeout, follow_redirects=False, trust_env=False)
         try:
             with client.stream(
                 method,
@@ -78,7 +85,7 @@ class Slskd:
                 json=body,
                 headers={"X-API-Key": self._key, "User-Agent": "encore-server"},
                 follow_redirects=False,
-                timeout=self._timeout,
+                timeout=timeout,
             ) as response:
                 status = response.status_code
                 raw = bytearray()
@@ -94,8 +101,10 @@ class Slskd:
         finally:
             if self._client is None:
                 client.close()
-        if status in (401, 403):
+        if status == 401:
             raise Refused("slskd did not accept the key. Check the key in slskd's settings and enter it again.")
+        if status == 403:
+            raise NotAllowed("slskd's key may not do that. Give the key the readwrite role in slskd's settings, then ask again.")
         if status == 429:
             raise Busy("slskd is busy. Encore asks again in a moment.")
         if not raw:
@@ -108,7 +117,7 @@ class Slskd:
     # ------------------------------------------------------------------ is it there
 
     def status(self) -> Status:
-        code, data = self._call("GET", "/application")
+        code, data = self._call("GET", "/application", timeout=STATUS_TIMEOUT_S)
         server = data.get("server") if isinstance(data, dict) else None
         if code != 200 or not isinstance(server, dict):
             raise SlskdProblem("Something answers at that address, but it is not slskd. Check the address.")

@@ -203,7 +203,8 @@ meter:-moz-meter-sub-optimum::-moz-meter-bar, meter:-moz-meter-sub-sub-optimum::
 .picks:empty { margin: 0; }
 .pick { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0.5rem 1rem; padding: 0.75rem 0; border-top: 1px solid var(--outline); }
 .pick .tx { flex: 1 1 12rem; overflow-wrap: anywhere; }
-.pick .warnwords { color: var(--warning); }
+.warnwords { color: var(--warning); }
+[data-card] > .row.end { margin-top: 1rem; }
 
 /* ---- People (W-03) ---- */
 .ptab { background: var(--surface); border: 1px solid var(--outline); border-radius: 1rem; margin: 0 0 1rem; }
@@ -253,8 +254,8 @@ dialog.sheet .row.end { margin-top: 1.5rem; }
 @media (max-width: 56rem) {
   .adm { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr; }
   .arail { position: static; height: auto; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0.25rem; padding: 0.75rem 0.5rem 0.5rem; border-right: 0; border-bottom: 1px solid var(--outline); }
-  .brand-x { grid-column: 1 / span 4; grid-row: 1; padding: 0 0.5rem; font-size: 1.25rem; }
-  .navi.out { grid-column: 5; grid-row: 1; justify-content: flex-end; flex-direction: row; min-height: 2.75rem; }
+  .brand-x { grid-column: 1 / span 3; grid-row: 1; padding: 0 0.5rem; font-size: 1.25rem; }
+  .navi.out { grid-column: 4 / span 2; grid-row: 1; justify-content: flex-end; flex-direction: row; min-height: 2.75rem; }
   .navi { flex-direction: column; justify-content: center; gap: 0.25rem; padding: 0.5rem 0.125rem; font-size: 0.8125rem; line-height: 1.2; text-align: center; border-radius: 0.75rem; }
   .navi.out { font-size: 0.8125rem; padding: 0 0.5rem; }
   .sp, .srv { display: none; }

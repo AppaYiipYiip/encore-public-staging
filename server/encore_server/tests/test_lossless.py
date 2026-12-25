@@ -10,11 +10,14 @@ import io
 import json
 import logging
 import os
+import socket
 import struct
+import time
 from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
 
+import httpx
 import pytest
 from fastapi.testclient import TestClient
 
@@ -25,6 +28,7 @@ from encore_server.db import Database
 from encore_server.host_settings import HostSettings, addon_key
 from encore_server.lossless import deliver, service
 from encore_server.lossless.service import ADDRESS_KEY, SECRET_KEY, Lossless, candidates, find_download
+from encore_server.lossless.slskd import Slskd
 from encore_server.lossless.verify import Refused, Wanted, check_same_song, read_stream_info
 from encore_server.ops import cli
 from tests.conftest import FakeVerifier, says
@@ -192,6 +196,57 @@ def test_the_copy_carries_the_librarys_own_tags_not_the_strangers(rig: Rig) -> N
     assert tags["title"] == [TITLE] and tags["artist"] == [ARTIST] and tags["album"] == [ALBUM] and tags["tracknumber"] == ["3"]
 
 
+def mp3_with_album_tags(path: Path) -> None:
+    """An MP3 as far as a tag reader is concerned: a few empty frames with the tags that say which album it is on."""
+    from mutagen.id3 import ID3, TALB, TDRC, TPE2, TRCK, TXXX
+
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_bytes((b"\xff\xfb\x90\x00" + bytes(413)) * 8)
+    tags = ID3()
+    for frame in (
+        TALB(encoding=3, text=[ALBUM]),
+        TPE2(encoding=3, text=["Various Friends"]),
+        TDRC(encoding=3, text=["2019"]),
+        TRCK(encoding=3, text=["3/12"]),
+        TXXX(encoding=3, desc="MusicBrainz Album Id", text=["0f0f0f0f-0000-4000-8000-000000000001"]),
+        TXXX(encoding=3, desc="releasedate", text=["2019-05-02"]),
+        TXXX(encoding=3, desc="albumversion", text=["Deluxe"]),
+    ):
+        tags.add(frame)
+    tags.save(path)
+
+
+@pytest.mark.parametrize("where", ["checked place", "asked of the music server"])
+def test_the_copy_carries_what_says_which_album_the_original_is_on(rig: Rig, where: str) -> None:
+    from mutagen.flac import FLAC
+
+    original = rig.music / ARTIST / f"{TITLE}.mp3"
+    mp3_with_album_tags(original)
+    before = original.read_bytes()
+    if where == "checked place":
+        with rig.db.tx() as conn:
+            conn.execute("UPDATE song_file SET path_real = 1 WHERE ref = ?", (rig.ref,))
+    else:
+
+        class Places:
+            configured = True
+
+            def song_places(self, ids: list[str]) -> dict[str, str]:
+                return {"nd-old-1": f"{ARTIST}/{TITLE}.mp3"}
+
+        with rig.db.tx() as conn:
+            conn.execute("UPDATE song_file SET path = 'built/from/tags.mp3' WHERE ref = ?", (rig.ref,))
+        rig.service._places = Places()  # noqa: SLF001
+    rig.slskd.shares("peer-one", REMOTE, flac_bytes())
+    rig.service.want(rig.ref, by="pn_owner")
+    assert rig.run()["state"] == "done"
+    tags = FLAC(next(p for p in rig.library_flacs()))
+    assert tags["musicbrainz_albumid"] == ["0f0f0f0f-0000-4000-8000-000000000001"]
+    assert tags["releasedate"] == ["2019-05-02"] and tags["albumversion"] == ["Deluxe"] and tags["date"] == ["2019"]
+    assert tags["albumartist"] == ["Various Friends"] and tags["tracknumber"] == ["3"] and tags["tracktotal"] == ["12"]
+    assert tags["title"] == [TITLE] and original.read_bytes() == before
+
+
 def test_asking_twice_starts_one_download_and_a_restart_carries_on(rig: Rig) -> None:
     rig.slskd.auto = False
     rig.slskd.shares("peer-one", REMOTE, flac_bytes())
@@ -290,6 +345,48 @@ def test_nobody_has_it_and_a_busy_slskd_is_waited_for(rig: Rig) -> None:
     rig.slskd.busy = False
     done = rig.run()
     assert done["state"] == "failed" and done["words"].startswith("Nobody on Soulseek")
+
+
+def test_a_key_that_may_only_read_fails_at_once_and_says_what_to_change(rig: Rig) -> None:
+    rig.slskd.read_only = True
+    assert rig.service.connection().words == "Connected"
+    rig.service.want(rig.ref, by="pn_owner")
+    done = rig.run(2)
+    assert done["state"] == "failed" and "readwrite" in done["words"]
+
+
+def test_a_key_that_may_search_but_not_ask_for_files_fails_too(rig: Rig) -> None:
+    rig.slskd.shares("peer-one", REMOTE, flac_bytes())
+    rig.slskd.shares("peer-two", REMOTE, flac_bytes(), uploadSpeed=1)
+    real = rig.slskd._enqueue  # noqa: SLF001
+    rig.slskd._enqueue = lambda user, body: httpx.Response(403)  # type: ignore[method-assign]  # noqa: SLF001
+    rig.service.want(rig.ref, by="pn_owner")
+    done = rig.run(4)
+    assert done["state"] == "failed" and "readwrite" in done["words"], done
+    rig.slskd._enqueue = real  # type: ignore[method-assign]  # noqa: SLF001
+
+
+def test_an_slskd_that_stays_busy_does_not_hold_the_line_for_ever(rig: Rig) -> None:
+    rig.slskd.busy = True
+    rig.service.want(rig.ref, by="pn_owner")
+    rig.run(2)
+    rig.clock.now += service.BUSY_S + 1
+    done = rig.run(2)
+    assert done["state"] == "failed" and "stayed busy" in done["words"]
+
+
+def test_an_address_that_never_answers_is_said_within_the_pages_patience(rig: Rig, monkeypatch: pytest.MonkeyPatch) -> None:
+    """A real socket that accepts and then says nothing: the page stops waiting after 10 s, so the answer must come well before."""
+    with socket.socket() as silent:
+        silent.bind(("127.0.0.1", 0))
+        silent.listen(5)
+        rig.service.connect(f"http://127.0.0.1:{silent.getsockname()[1]}", KEY, by="x")
+        rig.service._slskd = Slskd  # noqa: SLF001 - the real client, against the silent socket
+        began = time.monotonic()
+        status = rig.service.status()
+        took = time.monotonic() - began
+    assert took < 8, took
+    assert status["connection"]["ok"] is False and "does not answer" in status["connection"]["words"]
 
 
 def test_a_search_that_does_not_end_is_stopped_and_then_given_up(rig: Rig) -> None:

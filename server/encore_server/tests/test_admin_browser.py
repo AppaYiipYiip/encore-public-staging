@@ -21,12 +21,15 @@ from typing import Any
 import pytest
 import uvicorn
 
+from encore_server import refs
 from encore_server.api import create_app
 from encore_server.config import Settings
 from encore_server.helper import HelperAnswer
 from tests.conftest import FakeVerifier
 from tests.devtools import Browser, find_browser
+from tests.slskd_fake import KEY, FakeSlskd
 from tests.test_accounts import FakeAdmin
+from tests.test_lossless import FakeNavidrome, flac_bytes
 
 EXECUTABLE = find_browser()
 pytestmark = pytest.mark.skipif(
@@ -518,3 +521,98 @@ def test_a_late_failure_of_an_old_load_does_not_paint_over_a_newer_answer(server
         browser.pump(2.5)
         assert "did not answer" not in browser.text("#summary"), browser.text("#summary")
         assert browser.js("document.querySelector('.hlist').classList.contains('stale')") is False
+
+
+# ---------------------------------------------------------------------------------------------------------------------- Higher-quality songs
+
+
+@pytest.fixture()
+def quality_server(tmp_path: Path) -> Iterator[tuple[Server, Any]]:
+    """A server of its own with one library song, a stand-in for slskd and none of the background threads."""
+    downloads = tmp_path / "downloads"
+    downloads.mkdir()
+    (tmp_path / "music" / "Encore").mkdir(parents=True)
+    verifier = FakeVerifier()
+    admin = FakeAdmin(verifier)
+    settings = Settings(
+        data_dir=tmp_path / "data",
+        music_dir=tmp_path / "music",
+        navidrome_url="http://navidrome.invalid",
+        youtube=False,
+        server_name="Our music",
+        workers=False,
+        min_free_gb=0.0,
+        slskd_downloads=downloads,
+    )
+    app = create_app(settings, verifier=verifier, navidrome_admin=admin)  # type: ignore[arg-type]
+    lossless = app.state.services.lossless
+    slskd = FakeSlskd(downloads)
+    lossless._slskd, lossless._navidrome = slskd.client, FakeNavidrome(tmp_path / "music")  # noqa: SLF001 - the stand-ins
+    lossless._check_file = lambda part, wanted: None  # noqa: SLF001 - the real check needs ffmpeg (tests/integration)
+    with app.state.services.db.tx() as conn:
+        ref = refs.resolve(conn, {"title": "Paper Lanterns", "artists": ["The Quiet Rivers"], "durationMs": 215000})
+        refs.attach_file(
+            conn, ref["id"], navidrome_song_id="nd-1", path="a.mp3", codec="mp3", bitrate_kbps=128, meta={"suffix": "mp3"}
+        )
+    running = uvicorn.Server(uvicorn.Config(app, host="127.0.0.1", port=0, log_level="warning"))
+    thread = threading.Thread(target=running.run, daemon=True)
+    thread.start()
+    deadline = time.monotonic() + 15
+    while not running.started and time.monotonic() < deadline:
+        time.sleep(0.05)
+    assert running.started, "the test server did not start"
+    port = running.servers[0].sockets[0].getsockname()[1]
+    slskd.shares("peer-one", "m\\The Quiet Rivers\\Paper Lanterns.flac", flac_bytes())
+    try:
+        yield Server(f"http://127.0.0.1:{port}", verifier, admin), lossless
+    finally:
+        running.should_exit = True
+        running.force_exit = True
+        thread.join(timeout=5)
+
+
+def test_higher_quality_is_connected_warned_about_switched_on_and_one_song_is_fetched(
+    quality_server: tuple[Server, Any],
+) -> None:
+    server, lossless = quality_server
+    with Browser(EXECUTABLE) as browser:  # type: ignore[arg-type]
+        sign_in_page(browser, server, "marwa", "pw-marwa")
+        browser.wait("document.querySelector('.arail')")
+        browser.click(".arail button", "Higher quality")
+        browser.wait("document.querySelector('[data-card=library]')")
+        assert "0 of 1 songs are lossless" in browser.text("[data-card=library]")
+        assert browser.js("!!document.getElementById('turn-on')") is False, "nothing to switch on before it is connected"
+        browser.js(
+            "document.getElementById('slskd-address').value = 'http://192.168.1.10:5030';"
+            f"document.getElementById('slskd-key').value = {json.dumps(KEY)};"
+            "document.querySelector('[data-card=slskd]').requestSubmit();"
+        )
+        browser.wait("document.getElementById('turn-on')")
+        assert "Connected" in browser.text(".amain") and browser.js("document.getElementById('slskd-key').value") == ""
+        assert KEY not in browser.js("document.body.innerHTML")
+        assert browser.js("document.querySelector('[data-card=get]').hidden") is True, "no song can be asked for while it is off"
+        browser.js("document.getElementById('turn-on').click()")
+        browser.wait("document.querySelector('dialog.sheet')")
+        assert "against the law" in browser.text("dialog.sheet")
+        assert lossless.on() is False, "nothing is switched on until the warning is accepted"
+        browser.click("dialog.sheet button", "I accept")
+        browser.wait("!document.querySelector('[data-card=get]').hidden")
+        browser.js(
+            "document.getElementById('song-search').value = 'quiet';"
+            "document.getElementById('song-search').closest('form').requestSubmit();"
+        )
+        browser.click(".pick button", "Get lossless copy")
+        browser.wait("document.querySelector('[data-card=asked] [data-state=queued]')")
+        for _ in range(8):
+            lossless.step()
+        browser.wait("document.querySelector('[data-card=asked] [data-state=done]')", 15)  # the page asks again by itself
+        assert "1 of 1 songs are lossless" in browser.text("[data-card=library]")
+        # the download folder stops being there: the card that says On says why no song can be asked for, and what to type
+        lossless._downloads = None  # noqa: SLF001
+        browser.click(".arail button", "Home")
+        browser.click(".arail button", "Higher quality")
+        browser.wait("document.querySelector('[data-card=switch] .warnwords')")
+        assert "download folder" in browser.text("[data-card=switch]")
+        assert browser.js("document.querySelector('[data-card=get]').hidden") is True
+        browser.click("button", "Turn off")
+        browser.wait("document.getElementById('turn-on')")

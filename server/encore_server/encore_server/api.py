@@ -320,7 +320,13 @@ def create_app(
 
     # Higher-quality songs (P4-04): it does nothing until the Host connects slskd and switches it on.
     lossless = Lossless(
-        database, settings.music_dir, settings.slskd_downloads, client, on_changed=told, min_free_gb=settings.min_free_gb
+        database,
+        settings.music_dir,
+        settings.slskd_downloads,
+        client,
+        on_changed=told,
+        min_free_gb=settings.min_free_gb,
+        places=music_admin,
     )
     lossless_worker = LosslessWorker(lossless)
 

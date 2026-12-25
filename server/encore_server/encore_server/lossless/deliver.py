@@ -71,8 +71,10 @@ def copy_in(source: Path, folder: Path) -> Path:
     return part
 
 
-def set_tags(part: Path, tags: Tags, cover: bytes | None) -> None:
-    """Replaces what the stranger's file said about itself with what the library says about the song. The sound is not touched."""
+def set_tags(part: Path, tags: Tags, cover: bytes | None, album: dict[str, list[str]] | None = None) -> None:
+    """Replaces what the stranger's file said about itself with what the library says about the song. The sound is not touched.
+
+    [album] is the original file's own album tags (`album_tags.py`): they win, so that the music server files the copy on the very same album."""
     from mutagen.flac import FLAC, Picture
 
     try:
@@ -96,7 +98,7 @@ def set_tags(part: Path, tags: Tags, cover: bytes | None) -> None:
         ):
             if value:
                 values[name] = [str(value)]
-        for name, listed in values.items():
+        for name, listed in {**values, **(album or {})}.items():
             audio[name] = listed
         if cover:
             picture = Picture()  # type: ignore[no-untyped-call, unused-ignore]
@@ -156,6 +158,7 @@ def add_to_library(
     kept_root: Path,
     check: Callable[[Path], object],
     cover: bytes | None = None,
+    album: dict[str, list[str]] | None = None,
     min_free_gb: float = 0.0,
 ) -> Path:
     """The whole way in. [check] raises [Refused] for a file that must not be added; [ref] is the song as `refs.get_ref(..., facts=True)` gives it."""
@@ -175,7 +178,7 @@ def add_to_library(
         part = copy_in(source, placement.folder)
         try:
             check(part)
-            set_tags(part, tags_of(ref), cover)
+            set_tags(part, tags_of(ref), cover, album)
             return publish(part, placement.path)
         finally:
             part.unlink(missing_ok=True)  # already gone after a publish: what remains is a copy that was not wanted

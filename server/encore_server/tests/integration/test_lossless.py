@@ -1,0 +1,156 @@
+"""Higher-quality songs on the real things (P4-04): real ffmpeg judging real files, and one song end to end into a real music server.
+
+slskd is the fake one (`tests/slskd_fake.py`); no test ever reaches a real one. What the unit tests replace, the check of the sound and the music server, is real here.
+"""
+
+from __future__ import annotations
+
+import secrets
+import shutil
+from pathlib import Path
+
+import pytest
+
+from encore_server import refs
+from encore_server.host_settings import HostSettings, addon_key
+from encore_server.lossless.verify import Refused, Wanted, verify
+from encore_server.scanner import link_library
+from tests.integration.conftest import MUSIC, Rig, ffmpeg, scan_and_wait
+from tests.slskd_fake import KEY, FakeSlskd
+
+pytestmark = [pytest.mark.integration, pytest.mark.skipif(shutil.which("ffprobe") is None, reason="needs ffmpeg")]
+
+SECONDS = 6
+TITLE, ARTIST = "Paper Lanterns", "The Quiet Rivers"
+WANTED = Wanted(TITLE, (ARTIST,), SECONDS * 1000)
+
+
+def sound(path: Path, *, seconds: int = SECONDS, hertz: int = 440, **tags: str) -> Path:
+    """A real file with real tags; the codec follows the ending."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    codec = {".flac": "flac", ".mp3": "libmp3lame"}[path.suffix]
+    meta = [arg for key, value in tags.items() for arg in ("-metadata", f"{key}={value}")]
+    ffmpeg("-f", "lavfi", "-i", f"sine=frequency={hertz}:duration={seconds}", "-c:a", codec, *meta, str(path))
+    return path
+
+
+def good(path: Path, **more: str) -> Path:
+    return sound(path, **{"title": TITLE, "artist": ARTIST, **more})
+
+
+# ------------------------------------------------------------------------------------------------ the check of the sound
+
+
+@pytest.mark.parametrize("bits", ["s16", "s32"])
+def test_a_whole_flac_of_the_song_is_taken(tmp_path: Path, bits: str) -> None:
+    path = tmp_path / "a.flac"
+    ffmpeg(
+        "-f", "lavfi", "-i", f"sine=frequency=440:duration={SECONDS}", "-sample_fmt", bits, "-c:a", "flac",
+        "-metadata", f"title={TITLE}", "-metadata", f"artist={ARTIST}", str(path),
+    )  # fmt: skip
+    assert verify(path, WANTED).duration_ms == SECONDS * 1000
+
+
+def test_an_mp3_renamed_to_flac_is_refused(tmp_path: Path) -> None:
+    mp3 = sound(tmp_path / "a.mp3", title=TITLE, artist=ARTIST)
+    renamed = tmp_path / "a.flac"
+    renamed.write_bytes(mp3.read_bytes())
+    with pytest.raises(Refused, match="not a FLAC"):
+        verify(renamed, WANTED)
+
+
+def test_a_cut_off_flac_is_refused(tmp_path: Path) -> None:
+    whole = good(tmp_path / "a.flac").read_bytes()
+    cut = tmp_path / "cut.flac"
+    for length in (len(whole) // 2, len(whole) - 100):
+        cut.write_bytes(whole[:length])
+        with pytest.raises(Refused, match="damaged|read as FLAC"):
+            verify(cut, WANTED)
+
+
+def test_a_damaged_flac_is_refused(tmp_path: Path) -> None:
+    data = bytearray(good(tmp_path / "a.flac").read_bytes())
+    middle = len(data) // 2
+    data[middle : middle + 200] = bytes(200)
+    broken = tmp_path / "broken.flac"
+    broken.write_bytes(bytes(data))
+    with pytest.raises(Refused, match="damaged"):
+        verify(broken, WANTED)
+
+
+@pytest.mark.parametrize(
+    ("tags", "seconds", "words"),
+    [
+        ({"title": "Another Song", "artist": ARTIST}, SECONDS, "title differs"),
+        ({"title": f"{TITLE} (Remix)", "artist": ARTIST}, SECONDS, "title differs"),
+        ({"title": TITLE, "artist": "Loud Mountains"}, SECONDS, "another artist"),
+        ({"artist": ARTIST}, SECONDS, "which song and artist"),
+        ({"title": TITLE, "artist": ARTIST}, SECONDS + 8, "length differs"),
+    ],
+)
+def test_a_flac_of_something_else_is_refused(tmp_path: Path, tags: dict[str, str], seconds: int, words: str) -> None:
+    path = sound(tmp_path / "a.flac", seconds=seconds, **tags)
+    with pytest.raises(Refused, match=words):
+        verify(path, WANTED)
+
+
+# ------------------------------------------------------------------------------------------------ one song, into a real music server
+
+
+def test_a_lossless_copy_is_added_beside_the_original_and_the_music_server_lists_it(rig: Rig, tmp_path: Path) -> None:
+    artist = f"The Quiet Rivers {secrets.token_hex(3)}"
+    original = MUSIC / artist / "Night Ferry" / "03 - Paper Lanterns.mp3"
+    # The tags that make an album's identity in the music server: a copy that lost any of them would be filed as a second album of the same name.
+    sound(
+        original,
+        title=TITLE,
+        artist=artist,
+        album="Night Ferry",
+        album_artist=artist,
+        track="3/12",
+        date="2019",
+        releasedate="2019-05-02",
+        originaldate="2018",
+        albumversion="Deluxe",
+        musicbrainz_albumid="0f0f0f0f-0000-4000-8000-000000000001",
+    )
+    before = original.read_bytes()
+    scan_and_wait(rig.svc.music)
+    assert link_library(rig.svc.db, rig.svc.music).complete
+    with rig.svc.db.read() as conn:
+        ref_id = conn.execute("SELECT id FROM song_ref WHERE title = ? AND artists LIKE ?", (TITLE, f"%{artist}%")).fetchone()[
+            "id"
+        ]
+        old_id = refs.get_ref(conn, ref_id)["file"]["navidromeSongId"]
+    album_before = rig.svc.music.get_song(old_id)["albumId"]
+
+    downloads = tmp_path / "downloads"
+    downloads.mkdir()
+    slskd = FakeSlskd(downloads)
+    peer = sound(tmp_path / "peer.flac", title=TITLE, artist=artist, album="Some Other Release")
+    slskd.shares("peer-one", f"m\\{artist}\\{TITLE}.flac", peer.read_bytes())
+    lossless = rig.svc.lossless
+    lossless._slskd, lossless._downloads = slskd.client, downloads  # noqa: SLF001 - the fake in slskd's place
+    lossless.connect("http://slskd.invalid:5030", KEY, by="command")
+    HostSettings(rig.svc.db).put(addon_key("lossless"), "yours", "command")
+
+    lossless.want(ref_id, by="command")
+    for _ in range(60):
+        lossless.step()
+        state = lossless.requests()[0]
+        if state["state"] in ("done", "failed"):
+            break
+        scan_and_wait(rig.svc.music)
+    assert state["state"] == "done", state
+
+    placed = list((MUSIC / "Encore" / artist).rglob("*.flac"))
+    assert len(placed) == 1 and original.read_bytes() == before, "added beside, the original untouched"
+    with rig.svc.db.read() as conn:
+        ref = refs.get_ref(conn, ref_id)
+        rows = conn.execute("SELECT COUNT(*) AS n FROM song_ref WHERE artists LIKE ?", (f"%{artist}%",)).fetchone()["n"]
+    assert ref["file"]["codec"] == "flac" and ref["file"]["meta"]["suffix"] == "flac"
+    listed = rig.svc.music.get_song(ref["file"]["navidromeSongId"])
+    assert listed["title"] == TITLE and listed["artist"] == artist and listed["album"] == "Night Ferry"
+    assert listed["albumId"] == album_before, "on the very same album, not a second one of the same name"
+    assert rows == 1, "the copy is the same song to the server, not a second one"
+    assert not list((MUSIC / "Encore" / artist).rglob(".encore-lossless-*"))

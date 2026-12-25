@@ -122,7 +122,10 @@ export function renderQuality(main) {
     if (status.on) {
       const off = el("button", { type: "button", id: "turn-off" }, "Turn off");
       off.addEventListener("click", () => change({ state: "off" }, off));
-      body = [el("p", { class: "muted" }, "Encore asks your slskd only for the songs you pick on this page."), el("div", { class: "row end" }, off)];
+      // why no song can be asked for right now, said here where the person is looking and not only in the side column
+      const stopping = [status.connection, status.downloads, status.library].filter((check) => !check.ok).map((check) => el("p", { class: "warnwords" }, check.words));
+      if (!status.downloads.ok) stopping.push(fold("What to type on the computer that runs Encore", el("p", { class: "keybox addr" }, status.downloadsCommand)));
+      body = [el("p", { class: "muted" }, "Encore asks your slskd only for the songs you pick on this page."), ...stopping, el("div", { class: "row end" }, off)];
     } else if (!status.address || !status.keySet) {
       body = [el("p", { class: "muted" }, "Enter your slskd's address and key below. Then you can turn this on.")];
     } else {
