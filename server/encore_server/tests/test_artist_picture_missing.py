@@ -148,7 +148,10 @@ def test_the_bands_own_picture_beats_its_leaders() -> None:
     assert found is not None and found.url == PICTURE and not found.leader
 
 
-@pytest.mark.parametrize(("songs", "written"), [(["Paper Boats"], False), (["Paper Boats", "Slow Tide"], True)])
+@pytest.mark.parametrize(
+    ("songs", "written"),
+    [(["Paper Boats"], False), (["Paper Boats", "Paper Boats (Live)"], False), (["Paper Boats", "Slow Tide"], True)],
+)
 def test_one_song_is_not_enough_to_give_a_group_its_leaders_picture(tmp_path: Path, songs: list[str], written: bool) -> None:
     db, music, clock = database(tmp_path), tmp_path / "music", Clock()
     for title in songs:

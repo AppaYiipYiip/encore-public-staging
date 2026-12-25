@@ -324,14 +324,15 @@ class ArtistFinder:
             }
 
     def _ask(self, name: str, songs: list[tuple[str, str | None, int | None]]) -> str | None:
-        led: dict[str, int] = {}  # the leader's pictures offered so far, and by how many songs
+        led: dict[str, set[str]] = {}  # the leader's pictures offered so far, and by which songs ("X" and "X (Live)" are one)
         for index, (title, album, duration_ms) in enumerate(songs):
             if index:
                 self._sleep(self._pause)
             answer = self._lookup(name, title, album, duration_ms)
             if isinstance(answer, LeaderPicture):
-                led[answer.url] = led.get(answer.url, 0) + 1
-                if led[answer.url] >= LEADER_SONGS:
+                songs_for_it = led.setdefault(answer.url, set())
+                songs_for_it.add(title_key(title))
+                if len(songs_for_it) >= LEADER_SONGS:
                     return answer.url
             elif answer:
                 return answer
