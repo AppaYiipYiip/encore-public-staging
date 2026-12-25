@@ -189,6 +189,10 @@ def test_the_music_servers_made_up_picture_is_not_passed_on_as_a_real_one(rig) -
     assert response.status_code == 404, (
         f"the made-up picture was served as a real one ({response.status_code}, {response.headers.get('cache-control')!r})"
     )
+    # The mark a phone needs to drop a placeholder it kept; a 404 while the music server is away has none.
+    assert response.headers.get("cache-control") == "no-store"
+    away = client.get(client.get(f"{V1}/covers/al-9/url", params=creds("marwa")).json()["url"])
+    assert away.status_code == 404 and away.headers.get("cache-control") != "no-store"
 
 
 def test_covers_are_refused_without_the_signature_and_for_ids_that_are_not_ids(rig) -> None:  # type: ignore[no-untyped-def]

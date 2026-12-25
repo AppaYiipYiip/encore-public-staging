@@ -5,6 +5,13 @@ import 'package:http/http.dart' as http;
 
 import '../../core/logger.dart';
 
+/// "The server has no picture for this", said on purpose (the `no-store` marker): unlike a 404 while the music server is away, a picture kept
+/// from before is then known to be wrong.
+class NoPictureException extends HttpExceptionWithStatus {
+  NoPictureException({required Uri uri})
+      : super(404, 'The server has no picture for this.', uri: uri);
+}
+
 /// Fetches pictures for the cover cache, and refuses the blank record the music server makes up for an album it has no art for.
 ///
 /// That placeholder is a perfectly good picture to a file cache, so it was stored for a year under the album's id, and an album whose art was
@@ -39,8 +46,7 @@ class CoverFileService extends FileService {
       unawaited(response.stream.drain<void>().then<void>((_) {},
           onError: (Object error) => Log.debug(
               'covers', 'a refused picture was not read out: $error')));
-      throw HttpExceptionWithStatus(404, 'The server has no picture for this.',
-          uri: request.url);
+      throw NoPictureException(uri: request.url);
     }
     return HttpGetResponse(response);
   }

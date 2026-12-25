@@ -1,9 +1,12 @@
 import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:encore/data/covers/cover_file_service.dart';
 import 'package:encore/data/covers/pinning_cache.dart';
 import 'package:flutter_cache_manager/flutter_cache_manager.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
 
 /// P1-10 (owner, 13 Nov 2026): the pictures of a downloaded song are kept with it, once each, and offline nothing is a letter. The cover
 /// cache is least-recently-used and lives where Android may clear it; a PINNED picture is a copy that neither of those can take.
@@ -44,7 +47,7 @@ void main() {
   late Directory root;
   late _MemoryRegistry registry;
 
-  PinningCacheManager make({CacheManager? brokenPinned}) {
+  PinningCacheManager make({CacheManager? brokenPinned, FileService? server}) {
     final normal = Directory('${root.path}/normal');
     final pinned = Directory('${root.path}/pinned');
     return PinningCacheManager(
@@ -52,6 +55,7 @@ void main() {
         'normal',
         repo: JsonCacheInfoRepository(path: '${root.path}/normal.json'),
         fileSystem: DirectoryFileSystem(() async => normal),
+        fileService: server ?? HttpFileService(),
       ),
       pinned: brokenPinned ??
           CacheManager(
@@ -253,5 +257,77 @@ void main() {
     expect(await read(cache, 'k'), isNull);
     expect(await cache.pinnedKeys(), isEmpty);
     expect(registry.saved, isEmpty);
+  });
+
+  group('a pinned picture is asked for again', () {
+    const url = 'http://home.test/cover';
+    const key = 'cover:1:al-1:256';
+    late int requests;
+
+    FileService answering(int status,
+            {List<int> body = const [], Map<String, String>? headers}) =>
+        CoverFileService(client: MockClient((_) async {
+          requests++;
+          return http.Response.bytes(body, status, headers: headers ?? {});
+        }));
+
+    /// A placeholder, pinned the way the app before this did it: good for ten years.
+    Future<PinningCacheManager> held(FileService server) async {
+      final cache = make(server: server);
+      await cache.putFile(url, bytes(1),
+          key: key, maxAge: const Duration(days: 1));
+      registry.saved = {
+        key: {1}
+      };
+      await cache.pinnedStore
+          .putFile(url, bytes(1), key: key, maxAge: const Duration(days: 3650));
+      return cache;
+    }
+
+    setUp(() => requests = 0);
+
+    test('"there is no picture" throws the kept copy away, in both stores',
+        () async {
+      final cache =
+          await held(answering(404, headers: {'cache-control': 'no-store'}));
+
+      await cache.checkPin(key, url);
+
+      expect(await read(cache, key), isNull);
+      expect(await cache.isPinned(key), isFalse);
+    });
+
+    test('a real picture replaces the kept one and is then trusted', () async {
+      final cache = await held(answering(200,
+          body: bytes(7),
+          headers: {'cache-control': 'private, max-age=86400'}));
+
+      await cache.checkPin(key, url);
+      await cache.checkPin(key, url);
+
+      expect(await read(cache, key), bytes(7));
+      expect(requests, 1);
+    });
+
+    test('a server that cannot say keeps the copy', () async {
+      final cache = await held(answering(404));
+
+      await expectLater(
+          cache.checkPin(key, url), throwsA(isA<HttpExceptionWithStatus>()));
+
+      expect(await read(cache, key), bytes(1));
+      expect(await cache.isPinned(key), isTrue);
+    });
+
+    test('a picture that was just pinned is not asked for', () async {
+      final cache = make(server: answering(404));
+      await cache.putFile(url, bytes(1),
+          key: key, maxAge: const Duration(days: 1));
+      await cache.pin(key, owner: 1);
+
+      await cache.checkPin(key, url);
+
+      expect(requests, 0);
+    });
   });
 }

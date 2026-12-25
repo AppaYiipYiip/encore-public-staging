@@ -6,7 +6,7 @@ import logging
 from typing import Any
 
 from fastapi import Request
-from fastapi.responses import Response, StreamingResponse
+from fastapi.responses import JSONResponse, Response, StreamingResponse
 from starlette.concurrency import iterate_in_threadpool
 
 from .. import (
@@ -18,6 +18,7 @@ from ..auth import (
     valid_stream_signature,
 )
 from ..errors import ApiError
+from ..navidrome import NoPicture
 from ..sources.youtube.errors import DownloadError
 from ..sources.youtube.source import wanted_from_ref
 from ..sources.youtube.stream import StreamError
@@ -50,7 +51,12 @@ def cover(cover_id: str, request: Request) -> Response:
         raise ApiError("unauthorized", "This picture address has expired. Ask the app for it again.")
     if size is not None and not 16 <= size <= 2000:
         raise ApiError("validation", "A picture is asked for between 16 and 2000 pixels.")
-    found = svc.music.cover(cover_id, size) if svc.music is not None and svc.music.configured else None
+    try:
+        found = svc.music.cover(cover_id, size) if svc.music is not None and svc.music.configured else None
+    except NoPicture:
+        # Marked, so a phone can tell "there is none" from "the music server is away" and drop a placeholder it kept.
+        none = ApiError("not_found", "There is no such picture.")
+        return JSONResponse(none.body(), status_code=none.status, headers={"Cache-Control": "no-store"})
     if found is None:
         raise ApiError("not_found", "There is no such picture.")
     content, kind = found

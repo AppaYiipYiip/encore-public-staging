@@ -24,6 +24,10 @@ log = logging.getLogger("encore_server.navidrome")
 _MAX_COVER = 3 * 1024 * 1024
 
 
+class NoPicture(Exception):
+    """The music server has no art for the id asked (it answered with its made-up picture)."""
+
+
 class NavidromeClient:
     def __init__(self, base_url: str, user: str, password: str, *, client: httpx.Client | None = None) -> None:
         self._base = base_url.rstrip("/")
@@ -110,10 +114,10 @@ class NavidromeClient:
         return Upstream(status=response.status_code, headers=headers, body=body(), close=response.close)
 
     def cover(self, cover_id: str, size: int | None = None) -> tuple[bytes, str] | None:
-        """The picture the music server has under [cover_id] (and its type), or `None`.
+        """The picture the music server has under [cover_id] (and its type), or `None` when it could not be had.
 
-        A music server that has no art answers with a made-up picture marked `no-store`: that is refused, not handed
-        on as a real cover (the app refuses the same marker), so the album's own cover can be shown instead."""
+        A music server that has no art answers with a made-up picture marked `no-store`: that raises [NoPicture], so it is
+        not handed on as a real cover."""
         extra: dict[str, object] = {"id": cover_id}
         if size:
             extra["size"] = size
@@ -125,7 +129,9 @@ class NavidromeClient:
         kind = response.headers.get("content-type", "")
         cache_control = response.headers.get("cache-control", "")
         made_up = any(part.strip().lower() == "no-store" for part in cache_control.split(","))
-        if response.status_code != 200 or not kind.startswith("image/") or len(response.content) > _MAX_COVER or made_up:
+        if made_up:
+            raise NoPicture
+        if response.status_code != 200 or not kind.startswith("image/") or len(response.content) > _MAX_COVER:
             return None
         return response.content, kind
 

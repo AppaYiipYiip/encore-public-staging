@@ -90,7 +90,7 @@ class CoverArt extends ConsumerWidget {
   final String? coverArtId;
 
   /// A direct artwork URL (catalogue results); used when there is no server
-  /// cover id.
+  /// cover id, or its picture cannot be had.
   final String? imageUrl;
 
   /// Related cover ids used for the collage when [coverArtId] is missing or
@@ -122,7 +122,8 @@ class CoverArt extends ConsumerWidget {
             : 160.0;
         final px = (logical * dpr).ceil();
 
-        Widget fallback() {
+        // Neither the library's picture nor a direct one: a collage, the catalogue's by name, or the monogram.
+        Widget generic() {
           if (mosaicIds.isNotEmpty) {
             return CoverMosaic(coverIds: mosaicIds, label: fallbackLabel);
           }
@@ -142,25 +143,26 @@ class CoverArt extends ConsumerWidget {
           );
         }
 
-        final direct = imageUrl;
-        if ((coverArtId == null || coverArtId!.isEmpty) &&
-            direct != null &&
-            direct.isNotEmpty) {
-          return CachedNetworkImage(
-            imageUrl: direct,
-            cacheKey: 'url:$direct',
-            cacheManager: coverCacheManager,
-            fit: fit,
-            memCacheWidth: CoverArtResolver.bucket(px),
-            fadeInDuration: const Duration(milliseconds: 150),
-            fadeOutDuration: Duration.zero,
-            placeholder: (_, __) =>
-                ColoredBox(color: context.colors.surfaceHigh),
-            errorWidget: (_, __, ___) => fallback(),
-          );
-        }
+        Widget address(String url) => CachedNetworkImage(
+              imageUrl: url,
+              cacheKey: 'url:$url',
+              cacheManager: coverCacheManager,
+              fit: fit,
+              memCacheWidth: CoverArtResolver.bucket(px),
+              fadeInDuration: const Duration(milliseconds: 150),
+              fadeOutDuration: Duration.zero,
+              placeholder: (_, __) =>
+                  ColoredBox(color: context.colors.surfaceHigh),
+              errorWidget: (_, __, ___) => generic(),
+            );
 
         final id = coverArtId;
+        final direct = imageUrl;
+        final hasDirect = direct != null && direct.isNotEmpty;
+        // The library's own picture comes first (it shows offline); when it cannot be had, the direct one still can.
+        Widget fallback() => hasDirect ? address(direct) : generic();
+
+        if ((id == null || id.isEmpty) && hasDirect) return address(direct);
         if (id == null || id.isEmpty || resolver == null) return fallback();
 
         final r = resolver.resolve(id, px);

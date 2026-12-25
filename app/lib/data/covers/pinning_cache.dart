@@ -5,8 +5,10 @@ import 'dart:io' as io;
 import 'package:file/file.dart' hide FileSystem;
 import 'package:file/local.dart';
 import 'package:flutter_cache_manager/flutter_cache_manager.dart';
+import 'package:meta/meta.dart';
 
 import '../../core/logger.dart';
+import 'cover_file_service.dart';
 
 /// Where the files of a cache live, given by the caller: the cache manager's own file system always uses the temporary directory, which Android
 /// clears with "Clear cache" and may clear on its own, and the pictures of downloaded songs must outlive both (P1-10).
@@ -95,6 +97,10 @@ class PinningCacheManager extends CacheManager {
         _registry = registry;
 
   final CacheManager _pinned;
+
+  /// The pinned store itself (tests put in it what an older app left there).
+  @visibleForTesting
+  CacheManager get pinnedStore => _pinned;
   final PinRegistry _registry;
   Map<String, Set<int>>? _owners;
 
@@ -111,6 +117,35 @@ class PinningCacheManager extends CacheManager {
       Log.debug('covers', 'the pinned store could not be read: $error');
     }
     return super.getFileFromCache(key, ignoreMemCache: ignoreMemCache);
+  }
+
+  /// How long a pinned picture is trusted before the server is asked again ([checkPin]).
+  static const pinAge = Duration(days: 7);
+
+  /// Asks the server again, at [url], for the pinned picture under [key] once it is older than [pinAge]. A pin was kept for ten years and never
+  /// looked at again, so a placeholder pinned once stayed for good. A new picture replaces the copy; "no picture" ([NoPictureException]) throws
+  /// the copy away; any other failure keeps it and is thrown to the caller.
+  Future<void> checkPin(String key, String url) async {
+    final owners = await _load();
+    if (!owners.containsKey(key)) return;
+    final held = await _pinned.getFileFromCache(key);
+    if (held == null) return;
+    final now = DateTime.now();
+    // Pins from before this have a date years ahead: they are due too.
+    if (held.validTill.isAfter(now) &&
+        held.validTill.isBefore(now.add(pinAge))) {
+      return;
+    }
+    try {
+      final fresh = await downloadFile(url, key: key);
+      await _pinned.putFile(url, await fresh.file.readAsBytes(),
+          key: key, maxAge: pinAge, fileExtension: 'jpg');
+    } on NoPictureException {
+      owners.remove(key);
+      await _pinned.removeFile(key);
+      await removeFile(key);
+      await _registry.save(owners);
+    }
   }
 
   Future<Map<String, Set<int>>> _load() async =>
@@ -137,7 +172,7 @@ class PinningCacheManager extends CacheManager {
       cached.originalUrl,
       await cached.file.readAsBytes(),
       key: key,
-      maxAge: const Duration(days: 3650),
+      maxAge: pinAge,
       fileExtension: 'jpg',
     );
     (owners[key] ??= <int>{}).add(owner);

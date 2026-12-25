@@ -12,6 +12,9 @@ typedef CoverFetch = Future<void> Function(String coverArtId, int size);
 /// Pins the cached picture under [cacheKey] (a copy the cache cleaning cannot take); `false` when it is not cached to copy (P1-10).
 typedef CoverPin = Future<bool> Function(String cacheKey);
 
+/// Asks again for a pinned picture that is due, and drops it if the server now says it has none.
+typedef CoverCheckPin = Future<void> Function(String coverArtId, int size);
+
 /// Releases every pin that is not in [wantedKeys] (P1-10).
 typedef CoverRetain = Future<void> Function(Set<String> wantedKeys);
 
@@ -25,18 +28,21 @@ class CoverPrefetcher {
     required CoverFetch fetch,
     CoverPin? pin,
     CoverRetain? retain,
+    CoverCheckPin? checkPin,
     this.concurrency = 2,
     this.giveUpAfter = 4,
   })  : _isCached = isCached,
         _fetch = fetch,
         _pin = pin,
-        _retain = retain;
+        _retain = retain,
+        _checkPin = checkPin;
 
   final int serverId;
   final CoverIsCached _isCached;
   final CoverFetch _fetch;
   final CoverPin? _pin;
   final CoverRetain? _retain;
+  final CoverCheckPin? _checkPin;
 
   /// How many covers are downloaded at once: a background job, it never competes with the song that is playing.
   final int concurrency;
@@ -70,6 +76,7 @@ class CoverPrefetcher {
       for (final id in {...ids})
         if (id.isNotEmpty) id,
     ];
+    await _checkPins(wanted, sizes);
     await prefetch(wanted, sizes: sizes);
     var pinned = 0;
     final pin = _pin;
@@ -86,6 +93,23 @@ class CoverPrefetcher {
           CoverSize.key(serverId, id, size),
     });
     return pinned;
+  }
+
+  Future<void> _checkPins(List<String> ids, List<int> sizes) async {
+    final check = _checkPin;
+    if (check == null) return;
+    var failures = 0;
+    for (final id in ids) {
+      for (final size in sizes) {
+        try {
+          await check(id, size);
+          failures = 0;
+        } on Object catch (error) {
+          Log.debug('covers', 'pin $id ($size) was not checked: $error');
+          if (++failures >= giveUpAfter) return;
+        }
+      }
+    }
   }
 
   Future<int> _run(List<String> ids, List<int> sizes) async {
