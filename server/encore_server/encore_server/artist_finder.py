@@ -7,7 +7,7 @@ outranks the real artist. About one artist in ten has no picture, famous ones in
 
 **What this does.** An artist is known by one of its own songs, not by its name: the catalogue is asked about a song the server holds ("Bob Marley",
 "Could You Be Loved"), a hit counts only when its title is that song and its artist is the artist (or leads the credit: "Bob Marley & The
-Wailers"; a band named after its leader, "The Nora Vale Experience", may be credited to "Nora Vale" alone), and the picture of *that* artist is written as `artist.jpg` in the artist's own folder (the one the keeper keeps its albums in) inside the server's own `Encore/` folder, which is
+Wailers"; a band named after its leader, "The Nora Vale Experience", may be credited to "Nora Vale" alone, which counts only when two of its songs are as long as the leader's recordings, because a tribute act carries the same kind of name), and the picture of *that* artist is written as `artist.jpg` in the artist's own folder (the one the keeper keeps its albums in) inside the server's own `Encore/` folder, which is
 the music server's second source of an artist picture. So a Host's own upload or picture file still wins, every player of the music server sees it, it
 survives a rebuild of the music server's database, and no phone changes: the picture arrives as the artist's `coverArt` through the ordinary
 pictures route. The Host's own music folders are never written to; an artist whose songs live there is left to the music server (not covered, see
@@ -17,7 +17,7 @@ docs/11 ADR-R46).
 "none" (an artist it is still resolving carries an id), so the list is made of settled misses, not of pictures on their way.
 
 **Pace.** Part of the hourly errands, at most 20 artists a pass, three songs at most per artist, a pause between look-ups; a miss is remembered for a
-week (a miss of older matching rules is asked again at once), a failed attempt is retried at the next pass (its remembered address first, then the catalogue again if that address fails), a written picture
+week (a miss of older matching rules is asked again at once), a failed attempt is retried at the next pass (its remembered address first, then the catalogue again if that address fails), and one that keeps failing less and less often, down to a few times a day, a written picture
 is fetched again when its file is gone, and a catalogue that could not be asked ends the pass and is not remembered as a miss. A scan of the music server that is running (the cover finder,
 which runs just before, asks for one whenever it found a picture) is waited for, up to a minute, so the pass is not lost for an hour (B-127).
 """
@@ -49,6 +49,13 @@ log = logging.getLogger("encore_server.artist_finder")
 
 #: How long an artist nothing was found for is left alone.
 RETRY_AFTER_MS = 7 * 24 * 3600 * 1000
+_HOUR_MS = 3600 * 1000
+#: The longest wait after a failed download or write, however often it failed: a few tries a day.
+FAILED_WAIT_CAP_H = 8
+#: How far a catalogue recording's length (whole seconds) may be from the server's own file and still be that recording.
+LENGTH_TOLERANCE_MS = 2000
+#: How many different songs must be the leader's own recordings before a group gets the leader's picture.
+LEADER_SONGS = 2
 #: How many of an artist's own songs are tried before giving up on it.
 SONGS_PER_ARTIST = 3
 #: The picture's file name in the artist's folder: the first of the music server's own names for it (`artist.*`).
@@ -77,8 +84,15 @@ class Music(Protocol):
     def scanning(self) -> bool | None: ...
 
 
+@dataclass(frozen=True)
+class LeaderPicture:
+    """The picture of the person a group is named after: one song's worth of proof, not yet enough (see [LEADER_SONGS])."""
+
+    url: str
+
+
 class ArtistLookup(Protocol):
-    def __call__(self, artist: str, title: str, album: str | None) -> str | None:
+    def __call__(self, artist: str, title: str, album: str | None, duration_ms: int | None = None) -> str | LeaderPicture | None:
         """The address of the artist's picture, or `None` (no hit proves who the artist is). Raises [LookupUnavailable] when it could not be asked."""
         ...
 
@@ -87,6 +101,8 @@ class ArtistLookup(Protocol):
 class ArtistPicture:
     url: str
     source_id: str
+    #: The picture of the person the group is named after, not of the name itself.
+    leader: bool = False
 
 
 def _key(name: str) -> str:
@@ -105,17 +121,33 @@ def _leader(artist: str) -> str:
     return key if rest != artist and len(key.split()) >= 2 else ""
 
 
-def pick_artist_picture(hits: list[dict[str, Any]], *, artist: str, title: str) -> ArtistPicture | None:
+def _same_length(hit: dict[str, Any], duration_ms: int | None) -> bool:
+    seconds = hit.get("duration")
+    return duration_ms is not None and isinstance(seconds, int) and abs(seconds * 1000 - duration_ms) <= LENGTH_TOLERANCE_MS
+
+
+def pick_artist_picture(
+    hits: list[dict[str, Any]], *, artist: str, title: str, duration_ms: int | None = None
+) -> ArtistPicture | None:
     """The picture of the artist who made the song [title], among the catalogue's [hits] for it; `None` when no hit proves it.
 
     A hit counts when its title is the song's, and its artist is [artist] (the same name), or [artist] is the lead name of its credit ("Bob Marley"
     in "Bob Marley & The Wailers"; the second name of a credit is somebody else's picture), or the credit is the person [artist] is named after
     (see [_leader]). The same name wins over a lead name and that over a leader, whatever the order.
+
+    A leader needs more than the name: the recording must be as long as the server's own file [duration_ms] (a tribute act's is its own), and the
+    catalogue must not list this song under [artist]'s own name (with or without a picture).
     A picture of nobody (the grey silhouette) is dropped before choosing, so a namesake with a real picture is found behind one without."""
     want_title, want_artist, leader = title_key(title), _key(artist), _leader(artist)
     if not want_title or not want_artist:
         return None
     best: tuple[int, ArtistPicture] | None = None
+    own_name_listed = any(
+        title_key(str(hit.get("title", ""))) == want_title
+        and isinstance(hit.get("artist"), dict)
+        and _key(str(hit["artist"].get("name", ""))) == want_artist
+        for hit in hits
+    )
     for hit in hits:
         credited = hit.get("artist")
         if not isinstance(credited, dict) or title_key(str(hit.get("title", ""))) != want_title:
@@ -126,7 +158,7 @@ def pick_artist_picture(hits: list[dict[str, Any]], *, artist: str, title: str) 
             rank = 2
         elif parts and _key(parts[0]) == want_artist:
             rank = 1
-        elif leader and _key(name) == leader:
+        elif leader and not own_name_listed and _key(name) == leader and _same_length(hit, duration_ms):
             rank = 0
         else:
             continue
@@ -134,15 +166,19 @@ def pick_artist_picture(hits: list[dict[str, Any]], *, artist: str, title: str) 
         if not isinstance(picture, str) or PLACEHOLDER_ARTIST_PICTURE in picture or not cover_url_ok(picture):
             continue
         if best is None or rank > best[0]:
-            best = (rank, ArtistPicture(picture, str(credited.get("id", ""))))
+            best = (rank, ArtistPicture(picture, str(credited.get("id", "")), leader=rank == 0))
     return best[1] if best else None
 
 
-def deezer_artist_picture(artist: str, title: str, album: str | None, *, client: httpx.Client | None = None) -> str | None:
+def deezer_artist_picture(
+    artist: str, title: str, album: str | None, duration_ms: int | None = None, *, client: httpx.Client | None = None
+) -> str | LeaderPicture | None:
     """The address of [artist]'s picture, known by its song [title]; `None` when the catalogue's answer does not prove who the artist is. Raises
     [LookupUnavailable] when the catalogue could not be asked."""
-    found = pick_artist_picture(search_tracks(artist, title, client=client), artist=artist, title=title)
-    return found.url if found else None
+    found = pick_artist_picture(search_tracks(artist, title, client=client), artist=artist, title=title, duration_ms=duration_ms)
+    if found is None:
+        return None
+    return LeaderPicture(found.url) if found.leader else found.url
 
 
 @dataclass
@@ -211,6 +247,7 @@ class ArtistFinder:
             return report
         now = self._clock()
         due = self._due(listed, now)
+        failures = self._failures()
         wrote = False
         for artist_id, name, source_url in due:
             if report.looked >= self._per_pass:
@@ -221,6 +258,7 @@ class ArtistFinder:
                 continue  # nowhere the server may write, or a picture of the Host's own there: nothing is asked of the catalogue
             report.looked += 1
             url = source_url  # the address a failed attempt already had: tried again before the catalogue is asked
+            tried_url = url
             remembered = url is not None
             if url is None:
                 try:
@@ -243,7 +281,9 @@ class ArtistFinder:
                     report.complete = False
                     break
             # outcome 'none' with an address means "the catalogue named a picture and it was not written", not "no picture exists".
-            self._remember(artist_id, name, now, "found" if written else "none", url)
+            # Failures of one and the same address add up and space its retries out; a new address starts again.
+            count = 0 if written or not url else 1 + (failures.get(artist_id, 0) if url == tried_url else 0)
+            self._remember(artist_id, name, now, "found" if written else "none", url, count)
             self._sleep(self._pause)
             if written:
                 wrote = True
@@ -261,7 +301,8 @@ class ArtistFinder:
         asked about longest ago (never: first) at the front, so a pass that stops at its limit goes on with others at the next.
 
         A row is a settled miss only when the catalogue answered nothing (`source_url` is None). A failed fetch or write keeps
-        its address and is retried at the next pass; a written picture is looked at again because its file may be gone."""
+        its address and is retried, at the next pass the first time and then less often ([_wait_after]); a written picture is looked
+        at again because its file may be gone."""
         with self._db.read() as conn:
             rows = {
                 row["artist_id"]: (row["tried_at"], row["source_url"], row["source"])
@@ -270,38 +311,45 @@ class ArtistFinder:
         due = [
             (artist_id, name, rows[artist_id][1] if artist_id in rows else None)
             for artist_id, name in listed
-            if (
-                artist_id not in rows
-                or rows[artist_id][1] is not None
-                or rows[artist_id][2] != RULES
-                or now - rows[artist_id][0] >= RETRY_AFTER_MS
-            )
-            and not is_unknown_artist(name)
+            if (artist_id not in rows or _is_due(*rows[artist_id], now)) and not is_unknown_artist(name)
         ]
         due.sort(key=lambda item: rows[item[0]][0] if item[0] in rows else 0)
         return due
 
-    def _ask(self, name: str, songs: list[tuple[str, str | None]]) -> str | None:
-        for index, (title, album) in enumerate(songs):
+    def _failures(self) -> dict[str, int]:
+        with self._db.read() as conn:
+            return {
+                row["artist_id"]: _failure_count(row["source"])
+                for row in conn.execute("SELECT artist_id, source FROM artist_picture").fetchall()
+            }
+
+    def _ask(self, name: str, songs: list[tuple[str, str | None, int | None]]) -> str | None:
+        led: dict[str, int] = {}  # the leader's pictures offered so far, and by how many songs
+        for index, (title, album, duration_ms) in enumerate(songs):
             if index:
                 self._sleep(self._pause)
-            url = self._lookup(name, title, album)
-            if url:
-                return url
+            answer = self._lookup(name, title, album, duration_ms)
+            if isinstance(answer, LeaderPicture):
+                led[answer.url] = led.get(answer.url, 0) + 1
+                if led[answer.url] >= LEADER_SONGS:
+                    return answer.url
+            elif answer:
+                return answer
         return None
 
-    def _remember(self, artist_id: str, name: str, now: int, outcome: str, url: str | None) -> None:
+    def _remember(self, artist_id: str, name: str, now: int, outcome: str, url: str | None, failures: int = 0) -> None:
+        source = RULES if not url else f"deezer:{failures}" if failures else "deezer"
         with self._db.tx() as conn:
             conn.execute(
                 "INSERT INTO artist_picture (artist_id, name, tried_at, outcome, source, source_url) VALUES (?, ?, ?, ?, ?, ?)"
                 " ON CONFLICT(artist_id) DO UPDATE SET name = excluded.name, tried_at = excluded.tried_at, outcome = excluded.outcome,"
                 " source = excluded.source, source_url = excluded.source_url",
-                (artist_id, name, now, outcome, "deezer" if url else RULES, url),
+                (artist_id, name, now, outcome, source, url),
             )
 
     # ------------------------------------------------------------------ what the server holds of an artist
 
-    def _own_songs(self, name: str) -> tuple[Path | None, list[tuple[str, str | None]]]:
+    def _own_songs(self, name: str) -> tuple[Path | None, list[tuple[str, str | None, int | None]]]:
         """The folder of the server's own that is this artist's (`Encore/<artist>`) and a few of the artist's songs the server holds, or no folder.
 
         The folder is the one the keeper itself puts the artist's albums in ([artist_folder], the keeper's own rule), and it must be a real folder
@@ -323,12 +371,12 @@ class ArtistFinder:
         # N-26: a name is an artist when ONE of its songs is a performer's (declared, title, or no facts: as before). A name whose songs are ALL a channel's
         # or nobody's is not asked about, and the songs it is asked about with are the performer's own: a channel's "song" is a whole video title.
         rows = [row for row in rows if is_performer(row["basis"])]
-        songs: list[tuple[str, str | None]] = []
+        songs: list[tuple[str, str | None, int | None]] = []
         seen: set[str] = set()
         for row in rows:
             if row["title"] not in seen and len(songs) < SONGS_PER_ARTIST:
                 seen.add(row["title"])
-                songs.append((str(row["title"]), row["album"]))
+                songs.append((str(row["title"]), row["album"], row["duration_ms"]))
         return (folder, songs) if songs else (None, [])
 
     @staticmethod
@@ -360,6 +408,24 @@ class ArtistFinder:
         return True
 
 
+def _failure_count(source: str | None) -> int:
+    _, _, count = (source or "").partition(":")
+    return int(count) if count.isdigit() else 0
+
+
+def _wait_after(failures: int) -> int:
+    """How long after its [failures]th failure in a row an address is left alone. Half an hour under 2, 4 and 8 hours, so an hourly pass lands on those."""
+    if failures < 2:
+        return 0
+    return min(2 ** (failures - 1), FAILED_WAIT_CAP_H) * _HOUR_MS - _HOUR_MS // 2
+
+
+def _is_due(tried_at: int, source_url: str | None, source: str | None, now: int) -> bool:
+    if source_url is None:
+        return source != RULES or now - tried_at >= RETRY_AFTER_MS
+    return now - tried_at >= _wait_after(_failure_count(source))
+
+
 def _is_picture(data: bytes) -> bool:
     return data.startswith(_JPEG) or data.startswith(_PNG)
 
@@ -368,7 +434,7 @@ def _own_songs(conn: sqlite3.Connection, name: str) -> list[sqlite3.Row]:
     """The songs the server holds a file of whose lead artist, or album artist when they say one, is [name]: the songs the music server files under
     this artist (the keeper tags the album artist, and an artist is listed with albums only as an album artist)."""
     return conn.execute(
-        "SELECT r.title AS title, r.album AS album, r.artist_basis AS basis FROM song_ref r"
+        "SELECT r.title AS title, r.album AS album, r.artist_basis AS basis, r.duration_ms AS duration_ms FROM song_ref r"
         " WHERE EXISTS (SELECT 1 FROM song_file f WHERE f.ref = r.id)"
         " AND COALESCE(NULLIF(r.album_artist, ''), json_extract(r.artists, '$[0]')) = ?"
         " ORDER BY r.id",

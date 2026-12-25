@@ -10,6 +10,7 @@ import '../../data/db/app_database.dart' show TrackRow;
 import '../../data/repos/downloads_repository.dart' show PinTargetType;
 import '../../design/tokens.dart';
 import '../catalogue/catalogue_widgets.dart' show formatFans;
+import '../common/artist_art.dart';
 import '../common/away_words.dart';
 import '../common/cover_art.dart';
 import '../common/format.dart';
@@ -267,28 +268,13 @@ class _TopResult extends ConsumerWidget {
         ),
       final AlbumHit h => ('Album', h.title, h.artist),
     };
-    final songCover = ref
-        .watch(artistCoverFallbacksProvider)
-        .value?[h is ArtistHit ? h.local?.id : null];
     final art = switch (hit) {
       final SongHit h => CoverArt(
           coverArtId: h.local?.coverArt,
           imageUrl: h.catalogue?.coverUrl,
           fallbackLabel: h.album ?? h.title,
         ),
-      final ArtistHit h => CoverArt(
-          // With no picture at all the song's cover stands in for it, and the initial for that one; else it is the second choice.
-          coverArtId: h.local?.coverArt ??
-              (h.catalogue?.imageUrl == null ? songCover : null),
-          imageUrl: h.catalogue?.imageUrl,
-          mosaicIds: [
-            if (songCover != null &&
-                (h.local?.coverArt != null || h.catalogue?.imageUrl != null))
-              songCover
-          ],
-          circular: true,
-          fallbackLabel: h.name,
-        ),
+      final ArtistHit h => _artistArt(h),
       final AlbumHit h => CoverArt(
           coverArtId: h.local?.coverArt,
           imageUrl: h.catalogue?.coverUrl,
@@ -721,6 +707,27 @@ class _Row extends StatelessWidget {
   }
 }
 
+/// The picture of an artist in search: the one the artist's page will show, from what this search already has (no request is added).
+Widget _artistArt(ArtistHit hit) {
+  final local = hit.local;
+  final catalogue = hit.catalogue;
+  if (local == null) {
+    return CoverArt(
+      imageUrl: catalogue?.imageUrl,
+      circular: true,
+      fallbackLabel: hit.name,
+    );
+  }
+  // The page takes no catalogue artist that has nothing released (a namesake).
+  final released = (catalogue?.albumCount ?? 1) > 0;
+  return LibraryArtistArt(
+    artistId: local.id,
+    name: hit.name,
+    coverArtId: local.coverArt,
+    photoUrl: released ? catalogue?.imageUrl : null,
+  );
+}
+
 class _ArtistRow extends ConsumerWidget {
   const _ArtistRow({required this.hit, required this.onOpen});
 
@@ -731,8 +738,6 @@ class _ArtistRow extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final catalogue = hit.catalogue;
     final owned = hit.owned;
-    final songCover =
-        ref.watch(artistCoverFallbacksProvider).value?[hit.local?.id];
     final parts = [
       // The "In your library" chip says what this row is and needs the room.
       if (!owned) 'Artist',
@@ -743,18 +748,7 @@ class _ArtistRow extends ConsumerWidget {
       if (catalogue == null) 'Artist',
     ];
     return _Row(
-      leading: CoverArt(
-        coverArtId: hit.local?.coverArt ??
-            (catalogue?.imageUrl == null ? songCover : null),
-        imageUrl: catalogue?.imageUrl,
-        mosaicIds: [
-          if (songCover != null &&
-              (hit.local?.coverArt != null || catalogue?.imageUrl != null))
-            songCover
-        ],
-        circular: true,
-        fallbackLabel: hit.name,
-      ),
+      leading: _artistArt(hit),
       title: hit.name,
       subtitle: parts.join(' - '),
       onTap: () => _open(context, ref, hit, onOpen),

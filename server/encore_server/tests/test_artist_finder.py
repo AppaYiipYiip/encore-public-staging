@@ -154,11 +154,11 @@ class Music:
 class Catalogue:
     """What the catalogue answers for an artist's name: a picture address, nothing, or an exception for 'could not ask'."""
 
-    def __init__(self, answers: dict[str, str | None | Exception]) -> None:
+    def __init__(self, answers: dict[str, Any]) -> None:
         self.answers = answers
         self.asked: list[tuple[str, str]] = []
 
-    def __call__(self, artist: str, title: str, album: str | None) -> str | None:
+    def __call__(self, artist: str, title: str, album: str | None, duration_ms: int | None = None) -> Any:
         self.asked.append((artist, title))
         answer = self.answers.get(artist)
         if isinstance(answer, Exception):

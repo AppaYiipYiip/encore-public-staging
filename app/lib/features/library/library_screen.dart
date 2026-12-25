@@ -371,7 +371,7 @@ class _LibraryEntry {
         title = a.name,
         subtitle = 'Artist',
         coverArt = a.coverArt ?? fallbackCover,
-        // Without a picture of its own the song's cover IS the row's picture: named twice, a failure would end in a blank tile.
+        // Without a picture of its own the song's cover IS the row's picture: nothing is left to try after it.
         songCover = a.coverArt == null ? null : fallbackCover,
         count = a.albumCount,
         playlist = null;
@@ -508,13 +508,12 @@ class _EntryArt extends ConsumerWidget {
     final mosaic = entry.kind == _Kind.playlist
         ? (ref.watch(playlistCoverIdsProvider(entry.id)).value ??
             const <String>[])
-        : <String>[
-            // The artist's own picture may be one that cannot be had: then a song's cover, not a letter.
-            if (entry.songCover != null) entry.songCover!,
-          ];
+        : const <String>[];
     return CoverArt(
       coverArtId: entry.coverArt,
       mosaicIds: mosaic,
+      // An artist's own picture may be one that cannot be had: then a song's cover.
+      fallbackCoverId: entry.songCover,
       fallbackLabel: entry.title,
       fallbackArtist: entry.artistName,
       radius: radius,

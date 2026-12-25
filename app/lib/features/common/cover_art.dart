@@ -85,6 +85,8 @@ class CoverArt extends ConsumerWidget {
     this.circular = false,
     this.fit = BoxFit.cover,
     this.monogram = true,
+    this.preferImageUrl = false,
+    this.fallbackCoverId,
   });
 
   final String? coverArtId;
@@ -110,6 +112,12 @@ class CoverArt extends ConsumerWidget {
   /// Show initials on the gradient fallback (off inside mosaic tiles).
   final bool monogram;
 
+  /// [imageUrl] first; the library's picture only when it cannot be loaded.
+  final bool preferImageUrl;
+
+  /// One more cover to try when there is no picture or none of the above loads; if it cannot be had either, the initial shows.
+  final String? fallbackCoverId;
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final resolver = ref.watch(coverArtResolverProvider);
@@ -124,6 +132,16 @@ class CoverArt extends ConsumerWidget {
 
         // Neither the library's picture nor a direct one: a collage, the catalogue's by name, or the monogram.
         Widget generic() {
+          final spare = fallbackCoverId;
+          if (spare != null && spare.isNotEmpty) {
+            return CoverArt(
+              coverArtId: spare,
+              radius: 0,
+              fit: fit,
+              fallbackLabel: fallbackLabel,
+              monogram: monogram,
+            );
+          }
           if (mosaicIds.isNotEmpty) {
             return CoverMosaic(coverIds: mosaicIds, label: fallbackLabel);
           }
@@ -143,7 +161,8 @@ class CoverArt extends ConsumerWidget {
           );
         }
 
-        Widget address(String url) => CachedNetworkImage(
+        Widget address(String url, Widget Function() otherwise) =>
+            CachedNetworkImage(
               imageUrl: url,
               cacheKey: 'url:$url',
               cacheManager: coverCacheManager,
@@ -153,42 +172,50 @@ class CoverArt extends ConsumerWidget {
               fadeOutDuration: Duration.zero,
               placeholder: (_, __) =>
                   ColoredBox(color: context.colors.surfaceHigh),
-              errorWidget: (_, __, ___) => generic(),
+              errorWidget: (_, __, ___) => otherwise(),
             );
 
         final id = coverArtId;
         final direct = imageUrl;
         final hasDirect = direct != null && direct.isNotEmpty;
+        Widget library(Widget Function() fallback) {
+          if (id == null || id.isEmpty || resolver == null) return fallback();
+
+          final r = resolver.resolve(id, px);
+          return CachedNetworkImage(
+            // The cache key stays the same when the cover ticket arrives or is renewed (a refused one is replaced); the key of the widget is the
+            // address, which changes with the ticket, and says "ask again": a picture that was refused must not stay a letter for good.
+            key: ValueKey(r.url.toString()),
+            imageUrl: r.url.toString(),
+            cacheKey: r.cacheKey,
+            cacheManager: coverCacheManager,
+            fit: fit,
+            memCacheWidth: CoverArtResolver.bucket(px),
+            fadeInDuration: const Duration(milliseconds: 150),
+            fadeOutDuration: Duration.zero,
+            placeholder: (_, __) =>
+                ColoredBox(color: context.colors.surfaceHigh),
+            // Offline, a cover seen at the other size (a row, then the player) still shows: only then the gradient.
+            // "There is no picture" is an answer, not an outage: the other size held from before may be the placeholder itself.
+            errorWidget: (_, __, error) => error is NoPictureException
+                ? fallback()
+                : _CachedOtherSize(
+                    cacheKey: resolver.alternateKey(id, px),
+                    fit: fit,
+                    px: px,
+                    fallback: fallback,
+                  ),
+          );
+        }
+
+        if (preferImageUrl && hasDirect) {
+          return address(direct, () => library(generic));
+        }
+        if ((id == null || id.isEmpty) && hasDirect) {
+          return address(direct, generic);
+        }
         // The library's own picture comes first (it shows offline); when it cannot be had, the direct one still can.
-        Widget fallback() => hasDirect ? address(direct) : generic();
-
-        if ((id == null || id.isEmpty) && hasDirect) return address(direct);
-        if (id == null || id.isEmpty || resolver == null) return fallback();
-
-        final r = resolver.resolve(id, px);
-        return CachedNetworkImage(
-          // The cache key stays the same when the cover ticket arrives or is renewed (a refused one is replaced); the key of the widget is the
-          // address, which changes with the ticket, and says "ask again": a picture that was refused must not stay a letter for good.
-          key: ValueKey(r.url.toString()),
-          imageUrl: r.url.toString(),
-          cacheKey: r.cacheKey,
-          cacheManager: coverCacheManager,
-          fit: fit,
-          memCacheWidth: CoverArtResolver.bucket(px),
-          fadeInDuration: const Duration(milliseconds: 150),
-          fadeOutDuration: Duration.zero,
-          placeholder: (_, __) => ColoredBox(color: context.colors.surfaceHigh),
-          // Offline, a cover seen at the other size (a row, then the player) still shows: only then the gradient.
-          // "There is no picture" is an answer, not an outage: the other size held from before may be the placeholder itself.
-          errorWidget: (_, __, error) => error is NoPictureException
-              ? fallback()
-              : _CachedOtherSize(
-                  cacheKey: resolver.alternateKey(id, px),
-                  fit: fit,
-                  px: px,
-                  fallback: fallback,
-                ),
-        );
+        return library(hasDirect ? () => address(direct, generic) : generic);
       },
     );
 

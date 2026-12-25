@@ -69,7 +69,7 @@ def test_a_picture_file_in_the_artists_own_kept_folder_becomes_its_cover_and_no_
 
     asked: list[tuple[str, str]] = []
 
-    def catalogue(who: str, title: str, album: str | None) -> str | None:
+    def catalogue(who: str, title: str, album: str | None, duration_ms: int | None = None) -> str | None:
         asked.append((who, title))
         return "https://cdn-images.dzcdn.net/images/artist/abc/1000x1000-000000-80-0-0.jpg" if who == artist else None
 

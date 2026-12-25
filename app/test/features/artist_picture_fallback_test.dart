@@ -27,46 +27,47 @@ void main() {
     return app.db;
   }
 
-  final songCover = find.byWidgetPredicate((w) =>
-      w is CoverArt &&
-      w.circular &&
-      (w.coverArtId == 'al-al4' || w.mosaicIds.contains('al-al4')));
+  // The round picture, and the song's cover somewhere in it (as its picture, or as what stands in for that).
+  final avatar = find.byWidgetPredicate(
+      (w) => w is CoverArt && w.circular && w.fallbackLabel == 'Nora Vale');
+  final songCover = find.descendant(
+      of: avatar,
+      matching: find
+          .byWidgetPredicate((w) => w is CoverArt && w.coverArtId == 'al-al4'),
+      matchRoot: true);
 
-  // No cover loads in this harness, as offline with nothing cached: the artist's own initial must still be there, not a blank tile.
+  // No picture loads in this harness, as offline with nothing cached: the artist's own initial must still be there, not a blank tile.
   final initial = find.descendant(
-      of: songCover,
+      of: avatar,
       matching: find.byWidgetPredicate((w) =>
           w is GradientFallback && w.monogram && w.label == 'Nora Vale'));
 
-  testWidgets('the artist page', (tester) async {
-    final db = await open(tester, '/library/artist/ar3');
-    expect(songCover, findsOneWidget);
-    expect(initial, findsOneWidget);
-    await closeApp(tester, db);
-  });
+  for (final own in [null, 'ar-ar3_0']) {
+    final what =
+        own == null ? 'with no picture' : 'whose own picture cannot be had';
 
-  testWidgets('the search row', (tester) async {
-    final db = await open(tester, '/search');
-    await tester.enterText(find.byType(TextField).first, 'Nora Vale');
-    await tester.pump(const Duration(seconds: 1));
-    await settle(tester);
-    expect(songCover, findsWidgets);
-    expect(initial, findsWidgets);
-    await closeApp(tester, db);
-  });
+    testWidgets('the artist page of an artist $what', (tester) async {
+      final db = await open(tester, '/library/artist/ar3', artistCover: own);
+      expect(songCover, findsWidgets);
+      expect(initial, findsOneWidget);
+      await closeApp(tester, db);
+    });
 
-  testWidgets('the Library row of an artist with no picture of its own',
-      (tester) async {
-    final db = await open(tester, '/library');
-    expect(songCover, findsOneWidget);
-    expect(initial, findsOneWidget);
-    await closeApp(tester, db);
-  });
+    testWidgets('the search result of an artist $what', (tester) async {
+      final db = await open(tester, '/search', artistCover: own);
+      await tester.enterText(find.byType(TextField).first, 'Nora Vale');
+      await tester.pump(const Duration(seconds: 1));
+      await settle(tester);
+      expect(songCover, findsWidgets);
+      expect(initial, findsWidgets);
+      await closeApp(tester, db);
+    });
 
-  testWidgets('the Library row of an artist whose own picture cannot be had',
-      (tester) async {
-    final db = await open(tester, '/library', artistCover: 'ar-ar3_0');
-    expect(songCover, findsOneWidget);
-    await closeApp(tester, db);
-  });
+    testWidgets('the Library row of an artist $what', (tester) async {
+      final db = await open(tester, '/library', artistCover: own);
+      expect(songCover, findsWidgets);
+      expect(initial, findsOneWidget);
+      await closeApp(tester, db);
+    });
+  }
 }

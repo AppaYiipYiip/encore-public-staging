@@ -18,6 +18,7 @@ import '../../domain/artwork_color.dart';
 import '../catalogue/artist_sections.dart';
 import '../catalogue/catalogue_providers.dart';
 import '../catalogue/catalogue_widgets.dart';
+import '../common/artist_art.dart';
 import '../common/artwork_color.dart';
 import '../common/collection_menu.dart';
 import '../common/cover_art.dart';
@@ -794,8 +795,6 @@ class ArtistScreen extends ConsumerWidget {
           .pageFull('artist', detail: '${releases.length} releases');
     }
     final popularSource = 'catalogue-artist:${catalogueArtist?.id}';
-    // With no picture of the artist to be had, a song of theirs, as the Library list shows.
-    final songCover = ref.watch(artistCoverFallbacksProvider).value?[artistId];
 
     // "2 of 5 albums on your server": what the artist has made, next to what
     // the library holds, instead of only the library's own count (which made
@@ -846,21 +845,11 @@ class ArtistScreen extends ConsumerWidget {
 
     return CollectionScaffold(
       title: artist.name,
-      art: CoverArt(
-        // The server's picture can belong to a namesake (an unrelated "Tool"
-        // showed another band's cover); once the catalogue has settled which
-        // artist this is, its picture wins.
-        coverArtId: catalogueArtist?.imageUrl == null
-            ? artist.coverArt ?? songCover
-            : null,
-        imageUrl: catalogueArtist?.imageUrl,
-        mosaicIds: [
-          if (songCover != null &&
-              (artist.coverArt != null || catalogueArtist?.imageUrl != null))
-            songCover
-        ],
-        fallbackLabel: artist.name,
-        circular: true,
+      art: LibraryArtistArt(
+        artistId: artistId,
+        name: artist.name,
+        coverArtId: artist.coverArt,
+        photoUrl: catalogueArtist?.imageUrl,
       ),
       subtitleLines: [
         _meta(
