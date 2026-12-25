@@ -62,10 +62,17 @@ class _Cover extends ConsumerWidget {
 }
 
 class JamStage extends ConsumerStatefulWidget {
-  const JamStage({super.key, required this.jam, required this.me});
+  const JamStage(
+      {super.key,
+      required this.jam,
+      required this.me,
+      this.room = double.infinity});
 
   final JamSnapshot jam;
   final JamIdent? me;
+
+  /// The height of the page it is at the top of: it takes no more than that, so that nobody is under the fold.
+  final double room;
 
   @override
   ConsumerState<JamStage> createState() => JamStageState();
@@ -312,7 +319,8 @@ class JamStageState extends ConsumerState<JamStage>
       _wake();
     });
     final media = MediaQuery.of(context);
-    final height = (media.size.height * 0.42).clamp(296.0, 344.0);
+    final height = math.min((media.size.height * 0.42).clamp(296.0, 344.0),
+        math.max(widget.room, 220.0));
     final ids = [
       ...model.ring,
       // Those on their way out are still drawn.

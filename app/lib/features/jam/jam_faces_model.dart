@@ -171,11 +171,18 @@ class JamStageModel extends ChangeNotifier {
   Offset get centre =>
       Offset(_size.width / 2, saidBand + (_size.height - saidBand) / 2 - 4);
 
-  double get faceSide => switch (_ring.length) {
-        <= 2 => 72,
-        <= 5 => 56,
-        _ => 48,
-      };
+  /// Below this height (a phone on its side) the faces shrink with the stage.
+  static const double _low = 280;
+
+  double get faceSide {
+    final side = switch (_ring.length) {
+      <= 2 => 72.0,
+      <= 5 => 56.0,
+      _ => 48.0,
+    };
+    if (_size.height >= _low) return side;
+    return math.min(side, _size.height * (_ring.length <= 2 ? 0.24 : 0.17));
+  }
 
   /// Where the [i]th face of the ring belongs now.
   Offset slot(int i) {
@@ -183,15 +190,18 @@ class JamStageModel extends ChangeNotifier {
     final c = centre;
     final cover = coverSide / 2;
     double bob(double phase) => math.sin(flow * 1.5 + phase) * 4;
-    final low = c.dy + cover;
-    if (n == 1) return Offset(c.dx, low + 20 + bob(0));
+    // On the cover's lower edge, and never so low that the name under a face leaves the stage (20 for the name, 4 of bobbing,
+    // 6 of leaning).
+    final low = math.min(c.dy + cover + 20, _size.height - faceSide / 2 - 30);
+    if (n == 1) return Offset(c.dx, low + bob(0));
     if (n == 2) {
       // Two together, leaning on each other: they sway as a pair.
       final side = i == 0 ? -1.0 : 1.0;
       final lean = math.sin(flow * 0.9) * 0.16;
+      final apart = faceSide / 2;
       return Offset(
-        c.dx + side * 36 * math.cos(lean) + math.sin(flow * 0.45) * 14,
-        low + 20 + side * 36 * math.sin(lean) + bob(i * math.pi),
+        c.dx + side * apart * math.cos(lean) + math.sin(flow * 0.45) * 14,
+        low + side * apart * math.sin(lean) + bob(i * math.pi),
       );
     }
     final turn = flow * 2 * math.pi / 56;

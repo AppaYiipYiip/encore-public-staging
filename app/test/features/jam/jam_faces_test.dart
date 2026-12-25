@@ -295,6 +295,41 @@ void main() {
     await closeApp(tester, db);
   });
 
+  for (final size in const [Size(360, 640), Size(390, 844), Size(844, 390)]) {
+    for (final many in [1, 2, 4, 7]) {
+      testWidgets(
+          '$many on a ${size.width.round()}x${size.height.round()} screen: every name is whole and in sight',
+          (tester) async {
+        final db = await open(tester, _with([for (var i = 0; i < many; i++) i]),
+            size: size);
+        await run(tester, 2000);
+        final page = tester.getRect(find.ancestor(
+            of: find.byType(JamStage), matching: find.byType(ListView)));
+        for (var second = 0; second < 20; second++) {
+          await run(tester, 1000);
+          final area = tester.getRect(find.byType(JamStage));
+          for (final word in ['You', ..._names.sublist(1, many)]) {
+            final box = tester.getRect(name(word));
+            expect(box.bottom, lessThanOrEqualTo(area.bottom), reason: word);
+            expect(box.top, greaterThanOrEqualTo(area.top), reason: word);
+            expect(box.bottom, lessThanOrEqualTo(page.bottom),
+                reason: '$word is under the fold');
+          }
+          final places = [
+            for (final b in stage(tester).model.bodies.values) b.pos
+          ];
+          for (final (i, p) in places.indexed) {
+            for (final q in places.skip(i + 1)) {
+              expect((p - q).distance,
+                  greaterThan(stage(tester).model.faceSide * 0.9));
+            }
+          }
+        }
+        await closeApp(tester, db);
+      });
+    }
+  }
+
   testWidgets('battery saver: nothing moves and nothing is missing',
       (tester) async {
     power.saver = true;

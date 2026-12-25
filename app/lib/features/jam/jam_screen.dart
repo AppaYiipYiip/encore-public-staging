@@ -209,7 +209,6 @@ class _InJam extends ConsumerWidget {
         jam.oneDevice != null && jam.oneDevice?.id == session.deviceId;
     final colours = ref.watch(jamColourBookProvider).of(jam);
     final initials = jamInitials(jam.members);
-    final stage = JamStage(jam: jam, me: session.me?.person);
     final rows = <Widget>[
       if (session.reconnecting) ...[
         const _Card(children: [Text('Reconnecting to the Jam…')]),
@@ -306,16 +305,18 @@ class _InJam extends ConsumerWidget {
         ),
     ];
     // The stage runs from edge to edge; everything under it keeps the page's gutter.
-    return ListView(
-      padding: const EdgeInsets.only(bottom: Space.xxl),
-      children: [
-        stage,
-        for (final row in rows)
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: Space.gutter),
-            child: row,
-          ),
-      ],
+    return LayoutBuilder(
+      builder: (context, page) => ListView(
+        padding: const EdgeInsets.only(bottom: Space.xxl),
+        children: [
+          JamStage(jam: jam, me: session.me?.person, room: page.maxHeight),
+          for (final row in rows)
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: Space.gutter),
+              child: row,
+            ),
+        ],
+      ),
     );
   }
 
