@@ -44,6 +44,7 @@ List<JamCommand> everyCommand() => [
       JamCommand.previous(2),
       JamCommand.jump(3),
       JamCommand.add('sr_9', 'next'),
+      JamCommand.add('sr_9', 'end', queued: true),
       JamCommand.remove(3),
       JamCommand.clearAfter(2),
       JamCommand.move(4, null),

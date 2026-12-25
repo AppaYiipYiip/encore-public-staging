@@ -579,20 +579,36 @@ def _jump(state: State, command: dict[str, Any], who: _Who, now_ms: int) -> bool
     return True
 
 
+def _queued_end(state: State) -> int:
+    """The place behind the songs a person added that wait directly after the current one."""
+    end = int(state["index"]) + 1
+    while end < len(state["queue"]) and state["queue"][end].get("queued"):
+        end += 1
+    return end
+
+
 def _add(state: State, command: dict[str, Any], who: _Who, now_ms: int) -> bool:
+    """`at` "end" alone is the true end (a list that is still arriving). With `queued` a person added it: it goes behind the current song
+    and what was added before, ahead of the rest of the list. A flag and not a fourth `at`, so that a server from before it, which does
+    not read it, still takes the song (at the end)."""
     where = command.get("at", "end")
     if where not in ADD_AT:
         raise _Refused("invalid")
+    queued = _flag(command.get("queued", False))
     if len(state["queue"]) >= MAX_QUEUE:
         raise _Refused("queue_full")
     empty = not state["queue"]
     entry = _entry(state, command.get("ref"), command.get("song"), who.person)
+    if queued or where != "end":
+        entry["queued"] = True  # Play next and play now are a person's own choice too
     if empty:
         state["queue"] = [entry]
         _go_to(state, 0, now_ms)
         state["playing"] = where == "now"
         return True
-    at = len(state["queue"]) if where == "end" else state["index"] + 1
+    at = state["index"] + 1
+    if where == "end":
+        at = _queued_end(state) if queued else len(state["queue"])
     state["queue"].insert(at, entry)
     if where != "now":
         return False
@@ -642,6 +658,10 @@ def _move(state: State, command: dict[str, Any], who: _Who, now_ms: int) -> bool
     to = 0 if after is None else next(i for i, e in enumerate(state["queue"]) if e["entry"] == after) + 1
     state["queue"].insert(to, moved)
     state["index"] = next(i for i, e in enumerate(state["queue"]) if e["entry"] == playing_entry)
+    # Dragged in ahead of a song that waits: it waits with them now, or the next one added would go ahead of the rest.
+    between, behind = state["queue"][state["index"] + 1 : to], state["queue"][to + 1 : to + 2]
+    if to > state["index"] and behind and all(e.get("queued") for e in between + behind):
+        moved["queued"] = True
     return False
 
 

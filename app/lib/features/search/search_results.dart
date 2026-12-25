@@ -396,7 +396,7 @@ class _SongActions extends StatelessWidget {
   }
 }
 
-/// What a tap on a result does: a song plays, an artist or an album opens its page. In adding mode a song goes to the end of the Jam
+/// What a tap on a result does: a song plays, an artist or an album opens its page. In adding mode a song goes into the Jam's queue
 /// instead, and nothing plays or opens (P4-02 R3).
 void _open(
     BuildContext context, WidgetRef ref, SearchHit hit, VoidCallback onOpen) {
@@ -475,7 +475,7 @@ JamWanted _wantedOfCatalogue(CatalogueTrack track) => wantedStreamed(
       ),
     );
 
-/// Puts a song at the end of the Jam while Search is in adding mode: it plays nothing and replaces nothing. Each add says it happened.
+/// Puts a song into the Jam's queue while Search is in adding mode: it plays nothing and replaces nothing. Each add says it happened.
 Future<void> _addToJam(
     WidgetRef ref, BuildContext context, JamWanted wanted) async {
   final ok = await ref.read(jamControllerProvider.notifier).addSong(wanted);

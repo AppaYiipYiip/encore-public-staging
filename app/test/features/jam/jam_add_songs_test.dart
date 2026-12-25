@@ -31,7 +31,7 @@ class _Shows extends JamController {
   }
 }
 
-/// P4-02 R3 (B-169): "Add songs" opens the app's one Search, marked for the Jam; there a tap adds to the end of the Jam's list and plays
+/// P4-02 R3 (B-169): "Add songs" opens the app's one Search, marked for the Jam; there a tap adds to the Jam's queue and plays
 /// nothing. The Jam's own second search is gone.
 void main() {
   setUpAll(loadAppFonts);
@@ -53,7 +53,7 @@ void main() {
   }
 
   testWidgets(
-      '"Add songs" lands on the one Search marked for the Jam, and a tap adds to the end without playing',
+      '"Add songs" lands on the one Search marked for the Jam, and a tap adds to the Jam without playing',
       (tester) async {
     final app = await pumpApp(tester, size: const Size(390, 1800), overrides: [
       jamServerProvider.overrideWith((ref) async => FakeJamServer()),

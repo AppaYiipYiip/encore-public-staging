@@ -28,6 +28,12 @@
   "at": "next"
  },
  {
+  "op": "add",
+  "ref": "sr_9",
+  "at": "end",
+  "queued": true
+ },
+ {
   "op": "remove",
   "entry": 3
  },

@@ -30,9 +30,12 @@ class JamCommand {
   factory JamCommand.jump(int entry) =>
       JamCommand._({'op': 'jump', 'entry': entry});
 
-  /// [at]: `end`, `next` or `now`.
-  factory JamCommand.add(String ref, String at) =>
-      JamCommand._({'op': 'add', 'ref': ref, 'at': at});
+  /// [at]: `end`, `next` or `now`. `end` alone is the true end (a list still arriving). [queued]: a person added this song, so it goes
+  /// behind the current one and what was added before, ahead of the rest of the list. A server from before it ignores the key and puts the
+  /// song at the end (a new `at` value would be refused there).
+  factory JamCommand.add(String ref, String at, {bool queued = false}) =>
+      JamCommand._(
+          {'op': 'add', 'ref': ref, 'at': at, if (queued) 'queued': true});
   factory JamCommand.remove(int entry) =>
       JamCommand._({'op': 'remove', 'entry': entry});
 
