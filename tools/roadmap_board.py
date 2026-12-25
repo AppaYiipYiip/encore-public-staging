@@ -5,6 +5,7 @@ No cloud, no account: it works the same whichever Claude account is signed in.
     roadmap.bat                              # Windows: opens the board in its own window (no address bar)
     python tools/roadmap_board.py            # the same
     python tools/roadmap_board.py --tab      # a normal browser tab;  --no-open: just serve;  --port N;  --root PATH (another checkout)
+    python tools/roadmap_board.py --open-file PATH --queue-dir PATH --usage-file PATH --wishes-file PATH --now-file PATH --working-file PATH   # where the wishes, the numbers, the page's freshness and the works lists are read
 
 What it holds (each fact in ONE place, see tools/roadmap_plan.py, roadmap_notes.py, roadmap_work.py):
   * the plan: ONE flat list (no phases), its ORDER changed by dragging -> docs/roadmap/order.json
@@ -39,6 +40,7 @@ from urllib.parse import parse_qs, unquote, urlsplit
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import roadmap_launch as launch  # noqa: E402
+import roadmap_live as live  # noqa: E402
 import roadmap_notes as rn  # noqa: E402
 import roadmap_plan as rp  # noqa: E402
 import roadmap_progress as pg  # noqa: E402
@@ -46,7 +48,8 @@ import roadmap_work as rw  # noqa: E402
 
 TOOLS = Path(__file__).resolve().parent
 PAGE = TOOLS / "roadmap_board.html"
-CODE_FILES = ("roadmap_board.py", "roadmap_board.html", "roadmap_plan.py", "roadmap_notes.py", "roadmap_work.py", "roadmap_launch.py", "roadmap_progress.py")
+CODE_FILES = ("roadmap_board.py", "roadmap_board.html", "roadmap_plan.py", "roadmap_notes.py", "roadmap_work.py", "roadmap_launch.py",
+              "roadmap_progress.py", "roadmap_live.py")
 DEFAULT_PORT = 8765
 HOSTS = ("127.0.0.1", "localhost", launch.NAME)
 MAX_BODY = 1_000_000          # a plan of a hundred items is a few kilobytes
@@ -60,6 +63,16 @@ BOOK_TYPES = {".html": "text/html; charset=utf-8", ".css": "text/css; charset=ut
 #: That is what keeps a page under /book/ from writing to the board's API, which is on the same origin and cannot tell them apart by Origin.
 BOOK_CSP = ("default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:; "
             "connect-src 'none'; object-src 'none'; media-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'")
+#: What the owner asked for, the goals and the helpers' numbers, read fresh on every page load and never copied into the repository.
+#: An argument or a setting (the environment) decides where; the defaults name no person.
+ENV_OPEN, ENV_QUEUE, ENV_USAGE = "ENCORE_OPEN_FILE", "ENCORE_QUEUE_DIR", "ENCORE_USAGE_FILE"
+ENV_WISHES, ENV_NOW, ENV_WORKING = "ENCORE_WISHES_FILE", "ENCORE_ROADMAP_NOW", "ENCORE_WORKING_FILE"
+DEFAULT_OPEN = Path("local/trail/OPEN.md")        # under the checkout root; wishes.json and roadmap-now.json sit beside it
+#: The helpers' work folder on this computer: D:/encore-work on Windows, the same layout under the home folder elsewhere,
+#: because "D:/..." is a relative path on Linux and would silently land inside the checkout there.
+WORK_FOLDER = Path("D:/encore-work") if os.name == "nt" else Path.home() / "encore-work"
+DEFAULT_QUEUE = WORK_FOLDER / "queue"             # the helpers' work queue
+DEFAULT_WORKING = WORK_FOLDER / "faults" / "FULLY-WORKING.md"   # the three lists of what fully works
 
 
 def code_hash() -> str:
@@ -226,8 +239,363 @@ def count_bars(root: Path, script: Path | None = None, now: datetime | None = No
     return {"bars": len(data["bars"]), "generated": data["generated"], "output": run.stdout}
 
 
+# ------------------------------------------------------------------------------------------------------------------ what the owner asked for, and the helpers' numbers
+def owner_paths(root: Path, open_file=None, queue_dir=None, usage_file=None, wishes_file=None, now_file=None, working_file=None,
+                env: dict | None = None) -> tuple[Path, Path, Path, Path, Path, Path]:
+    """Where the wish list, the queue numbers, the page's freshness and the three works lists are read: an argument, else
+    a setting (the environment), else the default (all local, never in the repository). A relative path is under the
+    checkout root. No person's name is in the code."""
+    env = os.environ if env is None else env
+    root = Path(root)
+
+    def under(value) -> Path:
+        p = Path(value)
+        return p if p.is_absolute() else root / p
+
+    op = under(open_file or env.get(ENV_OPEN) or DEFAULT_OPEN)
+    qd = under(queue_dir or env.get(ENV_QUEUE) or DEFAULT_QUEUE)
+    us = under(usage_file or env.get(ENV_USAGE) or (qd / "usage.csv"))
+    wf = under(wishes_file or env.get(ENV_WISHES) or (op.parent / "wishes.json"))
+    nf = under(now_file or env.get(ENV_NOW) or (op.parent / "roadmap-now.json"))
+    kf = under(working_file or env.get(ENV_WORKING) or DEFAULT_WORKING)
+    return op, qd, us, wf, nf, kf
+
+
+#: every state a wish can have, in the words a person reads (never the stored word itself)
+WISH_STATES = {"not-started": "thinking", "being-drawn": "thinking", "drawn": "drawn",
+               "being-coded": "being coded", "in-app": "in the app", "tested": "tried"}
+#: the picture kinds the page may show, by suffix (the only files ever served)
+PICTURE_TYPES = {".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg"}
+#: the numbers of the daily score; a missing one is shown as "not measured yet", never as 0
+SCORE_KEYS = ("serious_faults_morning", "serious_faults_now", "steps_passing", "steps_total")
+#: things that must never reach the wishes and goals card: internal ids, PR numbers, file names and commit hashes
+BAD_IN_PLAIN = (
+    ("an item id", re.compile(r"\b[A-Z]\d{1,2}(?:-\d{1,3})?[a-z]?\b|\b[A-Z]-\d{1,3}\b")),      # G1, F1-F12, R1, P4-26, B-25, D4
+    ("a pull request number", re.compile(r"(?:\bPR\s*)?#\d+\b", re.I)),
+    ("a file name", re.compile(r"\b[\w.-]+\.(?:py|dart|json|md|html|ps1|sh|ya?ml|txt|png|jpe?g)\b", re.I)),
+    ("a folder path", re.compile(r"\b[\w.-]+[\\/][\w.-]+")),
+    ("a commit hash", re.compile(r"\b[0-9a-f]{7,40}\b")),
+)
+
+
+def plain_problems(text: str) -> list[str]:
+    """What in this text a non-coder cannot use: internal ids, PR numbers, file names, paths, commit hashes.
+    Empty when it is plain words. It never changes the text; the caller refuses it or the test fails."""
+    return [name for name, rx in BAD_IN_PLAIN if rx.search(text or "")]
+
+
+def _picture(value) -> Path | None:
+    """A picture named by the wish list: an absolute path to an existing PNG or JPEG. Anything else is no picture."""
+    text = str(value or "").strip()
+    if not text:
+        return None
+    p = Path(text)
+    if not p.is_absolute() or p.suffix.lower() not in PICTURE_TYPES or not p.is_file():
+        return None
+    return p
+
+
+def _count(value) -> int | None:
+    """A whole number of a daily score, or None: a missing number is "not measured yet", never 0."""
+    return value if isinstance(value, int) and not isinstance(value, bool) and value >= 0 else None
+
+
+def read_wishes(path: Path) -> dict:
+    """wishes.json: what the owner asked for, the goal of the day with its score, and the goals, read at each page load
+    and never copied into the repository. Every shown sentence is plain words: an entry that carries an internal id, a
+    PR number, a file name or a commit hash is refused (counted, never shown). A missing number of the score is None
+    ("not measured yet"), never 0. A missing or broken file is a short state, never an exception; a picture is kept
+    only when it is an existing PNG or JPEG named in the file."""
+    path = Path(path)
+    empty = {"state": "missing", "updated": "", "goal": "", "score": {"date": "", **{k: None for k in SCORE_KEYS}},
+             "wishes": [], "goals": [], "release": {}, "install": [], "refused": 0}
+    try:
+        text = path.read_text(encoding="utf-8-sig")
+    except FileNotFoundError:
+        return empty
+    except OSError:
+        return {**empty, "state": "bad"}
+    try:
+        data = json.loads(text)
+    except ValueError:
+        return {**empty, "state": "bad"}
+    if not isinstance(data, dict) or not isinstance(data.get("wishes"), list):
+        return {**empty, "state": "bad"}
+    goal = str(data.get("goal") or "").strip()
+    if plain_problems(goal):
+        goal = ""
+    raw_score = data.get("score") if isinstance(data.get("score"), dict) else {}
+    score = {"date": str(raw_score.get("date") or "").strip()}
+    for key in SCORE_KEYS:
+        score[key] = _count(raw_score.get(key))          # None: not measured yet, never 0
+    wishes, goals, refused = [], [], 0
+    for w in data["wishes"]:
+        if not isinstance(w, dict):
+            refused += 1
+            continue
+        state, parked = w.get("state"), w.get("parked") is True
+        wish = str(w.get("wish") or "").strip()
+        nxt, who = str(w.get("next") or "").strip(), str(w.get("who") or "").strip()
+        if state not in WISH_STATES or not wish or any(plain_problems(t) for t in (wish, nxt, who)):
+            refused += 1
+            continue
+        pic = _picture(w.get("picture"))
+        wishes.append({"wish": wish, "asked": str(w.get("asked") or "").strip(), "state": state,
+                       "state_words": WISH_STATES[state] + (", parked by you" if parked else ""),
+                       "parked": parked, "next": nxt, "who": who,
+                       "picture": str(pic) if pic else "", "picture_url": f"/wish/picture/{len(wishes)}" if pic else ""})
+    goals = []
+    raw_goals = data.get("goals")
+    for g in raw_goals if isinstance(raw_goals, list) else []:
+        if not isinstance(g, dict):
+            refused += 1
+            continue
+        goal_text, now_text = str(g.get("goal") or "").strip(), str(g.get("now") or "").strip()
+        if not goal_text or plain_problems(goal_text) or plain_problems(now_text):
+            refused += 1
+            continue
+        goals.append({"goal": goal_text, "now": now_text})
+    release = {}
+    raw_release = data.get("release")
+    if isinstance(raw_release, dict):
+        rel_goal, rel_now = str(raw_release.get("goal") or "").strip(), str(raw_release.get("now") or "").strip()
+        conditions = []
+        for c in raw_release.get("conditions") if isinstance(raw_release.get("conditions"), list) else []:
+            if not isinstance(c, dict):
+                continue
+            text, state = str(c.get("condition") or "").strip(), str(c.get("state") or "").strip()
+            if text and state and not plain_problems(text) and not plain_problems(state):
+                conditions.append({"condition": text, "state": state})
+        if rel_goal and not plain_problems(rel_goal) and not plain_problems(rel_now):
+            parked = str(raw_release.get("parked") or "").strip()
+            release = {"goal": rel_goal, "now": rel_now, "parked": parked if not plain_problems(parked) else "", "conditions": conditions}
+    install = []
+    for i in data.get("install") if isinstance(data.get("install"), list) else []:
+        if not isinstance(i, dict):
+            continue
+        way, works = str(i.get("way") or "").strip(), str(i.get("works") or "").strip()
+        if way and works and not plain_problems(way) and not plain_problems(works):
+            install.append({"way": way, "works": works})
+    return {"state": "ok", "updated": str(data.get("updated") or ""), "goal": goal, "score": score, "wishes": wishes,
+            "goals": goals, "release": release, "install": install, "refused": refused}
+
+
+#: the three lists of what fully works, as a person reads them (the file's own words are never shown: no ids, no file names)
+WORK_GROUPS = (("app", ("app", "phone", "android")), ("server", ("server",)), ("browser", ("browser", "web")))
+WORK_MEDIA = re.compile(r"\.(?:png|jpe?g|gif|webp|mp4|webm|mkv|mov|mp3|m4a|wav|ogg)\b", re.I)
+WORK_PROOF = re.compile(r"\b(?:proof|picture|screenshot|photo|recording|video|recorded)\b", re.I)
+WORK_CHECKED = re.compile(r"\bcheck(?:ed)?\s*[:=]?\s*(?:yes|done|ok|✓|true)\b", re.I)
+WORK_UNCHECKED = re.compile(r"\bcheck(?:ed)?\s*[:=]?\s*(?:no|not yet|todo|false)\b", re.I)
+WORK_STATE = re.compile(r"\s[-–]\s(works?|broken|not tried|not built)\b", re.I)
+WORK_STATE_WORDS = {"works": "works", "broken": "does not work", "not-tried": "not tried", "not-built": "not built"}
+#: the separate check of the three lists, a file beside the list; its line names the same counts as the list itself
+CHECK_NAME = "FULLY-WORKING-CHECK.md"
+FW_CHECK = re.compile(r"FW-checked:\s*(.+)$", re.I | re.M)
+FW_PAIR = re.compile(r"\b([ABC])\s+(\d+)\s*/\s*(\d+)\b")
+WORK_LETTER = {"A": "app", "B": "server", "C": "browser"}
+
+
+def _working_state(text: str) -> str:
+    """The state the file itself gives a line: works, broken, not-tried or not-built; "" when it gives none."""
+    m = WORK_STATE.search(text)
+    if not m:
+        return ""
+    word = m.group(1).lower()
+    return {"works": "works", "broken": "broken", "not tried": "not-tried", "not built": "not-built"}.get(word, "")
+
+
+def _plain_title(text: str) -> str:
+    """A line's title as a person reads it: ids, hashes, model names and file names go, word by word."""
+    words = _claim_text(text, {}).split()
+    return " ".join(w for w in words if not any(rx.search(w) for _, rx in BAD_IN_PLAIN))
+
+
+def _working_line(text: str) -> dict | None:
+    """One step of the works file: its plain title, the state the file gives it in plain words, whether it has a
+    picture, recording or walk record as proof, and whether a separate check is recorded. None for a heading, an
+    empty line, a table rule or an introduction that is not a step."""
+    s = text.strip()
+    if not s or s.startswith("#"):
+        return None
+    if s.startswith("|"):
+        cells = [c.strip() for c in s.strip("|").split("|")]
+        if not cells or all(set(c) <= set("-: ") for c in cells if c):
+            return None
+        title = cells[0]
+    else:
+        s = s[1:].strip() if s[0] in "-*+" else s
+        title = re.split(r"\s+[|–-]\s+", s, maxsplit=1)[0]
+    state = _working_state(text)
+    has_proof = bool(WORK_MEDIA.search(text) or WORK_PROOF.search(text) or re.search(r"`[^`]+`", text))
+    checked = bool(WORK_CHECKED.search(text)) and not WORK_UNCHECKED.search(text)
+    if not re.match(r"^\d+[.)]\s", title) and not (state or has_proof or checked):
+        return None                                  # an introduction, not a step
+    title = _plain_title(title)
+    if not title:
+        return None
+    return {"title": title, "state": state, "state_words": WORK_STATE_WORDS.get(state, ""),
+            "proof": has_proof, "checked": checked}
+
+
+def read_working(path: Path) -> dict:
+    """FULLY-WORKING.md: the three lists (app, server, browser) of what fully works, each line with its proof and its
+    separate check. A group's number is shown only when the separate check (FULLY-WORKING-CHECK.md beside the list)
+    has a line FW-checked: A x/y, B x/y, C x/y that agrees with the list's own counts and its number of lines;
+    otherwise it is None ("not measured yet"), never 0 and never a guess. A missing or broken file is a short state;
+    nothing here is ever copied into the repository."""
+    path = Path(path)
+    groups = {key: {"works": None, "total": None, "lines": []} for key, _ in WORK_GROUPS}
+    try:
+        text = path.read_text(encoding="utf-8-sig")
+    except FileNotFoundError:
+        return {"state": "missing", "groups": groups}
+    except OSError:
+        return {"state": "bad", "groups": groups}
+    current = None
+    for line in text.splitlines():
+        if line.strip().startswith("#"):
+            name = line.strip().lstrip("#").strip().lower()
+            current = next((key for key, words in WORK_GROUPS if any(w in name for w in words)), None)
+            continue
+        if current is None:
+            continue
+        row = _working_line(line)
+        if row is not None:
+            groups[current]["lines"].append(row)
+    stated = _works_counts(text)                     # the list's own counts at its top
+    try:
+        checked = _fw_checked((path.parent / CHECK_NAME).read_text(encoding="utf-8-sig"))
+    except OSError:
+        checked = {}                                 # no separate check written: not measured yet
+    for key, g in groups.items():
+        g["total"] = len(g["lines"])
+        pair = checked.get(key)
+        # a number only when the separate check exists, agrees with the list's counts and its number of lines
+        g["works"] = pair[0] if pair and stated.get(key) == pair and pair[1] == g["total"] else None
+    return {"state": "ok", "groups": groups}
+
+
+def _works_counts(text: str) -> dict[str, tuple[int, int]]:
+    """The list's own counts at its top: 'A works: 6 of 25' -> {"app": (6, 25)}, and B and C alike."""
+    out = {}
+    for letter, key in WORK_LETTER.items():
+        m = re.search(rf"^{letter} works:\s*(\d+)\s*of\s*(\d+)\s*$", text, re.I | re.M)
+        if m:
+            out[key] = (int(m.group(1)), int(m.group(2)))
+    return out
+
+
+def _fw_checked(text: str) -> dict[str, tuple[int, int]]:
+    """The separate check's line 'FW-checked: A 6/25, B 9/21, C 7/19', one pair per group; {} when it is not there."""
+    m = FW_CHECK.search(text or "")
+    if not m:
+        return {}
+    return {WORK_LETTER[letter]: (int(x), int(y)) for letter, x, y in FW_PAIR.findall(m.group(1))}
+
+
+def read_live(root: Path, now_file=None, now: datetime | None = None, runner=subprocess.run) -> dict:
+    """How fresh this page is, in plain words: when it was last brought up to date, and the red line when it is
+    behind main (main has had roadmap rows for over 15 minutes that the page lacks, or they cannot be merged).
+    The checkout says what it can by itself; a refresher's saved answer (roadmap-now.json) adds the merge result."""
+    answer = live.status(root, now=now, runner=runner)
+    kept = live.saved(now_file) if now_file else {}
+    if kept and kept.get("head") and kept.get("head") == answer.get("head"):
+        answer["checked_at"] = str(kept.get("checked_at") or "")
+        if kept.get("merge") == "conflict":
+            answer["behind"] = True
+            answer["why"] = str(kept.get("why") or "main and the page change the same words")
+    hhmm = live.hm(answer.get("updated_at", ""))
+    answer["line"] = ("This page is behind: last brought up to date at " + (hhmm or "an unknown time")) if answer.get("behind") else ""
+    answer["quiet"] = ("brought up to date at " + hhmm) if hhmm else "brought up to date: not known here"
+    return answer
+
+
+def read_queue(queue_dir: Path, runner=subprocess.run) -> dict:
+    """The helpers' queue as `python q.py status` prints it: done, in work, waiting. Only status is ever run, never
+    next/finish/fail (those take and close jobs). No console window on Windows. Missing or broken: a short state."""
+    script = Path(queue_dir) / "q.py"
+    if not script.is_file():
+        return {"state": "missing"}
+    try:
+        r = runner([sys.executable, str(script), "status"], cwd=str(queue_dir), capture_output=True, text=True,
+                   encoding="utf-8", errors="replace", timeout=60, creationflags=launch.NO_WINDOW)
+    except (OSError, subprocess.SubprocessError):
+        return {"state": "bad"}
+    first = (r.stdout or "").strip().splitlines()[:1]
+    counts = {k: int(v) for k, v in re.findall(r"(\w+)=(\d+)", first[0] if first else "")}
+    if r.returncode != 0 or not {"todo", "doing", "done"} <= set(counts):
+        return {"state": "bad"}
+    return {"state": "ok", "waiting": counts["todo"], "working": counts["doing"], "done": counts["done"]}
+
+
+#: the windows of usage.csv in the owner's words, in the order they are shown
+USAGE_LABELS = (("Claude", "five_hour", "Claude session"), ("Claude", "seven_day", "Claude week"),
+                ("OpenCode", "go_rolling", "OpenCode session"), ("OpenCode", "go_weekly", "OpenCode week"),
+                ("OpenCode", "go_monthly", "OpenCode month"))
+
+
+def read_usage(path: Path) -> dict:
+    """How much of Claude and OpenCode is used: the newest line of each window in usage.csv, and when it was read.
+    One pass over the file keeping only the newest line per window (it grows all day, every few minutes)."""
+    if not Path(path).is_file():
+        return {"state": "missing", "rows": [], "read_at": ""}
+    newest: dict[tuple[str, str], tuple[str, int]] = {}
+    read_at = ""
+    try:
+        with open(path, encoding="utf-8-sig", errors="replace") as f:
+            for line in f:
+                parts = [p.strip() for p in line.split(",")]
+                if len(parts) < 4 or not parts[0]:
+                    continue
+                stamp, name, window, used = parts[0], parts[1], parts[2], parts[3]
+                read_at = max(read_at, stamp)
+                try:
+                    percent = max(0, min(100, int(float(used))))
+                except ValueError:
+                    continue
+                key = (name, window)
+                if key not in newest or stamp >= newest[key][0]:
+                    newest[key] = (stamp, percent)
+    except OSError:
+        return {"state": "bad", "rows": [], "read_at": ""}
+    rows = [{"label": label, "percent": newest[(name, window)][1]} for name, window, label in USAGE_LABELS if (name, window) in newest]
+    return {"state": "ok" if rows else "empty", "rows": rows, "read_at": read_at}
+
+
+#: model and helper names mean nothing to the person reading the page: never shown
+MODEL_WORDS = re.compile(r"\b(?:claude|sonnet|opus|haiku|subq|gpt|qwen|deepseek|kimi|gemini|llama|mistral|codex|chatgpt)\b", re.I)
+_CLAIM_ID = re.compile(r"\b(?:P\d+-\d+[a-z]?|N-\d+)\b")
+_HEX = re.compile(r"\b[0-9a-f]{7,40}\b")
+_PARENS = re.compile(r"\([^()]*\)")
+
+
+def _claim_text(text: str, titles: dict[str, str]) -> str:
+    """An agent's own sentence in plain words: item ids become their titles (an unknown id goes), model names go,
+    commit hashes go. Only ever shown as text."""
+    text = _PARENS.sub(" ", text or "")
+    for ident, title in sorted(titles.items(), key=lambda kv: -len(kv[0])):
+        text = re.sub(rf"(?<![\w-]){re.escape(ident)}(?![\w-])", title, text)
+    text = _CLAIM_ID.sub(" ", text)
+    text = MODEL_WORDS.sub(" ", text)
+    text = _HEX.sub(" ", text)
+    return " ".join(text.split())
+
+
+def plain_claim(claim: dict, items: dict) -> dict:
+    """"Working now" as a reader sees it: plain titles and "helpers", never an id, a hash, a branch name, a PR
+    number or a model name."""
+    titles = {i: str(it.get("title") or i) for i, it in items.items()}
+    by = str(claim.get("by") or "")
+    return {**claim,
+            "by": "helpers" if MODEL_WORDS.search(by) or "helper" in by.lower() else by.strip(),
+            "doing": _claim_text(str(claim.get("doing") or ""), titles),
+            "state": _claim_text(str(claim.get("state") or ""), titles),
+            "branch": "", "pr": ""}
+
+
 # ------------------------------------------------------------------------------------------------------------------ the state
-def board_state(root: Path = rp.ROOT, wdir: Path | None = None, now: datetime | None = None, runner=subprocess.run) -> dict:
+def board_state(root: Path = rp.ROOT, wdir: Path | None = None, now: datetime | None = None, runner=subprocess.run,
+                open_file=None, queue_dir=None, usage_file=None, wishes_file=None, now_file=None, working_file=None) -> dict:
     p = rp.load(root)
     errors, warnings = rp.validate(p)
     est = rp.estimates(p)
@@ -263,7 +631,7 @@ def board_state(root: Path = rp.ROOT, wdir: Path | None = None, now: datetime | 
         if it["kind"] == "owner" and it["state"] != "walked":
             det = [n for n in rn.thread(notes, t) if n.get("type") == "detail"]
             it["what_to_do"] = det[-1]["body"] if det else ""
-    claims = rw.list_claims(root, now=now, wdir=wdir)
+    claims = [plain_claim(c, items) for c in rw.list_claims(root, now=now, wdir=wdir)]
     pending = rw.git_pending(root, runner=runner)
     counts = est["counts"]
     bugs = read_bugs(root)
@@ -272,7 +640,6 @@ def board_state(root: Path = rp.ROOT, wdir: Path | None = None, now: datetime | 
         "proven": {"done": counts["done"], "total": counts["all"]},                     # walked only
         "waiting": [t for t in rp.flat_ids(p.order) + rp.flat_ids(p.later) if items.get(t, {}).get("state") == "built"],
         "bugs": bugs,
-        "bars": read_bars(root),
     }
     # the plain-words numbers at the very top: every one computed (see roadmap_progress.py), never typed by hand
     headline = {
@@ -286,6 +653,10 @@ def board_state(root: Path = rp.ROOT, wdir: Path | None = None, now: datetime | 
         "changed": pg.changed_since_yesterday(root, now=now, runner=runner),
     }
     book = {"atlas": (root / BOOK / "atlas.html").is_file(), "designs": (root / BOOK / "design-index.html").is_file()}
+    open_path, queue_path, usage_path, wishes_path, now_path, working_path = owner_paths(root, open_file, queue_dir, usage_file, wishes_file, now_file, working_file)
+    top = {"wishes": read_wishes(wishes_path), "queue": read_queue(queue_path, runner=runner), "usage": read_usage(usage_path),
+           "working": read_working(working_path)}
+    live_now = read_live(root, now_path, now=now, runner=runner)
     state = {
         "board": "encore-roadmap",
         "code": RUNNING_CODE,
@@ -306,13 +677,15 @@ def board_state(root: Path = rp.ROOT, wdir: Path | None = None, now: datetime | 
         "board_thread": nsum.get(rn.BOARD, empty),
         "note_problems": note_problems,
         "working": {"claims": claims, "staleHours": rw.STALE_HOURS},
+        "top": top,
+        "live": live_now,
         "progress": progress,
         "headline": headline,
         "book": book,
     }
     # one fingerprint of everything a person can see, so the page re-draws only when something changed (hours quiet tick on their own)
     watch = [state["version"], {k: (v["title"], v["state"], v["size"], v["pending"], v["notes"], v["evidence"]) for k, v in sorted(items.items())}, state["board_thread"],
-             [(c["id"], c["updated"], c["status"]) for c in claims], pending, state["stale"], note_problems, errors, warnings, progress, headline, book]
+             [(c["id"], c["updated"], c["status"]) for c in claims], pending, state["stale"], note_problems, errors, warnings, progress, headline, book, top, live_now]
     state["stamp"] = hashlib.sha256(json.dumps(watch, sort_keys=True, default=str).encode()).hexdigest()[:12]
     return state
 
@@ -331,9 +704,15 @@ class BoardServer(ThreadingHTTPServer):
 
     root: Path
     wdir: Path
+    open_file: object
+    queue_dir: object
+    usage_file: object
+    wishes_file: Path
+    now_file: object
+    working_file: object
 
 
-def make_server(root: Path, port: int) -> BoardServer:
+def make_server(root: Path, port: int, open_file=None, queue_dir=None, usage_file=None, wishes_file=None, now_file=None, working_file=None) -> BoardServer:
     class Handler(BaseHTTPRequestHandler):
         server_version = "EncoreRoadmap/2"
         server: BoardServer
@@ -374,7 +753,9 @@ def make_server(root: Path, port: int) -> BoardServer:
             self._send(code, json.dumps(obj, ensure_ascii=False).encode("utf-8"), "application/json; charset=utf-8")
 
         def _state(self) -> dict:
-            return board_state(root, wdir=self.server.wdir)
+            return board_state(root, wdir=self.server.wdir, open_file=self.server.open_file, queue_dir=self.server.queue_dir,
+                               usage_file=self.server.usage_file, wishes_file=self.server.wishes_file, now_file=self.server.now_file,
+                               working_file=self.server.working_file)
 
         def do_GET(self) -> None:  # noqa: N802
             if not self._host_ok():
@@ -396,11 +777,32 @@ def make_server(root: Path, port: int) -> BoardServer:
                     view = rn.thread(notes, item)
                     waiting = {n["id"]: n["waiting_for"] for n in rn.waiting(notes, item)}
                     return self._json(200, {"item": item, "notes": [{**n, "waiting_for": waiting.get(n["id"], [])} for n in view]})
+                if url.path.startswith("/wish/picture/"):
+                    return self._wish_picture(url.path[len("/wish/picture/"):])
                 if url.path == "/book" or url.path.startswith("/book/"):
                     return self._book(url.path[len("/book"):])
             except Exception:  # noqa: BLE001 - a broken file must not kill the board; the page says so
                 return self._json(500, {"error": "the board could not read the plan files (details in the console window)"})
             self._json(404, {"error": "not found"})
+
+        def _wish_picture(self, raw: str) -> None:
+            """One picture the wish list names, by its place in the list: only an existing PNG or JPEG named in
+            wishes.json is ever served, and no path comes from the request."""
+            try:
+                n = int(raw)
+            except ValueError:
+                return self._json(404, {"error": "not found"})
+            wishes = read_wishes(self.server.wishes_file)
+            rows = wishes.get("wishes") or []
+            picture = Path(rows[n]["picture"]) if wishes.get("state") == "ok" and 0 <= n < len(rows) and rows[n].get("picture") else None
+            ctype = PICTURE_TYPES.get(picture.suffix.lower()) if picture else None
+            if picture is None or ctype is None or not picture.is_file():
+                return self._json(404, {"error": "not found"})
+            try:
+                body = picture.read_bytes()
+            except OSError:
+                return self._json(404, {"error": "not found"})
+            self._send(200, body, ctype)
 
         def _book(self, raw: str) -> None:
             """The picture book, read-only: only a file under docs/requirements with a web content type, with its own policy."""
@@ -497,7 +899,20 @@ def make_server(root: Path, port: int) -> BoardServer:
 
     srv = BoardServer(("127.0.0.1", port), Handler)
     srv.root, srv.wdir = root, rw.work_dir(root)
+    paths = owner_paths(root, open_file, queue_dir, usage_file, wishes_file, now_file, working_file)
+    srv.open_file, srv.queue_dir, srv.usage_file = paths[0], paths[1], paths[2]
+    srv.wishes_file, srv.now_file, srv.working_file = paths[3], paths[4], paths[5]
     return srv
+
+
+def _option(argv: list[str], name: str) -> str | None:
+    """The value after --name, or None (a missing value is a start error, not a silent default)."""
+    if name not in argv:
+        return None
+    try:
+        return argv[argv.index(name) + 1]
+    except IndexError:
+        raise SystemExit(f"{name} needs a path after it") from None
 
 
 def main(argv: list[str]) -> int:
@@ -505,8 +920,11 @@ def main(argv: list[str]) -> int:
     if "--port" in argv:
         port = int(argv[argv.index("--port") + 1])
     root = Path(argv[argv.index("--root") + 1]).resolve() if "--root" in argv else rp.ROOT      # another checkout (a developer's clone, or a scratch copy to try things on)
+    open_file, queue_dir, usage_file = _option(argv, "--open-file"), _option(argv, "--queue-dir"), _option(argv, "--usage-file")
+    wishes_file, now_file = _option(argv, "--wishes-file"), _option(argv, "--now-file")
+    working_file = _option(argv, "--working-file")
     try:
-        srv = make_server(root, port)
+        srv = make_server(root, port, open_file=open_file, queue_dir=queue_dir, usage_file=usage_file, wishes_file=wishes_file, now_file=now_file, working_file=working_file)
     except OSError:
         other = launch.probe(port)
         verdict, message = launch.decide_when_port_is_taken(other, code_hash(), port, CODE_DATE)
@@ -515,7 +933,7 @@ def main(argv: list[str]) -> int:
             end = time.monotonic() + 10
             while True:
                 try:
-                    srv = make_server(root, port)        # the older board is gone: this one takes the port
+                    srv = make_server(root, port, open_file=open_file, queue_dir=queue_dir, usage_file=usage_file, wishes_file=wishes_file, now_file=now_file, working_file=working_file)        # the older board is gone: this one takes the port
                     break
                 except OSError:
                     if time.monotonic() > end:
