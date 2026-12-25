@@ -40,8 +40,10 @@
   select, input[type=text], textarea { font: inherit; background: var(--card); color: var(--ink); border: 1px solid var(--line); border-radius: 8px; padding: 5px 8px; }
   input[type=text], textarea { width: 100%; }
   textarea { min-height: 84px; resize: vertical; }
-  #msg { min-height: 1.5em; margin: 6px 0; font-weight: 600; }
-  #msg.error { color: var(--bad); background: var(--bad-bg); padding: 8px 12px; border-radius: 8px; }
+  /* a message about something you just did floats at the bottom: seen wherever you are, and it never pushes the first screen down */
+  #msg { position: fixed; left: 16px; right: 16px; bottom: 16px; max-width: 968px; margin: 0 auto; z-index: 30; font-weight: 600; background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 8px 12px; box-shadow: var(--shadow); }
+  #msg:empty { display: none; }
+  #msg.error { color: var(--bad); background: var(--bad-bg); }
   #msg.ok { color: var(--accent); }
   .banner { border-radius: 10px; padding: 8px 12px; margin: 8px 0; font-size: .95rem; }
   .banner.bad { background: var(--bad-bg); color: var(--bad); font-weight: 600; }
@@ -57,9 +59,9 @@
   li.item.dragging { opacity: .45; }
   li.item.drop-before { box-shadow: 0 -4px 0 0 var(--drop); }
   li.item.drop-after { box-shadow: 0 4px 0 0 var(--drop); }
-  li.item.waiting { border-color: var(--accent); box-shadow: inset 4px 0 0 0 var(--accent); }
   li.item.needsyou { border: 2px solid var(--pink); background: var(--pink-bg); box-shadow: none; }
-  .todo { margin-top: 6px; padding: 6px 8px; border-radius: 8px; background: var(--card); border: 1px dashed var(--pink); color: var(--ink); font-size: .93rem; white-space: pre-wrap; overflow-wrap: anywhere; }
+  li.item.needsyou .todo { border-color: var(--pink); }
+  .todo { margin-top: 6px; padding: 6px 8px; border-radius: 8px; background: var(--card); border: 1px dashed var(--line); color: var(--ink); font-size: .93rem; white-space: pre-wrap; overflow-wrap: anywhere; }
   .lead { display: grid; justify-items: center; gap: 2px; min-width: 2.2rem; }
   .handle { cursor: grab; user-select: none; color: var(--muted); font-size: 1.3rem; line-height: 1; padding: 0 4px; }
   .rank { color: var(--muted); font-size: .8rem; font-variant-numeric: tabular-nums; }
@@ -68,8 +70,8 @@
   .mark.built { border-color: var(--built); background: linear-gradient(90deg, var(--built) 50%, transparent 50%); }
   .mark.done { border-color: var(--accent); background: var(--accent); }
   .mark.done::after { content: "✓"; position: absolute; inset: 0; color: var(--accent-ink); font-weight: 800; font-size: 15px; line-height: 18px; text-align: center; }
-  .mark.reopened { border-color: var(--bad); }
-  .mark.reopened::after { content: "!"; position: absolute; inset: 0; color: var(--bad); font-weight: 800; font-size: 15px; line-height: 18px; text-align: center; }
+  .mark.reopened { border-color: var(--built); }
+  .mark.reopened::after { content: "!"; position: absolute; inset: 0; color: var(--built); font-weight: 800; font-size: 15px; line-height: 18px; text-align: center; }
   .title { font-weight: 650; }
   .titlebtn { font: inherit; font-weight: 650; border: 0; background: none; padding: 0; color: var(--ink); text-align: left; cursor: pointer; }
   .titlebtn:hover { text-decoration: underline; }
@@ -79,7 +81,6 @@
   .chip.built { background: var(--built-bg); color: var(--built); font-weight: 650; }
   .chip.new { background: var(--accent); color: var(--accent-ink); font-weight: 650; }
   .chip.wait { background: var(--info-bg); color: var(--info); font-weight: 650; }
-  .chip.bad { background: var(--bad-bg); color: var(--bad); font-weight: 650; }
   .chip.pink { background: var(--pink); color: #fff; font-weight: 700; }
   .chip.role-owner { color: var(--role-owner); border: 1px solid var(--role-owner); background: none; }
   .chip.role-dev { color: var(--role-dev); border: 1px solid var(--role-dev); background: none; }
@@ -161,32 +162,88 @@
   .scrim { position: fixed; inset: 0; background: rgba(0,0,0,.25); z-index: 10; }
   .scrim[hidden] { display: none; }
   footer { padding: 18px 16px 40px; }
+  /* the first screen: what a tired person needs in five seconds */
+  .top { display: flex; flex-wrap: wrap; gap: 2px 16px; align-items: baseline; justify-content: space-between; }
+  .lead1 { font-size: 1.3rem; font-weight: 700; margin: 8px 0; }
+  .tiles { display: grid; grid-template-columns: repeat(4, 1fr) 1.15fr; gap: 10px; }
+  .tile { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 8px 12px; }
+  .tile .n { display: block; font-size: 2.1rem; font-weight: 750; line-height: 1.15; font-variant-numeric: tabular-nums; }
+  .tile .l { display: block; font-size: .9rem; color: var(--muted); line-height: 1.25; }
+  .tile.fin .n { color: var(--accent); }
+  .tile.wait .n { color: var(--built); }
+  .tile.later .n { color: var(--muted); }
+  .tile.faults { margin-left: 10px; background: transparent; border-style: dashed; }
+  .cols { display: grid; grid-template-columns: 1.15fr 1fr; gap: 10px; align-items: start; margin-top: 10px; }
+  .cols .card { margin: 0; }
+  .side { display: grid; gap: 10px; }
+  .next { list-style: none; margin: 0; padding: 0; }
+  .next li { display: grid; grid-template-columns: 2.2rem 1fr; padding: 5px 0; border-top: 1px solid var(--line); }
+  .next li:first-child { border-top: 0; }
+  .next .rank { padding-top: 3px; }
+  .gtitle { font: inherit; border: 0; background: none; padding: 0; color: var(--ink); text-align: left; cursor: pointer; line-height: 1.3; }
+  .gtitle:hover { text-decoration: underline; }
+  .tag { display: block; font-size: .82rem; color: var(--muted); }
+  .clamp { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; }
+  .clamp.c3 { -webkit-line-clamp: 3; }
+  .gline { padding: 3px 0; }
+  .orderline { margin: 6px 0 0; padding-top: 6px; border-top: 2px solid var(--line); font-size: .93rem; }
+  #gNeeds.act { border: 2px solid var(--bad); background: var(--bad-bg); }
+  #gNeeds.act h2 { color: var(--bad); }
+  details.fold { margin: 8px 0; }
+  details.fold > summary { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 9px 14px; color: var(--ink); font-weight: 650; }
+  details.fold[hidden] { display: none; }
+  @media (max-width: 640px) {
+    .tiles { grid-template-columns: 1fr 1fr; }
+    .tile { padding: 5px 10px; }
+    .tile .n { font-size: 1.6rem; }
+    .tile.faults { grid-column: 1 / -1; margin: 0; }
+    .tile.faults .n, .tile.faults .l { display: inline; margin-right: 8px; }
+    .cols { grid-template-columns: 1fr; }
+    .side { order: -1; }
+  }
   @media (max-width: 640px) { .grid2 { grid-template-columns: 1fr; } li.item { grid-template-columns: auto 1fr; } .arrows { grid-column: 1 / -1; grid-auto-flow: column; } }
 </style>
 </head>
 <body>
 <header>
-  <h1>Encore roadmap</h1>
+  <div class="top"><h1>Encore roadmap</h1><span class="hint" id="checked"></span></div>
   <div id="behind" aria-live="assertive"></div>
-  <section class="card" id="todayCard" aria-label="The goal today"></section>
-  <p class="sub"><b>Now</b> is the one list you want done, in your order. <b>Later</b> is future work to keep in mind and not bother with yet. Drag an item (or use the arrows) to change the order, or press Move to Later or Move to Now. A tick means done and proven. Pink means <b>only you can do it</b>: open it for the exact steps. Estimates are in Claude Code working days.</p>
-  <section class="card" id="wishesCard" aria-label="What you asked for" hidden></section>
-  <section class="card" id="changedCard" aria-label="What changed today"></section>
-  <section class="card headline" id="headline" aria-label="The finished numbers"></section>
-  <section class="card" id="goalsCard" aria-label="Goals"></section>
   <div id="banners" aria-live="polite"></div>
-  <div class="controls">
-    <button id="boardNotes" type="button">General notes</button>
-    <button id="reload" type="button">Reload from the files</button>
-    <span class="hint" id="checked"></span>
-  </div>
-  <nav id="bookLinks" class="booklinks" aria-label="The picture book and the designs" hidden></nav>
   <p id="msg" role="status" aria-live="polite"></p>
 </header>
 <main>
+  <section id="glance" aria-label="At a glance">
+    <p class="lead1" id="gLead">Loading...</p>
+    <div class="tiles" id="gTiles"></div>
+    <div class="cols">
+      <section class="card" aria-labelledby="gNextHead"><h2 id="gNextHead">Next five, in order</h2><ol class="next" id="gNext"></ol><p class="orderline" id="gOrder"></p></section>
+      <div class="side">
+        <section class="card" id="gNeeds" aria-label="What needs you"></section>
+        <section class="card" id="gWorking" aria-label="Being worked on now"></section>
+      </div>
+    </div>
+  </section>
+  <details class="fold" id="foldAsked"><summary>What you asked for, and today's goal</summary>
+  <section class="card" id="todayCard" aria-label="The goal today"></section>
+  <section class="card" id="wishesCard" aria-label="What you asked for" hidden></section>
+  </details>
+  <details class="fold" id="foldHistory"><summary>What changed, the other numbers and the goals</summary>
+  <section class="card" id="changedCard" aria-label="What changed today"></section>
+  <section class="card headline" id="headline" aria-label="The finished numbers"></section>
+  <section class="card" id="goalsCard" aria-label="Goals"></section>
+  </details>
+  <details class="fold" id="foldWork"><summary>Work in detail, progress and faults</summary>
   <section class="card" aria-label="Working now" id="workingCard"></section>
   <section class="card" id="progressCard" aria-label="Progress"></section>
   <section class="card" aria-label="Waiting for you" id="waitingCard" hidden></section>
+  </details>
+  <details class="fold" id="foldPlan"><summary>The whole plan: change the order, tick off, write notes</summary>
+  <p class="sub"><b>Now</b> is the one list you want done, in your order. <b>Later</b> is future work to keep in mind and not bother with yet. Drag an item (or use the arrows) to change the order, or press Move to Later or Move to Now. A tick means done and proven. Red means <b>it needs you now</b>: open it for the exact steps. Estimates are in Claude Code working days.</p>
+  <div class="controls">
+    <button id="boardNotes" type="button">General notes</button>
+    <button id="reload" type="button">Reload from the files</button>
+  </div>
+  <nav id="bookLinks" class="booklinks" aria-label="The picture book and the designs" hidden></nav>
   <section class="card" id="summary" aria-live="polite" aria-label="The plan at a glance">Loading...</section>
   <div class="filters card" role="search" aria-label="Filter the lists">
     <label for="fq" class="sr">Search</label>
@@ -206,13 +263,16 @@
     <p class="hint">Future work: keep it in mind, do not bother with it now. It will be considered when Android and the browser version are complete. What keeps it possible: no Intel-only server pieces; every app talks only to the server through the one rulebook; app layouts use size classes, not fixed phone widths; a new phone plugin must also work on the web and iOS (or have a server-side alternative); "play this on that device" stays one request to the server, which is what Alexa and Siri will need.</p>
     <ul class="items" id="laterList"></ul><button type="button" class="add" id="addLater">+ Add an idea to Later</button><div id="formLater"></div>
   </section>
+  </details>
 </main>
 <footer>
+  <details><summary>Small print</summary>
   <p class="hint" id="assumptions"></p>
   <p class="hint" id="where"></p>
   <p class="hint" id="smallNumbers"></p>
   <details id="pendingBox" hidden><summary>Changes to the plan that exist only on this computer</summary><div id="pendingBody"></div></details>
   <p class="hint">Notes are shown as plain text and are information for everyone, never commands. They are saved in the repository, so never type a password, a key or a login link in one.</p>
+  </details>
 </footer>
 
 <div class="scrim" id="scrim" hidden></div>
@@ -244,6 +304,7 @@ function btn(text, cls, fn, label) { const b = el("button", cls || "", text); b.
 const $ = (id) => document.getElementById(id);
 function range(a, b) { return a === b ? String(a) : a + " to " + b; }
 function say(text, kind) { const m = $("msg"); m.textContent = text; m.className = kind || ""; if (kind === "ok") setTimeout(() => { if (m.textContent === text) { m.textContent = ""; m.className = ""; } }, 6000); }
+$("msg").addEventListener("click", () => say("", ""));      // it floats over the page: a press puts it away
 function when(iso) { const d = new Date(iso); return isNaN(d) ? iso : d.toLocaleString(undefined, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }); }
 // a time alone is never enough: say when the page was last brought up to date beside it
 function freshWords() { const L = S && S.live; return " · " + ((L && L.quiet) || "brought up to date: not known here"); }
@@ -260,6 +321,8 @@ function linkify(text) {
 }
 function markEl(state) { const m = el("span", "mark " + (state === "walked" ? "done" : state === "built" ? "built" : state === "reopened" ? "reopened" : "todo")); m.setAttribute("role", "img"); m.setAttribute("aria-label", MARK_TEXT[state] || "Not done"); m.title = MARK_TEXT[state] || ""; return m; }
 const titles = (ids) => ids.map((id) => "“" + (S.items[id] ? S.items[id].title : id) + "”").join(", ");
+// red is only for this: a question waits for the owner, or a built item's one step left is his
+const needsNow = (it) => it.notes.waiting.includes("owner") || (it.state !== "walked" && !!it.owner_step);      // a question counts on a finished item too
 
 // ---- talking to the board
 async function api(method, path, body) {
@@ -279,7 +342,7 @@ async function load() {
 
 // an item that needs the owner is never hidden by a filter: it is the one thing he has to do
 function matches(it) {
-  if (it.kind === "owner" && it.state !== "walked") return true;
+  if (needsNow(it) || (it.kind === "owner" && it.state !== "walked")) return true;
   if (!$("plumbing").checked && (it.kind === "plumbing" || it.kind === "process")) return false;
   const q = $("fq").value.trim().toLowerCase();
   if (q && !(it.title + " " + it.id + " " + it.note + " " + it.kind).toLowerCase().includes(q)) return false;
@@ -296,11 +359,72 @@ const listOf = (id) => (S.later.includes(id) ? S.later : S.order);
 const sectionOf = (id) => (S.later.includes(id) ? "later" : "now");
 
 function renderAll() {
-  renderBehind(); renderToday(); renderTop(); renderChanged(); renderHeadline(); renderBanners(); renderWorking(); renderProgress(); renderBookLinks(); renderWaiting(); renderLists(); renderFoot(); renderSmallNumbers(); renderPending();
+  renderGlance(); renderBehind(); renderToday(); renderTop(); renderChanged(); renderHeadline(); renderBanners(); renderWorking(); renderProgress(); renderBookLinks(); renderWaiting(); renderLists(); renderFoot(); renderSmallNumbers(); renderPending();
   if (openId) { if (openId === "_board" || S.items[openId]) fillDrawerFacts(); }
 }
 
-// ---- the first thing on the page: the goal of the day and its score (a missing number is "not measured yet", never 0)
+// ---- the first screen: how much is left, what is being done, what needs the owner, what comes next
+const many = (n, one, more) => n + " " + (n === 1 ? one : more);
+function tile(cls, n, label) { const t = el("div", "tile " + cls); t.append(el("span", "n", String(n)), el("span", "l", label)); return t; }
+function itemLink(id, text, cls) { const b = btn(text, cls, null); b.addEventListener("click", () => openDrawer(id, b)); return b; }
+function shortTitle(it) { const t = it.title.replace(/^Behind the scenes: /, ""); return t.charAt(0).toUpperCase() + t.slice(1); }
+// the first part of a sentence: "Fixing X: two workers; ..." -> "Fixing X"
+const firstPart = (text) => text.split(/; |\. |(?<!Behind the scenes): /)[0];
+function renderGlance() {
+  const c = S.counts, open = S.headline.faults.open;
+  const bugs = S.progress.bugs, serious = bugs.state === "ok" ? bugs.open_high_medium.filter((b) => b.severity === "high").length : 0;
+  const order = S.order.filter((id) => S.items[id] && !isDone(S.items[id]));
+  const claims = S.working.claims.filter((x) => x.status !== "done");
+  const claimed = new Set(claims.flatMap((x) => x.items));
+  $("gLead").textContent = many(c.left, "box", "boxes") + " left to finish" + (c.reopened ? ", " + c.reopened + " of them reported broken by you" : "") + ".";
+  const tiles = $("gTiles"); tiles.textContent = "";
+  tiles.append(tile("fin", c.done, "finished"), tile("wait", c.built, "built, not checked on a phone"),
+               tile("", c.left - c.built - c.reopened, "not started"), tile("later", c.later, "for later, not counted"),
+               tile("faults", open === null ? "?" : open, open === null ? "open faults: not known" : "open faults" + (serious ? ", " + serious + " serious" : "")));
+
+  const list = $("gNext"); list.textContent = "";
+  order.slice(0, 5).forEach((id, i) => {
+    const it = S.items[id], li = el("li"), mid = el("div");
+    const what = needsNow(it) ? "needs you" : it.state === "built" ? "built, not checked on a phone" : it.state === "reopened" ? "you reported a fault" : it.kind === "owner" ? "your step, nothing to do yet" : "not started";
+    mid.append(itemLink(id, shortTitle(it), "gtitle clamp"), el("span", "tag", what + (claimed.has(id) ? " · being worked on" : "")));
+    li.append(el("span", "rank", "#" + (i + 1)), mid); list.append(li);
+  });
+  if (!order.length) list.append(el("li", "hint", "Nothing is left in Now."));
+
+  // is the order right? the rule: check what is built before starting something new, and nothing above what it needs
+  const at = {}; order.forEach((id, i) => { at[id] = i; });
+  const firstNew = order.findIndex((id) => S.items[id].state === "todo" && S.items[id].kind !== "owner");
+  const late = firstNew < 0 ? 0 : order.slice(firstNew).filter((id) => S.items[id].state !== "todo").length;
+  const early = order.filter((id, i) => S.items[id].needs.some((nd) => nd.mark === "p" && at[nd.id] > i)).length;
+  const wrong = [];
+  if (late) wrong.push(many(late, "built box sits", "built boxes sit") + " below boxes not started yet");
+  if (early) wrong.push(many(early, "box sits", "boxes sit") + " above something needed first");
+  $("gOrder").textContent = wrong.length ? "Right order? Not quite: " + wrong.join(", and ") + "." : "Right order? Yes: built boxes come first, and nothing is ahead of what it needs.";
+
+  const needs = $("gNeeds"); needs.textContent = "";
+  const asks = S.board_thread.waiting.includes("owner") ? [["_board", "A question for you", "General notes"]] : [];
+  Object.values(S.items).filter(needsNow).sort((a, b) => (at[a.id] ?? 1e9) - (at[b.id] ?? 1e9))
+    .forEach((it) => asks.push([it.id, it.owner_step || "A question for you", shortTitle(it)]));
+  needs.classList.toggle("act", !!asks.length);
+  needs.append(el("h2", "flush", asks.length ? "Needs you" : "Nothing needs you right now"));
+  asks.slice(0, 3).forEach(([id, what, about]) => { const d = el("div", "gline"); d.append(itemLink(id, what, "gtitle clamp c3"), el("span", "tag clamp", "About: " + about)); needs.append(d); });
+  if (asks.length) needs.append(el("div", "tag", "Press the words to see all of it."));
+  if (asks.length > 3) needs.append(el("div", "hint", "and " + (asks.length - 3) + " more, in the whole plan below"));
+
+  const work = $("gWorking"); work.textContent = "";
+  work.append(el("h2", "flush", "Being worked on now"));
+  if (!claims.length) work.append(el("div", "hint", "Nothing right now."));
+  claims.slice(0, 3).forEach((x) => {
+    const names = x.items.map((id) => (S.items[id] ? shortTitle(S.items[id]) : "")).filter(Boolean).join(", ");
+    const d = el("div", "gline"); d.append(el("div", "clamp", firstPart(x.doing) || names || "Not said"));
+    if (x.maybe_stopped) d.append(el("span", "chip built", "may have stopped"));
+    else if (x.status === "paused") d.append(el("span", "chip", "paused"));
+    work.append(d);
+  });
+  if (claims.length > 3) work.append(el("div", "hint", "and " + (claims.length - 3) + " more, under Work in detail"));
+}
+
+// ---- the goal of the day and its score (a missing number is "not measured yet", never 0)
 function renderToday() {
   const card = $("todayCard"); card.textContent = "";
   const W = (S.top && S.top.wishes) || {};
@@ -324,6 +448,7 @@ function renderWishes() {
   const card = $("wishesCard"); card.textContent = "";
   const W = (S.top && S.top.wishes) || { state: "missing", wishes: [], goals: [], release: {}, install: [] };
   card.hidden = W.state !== "ok";                 // the section is shown only when the file exists
+  $("foldAsked").hidden = card.hidden && $("todayCard").hidden;
   if (card.hidden) return;
   card.append(el("h2", "flush", "What you asked for"));
   if (!W.wishes.length) card.append(el("p", "hint", "Nothing is written down right now."));
@@ -377,7 +502,7 @@ function renderTop() { renderWishes(); renderGoals(); }
 function renderBehind() {
   const box = $("behind"); box.textContent = "";
   const L = S.live || {};
-  if (L.line) box.append(el("div", "banner bad", L.line));
+  if (L.line) box.append(el("div", "banner warn", L.line));
 }
 
 // ---- what changed today: at most five plain lines from the plan's own history
@@ -523,7 +648,7 @@ function renderProgress() {
     open.append(el("summary", "", "Open faults that matter (" + bugs.open_high_medium.length + ")"));
     if (bugs.open_high_medium.length) {
       const ul = el("ul", "plist");
-      bugs.open_high_medium.forEach((b) => { const li = el("li"); li.append(el("span", "chip " + (b.severity === "high" ? "bad" : "built"), b.severity === "high" ? "High" : "Medium"), " " + b.title); ul.append(li); });
+      bugs.open_high_medium.forEach((b) => { const li = el("li"); li.append(el("span", "chip built", b.severity === "high" ? "High" : "Medium"), " " + b.title); ul.append(li); });
       open.append(ul);
     } else open.append(el("p", "hint", "None: no open high or medium fault."));
     card.append(open);
@@ -584,7 +709,7 @@ function claimEl(c) {
   });
   if (c.status === "done") r.append(el("span", "chip", "finished"));
   else if (c.status === "paused") r.append(el("span", "chip", "paused"));
-  if (c.maybe_stopped) r.append(el("span", "chip bad", "may have stopped: quiet for " + Math.round(c.hours_quiet) + " h"));
+  if (c.maybe_stopped) r.append(el("span", "chip built", "may have stopped: quiet for " + Math.round(c.hours_quiet) + " h"));
   else if (c.status !== "done") r.append(el("span", "hint", "updated " + (c.hours_quiet < 1 ? "just now" : c.hours_quiet + " h ago")));
   d.append(r);
   if (c.doing) d.append(el("div", "", c.doing));
@@ -661,23 +786,23 @@ function doneRow(it) {
 
 function row(it, rank, posOf, section) {
   const li = el("li", "item" + (section === "later" ? " later" : "")); li.draggable = true; li.dataset.id = it.id;
-  const needsYou = it.kind === "owner";
+  const needsYou = needsNow(it);
   if (needsYou) li.classList.add("needsyou");
-  else if (it.notes.waiting.includes("owner")) li.classList.add("waiting");
   const lead = el("div", "lead"); lead.append(markEl(it.state));
   if (section === "now") lead.append(el("span", "rank", "#" + rank));
   const handle = el("div", "handle", "⠿"); handle.setAttribute("aria-hidden", "true"); handle.title = "Drag to move";
   const mid = el("div");
   const tt = el("div", "title"); const tb = el("button", "titlebtn", it.title); tb.type = "button"; tb.addEventListener("click", () => openDrawer(it.id, tb)); tt.append(tb);
   if (needsYou) tt.append(el("span", "chip pink", "Needs you"));
-  else tt.append(el("span", "chip", KIND[it.kind] || it.kind));
+  else tt.append(el("span", "chip", it.kind === "owner" ? "Your step, later" : KIND[it.kind] || it.kind));
   if (it.state === "built") tt.append(el("span", "chip built", "Built, not proven yet"));
-  if (it.state === "reopened") tt.append(el("span", "chip bad", "You reported a problem: Claude will look"));
+  if (it.state === "reopened") tt.append(el("span", "chip built", "You reported a problem: Claude will look"));
   if (it.owner_check && it.state !== "walked") tt.append(el("span", "chip new", "You checked it"));
   if (it.proposal) tt.append(el("span", "chip new", it.pending ? "Your idea: write-up pending" : "Idea: write-up pending"));
   if (it.notes.waiting.length) tt.append(el("span", "chip wait", "Waiting for " + it.notes.waiting.map((r) => ROLE[r] || r).join(", ")));
   mid.append(tt);
-  if (needsYou) mid.append(el("div", "todo", it.what_to_do ? "What to do: " + it.what_to_do.slice(0, 420) + (it.what_to_do.length > 420 ? " ... (open it for all the steps)" : "") : "What to do: open this item for the exact steps."));
+  const todo = it.owner_step || it.what_to_do || "";
+  if (needsYou || it.kind === "owner") mid.append(el("div", "todo", todo ? "What to do: " + todo.slice(0, 420) + (todo.length > 420 ? " ... (open it for all the steps)" : "") : "What to do: open this item for the exact steps."));
   if (it.note) mid.append(el("div", "note", it.note));
   const meta = el("div", "meta");
   meta.append(el("span", "", "about " + it.days + " Claude days (size " + it.size + ")"));
@@ -773,12 +898,13 @@ function fillDrawerFacts() {
   if (openId === "_board") { $("dTitle").textContent = "General notes"; facts.append(el("p", "hint", "Anything that is not about one item: questions for everybody, decisions, hand-overs between Claude accounts, thanks.")); return; }
   const it = S.items[openId];
   $("dTitle").textContent = it.title;
-  chips.append(markEl(it.state), el("span", "chip", it.id), it.kind === "owner" ? el("span", "chip pink", "Needs you") : el("span", "chip", KIND[it.kind] || it.kind));
+  chips.append(markEl(it.state), el("span", "chip", it.id), needsNow(it) ? el("span", "chip pink", "Needs you") : el("span", "chip", it.kind === "owner" ? "Your step, later" : KIND[it.kind] || it.kind));
   if (it.state === "built") chips.append(el("span", "chip built", "Built, not proven yet")); else if (it.state === "walked") chips.append(el("span", "chip new", "Done"));
   if (it.proposal) chips.append(el("span", "chip new", it.pending ? "Your idea: write-up pending" : "Idea"));
   const f = el("div", "facts");
   f.append(el("div", "", "About " + it.days + " Claude days (size " + it.size + ")" + (it.est ? ", ready around working day " + range(it.est.lo, it.est.hi) : "")));
   if (it.note) f.append(el("div", "", it.note));
+  if (it.owner_step) f.append(el("div", "", "What you do: " + it.owner_step));
   if (it.evidence) f.append(el("div", "", "Proof: " + it.evidence));
   if (it.needs.length) { const n = el("div"); n.append("Needs: "); it.needs.forEach((nd, i) => { if (i) n.append(", "); const b = btn(nd.title, "link", null); b.addEventListener("click", () => openDrawer(nd.id, b)); n.append(b); if (nd.mark === "p") n.append(" (a rule of the plan)"); }); f.append(n); }
   if (it.why) f.append(el("div", "", "Why: " + it.why));
@@ -843,7 +969,7 @@ function noteEl(n, byId) {
   const d = el("div", "nt" + (n.type === "detail" ? " detail" : ""));
   const h = el("div", "head"); h.append(el("b", "", n.by), el("span", "chip role-" + n.role, ROLE[n.role] || n.role), el("span", "hint", when(n.at)));
   if (n.type === "check") h.append(el("span", "chip new", "Your check"));
-  if (n.type === "problem") h.append(el("span", "chip bad", "Problem report"));
+  if (n.type === "problem") h.append(el("span", "chip built", "Problem report"));
   if (n.edited) h.append(el("span", "hint", "(edited)"));
   (n.to || []).forEach((r) => h.append(el("span", "chip" + (n.waiting_for && n.waiting_for.includes(r) ? " wait" : ""), "to " + (ROLE[r] || r) + (n.waiting_for && n.waiting_for.includes(r) ? ": waiting" : ""))));
   d.append(h);
