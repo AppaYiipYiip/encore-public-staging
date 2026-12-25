@@ -73,6 +73,7 @@ GET /encore/api/v1/catalogue/artists/{artist_id} catalogue_artist routes.catalog
 GET /encore/api/v1/catalogue/albums/{album_id} catalogue_album routes.catalogue
 GET /encore/api/v1/catalogue/genres catalogue_genres routes.catalogue
 GET /encore/api/v1/catalogue/genres/{genre_id} catalogue_genre routes.catalogue
+GET /encore/api/v1/recs/radio radio routes.recs
 GET /encore/api/v1/admin/session admin_session routes.admin_site
 GET /encore/api/v1/admin/start admin_start routes.admin_site
 GET /encore/api/v1/admin/addons list_addons routes.admin_addons

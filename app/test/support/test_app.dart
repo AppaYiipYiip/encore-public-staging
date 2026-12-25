@@ -100,6 +100,10 @@ class FakePlaybackFacade implements PlaybackFacade {
       (_) => [for (final t in tracks) QueueItem.fromTrack(t, uid: ++_uid)],
       current: startIndex,
     );
+    // The real player says what it plays from.
+    if (simulateQueue) {
+      emit(PlaybackSnapshot(sourceId: sourceId, isPlaying: true));
+    }
   }
 
   @override

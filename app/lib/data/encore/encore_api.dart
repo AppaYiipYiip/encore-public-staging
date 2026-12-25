@@ -341,6 +341,15 @@ class EncoreApi {
         }
       });
 
+  // ------------------------------------------------------------------ song radio
+
+  /// `GET recs/radio`: one page of songs like the song [seed] (a ref id). Asked only of a server that lists the feature `radio`. The server
+  /// asks the catalogue for up to 2.5 s, so the wait is a little longer than a catalogue page's.
+  Future<Result<Map<String, dynamic>>> radio(String seed, {int page = 0}) =>
+      guard(() async => _send('GET', '/recs/radio',
+          query: {'seed': seed, 'page': page},
+          receiveTimeout: const Duration(seconds: 6)));
+
   // ------------------------------------------------------------------ songs
 
   /// Gives songs a ref each (finds the one the server already has: same recording, same ref for everybody). In the order asked.

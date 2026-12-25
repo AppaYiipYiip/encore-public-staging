@@ -60,6 +60,10 @@ TTL_S = {
     "album": 7 * 24 * 3600,
     "album-tracks": 7 * 24 * 3600,
     "chart": 6 * 3600,
+    # song radio (recs.py): who an artist is and who is like them change rarely; what Deezer's radio of an artist plays may change daily
+    "radio-who": 7 * 24 * 3600,
+    "radio-related": 7 * 24 * 3600,
+    "radio": 24 * 3600,
 }
 #: A valid empty answer, and a thing that is not there: both are facts, both may stop being true within minutes (a release the catalogue lists late).
 EMPTY_TTL_S = 5 * 60
@@ -68,9 +72,12 @@ STALE_LIMIT_S = 30 * 24 * 3600
 #: What one call of a phone may take in all (docs/17 section 7: search 3 s; the phone's own limit for these calls is 4 s).
 CALL_TIMEOUT_S = 2.5
 #: The most outside requests one call may make.
-CEILING = {"search": 7, "artist": 3, "album": 2, "genre": 3}
+CEILING = {"search": 7, "artist": 3, "album": 2, "genre": 3, "radio": 5}
 
 ARTIST_SEARCH_LIMIT = 8
+#: How many of an artist's radio songs and of the artists like it one call asks for.
+RADIO_LIMIT = 40
+RELATED_LIMIT = 20
 POPULAR_LIMIT = 10
 RELEASES_LIMIT = 200
 ALBUM_TRACKS_LIMIT = 100
@@ -785,6 +792,73 @@ class Catalogue:
         if second.unavailable:
             answer["unavailable"] = ["tracks"]
         return answer
+
+    def radio(
+        self,
+        names: list[str],
+        track_id: str | None,
+        page: int,
+        *,
+        matches: Callable[[str], bool],
+        charge: Callable[[], object] | None = None,
+    ) -> tuple[list[dict[str, Any]], bool]:
+        """One page of a song radio (recs.py): `(songs, whether there is another page)`. Page 0 is the radio of the song's own artist (Deezer's
+        `/artist/<id>/radio`: that artist mixed with artists like it); page n is the radio of the n-th artist like it. The artist is found by the
+        song's catalogue id [track_id], else by a search for each of [names] in turn, where only a hit [matches] accepts counts (a namesake's radio is
+        worse than none). At most [CEILING] outside requests, all of them within one deadline. [NotInCatalogue] when the artist is not known there."""
+        artist = names[0]
+        budget = Budget(CEILING["radio"])
+        started = time.monotonic()
+
+        def step(job: Callable[[], Any]) -> Any:
+            left = CALL_TIMEOUT_S - (time.monotonic() - started)
+            if left <= 0:
+                raise LookupUnavailable("the answer did not come in time")
+            got = self._gather({"step": job}, within=left)
+            if got.missing:
+                raise NotInCatalogue(artist)
+            if got.unavailable:
+                raise LookupUnavailable("the catalogue could not be asked")
+            return got.found["step"]
+
+        def by_track() -> dict[str, Any]:
+            return self._fetch("radio-who", f"/track/{track_id}", {}, trim_track, budget=budget, charge=charge)
+
+        def by_name(name: str) -> Callable[[], Any]:
+            return lambda: self._listing(
+                "radio-who", "/search/artist", {"q": name, "limit": ARTIST_SEARCH_LIMIT}, trim_artist, budget, charge
+            )
+
+        ident: str | None = None
+        if track_id:
+            try:
+                credit = _credit(step(by_track).get("artist"))
+                ident = credit["id"] if credit and matches(credit["name"]) else None
+            except NotInCatalogue:
+                ident = None  # the id is gone there: the name still works
+        for name in names:
+            if ident is not None:
+                break
+            hits = [a for a in (map_artist(row) for row in step(by_name(name))) if a is not None and matches(a["name"])]
+            if hits:
+                # Namesakes: the one most people follow is the one a person most likely means.
+                ident = max(hits, key=lambda a: a["fans"] or 0)["id"]
+        if ident is None:
+            raise NotInCatalogue(artist)
+
+        related: list[dict[str, Any]] | None = None
+        if page > 0:
+            related = step(
+                lambda: self._listing(
+                    "radio-related", f"/artist/{ident}/related", {"limit": RELATED_LIMIT}, trim_artist, budget, charge
+                )
+            )
+            if page > len(related):
+                return [], False
+            ident = _id(related[page - 1].get("id")) or ident
+        rows = step(lambda: self._listing("radio", f"/artist/{ident}/radio", {"limit": RADIO_LIMIT}, trim_track, budget, charge))
+        songs = [t for t in (map_track(row) for row in rows) if t is not None]
+        return songs, related is None or page < len(related)
 
     @staticmethod
     def genres() -> dict[str, Any]:
