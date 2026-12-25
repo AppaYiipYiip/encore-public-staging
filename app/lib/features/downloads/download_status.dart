@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show ProviderListenable;
 
+import '../../app/providers.dart' show sessionProvider;
 import '../../core/logger.dart';
 import '../../data/encore/encore_models.dart';
 import '../../data/repos/downloads_repository.dart';
@@ -57,6 +58,9 @@ final retryDownloadProvider =
   return (target) async {
     final key = target.keepKey;
     if (key != null) await ref.read(keepProvider.notifier).retry(key);
+    // A song can also be missing because this phone and the server disagree on what the download holds or where a song's file is (RS1-dl99): a
+    // sync brings the phone's side up to date.
+    ref.read(sessionProvider).value?.scheduler.requestSync();
     await ref.read(downloadActionsProvider).retry();
   };
 });
