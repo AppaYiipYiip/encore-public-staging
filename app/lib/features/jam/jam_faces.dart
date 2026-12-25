@@ -1,6 +1,6 @@
 /// Who is listening, on the Jam page (P4-26): the song's cover in the middle, everybody's faces around it, and behind them each person's
 /// colour flowing through the others like two liquids. It moves while it can be seen and the music plays, is still with "Remove
-/// animations", and the faces can be pushed off the screen.
+/// animations" or the battery saver, and the faces can be pushed off the screen.
 library;
 
 import 'dart:async';
@@ -14,6 +14,7 @@ import 'package:flutter/scheduler.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../app/power_wiring.dart';
 import '../../core/logger.dart';
 import '../../data/db/app_database.dart';
 import '../../data/jam/jam_models.dart';
@@ -80,6 +81,14 @@ class JamStageState extends ConsumerState<JamStage>
   ScrollPosition? _scroll;
   bool _scrolledAway = false;
 
+  /// Still with "Remove animations" and with the battery saver (docs/16 section 4). The phone is asked about the saver when the page
+  /// opens, when the app comes back and now and then: the saver can switch itself on.
+  bool _animationsOff = false;
+  bool _saver = false;
+  static const Duration _askEvery = Duration(seconds: 30);
+  Timer? _asking;
+  late final AppLifecycleListener _lifecycle;
+
   String? _jamId;
   Set<JamIdent> _people = const {};
   Map<JamIdent, String> _names = const {};
@@ -98,12 +107,30 @@ class JamStageState extends ConsumerState<JamStage>
     super.initState();
     _ticker = createTicker(_tick);
     SchedulerBinding.instance.addTimingsCallback(_timings);
+    _lifecycle = AppLifecycleListener(onResume: () => unawaited(_askPower()));
+    _asking = Timer.periodic(_askEvery, (_) {
+      // Muted: the page is covered or another tab is shown.
+      if (!_ticker.muted) unawaited(_askPower());
+    });
+    unawaited(_askPower());
+  }
+
+  Future<void> _askPower() async {
+    final reading = await ref.read(powerProbeProvider).read();
+    final saver = reading?.powerSave ?? false;
+    if (!mounted || saver == _saver) return;
+    setState(() {
+      _saver = saver;
+      model.still = _animationsOff || saver;
+      _read();
+    });
   }
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    model.still = MediaQuery.disableAnimationsOf(context);
+    _animationsOff = MediaQuery.disableAnimationsOf(context);
+    model.still = _animationsOff || _saver;
     final scroll = Scrollable.maybeOf(context)?.position;
     if (scroll != _scroll) {
       _scroll?.removeListener(_scrolled);
@@ -123,6 +150,8 @@ class JamStageState extends ConsumerState<JamStage>
     SchedulerBinding.instance.removeTimingsCallback(_timings);
     _scroll?.removeListener(_scrolled);
     _unsay?.cancel();
+    _asking?.cancel();
+    _lifecycle.dispose();
     _ticker.dispose();
     model.dispose();
     super.dispose();

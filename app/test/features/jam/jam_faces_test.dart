@@ -1,5 +1,7 @@
 import 'dart:async';
 
+import 'package:encore/app/power_wiring.dart';
+import 'package:encore/core/power.dart';
 import 'package:encore/data/db/app_database.dart';
 import 'package:encore/data/jam/jam_server.dart';
 import 'package:encore/features/jam/jam_faces.dart';
@@ -33,6 +35,14 @@ class _Shows extends JamController {
   void say(String message) {}
 }
 
+class _Power implements PowerProbe {
+  bool saver = false;
+
+  @override
+  Future<PowerReading?> read() async =>
+      PowerReading(level: 40, charging: false, powerSave: saver);
+}
+
 const _names = [
   'Mia', 'Sara', 'Jon', 'Alex', 'Nina', 'Theo', 'Riley', 'Kim', 'Omar', //
   'Lea', 'Ben', 'Zoe',
@@ -59,7 +69,11 @@ JamSession _with(List<int> who,
 
 void main() {
   setUpAll(loadAppFonts);
-  setUp(() => SharedPreferences.setMockInitialValues({}));
+  late _Power power;
+  setUp(() {
+    SharedPreferences.setMockInitialValues({});
+    power = _Power();
+  });
 
   late _Shows jam;
 
@@ -74,6 +88,7 @@ void main() {
     final app = await pumpApp(tester, size: size, overrides: [
       jamServerProvider.overrideWith((ref) async => FakeJamServer()),
       jamControllerProvider.overrideWith(() => jam = _Shows(session)),
+      powerProbeProvider.overrideWithValue(power),
     ]);
     unawaited(GoRouter.of(tester.element(find.byType(Scaffold).first))
         .push<void>('/home/jam'));
@@ -277,6 +292,37 @@ void main() {
     await settle(tester);
     expect(stage(tester).ticking, isFalse);
     expect(tester.binding.transientCallbackCount, 0);
+    await closeApp(tester, db);
+  });
+
+  testWidgets('battery saver: nothing moves and nothing is missing',
+      (tester) async {
+    power.saver = true;
+    final db = await open(tester, _with([0, 1]));
+    final model = stage(tester).model;
+    expect(stage(tester).ticking, isFalse);
+    expect(tester.binding.transientCallbackCount, 0);
+    expect(at(tester, 1), model.slot(1));
+    jam.show(_with([0, 1, 2]));
+    await tester.pump();
+    expect(at(tester, 2), model.slot(2), reason: 'there at once');
+    await closeApp(tester, db);
+  });
+
+  testWidgets('battery saver turned on while shown stops it, and off again',
+      (tester) async {
+    final db = await open(tester, _with([0, 1]));
+    expect(stage(tester).ticking, isTrue);
+    power.saver = true;
+    await tester.pump(const Duration(seconds: 31));
+    await settle(tester);
+    expect(stage(tester).ticking, isFalse);
+    power.saver = false;
+    // Coming back to the app is when the person has just changed it.
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await settle(tester);
+    expect(stage(tester).ticking, isTrue);
     await closeApp(tester, db);
   });
 
