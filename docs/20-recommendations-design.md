@@ -1,6 +1,6 @@
 # 20 — Recommendations: a profile per person (design for P4-01)
 
-> **In short.** How a profile per person makes Home suggestions: the signals and their weights, where candidates come from, the rows and their ranking, the cost, the privacy and how to know it is good. **Not built** (P4-01, P4-20).
+> **In short.** How a profile per person makes Home suggestions: the signals and their weights, where candidates come from, the rows and their ranking, the cost, the privacy and how to know it is good. **Built: song radio only (section 7).** The rest is not built in this server (P4-01, P4-20).
 
 Owner: "each one has his own … recommendation system profile tailored to him". Constraints: runs on a Raspberry Pi class machine, no
 machine-learning service, no listening data leaves the server, works for a person with 5 plays and for one with 50,000, and every
@@ -62,3 +62,11 @@ that artist (not who); caching shared by the whole server blurs it further. Writ
   played in the following week were in the rows (hit rate), against a baseline of "related artists only".
 * Online: per row, share of shown items played ≥ 30 s and saved.
 * The owner's verdict after a week of his own listening (P4 exit criterion).
+
+## 7. Song radio: what is built, and the source chosen
+
+"Start radio" in a song's menu (`GET recs/radio`, `17`; `recs.py`). **The source is the catalogue's own artist radio** (Deezer `/artist/{id}/radio`, the ready-made engine of P4-20 for this one feature): one request gives a mix of the artist and artists like it, where the plan of section 2 (related artists, then each one's top songs) costs a request per artist. Later pages take the radio of each related artist. The server adds songs it already has by the artists of a page (every third place), keeps at most three songs of an artist and none twice in a row, and leaves out what it knows it cannot get. Nothing about the person leaves the server: only an artist's name or a catalogue id is asked.
+
+**It uses nothing of the listening profile** (sections 1 to 3): no taste, no "Not for me", no freshness. Those, and the rows of section 3, belong to later slices of P4-01; an earlier, separate service built them (`server/legacy/encore-recs`: Made for you, Because you play, Deeper cuts, new releases, the smart-shuffle pool, hide and unhide) and is the place to port them from. The choice of source for them is still open (P4-20).
+
+Not done: a radio does not go on by itself after the app is restarted or the music moves to another device (the songs already queued still play); none in a Jam.

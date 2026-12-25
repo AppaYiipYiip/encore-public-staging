@@ -87,6 +87,7 @@ from .routes import media as media_routes
 from .routes import people as people_routes
 from .routes import playback as playback_routes
 from .routes import playlists as playlists_routes
+from .routes import recs as recs_routes
 from .routes import refs as refs_routes
 from .routes import session as session_routes
 from .routes import setup as setup_routes
@@ -467,6 +468,7 @@ def create_app(
         playback_routes,
         jam_routes,
         catalogue_routes,
+        recs_routes,
         admin_site_routes,
         admin_addons_routes,
         admin_health_routes,
