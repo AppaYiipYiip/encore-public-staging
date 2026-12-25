@@ -14,6 +14,7 @@ import '../downloads/download_line_providers.dart';
 import '../downloads/download_notifications_prompt.dart';
 import '../downloads/download_providers.dart';
 import '../downloads/download_status.dart';
+import '../instant/radio.dart';
 import '../instant/release_save.dart';
 import '../instant/song_marks.dart';
 import '../providers.dart';
@@ -121,6 +122,7 @@ class _TrackMenu extends ConsumerWidget {
     final mark = ref.watch(libraryMarkProvider(live.markKey));
     final session = ref.watch(sessionProvider).value;
     final facade = ref.watch(playbackFacadeProvider);
+    final radioOffered = ref.watch(radioOfferedProvider);
     final words = ref.watch(queueWordsProvider);
     final c = context.colors;
     final quality = qualityLabel(suffix: track.suffix, bitRate: track.bitRate);
@@ -322,6 +324,23 @@ class _TrackMenu extends ConsumerWidget {
                 sayQueued(messenger, queueing, words.added, words);
               },
             ),
+            if (radioOffered)
+              _Action(
+                icon: Icons.sensors_rounded,
+                label: 'Start radio',
+                onTap: () {
+                  if (mark != null) {
+                    close();
+                    toast(mark.sentence);
+                    return;
+                  }
+                  // Taken before the menu closes: its own `ref` is gone a moment later.
+                  final container = ProviderScope.containerOf(parent);
+                  final messenger = ScaffoldMessenger.of(parent);
+                  close();
+                  unawaited(startSongRadio(container, messenger, track));
+                },
+              ),
             if (track.albumId != null)
               _Action(
                 icon: Icons.album_outlined,

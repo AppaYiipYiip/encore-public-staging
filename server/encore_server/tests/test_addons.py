@@ -61,7 +61,14 @@ def test_the_documents_table_and_the_manifest_list_the_same_add_ons() -> None:
 
 
 def test_only_built_add_ons_the_server_reads_at_start_have_a_setting() -> None:
-    assert {a.id for a in ADDONS if a.setting} == {"youtube", "catalogue", "album-pass", "music-web-page", "lyrics"}
+    assert {a.id for a in ADDONS if a.setting} == {
+        "youtube",
+        "catalogue",
+        "album-pass",
+        "music-web-page",
+        "lyrics",
+        "recommendations",
+    }
     assert all(not (a.setting and (a.planned or a.host_managed)) for a in ADDONS)
 
 
@@ -225,6 +232,9 @@ def test_an_add_on_needs_what_it_needs_both_ways(rig: TestClient) -> None:
     refused = put(rig, owner, "catalogue", state="off")
     assert refused.status_code == 409 and "Turn off “Real albums” first" in refused.json()["error"]["message"]
     assert put(rig, owner, "album-pass", state="off").status_code == 200
+    refused = put(rig, owner, "catalogue", state="off")
+    assert refused.status_code == 409 and "Turn off “Suggestions” first" in refused.json()["error"]["message"]
+    assert put(rig, owner, "recommendations", state="off").status_code == 200
     assert put(rig, owner, "catalogue", state="off").status_code == 200
     again = put(rig, owner, "album-pass", state="runs", riskTextVersion=1)
     assert again.status_code == 409 and "Turn on “Pictures, search and artist pages” first" in again.json()["error"]["message"]

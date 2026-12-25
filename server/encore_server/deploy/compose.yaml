@@ -73,6 +73,7 @@ services:
       # Lyrics, asked of LRCLIB by this server once for everybody (REQ-PLR-15). 0 opens no connection to it at all, the app is not offered the
       # feature and shows only the lyrics a song's own file carries (docs/35, PRIVACY.md).
       ENCORE_LYRICS: ${ENCORE_LYRICS:-1}
+      ENCORE_RECOMMENDATIONS: ${ENCORE_RECOMMENDATIONS:-1}
       ENCORE_ALBUM_PASS: ${ENCORE_ALBUM_PASS:-1}
       # The server fetches, checks and switches to a newer yt-dlp by itself (docs/11 ADR-R39); 0 keeps the one in the image.
       ENCORE_AUTO_TOOLS: ${ENCORE_AUTO_TOOLS:-1}

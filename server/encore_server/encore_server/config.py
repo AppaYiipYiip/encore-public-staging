@@ -88,6 +88,9 @@ class Settings:
     #: The catalogue (Deezer's public search, docs/11 ADR-R47): this server asks it for pictures and answers its phones' search, artist and album pages from
     #: it. Off (`ENCORE_CATALOGUE=0`), no request is ever opened to it, the feature is not listed, and the pictures finders skip without remembering a miss.
     catalogue: bool = True
+    #: Suggestions: song radio (`GET recs/radio`, recs.py). It asks the catalogue, so it needs that too. Off (`ENCORE_RECOMMENDATIONS=0`), the
+    #: feature is not listed and the phones show no "Start radio".
+    recommendations: bool = True
     #: Lyrics, asked of one outside source by THIS server once for everybody (REQ-PLR-15, docs/23 section 3, ADR-R38). Off (`ENCORE_LYRICS=0`), no
     #: request is ever opened to it and the feature is not listed: the phones then show only the lyrics their songs' own files carry.
     lyrics: bool = True
@@ -142,6 +145,7 @@ class Settings:
             youtube_pace_s=pace_from(e.get("ENCORE_YOUTUBE_PACE_S", "")),
             fault=e.get("ENCORE_FAULT", "").strip(),
             catalogue=e.get("ENCORE_CATALOGUE", "1").strip().lower() not in ("0", "false", "no"),
+            recommendations=e.get("ENCORE_RECOMMENDATIONS", "1").strip().lower() not in ("0", "false", "no"),
             lyrics=e.get("ENCORE_LYRICS", "1").strip().lower() not in ("0", "false", "no"),
             music_web_page=e.get("ENCORE_MUSIC_WEB_PAGE", "0").strip().lower() in ("1", "true", "yes"),
             album_pass=e.get("ENCORE_ALBUM_PASS", "1").strip().lower() not in ("0", "false", "no"),
