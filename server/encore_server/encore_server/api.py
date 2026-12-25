@@ -59,6 +59,7 @@ from .keep_watch import KeepWatch
 from .keeper.keeper import Keeper, KeepSettings
 from .live import Hub
 from .login_vouch import SqliteVouchStore
+from .lossless.service import Lossless, LosslessWorker
 from .lyrics import LyricsService
 from .navidrome import NavidromeClient
 from .navidrome_admin import NavidromeAdmin
@@ -73,6 +74,7 @@ from .routes import admin_addons as admin_addons_routes
 from .routes import admin_health as admin_health_routes
 from .routes import admin_helper as admin_helper_routes
 from .routes import admin_site as admin_site_routes
+from .routes import admin_soulseek as admin_soulseek_routes
 from .routes import catalogue as catalogue_routes
 from .routes import imports as imports_routes
 from .routes import info as info_routes
@@ -313,6 +315,25 @@ def create_app(
         else None
     )
 
+    def told(touched: dict[str, int]) -> None:
+        for person, cursor in touched.items():
+            hub.publish(person, {"type": "library.changed", "cursor": str(cursor)})
+
+    # Higher-quality songs (P4-04): it does nothing until the Host connects slskd and switches it on.
+    lossless = Lossless(
+        database,
+        settings.music_dir,
+        settings.slskd_downloads,
+        client,
+        on_changed=told,
+        min_free_gb=settings.min_free_gb,
+        places=music_admin,
+        data_dir=settings.data_dir,
+        host_downloads=settings.slskd_downloads_host,
+        host_music=settings.music_host,
+    )
+    lossless_worker = LosslessWorker(lossless)
+
     tombstone_purge = TombstonePurge(database)
     audio_keys = AudioKeys(database, settings.music_dir)
     real_paths = RealPaths(database, settings.music_dir, music_admin)
@@ -366,6 +387,7 @@ def create_app(
             if import_watch is not None:
                 import_watch.start()
             jam_watch.start()
+            lossless_worker.start()
         # The Host's sign of life in the log: uvicorn's own start and stop lines are kept out with its handshake lines, which name the caller (__main__).
         log.info("Encore server %s started (port %d)", __version__, settings.port)
         try:
@@ -378,6 +400,7 @@ def create_app(
             def room() -> float:
                 return max(MIN_JOIN_S, deadline - time.monotonic())
 
+            lossless_worker.ask_to_stop()  # not waited for: see stopping.py
             jam_watch.stop(timeout=room())
             if import_watch is not None:
                 import_watch.stop(timeout=room())
@@ -422,6 +445,7 @@ def create_app(
         artist_finder=artist_finder,
         catalogue=catalogue,
         lyrics=lyrics_service,
+        lossless=lossless,
         make_owner_account=make_owner_account or default_owner_account,
         helper=helper or HelperClient.from_settings(settings),
     )
@@ -449,6 +473,7 @@ def create_app(
         admin_addons_routes,
         admin_health_routes,
         admin_helper_routes,
+        admin_soulseek_routes,
         setup_routes,
     ):
         app.include_router(group.router)

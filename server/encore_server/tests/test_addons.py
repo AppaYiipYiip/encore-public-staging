@@ -215,7 +215,8 @@ def test_what_cannot_be_chosen_is_refused_in_a_sentence_and_nothing_is_stored(ri
     cases = [
         (("nothing", {"state": "off"}), 404, "no such add-on"),
         (("federation", {"state": "runs"}), 409, "not built yet (P4-09)"),
-        (("lossless", {"state": "runs", "riskTextVersion": 1}), 409, "not built yet (P4-04)"),
+        (("lossless", {"state": "runs", "riskTextVersion": 1}), 400, "can be: yours, off"),
+        (("lossless", {"state": "yours", "riskTextVersion": 1}), 409, "Connect your slskd first"),
         (("away", {"state": "runs"}), 409, "encore funnel"),
         (("youtube", {"state": "yours"}), 400, "can be: runs, off"),
         (("youtube", {"state": 7}), 400, "can be"),

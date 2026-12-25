@@ -1,0 +1,75 @@
+"""Higher-quality songs for the admin page (P4-04, docs/35 "Yours"): how things stand, slskd's address and key, finding a song and asking for its lossless copy.
+
+Owner only, a 404 to a public request. **No answer holds the key.** Switching it on and off is the add-on's own route (`PUT admin/addons/lossless`, with the warning).
+The `encore soulseek` command is the other door onto the same service (`ops/soulseek.py`).
+"""
+
+from __future__ import annotations
+
+import logging
+from typing import Any
+
+from fastapi import APIRouter, Depends, Query, Request
+from fastapi.responses import JSONResponse
+
+from ..auth import Principal
+from ..errors import ApiError
+from ..lossless.service import Lossless
+from .common import API_PREFIX, _ok, get_principal, json_body, refuse_public, require_owner, services
+
+log = logging.getLogger("encore_server.api")
+
+router = APIRouter(prefix=API_PREFIX)
+
+
+def _service(request: Request) -> Lossless:
+    found = services(request).lossless
+    if found is None:
+        raise ApiError("conflict", "This server cannot get higher-quality songs.")
+    return found
+
+
+def _private(payload: dict[str, Any]) -> JSONResponse:
+    answer = _ok(payload)
+    answer.headers["Cache-Control"] = "no-store"
+    return answer
+
+
+@router.get("/admin/soulseek")
+def soulseek_status(request: Request, _: None = Depends(refuse_public), p: Principal = Depends(get_principal)) -> JSONResponse:
+    require_owner(p)
+    return _private(_service(request).status())
+
+
+@router.post("/admin/soulseek/connect")
+def soulseek_connect(
+    request: Request,
+    # the guards first: a public request gets the 404 of an unknown route before the body is read
+    _: None = Depends(refuse_public),
+    p: Principal = Depends(get_principal),
+    body: dict[str, Any] = Depends(json_body),
+) -> JSONResponse:
+    require_owner(p)
+    service = _service(request)
+    service.connect(body.get("address"), body.get("key"), by=p.person_id)
+    log.info("slskd's address and key were saved by %s", p.person_id)
+    return _private(service.status())
+
+
+@router.get("/admin/soulseek/songs")
+def soulseek_songs(
+    request: Request, q: str = Query("", max_length=200), _: None = Depends(refuse_public), p: Principal = Depends(get_principal)
+) -> JSONResponse:
+    require_owner(p)
+    return _private({"items": _service(request).find_songs(q)})
+
+
+@router.post("/admin/soulseek/get")
+def soulseek_get(
+    request: Request,
+    _: None = Depends(refuse_public),
+    p: Principal = Depends(get_principal),
+    body: dict[str, Any] = Depends(json_body),
+) -> JSONResponse:
+    require_owner(p)
+    return _private({"request": _service(request).want(body.get("ref"), by=p.person_id)})

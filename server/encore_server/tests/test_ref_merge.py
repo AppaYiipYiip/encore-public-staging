@@ -612,6 +612,19 @@ def test_work_for_the_loser_moves_joins_the_survivors_or_is_dropped(seeded: Data
     assert q(seeded, "SELECT 1 FROM work_item_person WHERE item IN (?, ?)", rid("wk", 1), rid("wk", 4)) == []
 
 
+def test_a_lossless_request_for_the_loser_moves_to_the_survivor_which_keeps_its_own(seeded: Database) -> None:
+    add = "INSERT INTO lossless_want (ref, state, words, requested_by, created_at, updated_at, since) VALUES (?, ?, ?, 'command', 1, 1, 1)"
+    with seeded.tx() as conn:
+        conn.execute(add, (L1, "queued", "the loser's"))
+        conn.execute(add, (S1, "done", "the survivor's"))
+        conn.execute(add, (L2, "queued", "moves"))
+
+    refmerge.repair(seeded, everything_listed(seeded))
+
+    found = {r["ref"]: r["words"] for r in q(seeded, "SELECT ref, words FROM lossless_want")}
+    assert found == {S1: "the survivor's", S2: "moves"}
+
+
 def test_an_unreadable_saved_queue_or_file_meta_does_not_stop_the_repair_of_everything_else(seeded: Database) -> None:
     broken_queue = f"not json {L2}"
     with seeded.tx() as c:

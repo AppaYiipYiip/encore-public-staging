@@ -61,6 +61,7 @@ FOREIGN_KEY_COLUMNS = frozenset(
         ("import_entry", "ref"),
         ("work_item", "ref"),
         ("saved_album_ref", "ref"),
+        ("lossless_want", "ref"),
     }
 )
 #: The columns that name a song ref WITHOUT a foreign key (text): `library_item.target` and `change_log.target` of kind `like` (the other kinds hold
@@ -298,6 +299,9 @@ def _merge_pair(conn: sqlite3.Connection, survivor: str, loser: str) -> None:
     conn.execute("UPDATE play_event SET ref = ? WHERE ref = ?", (survivor, loser))
     conn.execute("UPDATE import_entry SET ref = ? WHERE ref = ?", (survivor, loser))
     _move_work(conn, survivor, loser)
+    # A lossless copy asked for the song merged away: it is asked for the survivor, unless the survivor has its own request.
+    conn.execute("UPDATE OR IGNORE lossless_want SET ref = ? WHERE ref = ?", (survivor, loser))
+    conn.execute("DELETE FROM lossless_want WHERE ref = ?", (loser,))
     conn.execute(
         "INSERT OR IGNORE INTO saved_album_ref (person, album, ref) SELECT person, album, ? FROM saved_album_ref WHERE ref = ?",
         (survivor, loser),

@@ -240,6 +240,11 @@ class NavidromeClient:
                 return found
         return None
 
+    def search_songs(self, query: str) -> list[dict[str, Any]]:
+        """The music server's songs for [query] (empty when it did not answer)."""
+        body = self._call("search3", query=query, songCount=40, artistCount=0, albumCount=0)
+        return _as_list(((body or {}).get("searchResult3") or {}).get("song"))
+
     def get_song(self, song_id: str) -> dict[str, Any] | None:
         body = self._call("getSong", id=song_id)
         song = (body or {}).get("song")

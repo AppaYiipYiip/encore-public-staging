@@ -461,3 +461,88 @@ def test_a_server_that_answers_gives_its_version() -> None:
     finally:
         server.shutdown()
     assert result.returncode == 0 and result.stdout.strip() == "9.8.7", (result.returncode, result.stdout, result.stderr)
+
+
+# ------------------------------------------------------------------------------------------------ slskd's download folder (P4-04)
+
+
+def shell_path(path: Path) -> str:
+    """[path] as bash names it (Git Bash writes `C:/x` as `/c/x`)."""
+    text = path.as_posix()
+    return f"/{text[0].lower()}{text[2:]}" if os.name == "nt" else text
+
+
+def test_the_download_folder_is_shared_read_only_while_it_exists_and_left_out_when_it_is_gone(tmp_path: Path) -> None:
+    assert BASH is not None
+    install, folder = tmp_path / "install", tmp_path / "slskd downloads"
+    install.mkdir()
+    folder.mkdir()
+    (install / ".env").write_text("", encoding="utf-8")
+    stubs = """
+die() { echo "die: $*"; exit 1; }
+ok() { echo "ok: $*"; }
+guard_password_key() { :; }
+wait_answers() { :; }
+docker() { echo "docker $*" >>"$DIR/calls"; }
+"""
+    body = "\n".join(
+        [
+            f'DIR="{shell_path(install)}"; set -Eeuo pipefail',
+            settings_block(DEPLOY / "encore"),
+            stubs,
+            function("dc"),
+            function("holds_more_than_downloads"),
+            function("soulseek_downloads"),
+            f'soulseek_downloads "{shell_path(folder)}"',
+            f'rmdir "{shell_path(folder)}"',
+            "dc ps",
+            'soulseek_downloads "/no/such/folder" || true',
+        ]
+    )
+    done = subprocess.run([BASH, "-c", body], capture_output=True, text=True, encoding="utf-8", check=False, timeout=60)
+    assert "ok: Encore can now read" in done.stdout and "die: There is no folder /no/such/folder" in done.stdout, done.stderr
+    calls = (install / "calls").read_text(encoding="utf-8").splitlines()
+    assert "compose.soulseek.yaml" in calls[0] and calls[0].endswith("up -d")
+    assert "compose.soulseek.yaml" not in calls[1] and calls[1].endswith("ps"), "a folder that is gone must not stop the server"
+    override = (install / "compose.soulseek.yaml").read_text(encoding="utf-8")
+    assert "read_only: true" in override and "ENCORE_SLSKD_DOWNLOADS: /slskd-downloads" in override
+    assert "slskd downloads" in (install / ".env").read_text(encoding="utf-8")
+
+
+@pytest.mark.parametrize("which", ["root", "etc", "music", "music-parent", "install"])
+def test_a_folder_that_holds_more_than_downloads_is_not_shared(tmp_path: Path, which: str) -> None:
+    assert BASH is not None
+    install, music = tmp_path / "install", tmp_path / "library" / "music"
+    install.mkdir()
+    music.mkdir(parents=True)
+    env = f'ENCORE_MUSIC_DIR="{shell_path(music)}"\n'
+    (install / ".env").write_text(env, encoding="utf-8", newline="\n")
+    folder = {
+        "root": "/",
+        "etc": "/etc",
+        "music": shell_path(music),
+        "music-parent": shell_path(music.parent),
+        "install": shell_path(install),
+    }[which]
+    stubs = """
+die() { echo "die: $*"; exit 1; }
+ok() { echo "ok: $*"; }
+guard_password_key() { :; }
+wait_answers() { :; }
+docker() { echo "docker $*" >>"$DIR/calls"; }
+"""
+    body = "\n".join(
+        [
+            f'DIR="{shell_path(install)}"; set -Eeuo pipefail',
+            settings_block(DEPLOY / "encore"),
+            stubs,
+            function("dc"),
+            function("holds_more_than_downloads"),
+            function("soulseek_downloads"),
+            f'soulseek_downloads "{folder}"',
+        ]
+    )
+    done = subprocess.run([BASH, "-c", body], capture_output=True, text=True, encoding="utf-8", check=False, timeout=60)
+    assert done.returncode != 0 and "die:" in done.stdout, (done.stdout, done.stderr)
+    assert not (install / "compose.soulseek.yaml").exists() and not (install / "calls").exists()
+    assert (install / ".env").read_text(encoding="utf-8") == env, "a refusal changes nothing"
