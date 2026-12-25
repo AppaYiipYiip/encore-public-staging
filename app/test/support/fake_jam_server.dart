@@ -32,6 +32,7 @@ JamSnapshot snapshot({
   List<String>? entryAdders,
   String? onlyDevice,
   String repeat = 'off',
+  Map<String, String> names = const {},
 }) =>
     JamSnapshot.fromJson(
       snapshotJson(
@@ -47,6 +48,7 @@ JamSnapshot snapshot({
         entryAdders: entryAdders,
         onlyDevice: onlyDevice,
         repeat: repeat,
+        names: names,
       ),
     )!;
 
@@ -64,6 +66,7 @@ Map<String, Object?> snapshotJson({
   List<String>? entryAdders,
   String? onlyDevice,
   String repeat = 'off',
+  Map<String, String> names = const {},
 }) {
   final all = devices ?? [device('pn_me', 'dv_me')];
   final people = <String>[];
@@ -80,7 +83,7 @@ Map<String, Object?> snapshotJson({
       for (final p in people)
         {
           'person': {'server': 'home', 'id': p},
-          'name': p == 'pn_me' ? 'Mia' : 'Nina',
+          'name': names[p] ?? (p == 'pn_me' ? 'Mia' : 'Nina'),
           'role': p == people.first ? 'host' : 'guest',
           'devices': [
             for (final d in all)
