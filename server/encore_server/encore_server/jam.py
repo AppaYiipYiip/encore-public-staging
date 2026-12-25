@@ -590,7 +590,7 @@ def _queued_end(state: State) -> int:
 def _add(state: State, command: dict[str, Any], who: _Who, now_ms: int) -> bool:
     """With `at` "end", `queued` says whose add it is. True: a person's, so it goes behind the current song and what was added before,
     ahead of the rest of the list. False: a list still arriving, at the true end. Not said: an app from before the flag, at the true end as
-    it expects, but kept as a person's so that later adds do not push it back. A flag and not a fourth `at`, so that a server from before
+    it expects, but marked as a person's (in a Jam that holds a list, later adds from updated apps still play before it). A flag and not a fourth `at`, so that a server from before
     it, which does not read it, still takes the song (at the end)."""
     where = command.get("at", "end")
     if where not in ADD_AT:
