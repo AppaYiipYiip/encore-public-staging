@@ -797,10 +797,10 @@ class LosslessWorker:
         self._thread = threading.Thread(target=self._loop, name="lossless", daemon=True)
         self._thread.start()
 
-    def stop(self, timeout: float = 5.0) -> None:
+    def ask_to_stop(self) -> None:
+        """Tells the loop to end and does not wait: everything it knows is in the database and a copy is published in one step, so the process may leave at
+        any moment and the next start carries on (`stopping.py`)."""
         self._stop.set()
-        if self._thread is not None:
-            self._thread.join(timeout)
 
     def _loop(self) -> None:
         while not self._stop.is_set():

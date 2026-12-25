@@ -90,7 +90,7 @@ def album_tags(path: Path) -> dict[str, list[str]]:
         return {}
     found: dict[str, list[str]] = {}
     if isinstance(tags, ID3):
-        for frame in tags.values():
+        for frame in tags.values():  # type: ignore[no-untyped-call, unused-ignore]
             kind = frame.FrameID
             if kind == "TXXX":
                 name = _BY_PLAIN.get(_plain(frame.desc))
@@ -102,7 +102,7 @@ def album_tags(path: Path) -> dict[str, list[str]]:
             elif kind in _ID3:
                 found[_ID3[kind]] = _texts([str(t) for t in frame.text])
     elif isinstance(tags, MP4Tags):
-        for key, value in tags.items():
+        for key, value in tags.items():  # type: ignore[no-untyped-call, unused-ignore]
             if key in _MP4:
                 found[_MP4[key]] = _texts(value)
             elif key in ("trkn", "disk") and value:

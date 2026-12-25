@@ -396,8 +396,8 @@ def create_app(
             def room() -> float:
                 return max(MIN_JOIN_S, deadline - time.monotonic())
 
+            lossless_worker.ask_to_stop()  # not waited for: see stopping.py
             jam_watch.stop(timeout=room())
-            lossless_worker.stop(timeout=room())
             if import_watch is not None:
                 import_watch.stop(timeout=room())
             if keep_watch is not None:
