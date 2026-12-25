@@ -102,7 +102,7 @@ label { display: block; font-weight: 600; margin: 1rem 0 0.375rem; }
   .side { align-items: flex-start; padding: 1.75rem 1.25rem 2.5rem; }
 }
 @media (min-width: 40rem) and (max-width: 56rem) {
-  .stage { min-height: 24rem; }
+  .stage { min-height: max(24rem, 40vh); }
   .mark.big { width: 9rem; height: 9rem; }
   .wordmark { font-size: 3rem; }
   .side { align-items: center; padding-block: 2.5rem; }
@@ -141,6 +141,7 @@ label { display: block; font-weight: 600; margin: 1rem 0 0.375rem; }
 .card.need .tx { gap: 0.25rem; }
 .card.need p { margin: 0; }
 .card.need button { align-self: flex-start; margin-top: 0.625rem; }
+.card.need .fold p, .fold p.keybox { margin: 0.375rem 0 0.625rem; }
 .cols { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0 1.5rem; align-items: start; }
 @media (min-width: 72rem) { .cols { grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); } }
 .row { display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap; }

@@ -439,10 +439,10 @@ def test_a_helper_that_is_there_but_cannot_be_opened_is_not_ready_and_needs_the_
     """Review of #160: the server lost the helper's group, and Home said "Ready" while every page answered the permission sentence: false text in the one case the row exists to catch."""
     stuck = build(facts(helper="cannot-open"))
     assert row(stuck, "helper")["state"] == "warn" and row(stuck, "helper")["words"] == "Not working"
-    assert (
-        "sudo encore helper install" in row(stuck, "helper")["detail"] and "sudo encore restart" in row(stuck, "helper")["detail"]
-    )
     assert [n["id"] for n in stuck["needsYou"]] == ["helper"] and stuck["summary"]["state"] == "needs"
+    need = stuck["needsYou"][0]
+    assert need["commands"] == ["sudo encore helper install", "sudo encore restart"], "the fix is not lost"
+    assert "sudo" not in need["detail"] + row(stuck, "helper")["detail"], "and is not said in the sentence"
     assert row(stuck, "helper")["words"] != "Ready"
 
 

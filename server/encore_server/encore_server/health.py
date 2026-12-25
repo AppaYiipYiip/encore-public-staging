@@ -10,7 +10,6 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any
 
-from .helper import CANNOT_OPEN
 from .host_status import HostStatus
 from .peer_visibility import PeerVisibility
 
@@ -62,8 +61,8 @@ def _row(row_id: str, title: str, state: str, words: str, detail: str = "", **mo
     return {"id": row_id, "title": title, "state": state, "words": words, "detail": detail, **more}
 
 
-def _need(need_id: str, words: str, detail: str, page: str | None = None) -> dict[str, Any]:
-    return {"id": need_id, "words": words, "detail": detail, "page": page}
+def _need(need_id: str, words: str, detail: str, page: str | None = None, **more: Any) -> dict[str, Any]:
+    return {"id": need_id, "words": words, "detail": detail, "page": page, **more}
 
 
 def _gb(n: int) -> str:
@@ -195,7 +194,7 @@ def build(f: Facts) -> dict[str, Any]:
                 _need(
                     "away-key",
                     f"The away-from-home key expires in {_plural(int(days), 'day', 'days')}.",
-                    "On the Tailscale website, open Machines and turn off key expiry for this computer. After that day phones outside your home stop working."
+                    "On the Tailscale website, open Machines and turn off key expiry for this computer. If you don't, phones outside your home stop working after that day."
                     + renewed,
                     "away",
                 )
@@ -287,8 +286,17 @@ def build(f: Facts) -> dict[str, Any]:
             _row("helper", "Buttons on these pages", "ok", "Ready", "These pages can make a backup and switch the away address.")
         )
     elif f.helper == "cannot-open":
-        rows.append(_row("helper", "Buttons on these pages", "warn", "Not working", CANNOT_OPEN))
-        needs.append(_need("helper", "The buttons on these pages are not working.", CANNOT_OPEN))
+        rows.append(
+            _row("helper", "Buttons on these pages", "warn", "Not working", "Backups and Away from home cannot do anything.")
+        )
+        needs.append(
+            _need(
+                "helper",
+                "The buttons on these pages are not working.",
+                "They are not allowed to reach the computer that runs Encore. Two commands on that computer put it right.",
+                commands=["sudo encore helper install", "sudo encore restart"],
+            )
+        )
     else:
         rows.append(
             _row(

@@ -1,14 +1,16 @@
 // The Home page (W-02, docs/15 section 4): one sentence that says how things are, what needs the Host first, then one plain tile per part, and beside them what a new phone
 // and new music need. Counts only, never titles. A part that Encore cannot know says so in words; nothing here is drawn as "all good" unless the server said it.
 import { Problem, api } from "/encore/web/api.js";
-import { el, icon } from "/encore/web/dom.js";
+import { el, fold, icon } from "/encore/web/dom.js";
 
 const REFRESH_MS = 30000;
-const PICTURES = { "music-server": "music", library: "music", youtube: "play", away: "globe", disk: "disk", backup: "backup", people: "people", today: "clock", "seen-address": "shield", helper: "alert" };
+const PICTURES = { "music-server": "music", library: "music", youtube: "play", away: "globe", disk: "disk", backup: "backup", people: "people", today: "clock", "seen-address": "shield" };
 // The order on the screen: the four that are settings, then the wide one for the disk, then the two counts.
-const ORDER = ["library", "helper", "seen-address", "music-server", "youtube", "away", "backup", "disk", "people", "today"];
-// Rows about Encore's own parts are shown only when something is wrong with them: when they are fine there is nothing for anybody to do with them.
-const ONLY_WHEN_WRONG = new Set(["helper", "seen-address"]);
+const ORDER = ["library", "seen-address", "music-server", "youtube", "away", "backup", "disk", "people", "today"];
+// Rows that are no tile of their own: the version goes at the foot, the helper has nothing to say unless it is broken (and then the notice at the top says it, with the way
+// to put it right), and how visitors are seen only when somebody should do something about it.
+const NO_TILE = new Set(["encore", "helper"]);
+const ONLY_WHEN_WRONG = new Set(["seen-address"]);
 // Where a tile leads, when there is a page about it.
 const LEADS_TO = { people: "people", away: "away", backup: "backups" };
 
@@ -66,7 +68,8 @@ function tile(row, go) {
 function needNode(need, go, label) {
   const open = need.page && go && label ? el("button", { type: "button", class: "small" }, "Open " + label) : null;
   if (open) open.addEventListener("click", () => go(need.page));
-  return el("div", { class: "card need", role: "note" }, icon("alert"), el("div", { class: "tx" }, el("p", { class: "nm" }, need.words), el("p", { class: "muted" }, need.detail), open));
+  const how = need.commands ? fold("What to type on that computer", ...need.commands.map((command) => el("p", { class: "keybox addr" }, command))) : null;
+  return el("div", { class: "card need", role: "note" }, icon("alert"), el("div", { class: "tx" }, el("p", { class: "nm" }, need.words), el("p", { class: "muted" }, need.detail), how, open));
 }
 
 // The addresses a person types in the app: the server's own home and away addresses, else the one this page was opened by (the same list web/people.js uses for an invitation).
@@ -148,7 +151,7 @@ export function renderHome(main, me, serverName, pages) {
       const known = (id) => !!(pages && pages.has && pages.has(id));
       const label = (id) => (known(id) && pages.label ? pages.label(id) : "");
       const shown = answer.rows
-        .filter((r) => r.id !== "encore" && !(ONLY_WHEN_WRONG.has(r.id) && r.state !== "warn" && r.state !== "down"))
+        .filter((r) => !NO_TILE.has(r.id) && !(ONLY_WHEN_WRONG.has(r.id) && r.state !== "warn" && r.state !== "down"))
         .sort((a, b) => ORDER.indexOf(a.id) - ORDER.indexOf(b.id));
       body.replaceChildren(
         ...answer.needsYou.map((n) => needNode(known(n.page) ? n : { ...n, page: null }, go, label(n.page))),

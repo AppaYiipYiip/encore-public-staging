@@ -389,7 +389,7 @@ def test_the_terminal_uses_the_same_privacy_preserving_visitor_summary_as_home(t
                 )
         out = io.StringIO()
         assert cli.command(["seen", "--check"], settings=settings, out=out, err=io.StringIO()) == 0
-    assert "At least two recent signed-in device records" in out.getvalue()
+    assert "Cannot always tell who is signing in" in out.getvalue() and "the same device" in out.getvalue()
     assert "172." not in out.getvalue() and "203." not in out.getvalue()
 
 
