@@ -7,7 +7,7 @@ outranks the real artist. About one artist in ten has no picture, famous ones in
 
 **What this does.** An artist is known by one of its own songs, not by its name: the catalogue is asked about a song the server holds ("Bob Marley",
 "Could You Be Loved"), a hit counts only when its title is that song and its artist is the artist (or leads the credit: "Bob Marley & The
-Wailers"), and the picture of *that* artist is written as `artist.jpg` in the artist's own folder (the one the keeper keeps its albums in) inside the server's own `Encore/` folder, which is
+Wailers"; a band named after its leader, "The Nora Vale Experience", may be credited to "Nora Vale" alone), and the picture of *that* artist is written as `artist.jpg` in the artist's own folder (the one the keeper keeps its albums in) inside the server's own `Encore/` folder, which is
 the music server's second source of an artist picture. So a Host's own upload or picture file still wins, every player of the music server sees it, it
 survives a rebuild of the music server's database, and no phone changes: the picture arrives as the artist's `coverArt` through the ordinary
 pictures route. The Host's own music folders are never written to; an artist whose songs live there is left to the music server (not covered, see
@@ -17,7 +17,7 @@ docs/11 ADR-R46).
 "none" (an artist it is still resolving carries an id), so the list is made of settled misses, not of pictures on their way.
 
 **Pace.** Part of the hourly errands, at most 20 artists a pass, three songs at most per artist, a pause between look-ups; a miss is remembered for a
-week, a failed attempt is retried at the next pass (its remembered address first, then the catalogue again if that address fails), a written picture
+week (a miss of older matching rules is asked again at once), a failed attempt is retried at the next pass (its remembered address first, then the catalogue again if that address fails), a written picture
 is fetched again when its file is gone, and a catalogue that could not be asked ends the pass and is not remembered as a miss. A scan of the music server that is running (the cover finder,
 which runs just before, asks for one whenever it found a picture) is waited for, up to a minute, so the pass is not lost for an hour (B-127).
 """
@@ -26,6 +26,7 @@ from __future__ import annotations
 
 import logging
 import os
+import re
 import sqlite3
 import time
 from collections.abc import Callable
@@ -54,6 +55,15 @@ SONGS_PER_ARTIST = 3
 PICTURE_FILE = "artist.jpg"
 #: What the music server takes for a picture file (its own `IsImageFile`): anything else named `artist.*` is not one.
 IMAGE_SUFFIXES = frozenset({".jpg", ".jpeg", ".png", ".webp", ".gif"})
+
+#: The matching rules a miss was decided by, kept in the row's `source`: a miss of older rules is asked about again, so better matching reaches an
+#: existing server without waiting out the week.
+RULES = "rules-2"
+
+#: "Nora Vale Band", "The Nora Vale Experience": the last word says it is a group around a person.
+_ENSEMBLE = re.compile(r"\s+(?:experience|band|trio|quartet|quintet|sextet|orchestra)$", re.IGNORECASE)
+#: "Nora Vale and the Lanterns", "Nora Vale & His Orchestra".
+_BACKING = re.compile(r"\s+(?:&|and)\s+(?:the|his|her)\s+.+$", re.IGNORECASE)
 
 _JPEG = b"\xff\xd8\xff"
 _PNG = b"\x89PNG\r\n\x1a\n"
@@ -86,13 +96,23 @@ def _key(name: str) -> str:
     return folded[4:] if folded.startswith("the ") else folded
 
 
+def _leader(artist: str) -> str:
+    """The person [artist] is a group around, as compared, or empty. Two words at least: what is left of "The Lantern Band" says nothing."""
+    rest = _BACKING.sub("", artist)
+    if rest == artist:
+        rest = _ENSEMBLE.sub("", artist)
+    key = _key(rest)
+    return key if rest != artist and len(key.split()) >= 2 else ""
+
+
 def pick_artist_picture(hits: list[dict[str, Any]], *, artist: str, title: str) -> ArtistPicture | None:
     """The picture of the artist who made the song [title], among the catalogue's [hits] for it; `None` when no hit proves it.
 
     A hit counts when its title is the song's, and its artist is [artist] (the same name), or [artist] is the lead name of its credit ("Bob Marley"
-    in "Bob Marley & The Wailers"; the second name of a credit is somebody else's picture). The same name wins over a lead name, whatever the order.
+    in "Bob Marley & The Wailers"; the second name of a credit is somebody else's picture), or the credit is the person [artist] is named after
+    (see [_leader]). The same name wins over a lead name and that over a leader, whatever the order.
     A picture of nobody (the grey silhouette) is dropped before choosing, so a namesake with a real picture is found behind one without."""
-    want_title, want_artist = title_key(title), _key(artist)
+    want_title, want_artist, leader = title_key(title), _key(artist), _leader(artist)
     if not want_title or not want_artist:
         return None
     best: tuple[int, ArtistPicture] | None = None
@@ -101,13 +121,15 @@ def pick_artist_picture(hits: list[dict[str, Any]], *, artist: str, title: str) 
         if not isinstance(credited, dict) or title_key(str(hit.get("title", ""))) != want_title:
             continue
         name = str(credited.get("name", ""))
+        parts = artist_parts(name)
         if _key(name) == want_artist:
             rank = 2
-        else:
-            parts = artist_parts(name)
-            if not parts or _key(parts[0]) != want_artist:
-                continue
+        elif parts and _key(parts[0]) == want_artist:
             rank = 1
+        elif leader and _key(name) == leader:
+            rank = 0
+        else:
+            continue
         picture = credited.get("picture_xl") or credited.get("picture_big")
         if not isinstance(picture, str) or PLACEHOLDER_ARTIST_PICTURE in picture or not cover_url_ok(picture):
             continue
@@ -210,8 +232,8 @@ class ArtistFinder:
                     break
             data = self._fetch(url) if url else None
             written = data is not None and self._write(folder, data)
-            if not written and remembered and data is None:
-                # The remembered address did not fetch. It is only a hint, not the catalogue's answer: ask the
+            if not written and remembered and (data is None or not _is_picture(data)):
+                # The remembered address did not give a picture. It is only a hint, not the catalogue's answer: ask the
                 # catalogue again in this same pass, so an address that fails for good cannot keep the artist
                 # from its picture for ever (every pass would fetch the dead address and never ask).
                 try:
@@ -242,13 +264,18 @@ class ArtistFinder:
         its address and is retried at the next pass; a written picture is looked at again because its file may be gone."""
         with self._db.read() as conn:
             rows = {
-                row["artist_id"]: (row["tried_at"], row["source_url"])
-                for row in conn.execute("SELECT artist_id, tried_at, source_url FROM artist_picture").fetchall()
+                row["artist_id"]: (row["tried_at"], row["source_url"], row["source"])
+                for row in conn.execute("SELECT artist_id, tried_at, source, source_url FROM artist_picture").fetchall()
             }
         due = [
             (artist_id, name, rows[artist_id][1] if artist_id in rows else None)
             for artist_id, name in listed
-            if (artist_id not in rows or rows[artist_id][1] is not None or now - rows[artist_id][0] >= RETRY_AFTER_MS)
+            if (
+                artist_id not in rows
+                or rows[artist_id][1] is not None
+                or rows[artist_id][2] != RULES
+                or now - rows[artist_id][0] >= RETRY_AFTER_MS
+            )
             and not is_unknown_artist(name)
         ]
         due.sort(key=lambda item: rows[item[0]][0] if item[0] in rows else 0)
@@ -269,7 +296,7 @@ class ArtistFinder:
                 "INSERT INTO artist_picture (artist_id, name, tried_at, outcome, source, source_url) VALUES (?, ?, ?, ?, ?, ?)"
                 " ON CONFLICT(artist_id) DO UPDATE SET name = excluded.name, tried_at = excluded.tried_at, outcome = excluded.outcome,"
                 " source = excluded.source, source_url = excluded.source_url",
-                (artist_id, name, now, outcome, "deezer" if url else None, url),
+                (artist_id, name, now, outcome, "deezer" if url else RULES, url),
             )
 
     # ------------------------------------------------------------------ what the server holds of an artist
@@ -320,7 +347,7 @@ class ArtistFinder:
     @staticmethod
     def _write(folder: Path, data: bytes) -> bool:
         """The picture, whole or not at all (the music server must never see half a file): only a JPEG or a PNG, written aside and then renamed."""
-        if not (data.startswith(_JPEG) or data.startswith(_PNG)):
+        if not _is_picture(data):
             return False
         aside = folder / (PICTURE_FILE + ".part")
         try:
@@ -331,6 +358,10 @@ class ArtistFinder:
             aside.unlink(missing_ok=True)
             return False
         return True
+
+
+def _is_picture(data: bytes) -> bool:
+    return data.startswith(_JPEG) or data.startswith(_PNG)
 
 
 def _own_songs(conn: sqlite3.Connection, name: str) -> list[sqlite3.Row]:

@@ -8,7 +8,10 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from tests.test_artist_finder import JPEG, OTHER, PICTURE, Catalogue, Clock, database, finder, kept
+import pytest
+
+from encore_server.artist_finder import pick_artist_picture
+from tests.test_artist_finder import JPEG, OTHER, PICTURE, Catalogue, Clock, database, finder, kept, track
 
 
 def test_a_picture_that_could_not_be_fetched_is_asked_again_at_the_next_pass(tmp_path: Path) -> None:
@@ -91,6 +94,67 @@ def test_a_dead_address_does_not_hide_a_new_one_the_catalogue_gives(tmp_path: Pa
     the.run_once()
     the.run_once()
 
-    assert (music / "Encore" / "Ada Lune" / "artist.jpg").exists(), (
-        "a dead address must not hide the catalogue's new one"
+    assert (music / "Encore" / "Ada Lune" / "artist.jpg").exists(), "a dead address must not hide the catalogue's new one"
+
+
+@pytest.mark.parametrize(
+    ("artist", "credited", "expected"),
+    [
+        # A band named after its leader, which the catalogue credits to the leader alone.
+        ("The Nora Vale Experience", "Nora Vale", PICTURE),
+        ("Nora Vale Band", "Nora Vale", PICTURE),
+        ("Nora Vale and the Lanterns", "Nora Vale", PICTURE),
+        ("Nora Vale & His Orchestra", "Nora Vale", PICTURE),
+        # One word left over is too little to say who it is.
+        ("The Lantern Band", "Lantern", None),
+        ("Marlo and the Tides", "Marlo", None),
+        # A list of people is still not one of them.
+        ("Nora Vale, Oren Pike", "Nora Vale", None),
+    ],
+)
+def test_a_band_named_after_its_leader_gets_the_leaders_picture(artist: str, credited: str, expected: str | None) -> None:
+    found = pick_artist_picture([track("Paper Boats", credited)], artist=artist, title="Paper Boats")
+
+    assert (found.url if found else None) == expected
+
+
+def test_the_bands_own_picture_beats_its_leaders() -> None:
+    hits = [track("Paper Boats", "Nora Vale", OTHER), track("Paper Boats", "The Nora Vale Experience", PICTURE)]
+
+    found = pick_artist_picture(hits, artist="The Nora Vale Experience", title="Paper Boats")
+
+    assert found is not None and found.url == PICTURE
+
+
+def test_a_miss_of_the_older_rules_is_asked_again_without_waiting_a_week(tmp_path: Path) -> None:
+    db, music, clock = database(tmp_path), tmp_path / "music", Clock()
+    kept(db, music, "Ada Lune", "Slow Tide")
+    with db.tx() as conn:
+        conn.execute(
+            "INSERT INTO artist_picture (artist_id, name, tried_at, outcome, source, source_url)"
+            " VALUES ('ar-1', 'Ada Lune', ?, 'none', NULL, NULL)",
+            (clock.now,),
+        )
+    catalogue = Catalogue({"Ada Lune": None})
+    the = finder(db, music, [("ar-1", "Ada Lune")], catalogue, clock)
+
+    the.run_once()
+    the.run_once()
+
+    assert len(catalogue.asked) == 1, "asked once under the new rules, then left alone for the week"
+
+
+def test_a_remembered_address_that_serves_no_picture_does_not_hide_the_catalogue(tmp_path: Path) -> None:
+    db, music, clock = database(tmp_path), tmp_path / "music", Clock()
+    kept(db, music, "Ada Lune", "Slow Tide")
+    catalogue = Catalogue({"Ada Lune": OTHER})
+    the = finder(
+        db, music, [("ar-1", "Ada Lune")], catalogue, clock, fetch=lambda url: b"<html>gone</html>" if url == OTHER else JPEG
     )
+
+    the.run_once()
+    catalogue.answers["Ada Lune"] = PICTURE
+    the.run_once()
+    the.run_once()
+
+    assert (music / "Encore" / "Ada Lune" / "artist.jpg").exists()
