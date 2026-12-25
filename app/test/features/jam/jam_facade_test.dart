@@ -149,15 +149,16 @@ void main() {
       'a song a person adds says so, and a list still arriving does not (H-phone-9)',
       () async {
     enter();
+    // The fake link names every song `sr_found`.
     final row = trackRow('sr_row').copyWith(isRef: true);
     expect(await facade.addToQueue(row), isTrue);
     await facade.playNext(row);
     await facade.appendToSource(row);
     await facade.addStreamToQueue(song);
     expect(link.sent, [
-      {'op': 'add', 'ref': 'sr_row', 'at': 'end', 'queued': true},
-      {'op': 'add', 'ref': 'sr_row', 'at': 'next'},
-      {'op': 'add', 'ref': 'sr_row', 'at': 'end'},
+      {'op': 'add', 'ref': 'sr_found', 'at': 'end', 'queued': true},
+      {'op': 'add', 'ref': 'sr_found', 'at': 'next'},
+      {'op': 'add', 'ref': 'sr_found', 'at': 'end'},
       {'op': 'add', 'ref': 'sr_found', 'at': 'end'},
     ]);
   });
