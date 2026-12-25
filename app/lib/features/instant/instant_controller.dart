@@ -555,7 +555,7 @@ class InstantController extends Notifier<Map<String, InstantStatus>> {
         ref.mounted &&
         generation == _generation &&
         generation == _runningGeneration &&
-        !ref.read(jamControllerProvider).inJam &&
+        !ref.read(jamControllerProvider).live &&
         facade.queue.items.isNotEmpty &&
         facade.snapshot.sourceId == 'radio:${seed.id}';
     // Songs waiting behind the one playing: while there are any, a server that is away has time to come back.
