@@ -71,6 +71,18 @@ void main() {
   }
 
   group('pin state', () {
+    test(
+        'RS1-dl99: a queued row that is not a ref has its own id to download, so it can move and waits for no file',
+        () async {
+      await repo.pin(PinTargetType.playlist, 'pl1');
+      await setDownload('a1', DownloadState.queued);
+      await setDownload('b1', DownloadState.queued);
+      await setDownload('b2', DownloadState.queued);
+
+      final s = await repo.watchPinState(PinTargetType.playlist, 'pl1').first;
+      expect((s.active, s.movable, s.waitingForFile), (3, 3, 0));
+    });
+
     Future<void> entry(int position, String trackId) =>
         db.into(db.playlistEntries).insert(PlaylistEntriesCompanion.insert(
             serverId: serverId,
@@ -101,6 +113,8 @@ void main() {
     test(
         'RS1-dl99: a song listed twice is complete once it is here, and is one song while it is missing',
         () async {
+      await (db.update(db.tracks)..where((t) => t.id.equals('a1')))
+          .write(const TracksCompanion(isRef: Value(true)));
       await entry(3, 'a1');
       await repo.pin(PinTargetType.playlist, 'pl1');
       await setDownload('b1', DownloadState.done);
@@ -118,6 +132,8 @@ void main() {
     test(
         'RS1-dl99: a queued song with no file to ask for is counted as waiting for one, and the line that sees nothing else left says it did not come',
         () async {
+      await (db.update(db.tracks)..where((t) => t.id.isIn(['b1', 'b2'])))
+          .write(const TracksCompanion(isRef: Value(true)));
       await (db.update(db.tracks)..where((t) => t.id.equals('b1')))
           .write(const TracksCompanion(fileId: Value('nd-b1')));
       await repo.pin(PinTargetType.playlist, 'pl1');
