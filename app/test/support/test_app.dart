@@ -208,7 +208,7 @@ class FakePlaybackFacade implements PlaybackFacade {
 
   @override
   Future<void> appendToSource(TrackRow track) async {
-    calls.add('queue(${track.id})');
+    calls.add('append(${track.id})');
     _simulate((items) => [...items, QueueItem.fromTrack(track, uid: ++_uid)]);
   }
 
