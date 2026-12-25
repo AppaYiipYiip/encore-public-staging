@@ -10,6 +10,7 @@ import io
 import json
 import logging
 import os
+import random
 import socket
 import sqlite3
 import struct
@@ -29,7 +30,7 @@ from encore_server.api import create_app
 from encore_server.config import Settings
 from encore_server.db import Database
 from encore_server.host_settings import HostSettings, addon_key
-from encore_server.lossless import deliver, service
+from encore_server.lossless import deliver, service, sound
 from encore_server.lossless.service import ADDRESS_KEY, SECRET_KEY, Lossless, candidates, find_download
 from encore_server.lossless.slskd import Slskd
 from encore_server.lossless.verify import Refused, Wanted, check_same_song, read_stream_info
@@ -877,3 +878,13 @@ def test_the_address_and_the_key_are_saved_together_or_not_at_all(rig: Rig) -> N
     with pytest.raises(sqlite3.DatabaseError):
         rig.service.connect("http://elsewhere.invalid:5030", "another-key-000000000000", by="x")
     assert HostSettings(rig.db).get(ADDRESS_KEY) == ADDRESS, "the old key must never stand beside a new address"
+
+
+def test_a_short_wrong_stretch_is_not_hidden_by_the_songs_average() -> None:
+    """Twenty seconds of something else at the end of a three minute song: little over the whole, half the bits there."""
+    noise = random.Random(7)
+    own = [noise.getrandbits(32) for _ in range(1500)]
+    other = own[:-160] + [noise.getrandbits(32) for _ in range(160)]
+    whole, worst = sound.difference(own, other)
+    assert whole <= sound.MAX_DIFFERENCE and worst > sound.MAX_WINDOW_DIFFERENCE, (whole, worst)
+    assert sound.same_sound(own, list(own)) and not sound.same_sound(own, other)
