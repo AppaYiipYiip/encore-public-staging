@@ -20,7 +20,11 @@
 set -Eeuo pipefail
 
 # The folder this install lives in. The installer records where it put the install (--dir may choose another than /opt/encore), so a plain
-# `encore` later is about that install too; ENCORE_DIR still names one for a single call (with two installs, plain `encore` is the last installed).
+# `encore` later is about that install too; ENCORE_DIR still names one for a single call.
+# A relative one is made full here: it is written into system units and handed to sudo. A full one is left as typed.
+full_path() { case "$1" in /*) printf '%s' "$1" ;; *) realpath -ms -- "$1" ;; esac; }
+if [ -n "${ENCORE_DIR:-}" ]; then ENCORE_DIR="$(full_path "$ENCORE_DIR")"; fi
+if [ -n "${ENCORE_DIR_FILE:-}" ]; then ENCORE_DIR_FILE="$(full_path "$ENCORE_DIR_FILE")"; fi
 DIR_FILE="${ENCORE_DIR_FILE:-/etc/encore/install-dir}"
 DIR="${ENCORE_DIR:-}"
 if [ -z "$DIR" ] && [ -r "$DIR_FILE" ]; then IFS= read -r DIR <"$DIR_FILE" || true; fi
@@ -29,8 +33,8 @@ ENCORE_BIN="${ENCORE_BIN:-/usr/local/bin/encore}"
 
 # Everything here needs Docker and the install's private settings, so ask for the administrator's rights once, up front.
 if [ "$(id -u)" != 0 ] && [ "${1:-help}" != help ] && [ "${1:-help}" != "--help" ] && [ "${1:-help}" != "-h" ]; then
-    # sudo drops the environment: a folder the person named for this call is handed on.
-    exec sudo ${ENCORE_DIR:+ENCORE_DIR="$ENCORE_DIR"} "$0" "$@"
+    # sudo drops the environment: what the person named for this call is handed on.
+    exec sudo ${ENCORE_DIR:+ENCORE_DIR="$ENCORE_DIR"} ${ENCORE_DIR_FILE:+ENCORE_DIR_FILE="$ENCORE_DIR_FILE"} "$0" "$@"
 fi
 
 if [ -t 1 ]; then GREEN=$'\033[32m'; RED=$'\033[31m'; DIM=$'\033[2m'; BOLD=$'\033[1m'; OFF=$'\033[0m'; else GREEN=""; RED=""; DIM=""; BOLD=""; OFF=""; fi
@@ -409,6 +413,10 @@ settings_after_restore() {
 carried_settings() { grep -E '^(ENCORE_NAVIDROME_ADMIN_(USER|PASSWORD)|ENCORE_PASSWORD_KEY)=' "$1" || true; }
 # END the keys of this install -----------------------------------------------------------------------------------------------------------------
 
+# The private folders of the command that is running, removed when it ends. Not the functions' own variables: those are gone by then.
+CLEANUP=()
+cleanup() { [ "${#CLEANUP[@]}" = 0 ] || rm -rf -- "${CLEANUP[@]}"; }
+
 # Runs the database tool of the Encore image in a throwaway container with no network, as USER (uid:gid): a copy of a live database must be
 # made by the account that owns it, or the -wal and -shm files it may briefly create next to the database would belong to somebody else.
 backup_tool() {
@@ -755,8 +763,8 @@ cmd_backup() {
     find "$pool" -maxdepth 1 -name 'encore-backup-*.part' -delete 2>/dev/null || true
     work="$(mktemp -d "$DIR/.backup-XXXXXX")"
     stage="$(mktemp -d "$DIR/.backup-stage-XXXXXX")"
-    # shellcheck disable=SC2064
-    trap "rm -rf -- '$work' '$stage'" EXIT
+    CLEANUP=("$work" "$stage")
+    trap cleanup EXIT
     if [ "$quiet" != 1 ]; then say ""; say "  … Copying the databases"; fi
     # One run per database, each as the account that owns it, writing into a folder that account may write to.
     local owner
@@ -839,8 +847,8 @@ cmd_restore() {
     local work opened stamp aside made answer f keep key_file="$key_file_arg" secret archive="$file" restored_public=""
     work="$(mktemp -d "$DIR/.restore-XXXXXX")"
     opened="$(mktemp -d "$DIR/.restore-opened-XXXXXX")"
-    # shellcheck disable=SC2064
-    trap "rm -rf -- '$work' '$opened'" EXIT
+    CLEANUP=("$work" "$opened")
+    trap cleanup EXIT
     case "$file" in
         *.age)
             # A locked backup: the key is read from a file the Host names or typed here without being shown, never given as part of the command (it would stay in the shell's history).

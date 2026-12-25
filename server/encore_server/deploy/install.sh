@@ -85,17 +85,53 @@ while [ $# -gt 0 ]; do
     shift
 done
 
-# Which folder this run is about. Without --dir, "run the same command again" returns to the install recorded here (not a second one in /opt/encore);
-# the folder is made absolute, because the record is read from wherever a later `encore` is typed.
-settle_dir() {
+# The command this installs; a plain uninstall removes it and keeps the data.
+ENCORE_CMD=/usr/local/bin/encore
+DEFAULT_DIR=$DIR
+
+# The folder recorded here, when it still holds an install.
+recorded_install() {
     local recorded=""
-    if [ "$DIR_GIVEN" != 1 ] && [ -r "$DIR_FILE" ]; then
-        IFS= read -r recorded <"$DIR_FILE" || true
-        if [ -n "$recorded" ] && [ -f "$recorded/.env" ]; then DIR="$recorded"; fi
-    fi
-    DIR="$(realpath -m -- "$DIR")"
+    if [ -r "$DIR_FILE" ]; then IFS= read -r recorded <"$DIR_FILE" || true; fi
+    if [ -n "$recorded" ] && [ -f "$recorded/.env" ]; then printf '%s' "$recorded"; fi
 }
-settle_dir
+
+# The folder of the Encore that is on this computer now; nothing when there is none. One computer holds one: the containers, the units and the
+# command have one name each. The containers say it best (stopped ones too, and also for an install from before the folder was recorded);
+# without them, the installed command says that there is one, in the recorded folder or the default one.
+live_install() {
+    local folder
+    if command -v docker >/dev/null 2>&1; then
+        while IFS= read -r folder; do
+            if [ -n "$folder" ] && grep -q '^ENCORE_' "$folder/.env" 2>/dev/null; then printf '%s' "$folder"; return 0; fi
+        done < <(docker ps -a --filter label=com.docker.compose.project=encore --format '{{.Label "com.docker.compose.project.working_dir"}}' 2>/dev/null || true)
+    fi
+    [ -x "$ENCORE_CMD" ] || return 0
+    folder="$(recorded_install)"
+    if [ -n "$folder" ]; then printf '%s' "$folder"; elif [ -f "$DEFAULT_DIR/.env" ]; then printf '%s' "$DEFAULT_DIR"; fi
+}
+
+# Which folder this run is about. Without --dir, "run the same command again" returns to the install that is here (not a second one in /opt/encore);
+# the folder is made absolute, because the record is read from wherever a later `encore` is typed. Links are kept as typed: nothing is moved.
+settle_dir() {
+    local found=""
+    if [ "$DIR_GIVEN" != 1 ]; then
+        found="$(live_install)"
+        [ -n "$found" ] || found="$(recorded_install)"
+        if [ -n "$found" ]; then DIR="$found"; fi
+    fi
+    DIR="$(realpath -ms -- "$DIR")"
+}
+
+# A second install would take over the first one's containers, helper and nightly backup: it is refused before anything is changed.
+refuse_second_install() {
+    local other again="without --dir"
+    other="$(live_install)"
+    [ -n "$other" ] || return 0
+    [ "$(realpath -m -- "$other")" != "$(realpath -m -- "$DIR")" ] || return 0
+    [ "$DIR_GIVEN" = 1 ] || again="once more"
+    die "Encore is already installed in ${other}, and one computer can hold only one: run this $again to update that one, or remove it first with  sudo ENCORE_DIR=$(printf '%q' "$other") encore uninstall"
+}
 
 # ---------------------------------------------------------------------------------------------------------------- questions
 
@@ -137,6 +173,11 @@ say "  ${BOLD}♪  Encore: installing your music server${OFF}"
 say ""
 
 [ "$(id -u)" = 0 ] || die "This needs to run as the administrator of this computer: use  sudo bash install.sh"
+settle_dir
+refuse_second_install
+# How a message tells the person to call the command before the folder is recorded.
+ENCORE_CALL="sudo encore"
+[ "$DIR" = "$DEFAULT_DIR" ] || ENCORE_CALL="sudo ENCORE_DIR=$(printf '%q' "$DIR") encore"
 
 # shellcheck disable=SC1091
 . /etc/os-release 2>/dev/null || die "This does not look like a Linux computer Encore knows. It installs on Ubuntu or Debian for now."
@@ -408,6 +449,8 @@ docker info >>"$LOG" 2>&1 || die "Docker is installed but not running. Start it 
 if ! docker compose version >>"$LOG" 2>&1; then
     apt-get install -y -qq docker-compose-plugin >>"$LOG" 2>&1 || die "Docker is here but its 'compose' part is missing and could not be installed."
 fi
+# Asked again now that Docker surely answers: its containers are the best sign of an install that is already here.
+refuse_second_install
 ok "Docker is ready ($(docker --version | sed 's/Docker version //; s/,.*//'))"
 log "docker ready after $(since) s"
 
@@ -519,20 +562,9 @@ for _ in $(seq 1 90); do
     sleep 2
 done
 [ "$(curl -s -m 4 -o /dev/null -w '%{http_code}' "http://127.0.0.1:${PORT}/encore/api/v1/info" 2>/dev/null)" = 200 ] \
-    || die "Encore started but did not answer in 3 minutes. Run  encore logs  to see why."
+    || die "Encore started but did not answer in 3 minutes. Run  $ENCORE_CALL logs  to see why."
 ok "Encore is running"
 log "encore running after $(since) s"
-# The command finds this install again by itself: whatever --dir chose, a plain `encore` later must be about THIS install. One line, the folder
-# (not a secret), written only once the server answers, so a run that failed never hides a working install; ENCORE_DIR still wins for one call, which is how the other of two installs is reached.
-record_install_dir() {
-    mkdir -p -- "$(dirname "$DIR_FILE")"
-    chmod 755 "$(dirname "$DIR_FILE")" # also under a strict umask: the command reads this as the person who types it
-    printf '%s\n' "$DIR" >"$DIR_FILE.new"
-    chmod 644 "$DIR_FILE.new"
-    mv -f -- "$DIR_FILE.new" "$DIR_FILE"
-}
-record_install_dir
-
 # The music server's own account for Encore, in EVERY install and on every run, whichever door makes the owner and before anything else can reach the music server: a music server
 # with no account at all hands its first one to whoever asks (its /auth/createAdmin; the gateway refuses that address as well, but the account must exist). Safe to repeat: an
 # account that already signs in is left as it is. On a first install it is fatal, because the keys step below signs in with it; on a re-run of a working install it is a warning.
@@ -568,8 +600,19 @@ fi
 # to a public key whose secret half is shown ONCE, here, and kept nowhere on this computer. It is shown before the first backup is made, so every backup is locked.
 # Its output is NOT redirected to the log: the secret half goes to this screen only.
 if ! ENCORE_DIR="$DIR" /usr/local/bin/encore secure --installer; then
-    die "The keys of this install could not be made. Run  sudo encore secure  to try again."
+    die "The keys of this install could not be made. Run  $ENCORE_CALL secure  to try again."
 fi
+
+# The command finds this install again by itself: whatever --dir chose, a plain `encore` later must be about THIS install. One line, the folder
+# (not a secret), written after the last step that can end the install; ENCORE_DIR still wins for one call.
+record_install_dir() {
+    mkdir -p -- "$(dirname "$DIR_FILE")"
+    chmod 755 "$(dirname "$DIR_FILE")" # also under a strict umask: the command reads this as the person who types it
+    printf '%s\n' "$DIR" >"$DIR_FILE.new"
+    chmod 644 "$DIR_FILE.new"
+    mv -f -- "$DIR_FILE.new" "$DIR_FILE"
+}
+record_install_dir
 
 # The helper (docs/36 section 3): a socket that only the Encore server's container can open, through which the admin pages may make a backup or switch the away address on or off, and
 # nothing else. Not fatal: Encore works without it (those buttons then say how to get it).
