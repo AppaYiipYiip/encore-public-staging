@@ -46,7 +46,15 @@ class CoverFileService extends FileService {
       unawaited(response.stream.drain<void>().then<void>((_) {},
           onError: (Object error) => Log.debug(
               'covers', 'a refused picture was not read out: $error')));
-      throw NoPictureException(uri: request.url);
+      // Only the server's own answers mean "no picture": a proxy's error page or a sign-in page of a wifi says `no-store` too, and must not
+      // make a kept picture be thrown away.
+      final said = response.statusCode == 404 ||
+          (response.statusCode == 200 &&
+              (response.headers['content-type'] ?? '').startsWith('image/'));
+      if (said) throw NoPictureException(uri: request.url);
+      throw HttpExceptionWithStatus(
+          response.statusCode, 'That was not a picture.',
+          uri: request.url);
     }
     return HttpGetResponse(response);
   }

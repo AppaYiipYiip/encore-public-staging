@@ -179,12 +179,15 @@ class CoverArt extends ConsumerWidget {
           fadeOutDuration: Duration.zero,
           placeholder: (_, __) => ColoredBox(color: context.colors.surfaceHigh),
           // Offline, a cover seen at the other size (a row, then the player) still shows: only then the gradient.
-          errorWidget: (_, __, ___) => _CachedOtherSize(
-            cacheKey: resolver.alternateKey(id, px),
-            fit: fit,
-            px: px,
-            fallback: fallback,
-          ),
+          // "There is no picture" is an answer, not an outage: the other size held from before may be the placeholder itself.
+          errorWidget: (_, __, error) => error is NoPictureException
+              ? fallback()
+              : _CachedOtherSize(
+                  cacheKey: resolver.alternateKey(id, px),
+                  fit: fit,
+                  px: px,
+                  fallback: fallback,
+                ),
         );
       },
     );

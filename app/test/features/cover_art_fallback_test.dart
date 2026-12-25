@@ -2,12 +2,15 @@ import 'dart:io';
 
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:encore/app/providers.dart';
+import 'package:encore/core/cover_sizes.dart';
 import 'package:encore/data/catalogue/catalogue_models.dart';
+import 'package:encore/data/covers/cover_file_service.dart';
 import 'package:encore/design/theme.dart';
 import 'package:encore/design/tokens.dart';
 import 'package:encore/features/catalogue/catalogue_providers.dart'
     show ArtistRelease;
 import 'package:encore/features/catalogue/catalogue_widgets.dart';
+import 'package:encore/features/common/cover_art.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -42,9 +45,11 @@ void main() {
           image.imageUrl,
       ];
 
-  testWidgets(
-      'an owned album in the artist\'s list shows the catalogue cover when the library\'s cannot be had',
-      (tester) async {
+  // The row asks for the small size; a large one kept from before may be the placeholder itself.
+  Future<void> rowAfter(WidgetTester tester, Object error) async {
+    await tester.runAsync(() => coverCacheManager.putFile(
+        'http://home.test/encore/cover/al-1', Uint8List.fromList([1, 2, 3]),
+        key: CoverSize.key(1, 'al-1', CoverSize.large)));
     Widget? afterFailure;
     late StateSetter redraw;
     await tester.pumpWidget(ProviderScope(
@@ -59,7 +64,8 @@ void main() {
             redraw = setState;
             return Column(children: [
               const ReleaseTile(release: release),
-              SizedBox.square(dimension: 52, child: afterFailure),
+              SizedBox.square(
+                  key: const Key('after'), dimension: 52, child: afterFailure),
             ]);
           }),
         ),
@@ -71,18 +77,48 @@ void main() {
     // The server answers "no picture": draw what the row then draws.
     final element = tester.element(find.byType(CachedNetworkImage));
     final image = element.widget as CachedNetworkImage;
-    redraw(() => afterFailure =
-        image.errorWidget!(element, image.imageUrl, Exception('404')));
+    redraw(() =>
+        afterFailure = image.errorWidget!(element, image.imageUrl, error));
     for (var i = 0; i < 10; i++) {
       await tester.runAsync(
           () => Future<void>.delayed(const Duration(milliseconds: 50)));
       await tester.pump();
     }
+  }
 
-    expect(asked(tester), contains(catalogueUrl));
+  /// A picture drawn from a file on the phone.
+  final kept = find.descendant(
+      of: find.byKey(const Key('after')),
+      matching: find.byWidgetPredicate((w) =>
+          w is Image &&
+          w.image is ResizeImage &&
+          (w.image as ResizeImage).imageProvider is FileImage));
+
+  Future<void> cleanUp(WidgetTester tester) async {
     // The picture cache cleans itself up a while after it was used.
     await tester.pumpWidget(const SizedBox());
     await tester.pump(const Duration(minutes: 1));
+    await tester.runAsync(coverCacheManager.emptyCache);
+  }
+
+  testWidgets(
+      'an owned album in the artist\'s list shows the catalogue cover when the library has no picture',
+      (tester) async {
+    await rowAfter(
+        tester, NoPictureException(uri: Uri.parse('http://home.test')));
+
+    expect(asked(tester), contains(catalogueUrl));
+    expect(kept, findsNothing);
+    await cleanUp(tester);
+  });
+
+  testWidgets('offline, the other size kept on the phone still shows',
+      (tester) async {
+    await rowAfter(tester, Exception('offline'));
+
+    expect(kept, findsOneWidget);
+    expect(asked(tester), isNot(contains(catalogueUrl)));
+    await cleanUp(tester);
   });
 }
 

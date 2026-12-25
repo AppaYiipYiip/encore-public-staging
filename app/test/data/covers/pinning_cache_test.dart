@@ -319,6 +319,36 @@ void main() {
       expect(await cache.isPinned(key), isTrue);
     });
 
+    test('a pin that is due is still served quietly while the server is away',
+        () async {
+      final cache = await held(answering(404));
+      await cache.pinnedStore.putFile(url, bytes(1),
+          key: key,
+          maxAge: PinningCacheManager.pinKept - const Duration(days: 8));
+
+      final seen = await cache.getFileStream(url, key: key).toList();
+
+      expect(seen, hasLength(1));
+      expect(requests, 0);
+      await expectLater(
+          cache.checkPin(key, url), throwsA(isA<HttpExceptionWithStatus>()));
+    });
+
+    for (final (what, status, type) in [
+      ('a proxy error page', 502, 'text/html'),
+      ('a sign-in page of a wifi', 200, 'text/html'),
+    ]) {
+      test('$what marked no-store keeps the copy', () async {
+        final cache = await held(answering(status,
+            headers: {'cache-control': 'no-store', 'content-type': type}));
+
+        await expectLater(
+            cache.checkPin(key, url), throwsA(isA<HttpExceptionWithStatus>()));
+
+        expect(await read(cache, key), bytes(1));
+      });
+    }
+
     test('a picture that was just pinned is not asked for', () async {
       final cache = make(server: answering(404));
       await cache.putFile(url, bytes(1),

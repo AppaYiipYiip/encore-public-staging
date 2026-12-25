@@ -122,6 +122,10 @@ class PinningCacheManager extends CacheManager {
   /// How long a pinned picture is trusted before the server is asked again ([checkPin]).
   static const pinAge = Duration(days: 7);
 
+  /// What a pin is stored as valid for. Far ahead on purpose: the cache manager asks again for an expired file by itself, and a `404` then (the
+  /// music server is away) would put the fallback over a kept picture. When it is due is worked out from this date.
+  static const pinKept = Duration(days: 7300);
+
   /// Asks the server again, at [url], for the pinned picture under [key] once it is older than [pinAge]. A pin was kept for ten years and never
   /// looked at again, so a placeholder pinned once stayed for good. A new picture replaces the copy; "no picture" ([NoPictureException]) throws
   /// the copy away; any other failure keeps it and is thrown to the caller.
@@ -130,16 +134,12 @@ class PinningCacheManager extends CacheManager {
     if (!owners.containsKey(key)) return;
     final held = await _pinned.getFileFromCache(key);
     if (held == null) return;
-    final now = DateTime.now();
-    // Pins from before this have a date years ahead: they are due too.
-    if (held.validTill.isAfter(now) &&
-        held.validTill.isBefore(now.add(pinAge))) {
-      return;
-    }
+    // Pinned less than [pinAge] ago. Pins from an app before this were stored for ten years, so they are due at once.
+    if (held.validTill.isAfter(DateTime.now().add(pinKept - pinAge))) return;
     try {
       final fresh = await downloadFile(url, key: key);
       await _pinned.putFile(url, await fresh.file.readAsBytes(),
-          key: key, maxAge: pinAge, fileExtension: 'jpg');
+          key: key, maxAge: pinKept, fileExtension: 'jpg');
     } on NoPictureException {
       owners.remove(key);
       await _pinned.removeFile(key);
@@ -172,7 +172,7 @@ class PinningCacheManager extends CacheManager {
       cached.originalUrl,
       await cached.file.readAsBytes(),
       key: key,
-      maxAge: pinAge,
+      maxAge: pinKept,
       fileExtension: 'jpg',
     );
     (owners[key] ??= <int>{}).add(owner);
