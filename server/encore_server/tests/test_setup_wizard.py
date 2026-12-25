@@ -262,6 +262,14 @@ def test_a_bad_name_or_password_is_refused_in_words_and_nothing_is_made(
     assert client.get(f"{V1}/setup/state", headers=code()).status_code == 200, "still waiting for its owner"
 
 
+def test_a_bad_username_is_refused_in_words_about_the_username(rig: tuple[TestClient, Maker, Settings]) -> None:
+    """The same sentence serves the setup page, the invite page and the owner list: it names the username, the thing it is about."""
+    client, _, _ = rig
+    answer = client.post(f"{V1}/setup/owner", json={"username": "ri", "password": "correct horse"}, headers=code())
+    assert answer.status_code == 400
+    assert answer.json()["error"]["message"].startswith("A username is 3 to 32")
+
+
 def test_a_music_server_that_cannot_make_the_account_leaves_the_step_open(rig: tuple[TestClient, Maker, Settings]) -> None:
     client, maker, settings = rig
     maker.fail = "The music server is not answering."

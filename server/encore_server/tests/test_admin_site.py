@@ -23,6 +23,7 @@ from encore_server.api import create_app
 from encore_server.auth import WEB_SESSION_IDLE_MS, WEB_SESSION_LIFETIME_MS, web_session_over
 from encore_server.config import Settings
 from encore_server.ids import now_ms
+from encore_server.routes import admin_site
 from tests.conftest import FakeVerifier, says
 
 V1 = "/encore/api/v1"
@@ -100,6 +101,7 @@ def test_the_page_is_served_at_home_with_the_whole_policy(rig: TestClient) -> No
         ("api.js", "text/javascript"),
         ("dom.js", "text/javascript"),
         ("people.js", "text/javascript"),
+        ("start.js", "text/javascript"),
         ("admin.css", "text/css"),
         ("tokens.css", "text/css"),
         ("fonts/Figtree-Regular.ttf", "font/ttf"),
@@ -220,6 +222,69 @@ def test_a_member_may_not_use_the_admin_route_and_nobody_without_a_login_may(rig
     answer = rig.get(f"{V1}/admin/session", headers=bearer(nina))
     assert answer.status_code == 403
     assert rig.get(f"{V1}/admin/session", headers=HOME).status_code == 401
+
+
+# ---------------------------------------------------------------------------------------------------------------------- the What now page's facts
+
+
+class FakeMusic:
+    """The music server's scanner, as the What now route asks it."""
+
+    configured = True
+
+    def __init__(self, scanning: bool = False, count: object = 42) -> None:
+        self.scanning, self.count = scanning, count
+
+    def scan_status(self, *, quiet: bool = False) -> dict:
+        assert quiet, "the page's question must not fill the log"
+        return {"scanning": self.scanning, "count": self.count}
+
+
+def test_what_now_is_the_owners_and_only_from_home(rig: TestClient) -> None:
+    unknown = rig.get("/encore/nothing-here", headers=STRANGER)
+    stranger = rig.get(f"{V1}/admin/start", headers=STRANGER)
+    assert stranger.status_code == 404 and says(stranger.json()) == says(unknown.json())
+    owner = sign_in(rig)
+    nina = sign_in(rig, "nina")
+    mine = rig.get(f"{V1}/admin/start", headers=bearer(owner))
+    assert mine.status_code == 200 and mine.headers["cache-control"] == "no-store", (
+        "the owner's own facts are never kept by a cache"
+    )
+    assert rig.get(f"{V1}/admin/start", headers=bearer(nina)).status_code == 403
+    assert rig.get(f"{V1}/admin/start", headers=HOME).status_code == 401
+
+
+def test_what_now_says_what_it_cannot_know_rather_than_zero(rig: TestClient) -> None:
+    """No music server login in this rig: the songs are unknown, never "0"."""
+    token = sign_in(rig)
+    body = rig.get(f"{V1}/admin/start", headers=bearer(token)).json()
+    assert body["appUrl"] == ""
+    assert body["music"] == {
+        "folder": str(rig.app.state.services.settings.music_dir),  # type: ignore[attr-defined]
+        "insideContainer": False,
+        "songs": None,
+        "scanning": None,
+    }
+
+
+@pytest.mark.parametrize(("count", "songs"), [("42", 42), (42, 42), (None, None), ("many", None)])
+def test_what_now_gives_the_app_address_the_music_folder_and_the_scanners_count(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, count: object, songs: int | None
+) -> None:
+    settings = Settings(
+        data_dir=tmp_path / "data",
+        music_dir=Path("/music"),
+        navidrome_url="http://navidrome.invalid",
+        youtube=False,
+        app_url="https://example.com/encore.apk",
+    )
+    with TestClient(create_app(settings, verifier=FakeVerifier()), client=PROXY) as client:
+        client.app.state.services.music = FakeMusic(scanning=True, count=count)  # type: ignore[attr-defined]
+        monkeypatch.setattr(admin_site, "in_container", lambda: True)
+        token = sign_in(client)
+        body = client.get(f"{V1}/admin/start", headers=bearer(token)).json()
+    assert body["appUrl"] == "https://example.com/encore.apk"
+    assert body["music"] == {"folder": str(settings.music_dir), "insideContainer": True, "songs": songs, "scanning": True}
 
 
 # ---------------------------------------------------------------------------------------------------------------------- a browser is signed out after a while

@@ -18,10 +18,10 @@ from urllib.parse import parse_qsl, unquote, urlencode
 
 import httpx
 from fastapi import FastAPI, Request
-from fastapi.responses import JSONResponse, Response, StreamingResponse
+from fastapi.responses import JSONResponse, RedirectResponse, Response, StreamingResponse
 from starlette.concurrency import run_in_threadpool
 
-from . import subsonic_guard
+from . import owner_setup, subsonic_guard
 from .errors import ApiError
 from .request_id import of as request_id_of
 
@@ -63,9 +63,40 @@ def resolved(path: str) -> str:
 _SUBSONIC = re.compile(r"/rest(?:/[A-Za-z0-9._~-]+)*")
 
 
-def _not_found(request: Request) -> JSONResponse:
-    """The one answer for every address the gateway will not pass on, whichever rule refused it: an unknown route of ours, the first-account address, a shut door."""
-    return JSONResponse(ApiError("not_found").body(request_id_of(request)), status_code=404)
+def _not_found(request: Request, *, vary_accept: bool = False) -> JSONResponse:
+    """The one answer for every address the gateway will not pass on, whichever rule refused it: an unknown route of ours, the first-account address, a shut door.
+    [vary_accept] marks the answer at "/", whose neighbour (the redirect to a page) depends on the Accept header: a shared cache must not give a browser what
+    an API client got."""
+    headers = {"Vary": "Accept"} if vary_accept else None
+    return JSONResponse(ApiError("not_found").body(request_id_of(request)), status_code=404, headers=headers)
+
+
+def _accepts_html(request: Request) -> bool:
+    """Does the Accept header explicitly name text/html (a browser asking for a page)? No Accept, `*/*` or any other type is not a yes: only an explicit range counts,
+    whatever it weighs (a browser's list carries text/html among others), unless its weight is 0 (`text/html;q=0` is a refusal, not a yes)."""
+    for wanted in request.headers.get("accept", "").split(","):
+        media, *params = wanted.split(";")
+        if media.strip().lower() != "text/html":
+            continue
+        weight = 1.0
+        for param in params:
+            name, _, value = param.partition("=")
+            if name.strip().lower() == "q":
+                try:
+                    weight = float(value)
+                except ValueError:
+                    weight = 0.0
+        if weight > 0:
+            return True
+    return False
+
+
+def _first_page(request: Request) -> RedirectResponse:
+    """Where a browser that typed only the address goes: the first page it can use. `/encore/setup` while the owner can still be made there (the very test the setup page
+    makes), else the admin site's page."""
+    services = getattr(request.app.state, "services", None)
+    target = "/encore/setup" if services is not None and owner_setup.is_open(services) else "/encore/admin"
+    return RedirectResponse(target, status_code=302, headers={"Cache-Control": "no-store"})
 
 
 def is_first_account_request(path: str) -> bool:
@@ -174,6 +205,10 @@ def mount(
     40 wrong sign-ins in 0.6 s, none refused). A request from the home network is not asked to sign in that way (the apps that send `p=` must keep working), but with [home_guard] its wrong
     logins are COUNTED from the music server's own answer and a guesser is refused before the call is passed on (P3-34 slice 2b): only a small, sized json or xml answer is ever read
     (`subsonic_guard`); a song, a picture or a large list streams untouched.
+
+    A browser that types only the bare address ("/", an explicit text/html Accept) from a visitor the admin pages accept, while the music server's web page is shut for them, is sent
+    (302, no-store) to the first page it can use: `/encore/setup` while no owner exists, else `/encore/admin`. Every other request keeps exactly the answer it had: no Accept, `*/*`,
+    another type, another method or path, a public visitor, a Subsonic client, and "/" for a visitor the music server's page is open to.
     """
     base = upstream.rstrip("/")
     http = client or httpx.AsyncClient(timeout=httpx.Timeout(30.0, connect=5.0), follow_redirects=False)
@@ -246,7 +281,18 @@ def mount(
                     holder.close()
                     return Response(content, status_code=status, headers=headers)
         elif web_page_open is None or not web_page_open(request):
-            return _not_found(request)
+            # The bare address, typed in a browser: it is not a page of the music server (shut for this visitor) and not an API address, so a person who only
+            # typed it would get the 404 of an unknown route. They are sent to the first page they can use instead - only a browser (an explicit text/html
+            # Accept on exactly "/"), only from a visitor the admin pages accept (the same public test as `refuse_public`), and only while the music server's own
+            # page is shut for them: with it open, "/" is that page, exactly as before.
+            if (
+                request.url.path == "/"
+                and request.method in ("GET", "HEAD")
+                and _accepts_html(request)
+                and (public is None or not public(request))
+            ):
+                return _first_page(request)
+            return _not_found(request, vary_accept=request.url.path == "/")
         try:
             if attempt is not None and request.method in _NO_BODY_METHODS:
                 await judge_head(request, login, query)
