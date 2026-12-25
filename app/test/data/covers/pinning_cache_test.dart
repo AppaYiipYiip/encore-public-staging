@@ -1,9 +1,12 @@
 import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:encore/data/covers/cover_file_service.dart';
 import 'package:encore/data/covers/pinning_cache.dart';
 import 'package:flutter_cache_manager/flutter_cache_manager.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
 
 /// P1-10 (owner, 13 Nov 2026): the pictures of a downloaded song are kept with it, once each, and offline nothing is a letter. The cover
 /// cache is least-recently-used and lives where Android may clear it; a PINNED picture is a copy that neither of those can take.
@@ -44,7 +47,7 @@ void main() {
   late Directory root;
   late _MemoryRegistry registry;
 
-  PinningCacheManager make({CacheManager? brokenPinned}) {
+  PinningCacheManager make({CacheManager? brokenPinned, FileService? server}) {
     final normal = Directory('${root.path}/normal');
     final pinned = Directory('${root.path}/pinned');
     return PinningCacheManager(
@@ -52,6 +55,7 @@ void main() {
         'normal',
         repo: JsonCacheInfoRepository(path: '${root.path}/normal.json'),
         fileSystem: DirectoryFileSystem(() async => normal),
+        fileService: server ?? HttpFileService(),
       ),
       pinned: brokenPinned ??
           CacheManager(
@@ -253,5 +257,156 @@ void main() {
     expect(await read(cache, 'k'), isNull);
     expect(await cache.pinnedKeys(), isEmpty);
     expect(registry.saved, isEmpty);
+  });
+
+  group('a pinned picture is asked for again', () {
+    const url = 'http://home.test/cover';
+    const key = 'cover:1:al-1:256';
+    late int requests;
+
+    /// The smallest thing that starts and ends as a JPEG does.
+    Uint8List jpeg(int seed) =>
+        Uint8List.fromList([0xFF, 0xD8, 0xFF, seed, 0xFF, 0xD9]);
+    const image = {'content-type': 'image/jpeg'};
+    const none = {'x-encore-picture': 'none', 'cache-control': 'no-store'};
+
+    FileService answering(int status,
+            {List<int> body = const [],
+            Map<String, String> headers = const {},
+            int? declared}) =>
+        CoverFileService(client: MockClient.streaming((_, __) async {
+          requests++;
+          return http.StreamedResponse(Stream.value(body), status,
+              headers: headers, contentLength: declared);
+        }));
+
+    /// A placeholder, pinned the way the app before this did it: good for ten years.
+    Future<PinningCacheManager> held(FileService server) async {
+      final cache = make(server: server);
+      await cache.putFile(url, jpeg(1),
+          key: key, maxAge: const Duration(days: 1));
+      registry.saved = {
+        key: {1}
+      };
+      await cache.pinnedStore
+          .putFile(url, jpeg(1), key: key, maxAge: const Duration(days: 3650));
+      return cache;
+    }
+
+    setUp(() => requests = 0);
+
+    for (final (what, headers) in [
+      ('the Encore server says there is none', none),
+      (
+        "the music server's own made-up picture",
+        {...image, 'cache-control': 'no-store'}
+      ),
+    ]) {
+      test('$what: the kept copy goes, in both stores', () async {
+        final cache = await held(answering(headers == none ? 404 : 200,
+            body: jpeg(9), headers: headers));
+
+        await cache.checkPin(key, url);
+
+        expect(await read(cache, key), isNull);
+        expect(await cache.isPinned(key), isFalse);
+      });
+    }
+
+    test('a whole picture replaces the kept one and is then trusted', () async {
+      final cache = await held(answering(200, body: jpeg(7), headers: image));
+
+      await cache.checkPin(key, url);
+      await cache.checkPin(key, url);
+
+      expect(await read(cache, key), jpeg(7));
+      expect(requests, 1);
+    });
+
+    test('real art a proxy marks no-store is still real art', () async {
+      final cache = await held(answering(200,
+          body: jpeg(7),
+          headers: {...image, 'cache-control': 'no-store', 'etag': '"a"'}));
+
+      await cache.checkPin(key, url);
+
+      expect(await read(cache, key), jpeg(7));
+    });
+
+    for (final (what, status, body, headers, declared) in [
+      ('a server that is away', 404, <int>[], <String, String>{}, null),
+      (
+        'a 404 a proxy marks no-store',
+        404,
+        <int>[],
+        {'cache-control': 'no-store'},
+        null
+      ),
+      (
+        'a proxy error page',
+        502,
+        [60, 62],
+        {'cache-control': 'no-store'},
+        null
+      ),
+      (
+        'a sign-in page of a wifi',
+        200,
+        '<html>sign in</html>'.codeUnits,
+        {'content-type': 'text/html'},
+        null
+      ),
+      (
+        'a sign-in page marked no-store',
+        200,
+        '<html>sign in</html>'.codeUnits,
+        {'content-type': 'text/html', 'cache-control': 'no-store'},
+        null
+      ),
+      ('an empty picture', 200, <int>[], image, null),
+      ('a picture cut off', 200, [0xFF, 0xD8, 0xFF], image, null),
+      (
+        'a picture shorter than it said',
+        200,
+        [0xFF, 0xD8, 0xFF, 7, 0xFF, 0xD9],
+        image,
+        90
+      ),
+    ]) {
+      test('$what leaves the kept copy as it is', () async {
+        final cache = await held(answering(status,
+            body: body, headers: headers, declared: declared));
+
+        await expectLater(cache.checkPin(key, url), throwsA(anything));
+
+        expect(await read(cache, key), jpeg(1));
+        expect(await cache.isPinned(key), isTrue);
+      });
+    }
+
+    test('a pin that is due is still served quietly while the server is away',
+        () async {
+      final cache = await held(answering(404));
+      await cache.pinnedStore.putFile(url, jpeg(1),
+          key: key,
+          maxAge: PinningCacheManager.pinKept - const Duration(days: 8));
+
+      final seen = await cache.getFileStream(url, key: key).toList();
+
+      expect(seen, hasLength(1));
+      expect(requests, 0);
+      await expectLater(cache.checkPin(key, url), throwsA(anything));
+    });
+
+    test('a picture that was just pinned is not asked for', () async {
+      final cache = make(server: answering(404));
+      await cache.putFile(url, jpeg(1),
+          key: key, maxAge: const Duration(days: 1));
+      await cache.pin(key, owner: 1);
+
+      await cache.checkPin(key, url);
+
+      expect(requests, 0);
+    });
   });
 }

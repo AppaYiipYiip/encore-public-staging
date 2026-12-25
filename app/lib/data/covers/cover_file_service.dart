@@ -1,9 +1,17 @@
 import 'dart:async';
+import 'dart:typed_data';
 
 import 'package:flutter_cache_manager/flutter_cache_manager.dart';
 import 'package:http/http.dart' as http;
 
 import '../../core/logger.dart';
+
+/// "The server has no picture for this", said on purpose ([CoverFileService.isNoPicture]): unlike any error, a picture kept from before is
+/// then known to be wrong.
+class NoPictureException extends HttpExceptionWithStatus {
+  NoPictureException({required Uri uri})
+      : super(404, 'The server has no picture for this.', uri: uri);
+}
 
 /// Fetches pictures for the cover cache, and refuses the blank record the music server makes up for an album it has no art for.
 ///
@@ -27,6 +35,47 @@ class CoverFileService extends FileService {
           .split(',')
           .any((part) => part.trim() == 'no-store');
 
+  /// Whether this answer clearly says there is no picture: an Encore server's own mark on its `404`, or (asking the music server directly) its
+  /// made-up picture, which is marked `no-store` and has nothing to version it by. Real art has an `ETag`, whatever a proxy adds to it.
+  static bool isNoPicture(int status, Map<String, String> headers) {
+    if (status == 404) return headers['x-encore-picture'] == 'none';
+    return status == 200 &&
+        isPlaceholder(headers) &&
+        _isImage(headers) &&
+        headers['etag'] == null &&
+        headers['last-modified'] == null;
+  }
+
+  static bool _isImage(Map<String, String> headers) =>
+      (headers['content-type'] ?? '').startsWith('image/');
+
+  /// Whether [bytes] are one whole picture: a kind the app draws, with the end that kind has.
+  static bool isWholePicture(Uint8List bytes) {
+    bool at(int offset, List<int> part) {
+      if (offset < 0 || offset + part.length > bytes.length) return false;
+      for (var i = 0; i < part.length; i++) {
+        if (bytes[offset + i] != part[i]) return false;
+      }
+      return true;
+    }
+
+    var end = bytes.length;
+    while (end > 0 && bytes[end - 1] == 0) {
+      end--;
+    }
+    if (at(0, const [0xFF, 0xD8, 0xFF])) return at(end - 2, const [0xFF, 0xD9]);
+    if (at(0, const [0x89, 0x50, 0x4E, 0x47])) {
+      return at(bytes.length - 8, 'IEND'.codeUnits);
+    }
+    if (at(0, 'GIF8'.codeUnits)) return at(end - 1, const [0x3B]);
+    if (at(0, 'RIFF'.codeUnits) && at(8, 'WEBP'.codeUnits)) {
+      final size =
+          ByteData.sublistView(bytes, 4, 8).getUint32(0, Endian.little);
+      return size + 8 <= bytes.length;
+    }
+    return false;
+  }
+
   @override
   Future<FileServiceResponse> get(String url,
       {Map<String, String>? headers}) async {
@@ -34,12 +83,19 @@ class CoverFileService extends FileService {
     if (headers != null) request.headers.addAll(headers);
     final response = await _client.send(request);
     if (response.statusCode == 401) onUnauthorized?.call(request.url);
-    if (isPlaceholder(response.headers)) {
+    final none = isNoPicture(response.statusCode, response.headers);
+    // A sign-in page of a wifi says `no-store` too: not a picture, so it is not stored either.
+    final page = response.statusCode == 200 &&
+        isPlaceholder(response.headers) &&
+        !_isImage(response.headers);
+    if (none || page) {
       // Nobody reads this body: let it go.
       unawaited(response.stream.drain<void>().then<void>((_) {},
           onError: (Object error) => Log.debug(
               'covers', 'a refused picture was not read out: $error')));
-      throw HttpExceptionWithStatus(404, 'The server has no picture for this.',
+      if (none) throw NoPictureException(uri: request.url);
+      throw HttpExceptionWithStatus(
+          response.statusCode, 'That was not a picture.',
           uri: request.url);
     }
     return HttpGetResponse(response);

@@ -43,6 +43,29 @@ void main() {
       onFetch = (id, size) async {};
     });
 
+    test('pinned pictures are checked before anything is fetched or pinned',
+        () async {
+      final steps = <String>[];
+      final prefetcher = CoverPrefetcher(
+        serverId: 1,
+        isCached: (key) async => false,
+        fetch: (id, size) async => steps.add('fetch $id@$size'),
+        checkPin: (id, size) async => steps.add('check $id@$size'),
+        pin: (key) async {
+          steps.add('pin $key');
+          return true;
+        },
+      );
+
+      await prefetcher.keepPinned(['al-1'], sizes: [CoverSize.small]);
+
+      expect(steps, [
+        'check al-1@${CoverSize.small}',
+        'fetch al-1@${CoverSize.small}',
+        'pin ${CoverSize.key(1, 'al-1', CoverSize.small)}',
+      ]);
+    });
+
     test('it fetches both sizes of what is missing and nothing that is cached',
         () async {
       cache.add(CoverSize.key(1, 'al-1', CoverSize.small));

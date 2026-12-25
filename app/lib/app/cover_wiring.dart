@@ -34,6 +34,13 @@ final coverPrefetcherProvider = Provider<CoverPrefetcher?>((ref) {
     isCached: (key) async =>
         await coverCacheManager.getFileFromCache(key) != null,
     pin: (key) => coverCacheManager.pin(key, owner: serverId),
+    checkPin: (id, size) async {
+      await session.covers.ensure();
+      final url = session.coverArtUrl(id, size: size);
+      if (url == null) return;
+      await coverCacheManager.checkPin(
+          CoverSize.key(serverId, id, size), url.toString());
+    },
     retain: (wanted) async {
       await coverCacheManager.retainOnly(wanted, owner: serverId);
     },
