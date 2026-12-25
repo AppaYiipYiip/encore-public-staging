@@ -15,6 +15,7 @@ import '../common/queue_words.dart';
 import '../common/song_download_mark.dart';
 import '../downloads/download_providers.dart';
 import '../downloads/download_status.dart' show retrySongDownload;
+import '../instant/instant_controller.dart';
 import '../jam/jam_providers.dart';
 import '../providers.dart';
 import 'playback_facade.dart';
@@ -134,7 +135,11 @@ class _QueueSheet extends ConsumerWidget {
                 ),
               if (upNext.isNotEmpty && mayArrange)
                 TextButton(
-                  onPressed: () => unawaited(facade.clearUpNext()),
+                  onPressed: () {
+                    // Cleared means cleared: a radio or a list still arriving must not fill the queue again.
+                    ref.read(instantControllerProvider.notifier).endRun();
+                    unawaited(facade.clearUpNext());
+                  },
                   child: const Text('Clear'),
                 ),
             ],

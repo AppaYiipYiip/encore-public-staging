@@ -1,0 +1,9 @@
+{
+ "id": "20261225T193711Z-agent-9dc4",
+ "item": "P4-04",
+ "role": "agent",
+ "by": "Claude (Sonnet 5.6), worker: Soulseek",
+ "at": "2026-12-25T19:37:11Z",
+ "type": "note",
+ "body": "First slice built (not walked): the person's own slskd ('Yours'), one picked song, checked FLAC added in Encore/ beside the original; server page 'Higher quality' and 'encore soulseek'. Proved against a stand-in for slskd only, never a real one. Left: Encore running slskd itself, automatic mode, daily limit, retry lists, a lossy file converted to FLAC is not detected, the warning text still says 'songs people play' though only picked songs are asked today. 'roadmap.py start' refused this item (D-74), so no claim was made."
+}

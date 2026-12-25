@@ -73,6 +73,7 @@ GET /encore/api/v1/catalogue/artists/{artist_id} catalogue_artist routes.catalog
 GET /encore/api/v1/catalogue/albums/{album_id} catalogue_album routes.catalogue
 GET /encore/api/v1/catalogue/genres catalogue_genres routes.catalogue
 GET /encore/api/v1/catalogue/genres/{genre_id} catalogue_genre routes.catalogue
+GET /encore/api/v1/recs/radio radio routes.recs
 GET /encore/api/v1/admin/session admin_session routes.admin_site
 GET /encore/api/v1/admin/start admin_start routes.admin_site
 GET /encore/api/v1/admin/addons list_addons routes.admin_addons
@@ -85,6 +86,10 @@ GET /encore/api/v1/admin/away away routes.admin_helper
 POST /encore/api/v1/admin/away/on away_on routes.admin_helper
 POST /encore/api/v1/admin/away/off away_off routes.admin_helper
 POST /encore/api/v1/admin/restart restart routes.admin_helper
+GET /encore/api/v1/admin/soulseek soulseek_status routes.admin_soulseek
+POST /encore/api/v1/admin/soulseek/connect soulseek_connect routes.admin_soulseek
+GET /encore/api/v1/admin/soulseek/songs soulseek_songs routes.admin_soulseek
+POST /encore/api/v1/admin/soulseek/get soulseek_get routes.admin_soulseek
 GET /encore/api/v1/setup/state setup_state routes.setup
 POST /encore/api/v1/setup/owner setup_owner routes.setup
 GET,HEAD /encore/stream/{ref_id} stream routes.media

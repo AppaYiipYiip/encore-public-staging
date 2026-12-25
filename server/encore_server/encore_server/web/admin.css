@@ -196,6 +196,16 @@ meter:-moz-meter-sub-optimum::-moz-meter-bar, meter:-moz-meter-sub-sub-optimum::
 @media (min-width: 94rem) { .hlist { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 @media (min-width: 112rem) { .hlist { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 
+/* ---- Higher-quality songs ---- */
+.figures { display: flex; flex-wrap: wrap; gap: 0.5rem 2rem; margin-bottom: 0.25rem; }
+.figure { display: flex; flex-direction: column; }
+.picks { display: flex; flex-direction: column; margin-top: 0.75rem; }
+.picks:empty { margin: 0; }
+.pick { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0.5rem 1rem; padding: 0.75rem 0; border-top: 1px solid var(--outline); }
+.pick .tx { flex: 1 1 12rem; overflow-wrap: anywhere; }
+.warnwords { color: var(--warning); }
+[data-card] > .row.end { margin-top: 1rem; }
+
 /* ---- People (W-03) ---- */
 .ptab { background: var(--surface); border: 1px solid var(--outline); border-radius: 1rem; margin: 0 0 1rem; }
 .pt-h, .pt-r { display: grid; grid-template-columns: minmax(0, 2.6fr) minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr) 2.75rem; gap: 1rem; align-items: center; padding: 0.875rem 1.25rem; }
@@ -243,9 +253,9 @@ dialog.sheet .row.end { margin-top: 1.5rem; }
 /* ---- the phone and the upright tablet: the rail becomes a bar at the top ---- */
 @media (max-width: 56rem) {
   .adm { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr; }
-  .arail { position: static; height: auto; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.25rem; padding: 0.75rem 0.5rem 0.5rem; border-right: 0; border-bottom: 1px solid var(--outline); }
+  .arail { position: static; height: auto; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0.25rem; padding: 0.75rem 0.5rem 0.5rem; border-right: 0; border-bottom: 1px solid var(--outline); }
   .brand-x { grid-column: 1 / span 3; grid-row: 1; padding: 0 0.5rem; font-size: 1.25rem; }
-  .navi.out { grid-column: 4; grid-row: 1; justify-content: flex-end; flex-direction: row; min-height: 2.75rem; }
+  .navi.out { grid-column: 4 / span 2; grid-row: 1; justify-content: flex-end; flex-direction: row; min-height: 2.75rem; }
   .navi { flex-direction: column; justify-content: center; gap: 0.25rem; padding: 0.5rem 0.125rem; font-size: 0.8125rem; line-height: 1.2; text-align: center; border-radius: 0.75rem; }
   .navi.out { font-size: 0.8125rem; padding: 0 0.5rem; }
   .sp, .srv { display: none; }

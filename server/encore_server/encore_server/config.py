@@ -88,6 +88,9 @@ class Settings:
     #: The catalogue (Deezer's public search, docs/11 ADR-R47): this server asks it for pictures and answers its phones' search, artist and album pages from
     #: it. Off (`ENCORE_CATALOGUE=0`), no request is ever opened to it, the feature is not listed, and the pictures finders skip without remembering a miss.
     catalogue: bool = True
+    #: Suggestions: song radio (`GET recs/radio`, recs.py). It asks the catalogue, so it needs that too. Off (`ENCORE_RECOMMENDATIONS=0`), the
+    #: feature is not listed and the phones show no "Start radio".
+    recommendations: bool = True
     #: Lyrics, asked of one outside source by THIS server once for everybody (REQ-PLR-15, docs/23 section 3, ADR-R38). Off (`ENCORE_LYRICS=0`), no
     #: request is ever opened to it and the feature is not listed: the phones then show only the lyrics their songs' own files carry.
     lyrics: bool = True
@@ -102,6 +105,12 @@ class Settings:
     keep: bool = True
     #: The worker threads that do background work; off in tests, which run the scheduler by hand.
     workers: bool = True
+    #: slskd's download folder as this server sees it (P4-04, docs/35 "Yours"): written by the compose override `encore soulseek downloads` makes. `None`: not shared.
+    slskd_downloads: Path | None = None
+    #: The places on the computer of that folder and of the music folder, from the same override: inside the container every shared folder has one name, so these are
+    #: how the server can refuse a download folder that holds the music or the system (`lossless/folders.py`).
+    slskd_downloads_host: str = ""
+    music_host: str = ""
     #: The administrator the installer made in the music server, for scans and looking songs up. Nobody else's login.
     navidrome_admin_user: str = ""
     navidrome_admin_password: str = ""
@@ -142,7 +151,11 @@ class Settings:
             youtube_pace_s=pace_from(e.get("ENCORE_YOUTUBE_PACE_S", "")),
             fault=e.get("ENCORE_FAULT", "").strip(),
             catalogue=e.get("ENCORE_CATALOGUE", "1").strip().lower() not in ("0", "false", "no"),
+            recommendations=e.get("ENCORE_RECOMMENDATIONS", "1").strip().lower() not in ("0", "false", "no"),
             lyrics=e.get("ENCORE_LYRICS", "1").strip().lower() not in ("0", "false", "no"),
+            slskd_downloads=Path(e["ENCORE_SLSKD_DOWNLOADS"].strip()) if e.get("ENCORE_SLSKD_DOWNLOADS", "").strip() else None,
+            slskd_downloads_host=e.get("ENCORE_SLSKD_DOWNLOADS_HOST", "").strip(),
+            music_host=e.get("ENCORE_MUSIC_HOST", "").strip(),
             music_web_page=e.get("ENCORE_MUSIC_WEB_PAGE", "0").strip().lower() in ("1", "true", "yes"),
             album_pass=e.get("ENCORE_ALBUM_PASS", "1").strip().lower() not in ("0", "false", "no"),
             keep=e.get("ENCORE_KEEP", "1").strip().lower() not in ("0", "false", "no"),

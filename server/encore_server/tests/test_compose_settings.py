@@ -30,6 +30,9 @@ INTERNAL = {
     "ENCORE_PORT": "the port inside the container is fixed at 4533: ENCORE_PORT is the host's side of the mapping",
     "ENCORE_HELPER_SOCKET": "written by the compose override `encore helper install` makes",
     "ENCORE_HELPER_TOKEN": "written by the compose override `encore helper install` makes",
+    "ENCORE_SLSKD_DOWNLOADS": "written by the compose override `encore soulseek downloads` makes",
+    "ENCORE_SLSKD_DOWNLOADS_HOST": "written by the same override: the folder's place on the computer",
+    "ENCORE_MUSIC_HOST": "written by the same override: the music folder's place on the computer",
     "ENCORE_FAULT": "test fault injection, never an install",
 }
 

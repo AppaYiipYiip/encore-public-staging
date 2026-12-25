@@ -8,6 +8,7 @@ import '../../app/providers.dart';
 import '../../app/server_kind.dart';
 import '../../app/session.dart' show serverCapabilities;
 import '../../core/network_policy.dart';
+import '../../core/result.dart';
 import '../../data/catalogue/catalogue_models.dart';
 import '../../data/db/app_database.dart';
 import '../../data/encore/encore_instant.dart';
@@ -16,6 +17,7 @@ import '../../data/fetch/fetch_client.dart';
 import '../../data/repos/downloads_repository.dart';
 import '../../data/repos/request_repository.dart';
 import '../../data/sync/endpoint_resolver.dart';
+import '../../domain/text_match.dart';
 import '../auth/login_problem.dart';
 import '../catalogue/catalogue_providers.dart';
 import '../downloads/download_providers.dart';
@@ -24,6 +26,7 @@ import '../player/playback_facade.dart';
 import '../providers.dart';
 import '../settings/settings_controller.dart';
 import 'instant_play.dart';
+import 'radio.dart';
 import 'song_refusals.dart';
 
 /// The instant-play service's usual port.
@@ -67,6 +70,11 @@ List<Uri> fetchServiceCandidates(Iterable<Uri> serverEndpoints, {Uri? saved}) {
 /// whole album is not fetched at once: a home line is slow, the service has a
 /// disk and YouTube does not like bursts. Two songs ahead is minutes of music.
 const int kRunLookahead = 2;
+
+/// How long a radio waits after a page that could not be had (the [n]th in a row) before asking again.
+final radioPauseProvider = Provider<Duration Function(int)>(
+  (ref) => (n) => Duration(seconds: (10 * (1 << (n - 1).clamp(0, 3)))),
+);
 
 /// How the service is asked who it is. A provider of its own so a test can answer for it.
 final fetchProbeProvider = Provider<Future<FetchServiceInfo?> Function(Uri)>(
@@ -249,6 +257,16 @@ class InstantController extends Notifier<Map<String, InstantStatus>> {
   /// of stopping the music).
   bool get fetchingMore => _runningGeneration == _generation;
 
+  /// The person cleared what comes next: the run that was filling the queue (a list or a radio) adds nothing more.
+  void endRun() => _runningGeneration = -1;
+
+  /// Counts the taps on "Start radio": only the last one asked for is started. Apart from [_generation], so that a radio that cannot
+  /// be made leaves what is filling the queue alone.
+  int _radioAsks = 0;
+
+  /// What this controller last told the player it plays from: a change to it is its own doing, not the person choosing something else.
+  String? _startedSource;
+
   @override
   Map<String, InstantStatus> build() => const {};
 
@@ -345,6 +363,7 @@ class InstantController extends Notifier<Map<String, InstantStatus>> {
     if (status == null || !status.isReady || before != _generation) return;
     final name = sourceName ?? track.albumTitle ?? track.artistName;
     final id = sourceId ?? 'instant:${track.id}';
+    _startedSource = id;
     final row = status.track;
     if (row != null) {
       await facade.playTracks([row], sourceName: name, sourceId: id);
@@ -403,7 +422,9 @@ class InstantController extends Notifier<Map<String, InstantStatus>> {
     String? firstId; // what the queue starts with once the run has begun
     var inQueue = 0; // how many songs the run has put there
     bool live() {
-      if (generation != _generation) return false;
+      if (generation != _generation || generation != _runningGeneration) {
+        return false;
+      }
       if (firstId == null) return true;
       final items = facade.queue.items;
       // Not loaded yet: give it the benefit of the doubt.
@@ -430,6 +451,7 @@ class InstantController extends Notifier<Map<String, InstantStatus>> {
           started = true;
           firstId = row?.id ?? order[index].id;
           inQueue = 1;
+          _startedSource = sourceId;
           if (row != null) {
             await facade
                 .playTracks([row], sourceName: sourceName, sourceId: sourceId);
@@ -466,15 +488,165 @@ class InstantController extends Notifier<Map<String, InstantStatus>> {
     }
   }
 
+  /// "Start radio": [seed] plays, then songs like it (the server picks them, see `radio.dart`), queued [kRadioLookahead] ahead. Returns the
+  /// words to show when no radio can be had; then nothing changes about what is playing. [say] is for what goes wrong later.
+  Future<String?> startRadio(TrackRow seed,
+      {void Function(String line)? say}) async {
+    final facade = ref.read(playbackFacadeProvider);
+    final ask = ++_radioAsks;
+    final at = _generation;
+    final before = _playingNow(facade);
+    final source = await ref.read(radioSourceProvider.future);
+    if (source == null) return kRadioUnreachableLine;
+    final first = await source.page(seed.id, 0);
+    // A later tap on "Start radio" is the choice that counts: this one says and does nothing.
+    if (ask != _radioAsks) return null;
+    final page = first.valueOrNull;
+    if (page == null) return radioFailureLine(first.failureOrNull!);
+    if (page.items.isEmpty && page.next == null) return kNoRadioLine;
+    // The person started something else while the server was asked: theirs stays. A queue that only came back from before (nothing
+    // sounding) is not that.
+    if (at != _generation ||
+        (_playingNow(facade) != before &&
+            facade.snapshot.isPlaying &&
+            facade.snapshot.sourceId != _startedSource)) {
+      return null;
+    }
+    final generation = ++_generation;
+    _runningGeneration = generation;
+    _startedSource = 'radio:${seed.id}';
+    await facade.playTracks([seed],
+        sourceName: '${seed.title} radio', sourceId: _startedSource);
+    unawaited(
+        _radio(seed, page, source, facade, generation, say).whenComplete(() {
+      if (_runningGeneration == generation) _runningGeneration = -1;
+    }));
+    return null;
+  }
+
+  static (String?, int?) _playingNow(PlaybackFacade facade) => (
+        facade.snapshot.sourceId,
+        facade.queue.items.isEmpty ? null : facade.queue.items.first.uid,
+      );
+
+  /// Keeps the radio's queue filled until the person plays something else.
+  Future<void> _radio(
+    TrackRow seed,
+    RadioPage first,
+    RadioSource source,
+    PlaybackFacade facade,
+    int generation,
+    void Function(String line)? say,
+  ) async {
+    String key(String? artist, String title) =>
+        '${normalizeForMatch(artist ?? '')}|${normalizeForMatch(title)}';
+    // What this radio has already given, so no song comes twice (the server keeps no memory of it).
+    final heard = <String>{key(seed.artist, seed.title)};
+    var waiting = [...first.items];
+    var next = first.next;
+    var from = seed.id;
+    var misses = 0; // songs in a row that could not be had
+    var dry = 0; // pages asked for since a song was last queued
+    var lost =
+        0; // pages in a row that could not be asked (the network, a busy server)
+    // Judged by what the player says it is playing from, not by the songs in the queue: a song taken out, added or played next
+    // does not end a radio. An emptied queue does (a sign-out, the last song removed): a song put into one would start by itself.
+    bool live() =>
+        ref.mounted &&
+        generation == _generation &&
+        generation == _runningGeneration &&
+        !ref.read(jamControllerProvider).inJam &&
+        facade.queue.items.isNotEmpty &&
+        facade.snapshot.sourceId == 'radio:${seed.id}';
+    // Songs waiting behind the one playing: while there are any, a server that is away has time to come back.
+    bool waitingInQueue() =>
+        facade.queue.items.length - 1 - facade.queue.currentIndex > 0;
+    // Songs are only added while this phone plays: a paused phone may be showing what another device of the person plays (P2-09),
+    // and a song added there would be written over that device's queue.
+    Future<void> room() => _untilQueueNeedsSongs(facade, live, kRadioLookahead,
+        whilePlaying: true);
+
+    while (live()) {
+      await room();
+      if (!live()) return;
+      if (waiting.isEmpty) {
+        if (dry >= kRadioTries) break;
+        var page = next;
+        if (page == null) {
+          // Every artist like the seed's has had its turn: go on from a song the radio itself brought.
+          final items = facade.queue.items;
+          if (items.isEmpty) break;
+          from = items[(items.length - 1 - dry).clamp(0, items.length - 1)].id;
+          page = 0;
+        }
+        dry++;
+        final answer = await source.page(from, page);
+        final got = answer.valueOrNull;
+        if (got == null) {
+          // A song the server has no radio for will not have one later; a server that is away or busy may answer again, and while
+          // songs still wait in the queue it is not given up on.
+          if (answer.failureOrNull is NotFoundFailure) {
+            next = null;
+          } else {
+            next = page;
+            if (waitingInQueue()) dry--;
+            await Future<void>.delayed(ref.read(radioPauseProvider)(++lost));
+          }
+          continue;
+        }
+        lost = 0;
+        next = got.next;
+        waiting = [
+          for (final i in got.items)
+            if (!heard.contains(key(i.artist, i.title))) i,
+        ];
+        continue;
+      }
+      final item = waiting.removeAt(0);
+      if (!heard.add(key(item.artist, item.title))) continue;
+      final owned = item.ref;
+      final TrackRow? row;
+      if (owned != null) {
+        row = await source.row(owned);
+      } else if (await ref.read(instantPlayServiceProvider.future) == null) {
+        // This phone plays only what the server has ("play songs your server does not have" is off).
+        continue;
+      } else {
+        row = (await fetch(item.track!, bulk: true))?.track;
+      }
+      if (!live()) return;
+      if (row == null) {
+        if (++misses < kRadioTries) continue;
+        if (!waitingInQueue()) break;
+        // A short loss of the network fails song after song at once: with songs still queued, wait and try again.
+        misses = 0;
+        await Future<void>.delayed(ref.read(radioPauseProvider)(++lost));
+        continue;
+      }
+      misses = 0;
+      final songId = row.id;
+      if (facade.queue.items.any((q) => q.id == songId)) continue;
+      // The song took a while to come: the phone may have been paused, or the music taken elsewhere, meanwhile.
+      await room();
+      if (!live()) return;
+      dry = 0;
+      await facade.appendToSource(row);
+    }
+    if (live()) say?.call(kRadioStoppedLine);
+  }
+
   /// Completes once fewer than [lookahead] songs wait behind the one playing
   /// (or the run is no longer wanted). Event driven, with a slow safety tick
-  /// for a player that is paused.
+  /// for a player that is paused. With [whilePlaying] it also waits until the
+  /// player plays.
   static Future<void> _untilQueueNeedsSongs(
     PlaybackFacade facade,
     bool Function() live,
-    int lookahead,
-  ) async {
+    int lookahead, {
+    bool whilePlaying = false,
+  }) async {
     bool needed() {
+      if (whilePlaying && !facade.snapshot.isPlaying) return false;
       final q = facade.queue;
       if (q.items.isEmpty || q.currentIndex < 0) return true;
       return q.items.length - 1 - q.currentIndex < lookahead;
@@ -487,12 +659,14 @@ class InstantController extends Notifier<Map<String, InstantStatus>> {
     }
 
     final sub = facade.queueStream.listen((_) => check());
+    final said = whilePlaying ? facade.snapshots.listen((_) => check()) : null;
     final tick = Timer.periodic(const Duration(seconds: 10), (_) => check());
     try {
       await done.future;
     } finally {
       tick.cancel();
       await sub.cancel();
+      await said?.cancel();
     }
   }
 

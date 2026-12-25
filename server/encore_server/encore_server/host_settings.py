@@ -32,13 +32,25 @@ class HostSettings:
             row = conn.execute("SELECT value FROM host_setting WHERE key = ?", (key,)).fetchone()
         return str(row["value"]) if row is not None else None
 
+    def get_many(self, *keys: str) -> dict[str, str]:
+        """Several choices as they stand at one moment (two that belong together, such as an address and its key)."""
+        marks = ",".join("?" for _ in keys)
+        with self._db.read() as conn:
+            rows = conn.execute(f"SELECT key, value FROM host_setting WHERE key IN ({marks})", keys).fetchall()  # noqa: S608 - only placeholders
+        return {str(r["key"]): str(r["value"]) for r in rows}
+
     def put(self, key: str, value: str, by: str) -> None:
+        self.put_many({key: value}, by)
+
+    def put_many(self, values: dict[str, str], by: str) -> None:
+        """All of [values] in one transaction: all of them are stored or none."""
         with self._db.tx() as conn:
-            conn.execute(
-                "INSERT INTO host_setting (key, value, updated_at, updated_by) VALUES (?, ?, ?, ?)"
-                " ON CONFLICT (key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at, updated_by = excluded.updated_by",
-                (key, value, now_ms(), by),
-            )
+            for key, value in values.items():
+                conn.execute(
+                    "INSERT INTO host_setting (key, value, updated_at, updated_by) VALUES (?, ?, ?, ?)"
+                    " ON CONFLICT (key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at, updated_by = excluded.updated_by",
+                    (key, value, now_ms(), by),
+                )
 
     def record_boot(self, settings: Settings) -> None:
         """What the server is doing, written when it starts (`boot.<id>`): the `encore addon` command is another process and cannot see it, and \"stored, not yet running\" is

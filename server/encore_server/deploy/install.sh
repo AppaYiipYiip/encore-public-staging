@@ -534,9 +534,13 @@ if command -v ufw >/dev/null 2>&1 && ufw status 2>/dev/null | grep -q "Status: a
 fi
 
 # The helper's compose override is part of the install once `encore helper install` has written it: every recreate must read it or the socket mount, the group and the token vanish.
+# slskd's download folder (`encore soulseek downloads`) is read back the same way, while it exists.
 dc() {
-    if [ -f "$DIR/compose.helper.yaml" ]; then
-        docker compose --project-directory "$DIR" -f "$DIR/compose.yaml" -f "$DIR/compose.helper.yaml" "$@"
+    local files=()
+    if [ -f "$DIR/compose.helper.yaml" ]; then files+=(-f "$DIR/compose.helper.yaml"); fi
+    if [ -f "$DIR/compose.soulseek.yaml" ] && [ -d "$(env_value ENCORE_SLSKD_DOWNLOADS_DIR)" ]; then files+=(-f "$DIR/compose.soulseek.yaml"); fi
+    if [ "${#files[@]}" -gt 0 ]; then
+        docker compose --project-directory "$DIR" -f "$DIR/compose.yaml" "${files[@]}" "$@"
     else
         docker compose --project-directory "$DIR" "$@"
     fi
