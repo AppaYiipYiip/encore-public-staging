@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io' as io;
+import 'dart:typed_data';
 
 import 'package:file/file.dart' hide FileSystem;
 import 'package:file/local.dart';
@@ -89,12 +90,18 @@ class FilePinRegistry implements PinRegistry {
 /// changes. Pins are keyed by the picture's own key (server, cover id or artist id, size), NEVER by song id: when two songs are merged into one
 /// (N-11) nothing here has to move.
 class PinningCacheManager extends CacheManager {
+  // Not a super parameter: its file service is kept too.
+  // ignore: use_super_parameters
   PinningCacheManager(
-    super.config, {
+    Config config, {
     required CacheManager pinned,
     required PinRegistry registry,
-  })  : _pinned = pinned,
-        _registry = registry;
+  })  : _server = config.fileService,
+        _pinned = pinned,
+        _registry = registry,
+        super(config);
+
+  final FileService _server;
 
   final CacheManager _pinned;
 
@@ -127,8 +134,8 @@ class PinningCacheManager extends CacheManager {
   static const pinKept = Duration(days: 7300);
 
   /// Asks the server again, at [url], for the pinned picture under [key] once it is older than [pinAge]. A pin was kept for ten years and never
-  /// looked at again, so a placeholder pinned once stayed for good. A new picture replaces the copy; "no picture" ([NoPictureException]) throws
-  /// the copy away; any other failure keeps it and is thrown to the caller.
+  /// looked at again, so a placeholder pinned once stayed for good. Only a complete answer that really is a picture replaces the copy, and only
+  /// "no picture" ([NoPictureException]) throws it away; anything else leaves it as it is and is thrown to the caller.
   Future<void> checkPin(String key, String url) async {
     final owners = await _load();
     if (!owners.containsKey(key)) return;
@@ -137,8 +144,22 @@ class PinningCacheManager extends CacheManager {
     // Pinned less than [pinAge] ago. Pins from an app before this were stored for ten years, so they are due at once.
     if (held.validTill.isAfter(DateTime.now().add(pinKept - pinAge))) return;
     try {
-      final fresh = await downloadFile(url, key: key);
-      await _pinned.putFile(url, await fresh.file.readAsBytes(),
+      // Not through the cache manager: it keeps whatever came with a 200, a sign-in page or half a picture too.
+      final response = await _server.get(url);
+      final builder = BytesBuilder(copy: false);
+      await response.content.forEach(builder.add);
+      final bytes = builder.takeBytes();
+      final declared = response.contentLength;
+      if (response.statusCode != 200 ||
+          (declared != null && bytes.length < declared) ||
+          !CoverFileService.isWholePicture(bytes)) {
+        throw HttpExceptionWithStatus(
+            response.statusCode, 'That was not a whole picture.',
+            uri: Uri.parse(url));
+      }
+      await putFile(url, bytes,
+          key: key, maxAge: const Duration(days: 1), fileExtension: 'jpg');
+      await _pinned.putFile(url, bytes,
           key: key, maxAge: pinKept, fileExtension: 'jpg');
     } on NoPictureException {
       owners.remove(key);

@@ -7,6 +7,7 @@ the installer made; its password is in the server's environment and nowhere else
 
 from __future__ import annotations
 
+import hashlib
 import logging
 import secrets
 from collections.abc import Iterator
@@ -28,12 +29,39 @@ class NoPicture(Exception):
     """The music server has no art for the id asked (it answered with its made-up picture)."""
 
 
+class CoverUnavailable(Exception):
+    """The picture could not be had just now: neither a picture nor the music server saying there is none."""
+
+
+# The made-up album and artist pictures of Navidrome 0.64.2 (resources/*-placeholder.webp), which it never resizes.
+_MADE_UP = frozenset(
+    {
+        "273a4dbd61dfbb0a12d5d8ffe780eb7a3d4d000bc9771c5411cc70ae4dfa8a1f",
+        "521259c652af6d43cb124876106258d93b6b6f7fbe7ad2c73e8345875afe4dcf",
+    }
+)
+_NOT_FOUND = 70  # the Subsonic error code
+
+
+def _is_picture(response: httpx.Response) -> bool:
+    kind = response.headers.get("content-type", "")
+    return response.status_code == 200 and kind.startswith("image/") and len(response.content) > 0
+
+
+def _error_code(response: httpx.Response) -> int | None:
+    try:
+        return int(response.json()["subsonic-response"]["error"]["code"])
+    except (ValueError, KeyError, TypeError):
+        return None
+
+
 class NavidromeClient:
     def __init__(self, base_url: str, user: str, password: str, *, client: httpx.Client | None = None) -> None:
         self._base = base_url.rstrip("/")
         self._user = user
         self._password = password
         self._client = client or httpx.Client(timeout=15.0)
+        self._made_up: dict[int | None, str] = {}
 
     @property
     def configured(self) -> bool:
@@ -114,26 +142,53 @@ class NavidromeClient:
         return Upstream(status=response.status_code, headers=headers, body=body(), close=response.close)
 
     def cover(self, cover_id: str, size: int | None = None) -> tuple[bytes, str] | None:
-        """The picture the music server has under [cover_id] (and its type), or `None` when it could not be had.
+        """The picture the music server has under [cover_id] (and its type), or `None` for an id it does not know (or a picture
+        too big to hand on).
 
-        A music server that has no art answers with a made-up picture marked `no-store`: that raises [NoPicture], so it is
-        not handed on as a real cover."""
-        extra: dict[str, object] = {"id": cover_id}
-        if size:
-            extra["size"] = size
+        A music server that has no art answers with a picture it made up: that raises [NoPicture]. Anything that is not a
+        picture or one of those two answers (an error page, a proxy, no answer at all) raises [CoverUnavailable]: it says
+        nothing about the picture."""
         try:
-            response = self._client.get(f"{self._base}/rest/getCoverArt.view", params=self._query(**extra))
+            response = self._cover_answer(cover_id, size)
         except httpx.HTTPError as error:
             log.info("the music server did not answer a cover: %s", type(error).__name__)
+            raise CoverUnavailable from None
+        if _is_picture(response):
+            if len(response.content) > _MAX_COVER:
+                return None
+            if self._is_made_up(response.content, size):
+                raise NoPicture
+            return response.content, response.headers["content-type"]
+        if response.status_code == 200 and _error_code(response) == _NOT_FOUND:
             return None
-        kind = response.headers.get("content-type", "")
-        cache_control = response.headers.get("cache-control", "")
-        made_up = any(part.strip().lower() == "no-store" for part in cache_control.split(","))
-        if made_up:
-            raise NoPicture
-        if response.status_code != 200 or not kind.startswith("image/") or len(response.content) > _MAX_COVER:
-            return None
-        return response.content, kind
+        log.info("the music server answered a cover with %s and no picture", response.status_code)
+        raise CoverUnavailable
+
+    def _cover_answer(self, cover_id: str | None, size: int | None) -> httpx.Response:
+        extra: dict[str, object] = {"f": "json"}
+        if cover_id:
+            extra["id"] = cover_id
+        if size:
+            extra["size"] = size
+        return self._client.get(f"{self._base}/rest/getCoverArt.view", params=self._query(**extra))
+
+    def _is_made_up(self, content: bytes, size: int | None) -> bool:
+        """Told by the bytes, never by headers: a proxy in front may add or replace any of those.
+
+        Navidrome's two made-up pictures are known. For any other version or server, what it gives when asked for no id
+        at all is its made-up picture too (asked once for each size, since an older one resizes it)."""
+        digest = hashlib.sha256(content).hexdigest()
+        if digest in _MADE_UP:
+            return True
+        if size not in self._made_up:
+            try:
+                response = self._cover_answer(None, size)
+            except httpx.HTTPError:
+                return False
+            if response.status_code != 200:
+                return False
+            self._made_up[size] = hashlib.sha256(response.content).hexdigest() if _is_picture(response) else ""
+        return self._made_up[size] == digest
 
     def ping(self) -> bool:
         return self._call("ping") is not None

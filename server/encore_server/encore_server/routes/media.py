@@ -19,7 +19,7 @@ from ..auth import (
     valid_stream_signature,
 )
 from ..errors import ApiError
-from ..navidrome import NoPicture
+from ..navidrome import CoverUnavailable, NoPicture
 from ..sources.youtube.errors import DownloadError
 from ..sources.youtube.source import wanted_from_ref
 from ..sources.youtube.stream import StreamError
@@ -55,9 +55,12 @@ def cover(cover_id: str, request: Request) -> Response:
     try:
         found = svc.music.cover(cover_id, size) if svc.music is not None and svc.music.configured else None
     except NoPicture:
-        # Marked, so a phone can tell "there is none" from "the music server is away" and drop a placeholder it kept.
+        # Marked with a header of Encore's own (a proxy adds general ones), so a phone can drop a placeholder it kept.
         none = ApiError("not_found", "There is no such picture.")
-        return JSONResponse(none.body(), status_code=none.status, headers={"Cache-Control": "no-store"})
+        headers = {"X-Encore-Picture": "none", "Cache-Control": "no-store"}
+        return JSONResponse(none.body(), status_code=none.status, headers=headers)
+    except CoverUnavailable:
+        raise ApiError("server_busy", "The music server did not give this picture. Try again in a moment.") from None
     if found is None:
         raise ApiError("not_found", "There is no such picture.")
     content, kind = found

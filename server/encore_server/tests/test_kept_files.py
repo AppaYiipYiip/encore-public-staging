@@ -24,6 +24,17 @@ PICTURE = b"\xff\xd8\xff\xe0 pretend this is a jpeg " * 20
 PLACEHOLDER = b"RIFF\x00\x00\x00\x00WEBP the music server's made-up picture" * 20
 
 
+ERROR_PAGE = b"<html>bad gateway</html>"
+ODD_PICTURES = {
+    "al-proxied": (200, {"content-type": "image/jpeg", "cache-control": "no-store"}, PICTURE),
+    "al-502": (502, {"content-type": "text/html", "cache-control": "no-store"}, ERROR_PAGE),
+    "al-404": (404, {"content-type": "text/html", "cache-control": "no-store"}, ERROR_PAGE),
+    "al-503-picture": (503, {"content-type": "image/webp", "cache-control": "no-store"}, PLACEHOLDER),
+    "al-page": (200, {"content-type": "text/html", "cache-control": "no-store"}, ERROR_PAGE),
+    "al-empty": (200, {"content-type": "image/jpeg"}, b""),
+}
+
+
 def streamed(data: bytes) -> Iterator[bytes]:
     """The body as a real response has it: a stream read once, in pieces (a bytes body would arrive already read)."""
     return iter([data[i : i + 8192] for i in range(0, len(data), 8192)])
@@ -35,6 +46,7 @@ class MusicServer:
     def __init__(self) -> None:
         self.requests: list[httpx.Request] = []
         self.has_song = True
+        self.made_up_headers = {"cache-control": "no-store"}
 
     def __call__(self, request: httpx.Request) -> httpx.Response:
         self.requests.append(request)
@@ -61,15 +73,18 @@ class MusicServer:
         if request.url.path.endswith("/getCoverArt.view"):
             if query.get("id") == "al-1":
                 return httpx.Response(200, headers={"content-type": "image/jpeg"}, content=PICTURE)
-            if query.get("id") == "al-2":
-                # The picture the music server makes up for an album it has no art for: a real image, marked no-store
-                # (measured on the dev server 2026-10-22, see app/lib/data/covers/cover_file_service.dart).
-                return httpx.Response(
-                    200,
-                    headers={"content-type": "image/webp", "cache-control": "no-store"},
-                    content=PLACEHOLDER,
-                )
-            return httpx.Response(200, headers={"content-type": "application/json"}, content=b"{}")
+            asked = query.get("id")
+            # The made-up picture: what it gives for an album it has no art for, and when asked for nothing.
+            if asked in (None, "al-2"):
+                return httpx.Response(200, headers={"content-type": "image/webp", **self.made_up_headers}, content=PLACEHOLDER)
+            if asked in ODD_PICTURES:
+                status, headers, content = ODD_PICTURES[asked]
+                return httpx.Response(status, headers=headers, content=content)
+            if asked == "al-gone":
+                raise httpx.ConnectError("refused", request=request)
+            code = 70 if asked == "al-9" else 0
+            failed = {"subsonic-response": {"status": "failed", "error": {"code": code, "message": "x"}}}
+            return httpx.Response(200, json=failed)
         return httpx.Response(404)
 
 
@@ -109,7 +124,7 @@ def test_a_kept_song_comes_from_the_music_server_as_the_servers_own_account(rig)
     assert response.status_code == 200 and response.content == AUDIO
     assert response.headers["content-type"] == "audio/mpeg" and response.headers["accept-ranges"] == "bytes"
     assert source.asked == [], "YouTube is not asked for a song the server keeps"
-    asked = music.requests[-1].url.params
+    asked = next(r.url.params for r in music.requests if "id" in r.url.params)
     assert asked["u"] == "admin" and asked["id"] == "nd-42"
     assert not {"p", "e", "sig"} & set(asked), "the person's signed address is not passed on"
     assert "marwa" not in str(music.requests[-1].url), "nothing of the person's login reaches the music server"
@@ -130,7 +145,7 @@ def test_the_quality_a_phone_asks_for_is_passed_on_and_checked(rig) -> None:  # 
     url = address(client, kept_ref(client))
 
     assert client.get(url + "&maxBitRate=128&format=mp3").status_code == 200
-    asked = music.requests[-1].url.params
+    asked = next(r.url.params for r in music.requests if "id" in r.url.params)
     assert asked["maxBitRate"] == "128" and asked["format"] == "mp3"
 
     assert client.get(url + "&maxBitRate=99999").status_code == 400
@@ -172,7 +187,7 @@ def test_a_cover_has_a_signed_address_and_comes_from_the_music_server(rig) -> No
 
     assert response.status_code == 200 and response.content == PICTURE
     assert response.headers["content-type"] == "image/jpeg" and "max-age" in response.headers["cache-control"]
-    asked = music.requests[-1].url.params
+    asked = next(r.url.params for r in music.requests if "id" in r.url.params)
     assert asked["id"] == "al-1" and asked["size"] == "300" and asked["u"] == "admin"
 
 
@@ -189,10 +204,45 @@ def test_the_music_servers_made_up_picture_is_not_passed_on_as_a_real_one(rig) -
     assert response.status_code == 404, (
         f"the made-up picture was served as a real one ({response.status_code}, {response.headers.get('cache-control')!r})"
     )
-    # The mark a phone needs to drop a placeholder it kept; a 404 while the music server is away has none.
-    assert response.headers.get("cache-control") == "no-store"
-    away = client.get(client.get(f"{V1}/covers/al-9/url", params=creds("marwa")).json()["url"])
-    assert away.status_code == 404 and away.headers.get("cache-control") != "no-store"
+    # The mark a phone needs to drop a placeholder it kept.
+    assert response.headers.get("x-encore-picture") == "none"
+
+
+def cover_answer(client: TestClient, cover_id: str):  # type: ignore[no-untyped-def]
+    return client.get(client.get(f"{V1}/covers/{cover_id}/url", params=creds("marwa")).json()["url"])
+
+
+def test_the_made_up_picture_is_known_by_its_bytes_whatever_a_proxy_does_to_the_headers(rig) -> None:  # type: ignore[no-untyped-def]
+    client, _source, music = rig
+    music.made_up_headers = {"cache-control": "public, max-age=3600", "etag": '"proxy"'}
+
+    assert cover_answer(client, "al-2").headers.get("x-encore-picture") == "none"
+
+
+def test_real_art_marked_no_store_is_real_art(rig) -> None:  # type: ignore[no-untyped-def]
+    client, _source, _music = rig
+
+    response = cover_answer(client, "al-proxied")
+
+    assert response.status_code == 200 and response.content == PICTURE
+
+
+@pytest.mark.parametrize("cover_id", ["al-502", "al-404", "al-503-picture", "al-page", "al-empty", "al-failed", "al-gone"])
+def test_an_error_answer_is_an_error_and_neither_a_picture_nor_no_picture(rig, cover_id: str) -> None:  # type: ignore[no-untyped-def]
+    client, _source, _music = rig
+
+    response = cover_answer(client, cover_id)
+
+    assert response.status_code == 503
+    assert "x-encore-picture" not in response.headers
+
+
+def test_an_id_the_music_server_does_not_know_is_not_found_without_the_mark(rig) -> None:  # type: ignore[no-untyped-def]
+    client, _source, _music = rig
+
+    response = cover_answer(client, "al-9")
+
+    assert response.status_code == 404 and "x-encore-picture" not in response.headers
 
 
 def test_covers_are_refused_without_the_signature_and_for_ids_that_are_not_ids(rig) -> None:  # type: ignore[no-untyped-def]
