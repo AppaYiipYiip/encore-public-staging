@@ -503,4 +503,3 @@ def test_a_late_failure_of_an_old_load_does_not_paint_over_a_newer_answer(server
         browser.pump(2.5)
         assert "did not answer" not in browser.text("#summary"), browser.text("#summary")
         assert browser.js("document.querySelector('.hlist').classList.contains('stale')") is False
-
