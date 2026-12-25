@@ -371,6 +371,8 @@ class _LibraryEntry {
         title = a.name,
         subtitle = 'Artist',
         coverArt = a.coverArt ?? fallbackCover,
+        // Without a picture of its own the song's cover IS the row's picture: nothing is left to try after it.
+        songCover = a.coverArt == null ? null : fallbackCover,
         count = a.albumCount,
         playlist = null;
 
@@ -390,6 +392,9 @@ class _LibraryEntry {
   final String title;
   final String subtitle;
   final String? coverArt;
+
+  /// Artist entries: the cover of one of its songs.
+  String? songCover;
   final int count;
   final PlaylistRow? playlist;
 
@@ -507,6 +512,8 @@ class _EntryArt extends ConsumerWidget {
     return CoverArt(
       coverArtId: entry.coverArt,
       mosaicIds: mosaic,
+      // An artist's own picture may be one that cannot be had: then a song's cover.
+      fallbackCoverId: entry.songCover,
       fallbackLabel: entry.title,
       fallbackArtist: entry.artistName,
       radius: radius,

@@ -18,6 +18,7 @@ import '../../domain/artwork_color.dart';
 import '../catalogue/artist_sections.dart';
 import '../catalogue/catalogue_providers.dart';
 import '../catalogue/catalogue_widgets.dart';
+import '../common/artist_art.dart';
 import '../common/artwork_color.dart';
 import '../common/collection_menu.dart';
 import '../common/cover_art.dart';
@@ -844,14 +845,11 @@ class ArtistScreen extends ConsumerWidget {
 
     return CollectionScaffold(
       title: artist.name,
-      art: CoverArt(
-        // The server's picture can belong to a namesake (an unrelated "Tool"
-        // showed another band's cover); once the catalogue has settled which
-        // artist this is, its picture wins.
-        coverArtId: catalogueArtist?.imageUrl == null ? artist.coverArt : null,
-        imageUrl: catalogueArtist?.imageUrl,
-        fallbackLabel: artist.name,
-        circular: true,
+      art: LibraryArtistArt(
+        artistId: artistId,
+        name: artist.name,
+        coverArtId: artist.coverArt,
+        photoUrl: catalogueArtist?.imageUrl,
       ),
       subtitleLines: [
         _meta(
