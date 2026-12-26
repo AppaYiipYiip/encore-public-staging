@@ -20,6 +20,7 @@ WORKDIR /app
 COPY pyproject.toml /app/pyproject.toml
 RUN mkdir encore_server && touch encore_server/__init__.py \
  && pip install --no-cache-dir ".[youtube]" \
+ && deno --version && python -c "import yt_dlp_ejs" \
  && pip uninstall -y encore-server \
  && rm -rf encore_server build ./*.egg-info
 COPY encore_server /app/encore_server
