@@ -64,6 +64,8 @@ TTL_S = {
     "radio-who": 7 * 24 * 3600,
     "radio-related": 7 * 24 * 3600,
     "radio": 24 * 3600,
+    # the suggestion pass (shelves.py): an artist's best-known songs, with their `explicit` flag
+    "rec-top": 24 * 3600,
 }
 #: A valid empty answer, and a thing that is not there: both are facts, both may stop being true within minutes (a release the catalogue lists late).
 EMPTY_TTL_S = 5 * 60
@@ -78,6 +80,8 @@ ARTIST_SEARCH_LIMIT = 8
 #: How many of an artist's radio songs and of the artists like it one call asks for.
 RADIO_LIMIT = 40
 RELATED_LIMIT = 20
+#: How many of an artist's best-known songs the suggestion pass asks for (more than a page shows: a favourite artist's first ten are played already).
+PASS_TOP_LIMIT = 25
 POPULAR_LIMIT = 10
 RELEASES_LIMIT = 200
 ALBUM_TRACKS_LIMIT = 100
@@ -408,6 +412,26 @@ def trim_track(row: object) -> dict[str, Any]:
 def trim_radio_track(row: object) -> dict[str, Any]:
     """A radio's song keeps whether its words are explicit: the cached page is everybody's, and each person's setting is applied to it."""
     return {**trim_track(row), **_keep(row, "explicit_lyrics")}
+
+
+def trim_top_track(row: object) -> dict[str, Any]:
+    """An artist's best-known song also keeps everybody the catalogue names on it (a radio's song comes with its main artist only), for a block."""
+    kept = trim_radio_track(row)
+    if isinstance(row, dict) and isinstance(row.get("contributors"), list):
+        kept["contributors"] = [_keep(one, "name") for one in row["contributors"] if isinstance(one, dict)]
+    return kept
+
+
+def _flagged_tracks(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """The rows as songs, each with whether the catalogue calls its words explicit and, where the row names them, every artist on it (`credits`,
+    for filtering: it is never sent to the app)."""
+
+    def credits(row: dict[str, Any]) -> dict[str, list[str]]:
+        names = [name for name in (_text(one.get("name")) for one in row.get("contributors", [])) if name]
+        return {"credits": names} if names else {}
+
+    mapped = ((row, map_track(row)) for row in rows)
+    return [{**song, "explicit": bool(row.get("explicit_lyrics")), **credits(row)} for row, song in mapped if song is not None]
 
 
 def _listing(trim: Callable[[object], dict[str, Any]]) -> Callable[[dict[str, Any]], dict[str, Any]]:
@@ -865,12 +889,52 @@ class Catalogue:
             lambda: self._listing("radio", f"/artist/{ident}/radio", {"limit": RADIO_LIMIT}, trim_radio_track, budget, charge)
         )
         # `explicit` is for recs.py, which leaves such songs out for a person who switched them off; it takes the key off again.
-        songs = [
-            {**t, "explicit": bool(row.get("explicit_lyrics"))}
-            for row, t in ((row, map_track(row)) for row in rows)
-            if t is not None
-        ]
-        return songs, related is None or page < len(related)
+        return _flagged_tracks(rows), related is None or page < len(related)
+
+    # ------------------------------------------------------------------ the suggestion pass (shelves.py)
+    # One request each, on the caller's own thread (the pass asks ONE at a time), at `background`: behind every person at the gate. They share the cache
+    # with the radio and the artist page. No per-person limit (nobody is waiting): [budget] is the pass's own ceiling.
+
+    def _pass_listing(
+        self,
+        kind: str,
+        path: str,
+        params: dict[str, Any],
+        trim: Callable[[object], dict[str, Any]],
+        budget: Budget,
+        wait_s: float,
+    ) -> list[dict[str, Any]]:
+        return self._listing(kind, path, params, trim, budget, None, priority="background", deadline_s=wait_s)
+
+    def pass_artist(self, name: str, matches: Callable[[str], bool], *, budget: Budget, wait_s: float) -> tuple[str, str] | None:
+        """The catalogue's `(id, name)` of the artist called [name] (only a hit [matches] accepts; of namesakes the most followed), or `None`."""
+        rows = self._pass_listing(
+            "radio-who", "/search/artist", {"q": name, "limit": ARTIST_SEARCH_LIMIT}, trim_artist, budget, wait_s
+        )
+        hits = [a for a in (map_artist(row) for row in rows) if a is not None and matches(a["name"])]
+        if not hits:
+            return None
+        best = max(hits, key=lambda a: a["fans"] or 0)
+        return best["id"], best["name"]
+
+    def pass_radio(self, artist_id: str, *, budget: Budget, wait_s: float) -> list[dict[str, Any]]:
+        """The songs of an artist's radio (that artist and artists like it), each with its `explicit` flag."""
+        return _flagged_tracks(
+            self._pass_listing("radio", f"/artist/{artist_id}/radio", {"limit": RADIO_LIMIT}, trim_radio_track, budget, wait_s)
+        )
+
+    def pass_top(self, artist_id: str, *, budget: Budget, wait_s: float) -> list[dict[str, Any]]:
+        return _flagged_tracks(
+            self._pass_listing("rec-top", f"/artist/{artist_id}/top", {"limit": PASS_TOP_LIMIT}, trim_top_track, budget, wait_s)
+        )
+
+    def pass_releases(self, artist_id: str, credit: str, *, budget: Budget, wait_s: float) -> list[dict[str, Any]]:
+        """What an artist released, editions folded, newest first (the artist page's own answer and cache)."""
+        rows = self._pass_listing(
+            "releases", f"/artist/{artist_id}/albums", {"limit": RELEASES_LIMIT}, trim_album, budget, wait_s
+        )
+        who = {"id": artist_id, "name": credit}
+        return fold_releases([a for a in (map_album(row, who) for row in rows) if a is not None])
 
     @staticmethod
     def genres() -> dict[str, Any]:

@@ -63,7 +63,7 @@ Each has one plain message, owned by the server (`server/encore_server/encore_se
 | devices (Connect) | the list and revoking of a person's own devices are `me/devices` above | `GET devices` · `POST devices/{dv}/command` · `PUT devices/{dv}` (name, shared, always-ready) (P4-07) |
 | imports | `POST imports` · `GET imports` · `GET imports/{im}` · `GET imports/{im}/entries` · `POST imports/{im}/stop` | — |
 | downloads | `POST refs/{sr}/keep` (a tap on one song asks for it to be kept first in line) · `POST keep/ask` (a Download of playlists, releases or the liked songs asks for the songs the server does not have yet: first in line behind a tap, P2-22, B-62) · `POST keep/progress` (how far the server is with many pinned playlists, releases and the liked songs in one answer, P2-22 part 1, see "Keep progress" below) · `PUT keep/watch` (which pinned downloads this device watches; answers like `keep/progress`, then the server pushes the live event `keep.progress`, P2-22 part 1b) · `POST keep/retry` (ask again for one download's failed songs: the Retry button, P2-22 part 4) | `POST downloads/prepare` (server-side transcode before the phone downloads) · `GET downloads/manifest?since=` (P2-13) |
-| recs | `GET recs/radio?seed=&page=` (song radio, feature `radio`: see "Song radio" below) | `GET recs/home` · `POST recs/feedback` (P4-01) |
+| recs | `GET recs/radio?seed=&page=` (song radio, feature `radio`: see "Song radio" below) · `GET recs/home` · `GET recs/pool` · `GET/POST recs/feedback` · `DELETE recs/feedback/{id}` (feature `recs`: see "Made for you" below) | — |
 | social | — | `GET friends` · `POST friends/code` · `POST friends/accept` · `DELETE friends/{id}` · `GET activity` · `PUT me/sharing` (P4-03) |
 | jam | `POST jams` · `POST jams/join` (code) · `GET jams/current` · `POST jams/{jm}/commands` · `POST`/`PUT`/`DELETE jams/{jm}/me` (P4-02, feature `jam`: the contract is in `tasks/P4-full-feature-set.md`; **device token only**; every answer is `{jam, attached, you}`, plus `code` when one was made) · live: `jam.state`, `jam.ended`, `jam.clock` (section 4) | friends on other servers (P4-09, P4-10) |
 | people (owner) | `GET people` · `PATCH people/{id}` (lock, role) · `DELETE people/{id}` · `POST people/{id}/reset` · `POST invites` · `GET invites` · `DELETE invites/{id}` · `GET invites/check` | storage per person (counts) |
@@ -120,6 +120,43 @@ A real response is a fixture: `app/test/fixtures/server/library-changes-with-pur
 ### Song radio
 
 `GET recs/radio?seed=sr_…&page=0` answers `{items: [{ref} | {track}], next: 1 | null}`: songs like the seed, never the seed itself. `ref` is a song this server has a file of (only one the person may see); `track` is the catalogue's shape above, and no ref is made for it until the app is about to queue it (`POST refs/resolve`). Page 0 is the radio of the seed's artist; page n is the radio of the n-th artist like it; `next: null` means there are no more, and the app starts again from a later song. At most three songs of one artist on a page, never two in a row while another waits. For a person with `explicitOk` off no explicit song is offered, neither the server's nor the catalogue's, and a song either side calls explicit is left out of both. Errors: `not_found` (`details.reason`: `no_radio` the artist is not known, `not_in_catalogue`, `radio_off`, `catalogue_off`), `source_busy` (the catalogue could not be asked), `rate_limited` (the catalogue's limit per person). Only a server that lists the feature `radio` has the route: the app shows no "Start radio" otherwise. The playback context of a radio is `radio:<seed ref>`. In the app, "Clear" in the queue ends the radio until the person starts one again.
+
+### Made for you
+
+A server with the add-on `recommendations` on lists the feature `recs`, with or without the catalogue. Each person's shelves are made from **their own** plays, likes, saved releases, follows and playlists, never from anybody else's, by a pass the server runs itself (one person at a time, at the catalogue's background pace, at most 100 outside requests for a person): when they have none, when they are 20 hours old, or after 20 new plays. **A read never asks anybody outside and never waits for the pass.**
+
+**`GET recs/home`** answers `{state, message, builtAt, madeFrom, shelves}`.
+
+| Field | Values |
+|---|---|
+| `state` | `waiting` (not made yet: `shelves` is empty, ask again in a minute or so) · `new` (too little to go on: at most the shelf `start`, songs of the server's own folder) · `ready` |
+| `message` | one plain sentence to show above the shelves, or `""` |
+| `builtAt` | when the shelves were made (milliseconds), `null` while waiting. A phone may keep the last answer and show it with no server |
+| `madeFrom` | `catalogue` or `library` (the catalogue is off or could not be asked) |
+| `shelves` | in the order to draw them; a shelf with nothing in it is not there: `{id, kind, title, items}` |
+
+| `id` | `kind` | What it holds |
+|---|---|---|
+| `made-for-you` | `mixes` | up to six mixes `{id, title, subtitle, items}` of up to 30 songs, about two in five new to the person while there are enough of both; `subtitle` is who the mix is mostly made of ("A, B and more"); a cover is the covers of its first four songs |
+| `because-1` to `because-3` | `songs` | "Because you play X", for the three favourite artists played last: songs by artists like them |
+| `new-releases` | `releases` | `{album, reason}`: what the favourite and followed artists released in the last four weeks (`album` is the catalogue's album shape; it opens with `GET catalogue/albums/{id}`) |
+| `rediscover` | `songs` | played or liked, and not for three months |
+| `deeper-cuts` | `songs` | more by the favourite artists that the person has not played |
+| `start` | `songs` | only in `state: new` |
+
+A song item is radio's `{ref}` or `{track}` with a `reason` in words ("Because you play X"). No song is on two shelves (or in two mixes); a `songs` shelf holds at most two songs of one artist; a mix at most four, more only when there are too few artists to fill it. A `{ref}` is a song the person can play now; a `{track}` is offered only where YouTube is on, and no ref is made for it until the app is about to queue it. Explicit songs are left out for a person with `explicitOk` off, and so is a song the catalogue calls explicit when the server's own copy is not marked. A follow counts once the server can name the followed artist (the artist photos hold the names of the music server's artists). The playback context of a song played from a shelf is `recs:<shelf or mix id>`: a short play (under 30 s) counts against an artist only when the context starts with `recs:` or `radio:`.
+
+**`GET recs/pool`** answers `{items, builtAt}`: up to 100 song items new to the person, for mixing into what is playing (Smart Shuffle, not built in the app).
+
+**What a person says no to** (kept whether or not suggestions are on): `POST recs/feedback` with `{kind, ref}` or `{kind, artist, title?}` answers `{item: {id, kind, artist, title, at}}`; saying it twice gives the first one back. `GET recs/feedback` answers `{items}`, newest first; `DELETE recs/feedback/{id}` undoes one.
+
+| `kind` | Means |
+|---|---|
+| `song` | "Not for me: this song". Needs `ref`, or `artist` and `title`. Never suggested again; the artist's other songs stay. A song whose artist is not known ("Unknown Artist") needs `ref`, and only that song goes; `artist` and `block` cannot name it |
+| `artist` | "Not for me: this artist". Not suggested in shelves, mixes, the pool or a radio |
+| `block` | "Don't play this artist". The server leaves it out as for `artist`; **the app** also greys and skips the artist's songs in the person's own lists (REQ-REC-28), from the list `GET recs/feedback` gives |
+
+It counts at once, on every read, for that person only. An artist matches a song when it is one of the song's credits as a whole name (case, accents and a leading "the" aside): every name of the song's list of artists, and everybody the catalogue names on an artist's best-known songs. A combined credit held as one name ("A & B") is not taken apart, and a song from a catalogue radio is matched by its main artist only (the catalogue's radio names no other). What was chosen **because of** that artist goes too (their new releases, "Because you play X" and its songs), also where the person's songs credit them as "A & B" and the catalogue knows them as "A"; other shelves stay, and the next pass fills them again. With suggestions switched off, `recs/home` and `recs/pool` answer `not_found` (`details.reason`: `recs_off`).
 
 ### Artist photos
 

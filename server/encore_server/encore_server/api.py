@@ -68,6 +68,7 @@ from .notifications import Notifications
 from .prepare import Preparer
 from .quiet import InFlight, InFlightMiddleware
 from .real_paths import RealPaths
+from .rec_worker import SuggestionWorker
 from .ref_janitor import RefJanitor
 from .request_id import RequestIdMiddleware
 from .request_id import of as request_id_of
@@ -268,6 +269,8 @@ def create_app(
     # The outside lyrics source (REQ-PLR-15): made only when the Host has the add-on on, so a server with it off never even holds a client to
     # it. A test gives its own client; nothing is asked until a phone asks for a song.
     lyrics_service = LyricsService(database, lyrics_client) if settings.lyrics else None
+    # "Made for you" (shelves.py): a pass of its own makes each person's shelves, so that opening Home never waits on the catalogue.
+    suggestions = SuggestionWorker(database, catalogue, youtube=youtube is not None) if settings.recommendations else None
     # The ONE gate to the catalogue: every look-up of this server that has no client of its own (the cover finder, the artist finder, the keeper's cover and its album question)
     # goes through it, and so do the routes. Taken away again when the server stops (a test makes many apps in one process). Made BEFORE the keeper, which asks through it.
     deezer.install(catalogue.client)
@@ -404,6 +407,8 @@ def create_app(
                 import_watch.start()
             jam_watch.start()
             lossless_worker.start()
+            if suggestions is not None:
+                suggestions.start()
             if artist_photo_worker is not None:
                 artist_photo_worker.start()
         # The Host's sign of life in the log: uvicorn's own start and stop lines are kept out with its handshake lines, which name the caller (__main__).
@@ -421,6 +426,8 @@ def create_app(
             lossless_worker.ask_to_stop()  # not waited for: see stopping.py
             if artist_photo_worker is not None:
                 artist_photo_worker.ask_to_stop()  # waited for below, with the others that ask the catalogue
+            if suggestions is not None:
+                suggestions.ask_to_stop()  # likewise
             jam_watch.stop(timeout=room())
             if import_watch is not None:
                 import_watch.stop(timeout=room())
@@ -435,6 +442,8 @@ def create_app(
             if artist_photo_worker is not None:
                 # Only what is left of the budget, with no minimum of its own: the sum of stopping.py stays what it was.
                 artist_photo_worker.stop(timeout=max(0.0, deadline - time.monotonic()))
+            if suggestions is not None:
+                suggestions.stop(timeout=max(0.0, deadline - time.monotonic()))  # likewise only what is left
             # After the threads that ask the catalogue (the errands, the keeper, the artist photos) have stopped, not before: a look-up in flight would find its client closed.
             if deezer.installed() is catalogue.client:
                 deezer.install(None)
@@ -470,6 +479,7 @@ def create_app(
         artist_photos=artist_photos,
         catalogue=catalogue,
         lyrics=lyrics_service,
+        suggestions=suggestions,
         lossless=lossless,
         make_owner_account=make_owner_account or default_owner_account,
         helper=helper or HelperClient.from_settings(settings),
