@@ -193,7 +193,7 @@ def test_one_song_is_found_downloaded_checked_added_and_becomes_the_songs_file(r
     rig.service.want(rig.ref, by="pn_owner")
     done = rig.run()
     assert done["state"] == "done", done
-    placed = rig.music / "Encore" / ARTIST / ALBUM / f"03 - {TITLE}.flac"
+    placed = rig.music / "Encore" / "From Soulseek" / ARTIST / ALBUM / f"03 - {TITLE}.flac"
     assert rig.library_flacs() == [placed]
     assert rig.checked and rig.checked[0].parent == placed.parent and rig.checked[0].name.startswith(".")
     assert (rig.downloads / "Night Ferry").iterdir(), "slskd's own file is left where it is"
@@ -287,7 +287,7 @@ def test_asking_twice_starts_one_download_and_a_restart_carries_on(rig: Rig) -> 
 
 
 def test_an_existing_file_is_never_replaced_the_copy_gets_another_name(rig: Rig) -> None:
-    there = rig.music / "Encore" / ARTIST / ALBUM / f"03 - {TITLE}.flac"
+    there = rig.music / "Encore" / "From Soulseek" / ARTIST / ALBUM / f"03 - {TITLE}.flac"
     there.parent.mkdir(parents=True)
     there.write_bytes(b"the person's own file")
     rig.slskd.shares("peer-one", REMOTE, flac_bytes())
@@ -329,7 +329,7 @@ def test_a_disk_without_hard_links_still_never_replaces(tmp_path: Path, monkeypa
 
 
 def test_a_half_copy_left_by_a_hard_stop_is_removed_and_nothing_else(rig: Rig) -> None:
-    folder = rig.music / "Encore" / ARTIST / ALBUM
+    folder = rig.music / "Encore" / "From Soulseek" / ARTIST / ALBUM
     folder.mkdir(parents=True)
     leftover = folder / ".encore-lossless-0123456789abcdef.flac"
     leftover.write_bytes(b"half")
@@ -401,7 +401,7 @@ def test_nobody_has_it_and_a_busy_slskd_is_waited_for(rig: Rig) -> None:
     assert rig.run(3)["state"] == "queued" and "busy" in rig.request()["words"]
     rig.slskd.busy = False
     done = rig.run()
-    assert done["state"] == "failed" and done["words"].startswith("Nobody on Soulseek")
+    assert done["state"] == "failed" and done["words"].startswith("Nobody online has this")
 
 
 def test_a_key_that_may_only_read_fails_at_once_and_says_what_to_change(rig: Rig) -> None:
@@ -544,14 +544,15 @@ def test_the_names_a_stranger_sends_never_decide_where_the_copy_goes(rig: Rig) -
     rig.slskd.shares("peer-one", "..\\..\\..\\The Quiet Rivers\\..\\Paper Lanterns.flac", flac_bytes())
     rig.service.want(rig.ref, by="pn_owner")
     assert rig.run()["state"] == "done"
-    assert rig.library_flacs() == [rig.music / "Encore" / ARTIST / ALBUM / f"03 - {TITLE}.flac"]
+    assert rig.library_flacs() == [rig.music / "Encore" / "From Soulseek" / ARTIST / ALBUM / f"03 - {TITLE}.flac"]
 
 
 def test_a_folder_of_the_song_that_leads_out_of_the_music_folder_is_refused(rig: Rig, tmp_path: Path) -> None:
     outside = tmp_path / "outside"
     outside.mkdir()
+    (rig.music / "Encore" / "From Soulseek").mkdir()
     try:
-        (rig.music / "Encore" / ARTIST).symlink_to(outside, target_is_directory=True)
+        (rig.music / "Encore" / "From Soulseek" / ARTIST).symlink_to(outside, target_is_directory=True)
     except OSError:
         pytest.skip("this computer cannot make links")
     rig.slskd.shares("peer-one", REMOTE, flac_bytes())

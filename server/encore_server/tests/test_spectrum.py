@@ -16,20 +16,18 @@ BLOCK = spectrum.SIZE
 
 
 def made(gain_of: object, *, seconds: int = 8, level: float = 3000.0, seed: int = 7) -> list[int]:
-    """Noise whose frequencies are each as loud as [gain_of] says (hertz -> 0..1)."""
+    """Noise whose frequencies are each as loud as [gain_of] says (hertz -> 0..1): one stretch, repeated (a repeat has no clicks where it is joined)."""
     noise = random.Random(seed)
-    out: list[int] = []
     hz = spectrum.RATE / BLOCK
-    for _ in range(seconds * spectrum.RATE // BLOCK):
-        bins = [0j] * BLOCK
-        for k in range(1, BLOCK // 2):
-            gain = gain_of(k * hz)  # type: ignore[operator]
-            value = cmath.rect(gain * noise.uniform(0.5, 1.0), noise.uniform(0, 2 * math.pi))
-            bins[k], bins[BLOCK - k] = value, value.conjugate()
-        back = spectrum._fft([b.conjugate() for b in bins])  # noqa: SLF001 - the inverse, by the same machine
-        peak = max(abs(v.real) for v in back) or 1.0
-        out += [int(v.real / peak * level * 3) for v in back]
-    return out
+    bins = [0j] * BLOCK
+    for k in range(1, BLOCK // 2):
+        gain = gain_of(k * hz)  # type: ignore[operator]
+        value = cmath.rect(gain * noise.uniform(0.5, 1.0), noise.uniform(0, 2 * math.pi))
+        bins[k], bins[BLOCK - k] = value, value.conjugate()
+    back = spectrum._fft([b.conjugate() for b in bins])  # noqa: SLF001 - the inverse, by the same machine
+    peak = max(abs(v.real) for v in back) or 1.0
+    block = [round(v.real / peak * level * 3) for v in back]
+    return block * (seconds * spectrum.RATE // BLOCK)
 
 
 @pytest.fixture(scope="module")
@@ -46,9 +44,10 @@ def test_a_hard_ceiling_below_19600_is_a_lossy_file(ceiling: int) -> None:
     assert spectrum.verdict_of_samples(made(lambda f: 1.0 if f < ceiling else 0.0)) == "lossy"
 
 
-def test_a_ceiling_near_the_top_is_not_judged() -> None:
-    assert spectrum.verdict_of_samples(made(lambda f: 1.0 if f < 20_500 else 0.0)) == "lossless"
-    assert spectrum.verdict_of_samples(made(lambda f: 1.0 if f < 19_750 else 0.0)) == "unsure"
+@pytest.mark.parametrize("ceiling", [19_750, 20_300])
+def test_a_ceiling_near_20_khz_is_not_judged(ceiling: int) -> None:
+    """A good MP3 looks like that, and so does many a genuine master: neither is claimed."""
+    assert spectrum.verdict_of_samples(made(lambda f: 1.0 if f < ceiling else 0.0)) == "unsure"
 
 
 def test_a_dull_recording_that_rolls_off_gently_is_not_called_lossy() -> None:

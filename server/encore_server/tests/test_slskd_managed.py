@@ -22,7 +22,7 @@ from encore_server.lossless import managed
 from encore_server.lossless.service import RUN_KEY, RUN_NAME, RUN_PASSWORD, Lossless
 from encore_server.lossless.slskd import Slskd
 from encore_server.ops import addon as ops_addon
-from tests.test_lossless import Rig
+from tests.test_lossless import ARTIST, Rig
 
 VERSION = ADDON.risk_text_version
 
@@ -228,7 +228,7 @@ def test_only_a_folder_inside_the_music_library_can_be_shared(own: Own, folder: 
 def test_the_folders_offered_are_the_persons_own(own: Own) -> None:
     for name in ("b", "A", ".trash"):
         (own.rig.music / name).mkdir()
-    assert own.service.folders() == ["A", "b"], "not the hidden ones, nor Encore's own"
+    assert own.service.folders() == ["A", "b", ARTIST], "not the hidden ones, nor Encore's own"
 
 
 def test_changing_what_is_shared_leaves_the_account(own: Own) -> None:

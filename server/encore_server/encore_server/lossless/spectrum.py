@@ -4,7 +4,7 @@ listens low and hears no difference. What a lossy encoder does leave is a **hard
 The verdict is one of three, and only a plain case is refused:
 
 * `lossy`: in every loud part of the song there is sound up to one frequency below 19.6 kHz, a sharp edge there, and next to nothing above it.
-* `lossless`: sound reaches 19.8 kHz or higher.
+* `lossless`: sound reaches 20.75 kHz or higher.
 * `unsure`: anything else: a gentle roll-off, a quiet or dull recording, a ceiling near 20 kHz (a good MP3 looks like that too). The copy is taken and said to be
   unsure of.
 
@@ -28,7 +28,7 @@ SIZE = 4096
 WINDOWS = 120
 _DECODE_TIMEOUT_S = 180
 _BAND_HZ = 250.0
-_FULL_FROM_HZ = 19_800.0
+_FULL_FROM_HZ = 20_750.0
 _CUT_BELOW_HZ = 19_600.0
 _HEAR_TO_HZ = 21_500.0
 #: A stretch quieter than this (root mean square of 16-bit samples) says nothing about what is cut away.
