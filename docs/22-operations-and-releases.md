@@ -51,7 +51,10 @@ YouTube changes often; a stale yt-dlp breaks "play anything" for every Host the 
   Run for real on the dev VM, including the failure drills: `evidence/README.md#c04`.
 * If every copy fails the canary, the admin Home says "Songs from YouTube are not working right now; Encore will try again every
   hour", and the app says the same when a catalogue song fails.
-* The same rule is meant for `ytmusicapi`, the PO-token provider (if enabled) and Deno (not built: the first slice is yt-dlp only).
+* The same rule is meant for `ytmusicapi` and the PO-token provider (if enabled) (not built: the first slice is yt-dlp only).
+* **The JavaScript engine** (Deno) and yt-dlp's solver scripts (`yt-dlp-ejs`) come with the image, in the versions its yt-dlp asks for
+  (`yt-dlp[default,deno]`), and move with the weekly rebuild. After a self-update whose scripts differ, yt-dlp fetches the fitting ones from its
+  GitHub releases and checks them against the hashes it carries. The canary's video needs no engine, so it does not notice a broken one.
 
 ## 3. Backups and restore
 
