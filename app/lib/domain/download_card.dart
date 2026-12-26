@@ -252,6 +252,20 @@ class CardResult {
     return told == mark;
   }
 
+  /// What is left of a remembered [mark] once [job] stands as it does: nothing when everything came (a later failure or stop is new), the
+  /// lower number when fewer songs are missing than were told of.
+  static String? settledMark(String mark, CardJob job) {
+    final failure = mark.startsWith(_partly);
+    if (job.phase == CardPhase.ready) {
+      return failure || mark == 'stopped' ? null : mark;
+    }
+    if (job.phase == CardPhase.partly && failure) {
+      final told = int.tryParse(mark.substring(_partly.length)) ?? 0;
+      if (job.failed < told) return '$_partly${job.failed}';
+    }
+    return mark;
+  }
+
   static const _partly = 'partly:';
 
   /// Whether a remembered [mark] is of a download (and not of an import).

@@ -6,7 +6,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../app/app_in_front.dart';
 import '../../app/notifications.dart';
-import '../../app/providers.dart' show clockProvider;
+import '../../app/providers.dart' show activeServerIdProvider, clockProvider;
 import '../../core/logger.dart';
 import '../../domain/download_card.dart';
 import 'download_card_jobs.dart';
@@ -110,16 +110,24 @@ final downloadCardProvider = Provider<void>((ref) {
   );
   ref.onDispose(presenter.dispose);
 
-  void look() => unawaited(presenter.update(
-        jobs: ref.read(downloadCardJobsProvider),
-        foreground: ref.read(appInFrontProvider),
-        pinned: ref.read(downloadGroupEntriesProvider).hasValue
-            ? {for (final t in ref.read(cardTargetsProvider)) t.key}
-            : null,
-      ));
+  void look() {
+    final account = ref.read(activeServerIdProvider).value;
+    final entries = ref.read(downloadGroupEntriesProvider);
+    unawaited(presenter.update(
+      jobs: ref.read(downloadCardJobsProvider),
+      foreground: ref.read(appInFrontProvider),
+      // Only a list that is not being read again is the account's own (after a switch it holds the other one's for a moment).
+      pinned: account != null && entries.hasValue && !entries.isLoading
+          ? {for (final t in ref.read(cardTargetsProvider)) t.key}
+          : null,
+      account: account?.toString() ?? '',
+    ));
+  }
 
+  ref.listen(activeServerIdProvider, (_, __) => look());
   ref.listen(downloadCardJobsProvider, (_, __) => look());
   ref.listen(appInFrontProvider, (_, __) => look());
   ref.listen(cardTargetsProvider, (_, __) => look());
+  ref.listen(downloadGroupEntriesProvider, (_, __) => look());
   look();
 });

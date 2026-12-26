@@ -754,6 +754,13 @@ void main() {
             phase: CardPhase.partly,
             saving: false);
 
+    CardJob readyJob(String key) => _job(key, 'List $key',
+        songs: 10,
+        onPhone: 10,
+        ready: 10,
+        phase: CardPhase.ready,
+        saving: false);
+
     CardJob stopped(String key) => _job(key, 'List $key',
         songs: 10, onPhone: 4, ready: 4, phase: CardPhase.stopped);
 
@@ -837,6 +844,84 @@ void main() {
 
       expect(await PreferencesResultCardStore().readTold(),
           {'pin:playlist:a': 'partly:2'});
+    });
+
+    test('a new failure is told after everything came without a result card',
+        () async {
+      await openApp([partly('playlist:a', failed: 2)]);
+      sink.dismiss(kResultCardId);
+
+      // The songs came while the app was closed: the first look already sees
+      // the download complete, so no "it ran and ended" is ever seen.
+      final run = DownloadCardPresenter(
+          sink: sink, now: () => now, minGap: Duration.zero, memory: memory);
+      await run.update(
+          jobs: [readyJob('playlist:a')],
+          foreground: true,
+          pinned: const {'playlist:a'});
+      run.dispose();
+      await openApp([partly('playlist:a', failed: 2)]);
+
+      expect(sink.results, hasLength(2));
+    });
+
+    test('a swiped card does not come back inside the next one after a restart',
+        () async {
+      await openApp([partly('playlist:a')]);
+      // Started again with the card still in the shade, and nothing new to say.
+      final run = DownloadCardPresenter(
+          sink: sink, now: () => now, minGap: Duration.zero, memory: memory);
+      final running = _job('playlist:b', 'List playlist:b', songs: 10);
+      await run.update(
+          jobs: [_job('playlist:a', 'List playlist:a', songs: 10), running],
+          foreground: true);
+      await run.update(jobs: [partly('playlist:a'), running], foreground: true);
+      sink.dismiss(kResultCardId);
+
+      await run.update(
+          jobs: [partly('playlist:a'), partly('playlist:b')], foreground: true);
+      run.dispose();
+
+      expect(sink.results, hasLength(2));
+      expect(sink.results.last.spec.expanded, isNull,
+          reason: 'one result, not the swiped one again beside it');
+      expect(sink.results.last.spec.title, contains('List playlist:b'));
+    });
+
+    test('each account on the phone keeps its own memory of what was told',
+        () async {
+      // Both accounts have the same Liked Songs key.
+      const liked = 'pin:liked:liked';
+      final run = DownloadCardPresenter(
+          sink: sink, now: () => now, minGap: Duration.zero, memory: memory);
+      Future<void> fails(String account, int failed) async {
+        await run.update(
+            jobs: [_job(liked, 'Liked Songs', songs: 10)],
+            foreground: true,
+            pinned: const {liked},
+            account: account);
+        await run.update(
+            jobs: [partly(liked, failed: failed)],
+            foreground: true,
+            pinned: const {liked},
+            account: account);
+        sink.dismiss(kResultCardId);
+      }
+
+      // The other account has other downloads, and none of this one's.
+      Future<void> look(String account, Set<String> pinned) => run.update(
+          jobs: const [], foreground: true, pinned: pinned, account: account);
+
+      await fails('1', 2);
+      await look('2', const {});
+      await fails('2', 1);
+      expect(sink.results, hasLength(2),
+          reason: "the second account is not silenced by the first one's");
+      await look('1', const {liked});
+      await fails('1', 2);
+      expect(sink.results, hasLength(2),
+          reason: 'and switching back says nothing twice');
+      run.dispose();
     });
 
     test('a finished download is told once', () async {
