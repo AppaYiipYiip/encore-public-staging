@@ -336,7 +336,7 @@ def create_app(
     lossless_worker = LosslessWorker(lossless)
 
     video_repair = (
-        VideoRepair(database, scheduler, imports.read_link, youtube.resting_for if youtube is not None else lambda: 0.0)
+        VideoRepair(database, scheduler, imports.read_link, lambda: youtube.resting_for() if youtube is not None else 0.0)
         if scheduler is not None and scheduler.handles("keep")
         else None
     )
