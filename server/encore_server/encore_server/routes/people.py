@@ -31,6 +31,7 @@ from .common import (
     _changed,
     _ok,
     accounts_of,
+    check_music_login,
     client_address,
     get_principal,
     json_body,
@@ -235,8 +236,9 @@ def migrate_navidrome(
     phone sends in the body (`u`, `t`, `s`). Done once per person: asked again (every browser sign-in, a second phone) it brings nothing."""
     svc = services(request)
     user, token, salt = str(body.get("u", "")), str(body.get("t", "")), str(body.get("s", ""))
-    if music_user_key(user) != music_user_key(p.navidrome_user) or not svc.verifier.verify(user, token, salt):
+    if music_user_key(user) != music_user_key(p.navidrome_user):
         raise ApiError("unauthorized", "The music server did not accept that login.")
+    check_music_login(request, user, token, salt)  # the one check, so that wrong passwords are counted and slowed here too
     make = svc.music_as or (lambda u, t, s: SubsonicUser(svc.settings.navidrome_url, u, t, s))
     report = bring_over_once(svc.db, p.person_id, p.navidrome_user, make(user, token, salt))
     with svc.db.read() as conn:
