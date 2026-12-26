@@ -644,6 +644,7 @@ fi
 # account in the browser is shown the cards there, so here it is an offer that Enter declines. A choice that fails is a note: Encore is installed and runs.
 choose_features() { ENCORE_DIR="$DIR" /usr/local/bin/encore addon choose "$@" || note "That choice was not made. Run  $ENCORE_CALL addon choose  to try again."; }
 if [ "${#CHOOSE_ARGS[@]}" -gt 0 ]; then
+    [ "$YES" != 1 ] || CHOOSE_ARGS+=(--no-questions)
     choose_features "${CHOOSE_ARGS[@]}"
 elif [ "$FRESH" = 1 ] && [ "$YES" != 1 ] && [ -n "$TTY" ]; then
     if [ "$NEED_OWNER" = 1 ]; then

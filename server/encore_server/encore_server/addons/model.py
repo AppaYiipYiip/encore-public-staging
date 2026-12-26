@@ -62,6 +62,8 @@ class AddOn:
     ready: Callable[[Database], str | None] | None = None
     #: None: never offered as a card (the music server is a basic choice, not a card)
     card: Card | None = None
+    #: why this server cannot do it at all (a sentence), or None: then the card says it instead of offering a switch
+    cannot: Callable[[], str | None] | None = None
 
 
 def switch(setting: str) -> Callable[[Settings], str]:

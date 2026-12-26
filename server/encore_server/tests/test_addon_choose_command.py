@@ -135,3 +135,14 @@ def test_soulseek_without_a_person_needs_the_accept_flag(server: Path) -> None:
     assert code == 0 and not log and "--accept-responsibility" in out, out
     code, out, log = choose(server, "--with", "soulseek", "--accept-responsibility", answers=None, FAKE_CARDS=SOULSEEK)
     assert "soulseek setup --accept-responsibility" in log, out
+
+
+def test_soulseek_is_refused_in_words_where_the_server_does_not_offer_it(server: Path) -> None:
+    code, out, log = choose(server, "--with", "soulseek", answers=None)
+    assert code != 0 and "offers nothing called 'soulseek'" in out and not log, out
+
+
+def test_no_questions_asks_nothing_even_with_a_terminal(server: Path) -> None:
+    code, out, log = choose(server, "--with", "music-web-page", "--no-questions", answers="yes\n")
+    assert code == 0 and "sudo encore addon music-web-page runs --risk-version 1" in out, out
+    assert "music-web-page" not in chosen(server)

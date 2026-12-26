@@ -157,6 +157,15 @@ def test_backups_are_what_the_computer_said_and_unknown_until_it_has(tmp_path: P
             assert items(client, owner)["backups"]["state"] == state
 
 
+def test_what_this_server_cannot_do_says_why_and_cannot_be_switched_on(rig: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
+    owner = token(rig, "marwa")
+    assert items(rig, owner)["youtube"]["cannot"] is None
+    monkeypatch.setattr("importlib.util.find_spec", lambda name: None)
+    assert "without the parts" in items(rig, owner)["youtube"]["cannot"]
+    refused = choose(rig, owner, {"youtube": "runs"})
+    assert refused.status_code == 409 and "without the parts" in refused.text
+
+
 # ---------------------------------------------------------------------------------------------------------------------- a real server process
 
 START = """

@@ -38,6 +38,7 @@ def describe(addon: AddOn, running_of: Running, chosen: dict[str, str]) -> dict[
         "riskText": addon.risk_text,
         "riskTextVersion": addon.risk_text_version if addon.risk_text else None,
         "card": _card(addon),
+        "cannot": addon.cannot() if addon.cannot else None,
     }
 
 
@@ -93,6 +94,9 @@ def choose(
             raise ApiError("conflict", f"{addon.title} is not switched here.")
         if not isinstance(state, str) or state not in addon.states:
             raise ApiError("validation", f"{addon.title} can be: {', '.join(addon.states)}.")
+        why_not = addon.cannot() if addon.cannot and state != OFF else None
+        if why_not:
+            raise ApiError("conflict", why_not)
     before = dict(final)
     final.update({k: str(v) for k, v in states.items()})
     changes = {k: str(v) for k, v in states.items()}

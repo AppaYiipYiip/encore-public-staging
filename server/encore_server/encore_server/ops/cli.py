@@ -243,7 +243,15 @@ def _card_lines(found: list[dict[str, Any]]) -> list[str]:
     offered = [i for i in found if i["card"] and (i["id"] != "lossless" or "runs" in i["states"])]
     lines = []
     for item in sorted(offered, key=lambda i: (i["card"]["page"], i["card"]["order"])):
-        kind = "soulseek" if item["id"] == "lossless" else "computer" if item["hostManaged"] else "switch"
+        kind = (
+            "soulseek"
+            if item["id"] == "lossless"
+            else "computer"
+            if item["hostManaged"]
+            else "cannot"
+            if item["cannot"]
+            else "switch"
+        )
         state = "unknown" if item["state"] is None else "off" if item["state"] == "off" else "on"
         words = " ".join((item["riskText"] or "").split())
         fields = (
@@ -254,7 +262,7 @@ def _card_lines(found: list[dict[str, Any]]) -> list[str]:
             item["riskTextVersion"] or "",
             words,
             item["card"]["name"],
-            item["card"]["line"],
+            item["cannot"] or item["card"]["line"],
         )
         lines.append("\x1f".join(str(f) for f in fields))
     return lines

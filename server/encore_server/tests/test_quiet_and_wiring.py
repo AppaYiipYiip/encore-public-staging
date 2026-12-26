@@ -220,6 +220,19 @@ def test_the_stored_copy_is_put_first_before_the_app_is_made_and_the_app_is_told
     ]
 
 
+def test_youtube_chosen_by_the_host_although_env_says_off_still_gets_the_stored_copy(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    from encore_server.db import Database
+    from encore_server.host_settings import HostSettings
+
+    database = Database(tmp_path / "encore.db")
+    database.migrate(version="test")
+    HostSettings(database).put("addon.youtube", "runs", "command")
+
+    assert run_main(monkeypatch, tmp_path, ENCORE_YOUTUBE="0")[0][0] == "activate"
+
+
 @pytest.mark.parametrize("env", [{"ENCORE_AUTO_TOOLS": "0"}, {"ENCORE_YOUTUBE": "0"}])
 def test_with_the_updater_off_or_no_youtube_the_stored_copy_is_not_even_looked_at(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path, env: dict[str, str]

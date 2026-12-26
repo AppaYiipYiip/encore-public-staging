@@ -1091,7 +1091,7 @@ choose_soulseek() {
 }
 
 addon_choose() {
-    local with="" without="" ask=1 cards id kind state needs version risk name line want answer
+    local with="" without="" ask=1 nobody=0 cards id kind state needs version risk name line want answer
     local -a args=()
     CHOOSE_SHARE="" CHOOSE_ACCEPT=0
     while [ $# -gt 0 ]; do
@@ -1099,6 +1099,7 @@ addon_choose() {
             --with) with+=" ${2:?--with needs a name}"; shift ;;
             --without) without+=" ${2:?--without needs a name}"; shift ;;
             --accept-responsibility) CHOOSE_ACCEPT=1 ;;
+            --no-questions) nobody=1 ;;
             --share) CHOOSE_SHARE="${2:?--share needs a value}"; shift ;;
             *) die "Use:  encore addon choose [--with NAMES] [--without NAMES] [--accept-responsibility] [--share WHAT]" ;;
         esac
@@ -1107,7 +1108,9 @@ addon_choose() {
     with="${with//,/ }"; without="${without//,/ }"
     [ -z "$with$without" ] || ask=0
     CHOOSE_TTY="${ENCORE_TTY:-}"
-    if [ -z "$CHOOSE_TTY" ]; then
+    if [ "$nobody" = 1 ]; then
+        CHOOSE_TTY=""
+    elif [ -z "$CHOOSE_TTY" ]; then
         if [ -t 0 ]; then CHOOSE_TTY=/dev/stdin; elif { : </dev/tty; } 2>/dev/null; then CHOOSE_TTY=/dev/tty; fi
     fi
     if [ "$ask" = 1 ] && [ -z "$CHOOSE_TTY" ]; then die "Nobody can be asked here. Use  --with NAMES  and  --without NAMES."; fi
@@ -1115,10 +1118,13 @@ addon_choose() {
     cards="$(dc exec -T encore-server python -m encore_server op addon cards </dev/null)" || die "Encore is not running: start it with  sudo encore start"
 
     # a name that is not on the list is refused before anything is changed ("soulseek" is what a person calls it)
-    local known=" soulseek "
-    while IFS=$'\x1f' read -r id _; do known+="$id "; done <<<"$cards"
+    local known=" "
+    while IFS=$'\x1f' read -r id kind _; do
+        known+="$id "
+        [ "$kind" != soulseek ] || known+="soulseek "
+    done <<<"$cards"
     for want in $with $without; do
-        case "$known" in *" $want "*) ;; *) die "There is nothing called '$want' to choose. The names are:${known}" ;; esac
+        case "$known" in *" $want "*) ;; *) die "This server offers nothing called '$want' to choose. The names are:${known}" ;; esac
     done
 
     CHOOSE_OFF_NOW=" "
@@ -1137,6 +1143,13 @@ addon_choose() {
             if [ "$ask" = 1 ] || [ -n "$want" ]; then
                 choose_say_card "$name ($state)" "$line"
                 if [ "$id" = away ]; then note "Switched on the computer:  sudo encore funnel on  (or off)"; else note "Switched on the computer:  sudo encore autobackup on  (or off)"; fi
+            fi
+            continue
+        fi
+        if [ "$kind" = cannot ]; then
+            if [ "$ask" = 1 ] || [ -n "$want" ]; then
+                choose_say_card "$name" "$line"
+                note "Not possible on this server."
             fi
             continue
         fi

@@ -104,6 +104,10 @@ export async function renderCards(root, { onDone, openPage = null, doneLabel = "
 
   function card(item, child) {
     const head = [el("span", { class: "pic" }, icon(item.card.icon)), el("span", { class: "pc-name" }, item.card.name), el("span", { class: "pc-line" }, item.card.line)];
+    if (item.cannot) {
+      const why = el("span", { class: "pc-line" }, item.cannot);
+      return el("div", { class: "pcard set-there", "data-addon": item.id }, ...head, el("span", { class: "pc-state" }, "Not possible here"), why);
+    }
     if (elsewhere(item)) {
       const now = standing(item);
       const open = openPage
@@ -217,7 +221,7 @@ export async function renderCards(root, { onDone, openPage = null, doneLabel = "
       cardsOn(number)
         .filter(visible)
         .map((item) => {
-          const words = elsewhere(item) ? standing(item).words : wants(item) ? "On" : "Off";
+          const words = item.cannot ? "Not possible here" : elsewhere(item) ? standing(item).words : wants(item) ? "On" : "Off";
           return el(
             "div",
             { class: "sum-row", "data-sum": item.id },
