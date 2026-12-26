@@ -108,9 +108,13 @@ final downloadCardProvider = Provider<void>((ref) {
     memory: ref.watch(resultCardStoreProvider),
     minGap: ref.watch(downloadCardPaceProvider),
   );
-  ref.onDispose(presenter.dispose);
+  var disposed = false;
+  ref.onDispose(() {
+    disposed = true;
+    presenter.dispose();
+  });
 
-  void look() {
+  void lookNow() {
     final account = ref.read(activeServerIdProvider).value;
     final entries = ref.read(downloadGroupEntriesProvider);
     unawaited(presenter.update(
@@ -122,6 +126,18 @@ final downloadCardProvider = Provider<void>((ref) {
           : null,
       account: account?.toString() ?? '',
     ));
+  }
+
+  // Never in the middle of an update of the providers (reading one there rebuilds it a second time in the same frame, which Riverpod
+  // refuses): one look after it, whatever number of them changed.
+  var waiting = false;
+  void look() {
+    if (waiting) return;
+    waiting = true;
+    scheduleMicrotask(() {
+      waiting = false;
+      if (!disposed) lookNow();
+    });
   }
 
   ref.listen(activeServerIdProvider, (_, __) => look());
