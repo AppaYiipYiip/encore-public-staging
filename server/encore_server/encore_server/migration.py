@@ -3,8 +3,9 @@
 Before the Encore server, a person's likes and playlists lived in the music server (Navidrome) as stars and playlists. This reads them *as the
 person* (with the sign-in the phone sends along: the Encore server has no password to use) and gives them refs, likes and playlists here.
 
-Safe to run again and from a second phone: a like is a set, and a playlist is made once per source playlist (`playlist.source_id`
-`nd:<id>`); a playlist that already has songs is not filled again.
+A person's library is brought over ONCE ([bring_over_once]): the music server's stars stay when a person removes something here, so a second run (every browser
+sign-in asks for one, and so does a second phone) would put it back. A run that stopped half way is finished by the next: a like is a set, and a playlist is made
+once per source playlist (`playlist.source_id` `nd:<id>`); a playlist that already has songs is not filled again.
 """
 
 from __future__ import annotations
@@ -96,9 +97,41 @@ def _ref_for_song(conn: Any, song: dict[str, Any]) -> str | None:
     return str(ref["id"])
 
 
+def _nothing() -> dict[str, int]:
+    return {"likes": 0, "albums": 0, "artists": 0, "playlists": 0, "entries": 0, "unmatched": 0}
+
+
+def bring_over_once(db: Database, person_id: str, user: str, music: SubsonicUser) -> dict[str, int]:
+    """[migrate_from_navidrome] for a person it has not finished for; an empty report for one it has.
+
+    Kept in `setting`: `started` while a run has not finished (the next one finishes it), `done` after. A person with nothing written there but who already has a
+    library here, or a phone, was brought over before this was remembered."""
+    key = f"brought_over:{person_id}"
+    mark = "INSERT INTO setting (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value"
+    with db.tx() as conn:
+        row = conn.execute("SELECT value FROM setting WHERE key = ?", (key,)).fetchone()
+        here_already = (
+            row is None
+            and conn.execute(
+                "SELECT 1 FROM library_item WHERE person = ? UNION ALL SELECT 1 FROM playlist WHERE owner = ?"
+                " UNION ALL SELECT 1 FROM device WHERE person = ? AND kind != 'web' LIMIT 1",
+                (person_id, person_id, person_id),
+            ).fetchone()
+            is not None
+        )
+        done = here_already or (row is not None and row["value"] == "done")
+        conn.execute(mark, (key, "done" if done else "started"))
+    if done:
+        return _nothing()
+    report = migrate_from_navidrome(db, person_id, user, music)
+    with db.tx() as conn:
+        conn.execute(mark, (key, "done"))
+    return report
+
+
 def migrate_from_navidrome(db: Database, person_id: str, user: str, music: SubsonicUser) -> dict[str, int]:
     """Likes, saved albums, followed artists and playlists of [user] in the music server become the person's here."""
-    report = {"likes": 0, "albums": 0, "artists": 0, "playlists": 0, "entries": 0, "unmatched": 0}
+    report = _nothing()
 
     starred = music.call("getStarred2").get("starred2") or {}
     with db.tx() as conn:

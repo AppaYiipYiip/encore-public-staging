@@ -241,3 +241,53 @@ def test_a_music_server_that_refuses_is_reported_and_nothing_is_half_written(rig
 
     assert migrate(client).status_code == 401
     assert changes(client)["likes"] == []
+
+
+def test_what_a_person_removed_does_not_come_back_on_the_next_sign_in(rig: tuple[TestClient, FakeMusic]) -> None:
+    """A browser signs in often, and each sign-in asks for the person's library to be brought over: it is brought once. The music server's stars stay when a
+    person removes something here, so a second run would put it back."""
+    client, music = rig
+    music.starred["song"] = [song(1, starred="2025-03-01T10:00:00Z")]
+    music.starred["album"] = [{"id": "al-9", "starred": "2025-01-01T00:00:00Z"}]
+    music.starred["artist"] = [{"id": "ar-4", "starred": "2025-01-02T00:00:00Z"}]
+    migrate(client)
+    ref = changes(client)["likes"][0]["ref"]
+    for path in (f"likes/{ref}", "saved-albums/al-9", "follows/ar-4"):
+        assert client.delete(f"{V1}/{path}", params=creds("marwa")).status_code == 200, path
+
+    again = migrate(client)
+
+    assert again.status_code == 200 and again.json()["report"]["likes"] == 0, again.text
+    body = changes(client)
+    assert [like for like in body["likes"] if not like.get("removed")] == []
+    assert [a for a in body["savedAlbums"] if not a.get("removed")] == []
+    assert [a for a in body["follows"] if not a.get("removed")] == []
+
+
+def test_a_library_brought_over_before_this_was_remembered_is_not_brought_again(rig: tuple[TestClient, FakeMusic]) -> None:
+    client, music = rig
+    assert client.put(f"{V1}/follows/ar-7", params=creds("marwa")).status_code == 200  # the person already has a library here
+    music.starred["artist"] = [{"id": "ar-4", "starred": "2025-01-02T00:00:00Z"}]
+
+    migrate(client)
+
+    assert [a["id"] for a in changes(client)["follows"]] == ["ar-7"] and music.asked == []
+
+
+def test_a_bring_over_that_stopped_half_way_is_finished_by_the_next(rig: tuple[TestClient, FakeMusic]) -> None:
+    client, music = rig
+    music.starred["song"] = [song(1, starred="2025-03-01T10:00:00Z")]
+    music.playlists = [{"id": "p1", "name": "Mix", "owner": "marwa"}]
+    music.entries = {"p1": [song(2)]}
+    whole = music.call
+
+    def stops_at_the_playlists(method: str, **params: Any) -> dict[str, Any]:
+        if method == "getPlaylists":
+            raise ApiError("server_busy", "stopped")
+        return whole(method, **params)
+
+    music.call = stops_at_the_playlists  # type: ignore[method-assign]
+    assert migrate(client).status_code == 503
+    music.call = whole  # type: ignore[method-assign]
+
+    assert migrate(client).json()["report"]["playlists"] == 1
