@@ -11,7 +11,7 @@ import '../../design/tokens.dart';
 import '../../domain/album_names.dart';
 import 'cover_art.dart';
 import 'format.dart';
-import 'playability.dart' show kNotAvailableWords, kNotDownloadedWords;
+import 'playability.dart' show markWords, kNotDownloadedWords;
 import 'song_download_mark.dart';
 
 /// Bold section title with an optional "Show all" action.
@@ -84,11 +84,15 @@ class MediaCard extends StatelessWidget {
     this.onTap,
     this.onLongPress,
     this.artistName,
+    this.imageUrl,
   });
 
   final String title;
   final String? subtitle;
   final String? coverArtId;
+
+  /// A picture given by address (a catalogue's), where there is no cover id.
+  final String? imageUrl;
   final List<String> mosaicIds;
   final bool circular;
   final double width;
@@ -102,6 +106,7 @@ class MediaCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final art = CoverArt(
       coverArtId: coverArtId,
+      imageUrl: imageUrl,
       mosaicIds: mosaicIds,
       fallbackLabel: title,
       fallbackArtist: artistName,
@@ -263,7 +268,7 @@ class TrackTile extends StatelessWidget {
     final subtitle = !available
         ? kNotDownloadedWords
         : marked
-            ? kNotAvailableWords
+            ? markWords(mark!)
             : [
                 if (track.artist != null) track.artist!,
                 if (showAlbum && album != null) album,
@@ -363,7 +368,7 @@ class TrackTile extends StatelessWidget {
       button: true,
       label: '${track.title}, ${track.artist ?? ''}'
           '${available ? '' : ', not downloaded'}'
-          '${marked ? ', $kNotAvailableWords' : ''}'
+          '${marked ? ', ${markWords(mark!)}' : ''}'
           '${state == null ? '' : ', ${songDownloadWords(state)}'}',
       // The row's own semantics replace its children's, so the retry button is offered as an action of the row.
       customSemanticsActions: failed && onRetryDownload != null

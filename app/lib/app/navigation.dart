@@ -110,6 +110,9 @@ abstract final class Nav {
   static void genre(BuildContext c, String name) =>
       c.push('/${_branch(c)}/genre/${Uri.encodeComponent(name)}');
 
+  static void recsMix(BuildContext c, String id) =>
+      c.push('/${_branch(c)}/mix/${Uri.encodeComponent(id)}');
+
   static void liked(BuildContext c) => _to(c, (b) => '/$b/liked');
 
   static void jam(BuildContext c) => c.push('/${_branch(c)}/jam');

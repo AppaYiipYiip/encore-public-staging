@@ -8,7 +8,9 @@ import '../../app/server_kind.dart';
 import '../../core/perf.dart';
 import '../../data/catalogue/catalogue_models.dart';
 import '../../data/db/app_database.dart' show TrackRow;
+import '../../domain/blocked_artists.dart';
 import '../providers.dart' show playbackFacadeProvider;
+import '../recs/recs_providers.dart' show blockedArtistsProvider;
 import 'instant_controller.dart';
 import 'song_marks.dart';
 
@@ -179,11 +181,15 @@ Future<void> playLibraryTracks(
   // Only a song the server has said something about is looked at. A provider for every row of a long list held the tap (W1: 0.9 s for 2,000
   // rows in a debug test run) to learn that nothing is known about any of them.
   final known = container.read(songMarksProvider);
+  final blocked = container.read(blockedArtistsProvider).keys.toSet();
   final marks = {
     for (final t in tracks)
-      t.id: t.mayBeUnavailable && known.containsKey(t.id)
-          ? container.read(libraryMarkProvider(t.markKey))
-          : null,
+      t.id:
+          byBlockedArtist(blocked, artist: t.artist, artistsJson: t.artistsJson)
+              ? kBlockedMark
+              : t.mayBeUnavailable && known.containsKey(t.id)
+                  ? container.read(libraryMarkProvider(t.markKey))
+                  : null,
   };
   final tapped = !shuffle && startIndex >= 0 && startIndex < tracks.length
       ? tracks[startIndex]

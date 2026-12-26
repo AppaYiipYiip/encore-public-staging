@@ -257,6 +257,9 @@ class EncoreCatalogueClient implements CatalogueClient {
   /// One song in the server's catalogue shape (also how a song radio sends a song the server does not have).
   static CatalogueTrack? trackFrom(Map<String, dynamic> j) => _track(j);
 
+  /// One release in the same shape (a shelf of new releases sends them).
+  static CatalogueAlbum? albumFrom(Map<String, dynamic> j) => _album(j);
+
   static CatalogueTrack? _track(Map<String, dynamic> j) {
     final id = readString(j['id']);
     final title = readString(j['title']);

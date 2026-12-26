@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/connection.dart';
+import '../../data/encore/encore_models.dart';
 import '../../data/repos/downloads_repository.dart' show PinTargetType;
 import '../providers.dart' show downloadedIdsProvider, onPhoneProvider;
 
@@ -60,3 +61,7 @@ const String kNotDownloadedWords = 'Not downloaded';
 /// The words under a catalogue song the server already knows it cannot get (N-13, S-12, S-18, S-19): the same grey as [kNotDownloadedWords], other
 /// words, because the cause is not the connection. Offline always wins: while the server is away the row says [kNotDownloadedWords] or nothing.
 const String kNotAvailableWords = 'Not available on your server';
+
+/// What a marked row says: an artist the person blocked is their own choice, not the server's.
+String markWords(EncoreUnavailable mark) =>
+    mark.reason == 'blocked' ? 'Blocked artist' : kNotAvailableWords;
