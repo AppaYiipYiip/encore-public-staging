@@ -1,0 +1,9 @@
+{
+ "id": "20261226T160645Z-agent-8ec8",
+ "item": "P3-08",
+ "role": "agent",
+ "by": "agent",
+ "at": "2026-12-26T16:06:45Z",
+ "type": "note",
+ "body": "encore backup no longer prints the machine archive= line (https://github.com/AppaYiipYiip/encore-public-staging/pull/313, built, not walked)."
+}

@@ -33,7 +33,9 @@
  },
  "P1-08": {
   "state": "built",
-  "evidence": "built; walked on the old dev server (evidence/b04), before the pair existed; b11 walks it again"
+  "evidence": "built; walked on the old dev server (evidence/b04), before the pair existed; b11 walks it again | 25-26 Dec updates (built, not walked): Add to queue plays next instead of after the album (https://github.com/AppaYiipYiip/encore-public-staging/pull/315), and pressing Next/Previous rapidly loads only the song stopped on (https://github.com/AppaYiipYiip/encore-public-staging/pull/342). Left: real-device walk, queue section headings, lyrics prefetch during Next bursts, and rapid row-tap debouncing.",
+  "at": "2026-12-26T16:06:33Z",
+  "by": "agent"
  },
  "P1-09": {
   "state": "walked",
@@ -111,9 +113,9 @@
  },
  "P2-22": {
   "state": "built",
-  "evidence": "All four parts are built: the server half (#147, #148, #149, #150, and the batched ask #193 b76edfe, which settles B-62), the notification question (#144), the app's keep calls, wording and live watch (#194 39cde33) and the lines, bar, names, Retry and PB-38 in this pull request. Checked in the app against a real server and an emulator: docs/evidence/README.md#e01 (it found and fixed three defects). Built, not walked: not the release-candidate pair, no 200-song playlist, no real phone, no Retry on a retryable failure on the real stack.",
-  "at": "2026-11-06T15:41:55Z",
-  "by": "Claude (Sonnet 5.5)"
+  "evidence": "All four parts are built: the server half (#147, #148, #149, #150, and the batched ask #193 b76edfe, which settles B-62), the notification question (#144), the app's keep calls, wording and live watch (#194 39cde33) and the lines, bar, names, Retry and PB-38 in this pull request. Checked in the app against a real server and an emulator: docs/evidence/README.md#e01 (it found and fixed three defects). Built, not walked: not the release-candidate pair, no 200-song playlist, no real phone, no Retry on a retryable failure on the real stack. | 25-26 Dec updates (built, not walked): playlist download no longer hangs at 99% and shows missing count with Retry/Remove (https://github.com/AppaYiipYiip/encore-public-staging/pull/316); single-song rows show waiting/downloading/failed with retry (https://github.com/AppaYiipYiip/encore-public-staging/pull/327); failed cards no longer repeat on every start (https://github.com/AppaYiipYiip/encore-public-staging/pull/336); failed playlist songs show one short line and recover playlist video (https://github.com/AppaYiipYiip/encore-public-staging/pull/337). Left: real-device walk, non-retryable row Retry handling, 20-failure cap per download.",
+  "at": "2026-12-26T16:06:35Z",
+  "by": "agent"
  },
  "P1-22": {
   "state": "walked",
@@ -177,9 +179,9 @@
  },
  "N-20": {
   "state": "built",
-  "evidence": "Measured on the A35 (build 144) before the fix: a downloaded song (source=file) took 2433, 2019 and 2399 ms to start on 3 of 5 taps while Wi-Fi was on and the server not answering (about 110 ms on the others and in airplane mode). Engine tests app/test/playback/playback_engine_test.dart: the tap, Next and Play-on-a-list tests (the look to the server made to hang) fail with TimeoutException on the old engine and pass now; a guard keeps the single look for a song that is not downloaded and asserts no address is made for it; a pause pressed during the look keeps the song from starting; all of test/playback and test/app pass, dart analyze --fatal-infos is clean. NOT walked: the fix has not run on a phone (a new build is not installed over the owner's A35). Play on a list whose first song is not downloaded still pays one look.",
-  "at": "2026-11-13T20:16:16Z",
-  "by": "Claude"
+  "evidence": "Measured on the A35 (build 144) before the fix: a downloaded song (source=file) took 2433, 2019 and 2399 ms to start on 3 of 5 taps while Wi-Fi was on and the server not answering (about 110 ms on the others and in airplane mode). Engine tests app/test/playback/playback_engine_test.dart: the tap, Next and Play-on-a-list tests (the look to the server made to hang) fail with TimeoutException on the old engine and pass now; a guard keeps the single look for a song that is not downloaded and asserts no address is made for it; a pause pressed during the look keeps the song from starting; all of test/playback and test/app pass, dart analyze --fatal-infos is clean. NOT walked: the fix has not run on a phone (a new build is not installed over the owner's A35). Play on a list whose first song is not downloaded still pays one look. | 25 Dec update (built, not walked): tapped song no longer waits for next song address, prior addresses, full-list checks, or saved queue lookups (https://github.com/AppaYiipYiip/encore-public-staging/pull/317). Left: real phone walk and remaining waits read in code.",
+  "at": "2026-12-26T16:06:43Z",
+  "by": "agent"
  },
  "N-24": {
   "state": "built",
@@ -201,9 +203,9 @@
  },
  "P1-10": {
   "state": "built",
-  "evidence": "Pinned pictures (the remaining part of P1-10): app/lib/data/covers/pinning_cache.dart (PinningCacheManager: a second PERSISTENT store under the app's support directory, found first by every reader, no eviction, survives emptyCache = 'Clear cache'; FilePinRegistry remembers what is pinned), CoverPrefetcher.keepPinned (fetch if missing, pin, release by picture at both sizes so a mobile-data run never drops a large pin), LibraryRepository.coverIdsOfDownloads (the song's own cover, its album's and its artist's picture of every finished download, each id once, no limit), wired in app/cover_wiring.dart (every run, and 5 s after the set of downloaded songs changes). Tests: 9 for the pinning cache with the real flutter_cache_manager on temporary directories (a pinned picture survives emptyCache, an unpinned one does not, pin once, unpin, retainOnly, remembered by a new manager/run, registry read once, file registry survives a restart and a damaged file), 5 for keepPinned (5 songs of one album + 1 artist = 4 pins, already cached is not fetched again, release by picture at both sizes, nothing downloaded = every pin released, a failed fetch is not counted), 5 for coverIdsOfDownloads (one album cover + one artist picture for 5 songs; own cover id; unfinished download needs nothing; no limit). All of test/features, app, core, data, domain, design, playback and architecture (2589) pass and dart analyze --fatal-infos is clean. NOT walked, and NOT covered by a test: the wiring in cover_wiring.dart (same path as before plus keepPinned) and Android's real 'Clear cache' (to walk: download a playlist, Settings > Apps > Clear cache, airplane mode, covers and artist pictures still show). NOT done: the artist picture of an artist the music server has none for (N-15, separate), and the notification art (a content:// URI, old bug B35).",
-  "at": "2026-11-14T08:52:45Z",
-  "by": "Claude"
+  "evidence": "Pinned pictures (the remaining part of P1-10): app/lib/data/covers/pinning_cache.dart (PinningCacheManager: a second PERSISTENT store under the app's support directory, found first by every reader, no eviction, survives emptyCache = 'Clear cache'; FilePinRegistry remembers what is pinned), CoverPrefetcher.keepPinned (fetch if missing, pin, release by picture at both sizes so a mobile-data run never drops a large pin), LibraryRepository.coverIdsOfDownloads (the song's own cover, its album's and its artist's picture of every finished download, each id once, no limit), wired in app/cover_wiring.dart (every run, and 5 s after the set of downloaded songs changes). Tests: 9 for the pinning cache with the real flutter_cache_manager on temporary directories (a pinned picture survives emptyCache, an unpinned one does not, pin once, unpin, retainOnly, remembered by a new manager/run, registry read once, file registry survives a restart and a damaged file), 5 for keepPinned (5 songs of one album + 1 artist = 4 pins, already cached is not fetched again, release by picture at both sizes, nothing downloaded = every pin released, a failed fetch is not counted), 5 for coverIdsOfDownloads (one album cover + one artist picture for 5 songs; own cover id; unfinished download needs nothing; no limit). All of test/features, app, core, data, domain, design, playback and architecture (2589) pass and dart analyze --fatal-infos is clean. NOT walked, and NOT covered by a test: the wiring in cover_wiring.dart (same path as before plus keepPinned) and Android's real 'Clear cache' (to walk: download a playlist, Settings > Apps > Clear cache, airplane mode, covers and artist pictures still show). NOT done: the artist picture of an artist the music server has none for (N-15, separate), and the notification art (a content:// URI, old bug B35). | 25-26 Dec updates (built, not walked): owned albums show real covers instead of placeholder discs, server update first (https://github.com/AppaYiipYiip/encore-public-staging/pull/318); artist photo consistency and server pre-settled artist photos in https://github.com/AppaYiipYiip/encore-public-staging/pull/321 and https://github.com/AppaYiipYiip/encore-public-staging/pull/335. Left: real phone walk, Clear cache check, non-Navidrome server check, notification art, and Year in Music / Android Auto artist art.",
+  "at": "2026-12-26T16:06:34Z",
+  "by": "agent"
  },
  "N-10": {
   "state": "built",
@@ -249,27 +251,27 @@
  },
  "N-15": {
   "state": "built",
-  "evidence": "PR #51. Server-side artist-picture finder (server/encore_server/encore_server/artist_finder.py, deezer.py, placement.artist_folder, migration 0012, ADR-R46, audit B-123 to B-125): an artist the music server lists with no coverArt is identified by one of its own songs (catalogue track search; same title and same artist or lead of the credit; silhouette dropped before choosing) and the hit's artist picture is written as artist.jpg into the artist's own folder under Encore/ (the keeper's own folder rule; never Encore/ itself), the music server's second picture source. Proof: root cause found read-only on VM 108 (100 of 910 artists without a picture: 80 name-form differences, 20 same-spelling namesake outranking the real artist in Navidrome 0.64.2's Deezer agent); dry run on VM 108's data: 97 of the 100 have a folder and evidence songs; tests/test_artist_finder.py (matching table, folder rule and links, host's own file, leftover file, miss window, pass limit, outage, wiring into the errands) and tests/test_cover_finder.py (outage is not a miss, B-124), mutation-checked; CI run 43591795358 green incl. tests/integration/test_artist_pictures.py on a real Navidrome 0.64.2 (a picture file becomes coverArt although a miss was recorded; a neighbour stays without). NOT covered: artists whose songs are only in the Host's own music; wrong-namesake pictures among the 810 that exist. Built, not walked: nothing seen on a phone.",
-  "at": "2026-11-14T11:50:29Z",
-  "by": "helper-n15 (Claude Sonnet 5.5)"
+  "evidence": "PR #51. Server-side artist-picture finder (server/encore_server/encore_server/artist_finder.py, deezer.py, placement.artist_folder, migration 0012, ADR-R46, audit B-123 to B-125): an artist the music server lists with no coverArt is identified by one of its own songs (catalogue track search; same title and same artist or lead of the credit; silhouette dropped before choosing) and the hit's artist picture is written as artist.jpg into the artist's own folder under Encore/ (the keeper's own folder rule; never Encore/ itself), the music server's second picture source. Proof: root cause found read-only on VM 108 (100 of 910 artists without a picture: 80 name-form differences, 20 same-spelling namesake outranking the real artist in Navidrome 0.64.2's Deezer agent); dry run on VM 108's data: 97 of the 100 have a folder and evidence songs; tests/test_artist_finder.py (matching table, folder rule and links, host's own file, leftover file, miss window, pass limit, outage, wiring into the errands) and tests/test_cover_finder.py (outage is not a miss, B-124), mutation-checked; CI run 43591795358 green incl. tests/integration/test_artist_pictures.py on a real Navidrome 0.64.2 (a picture file becomes coverArt although a miss was recorded; a neighbour stays without). NOT covered: artists whose songs are only in the Host's own music; wrong-namesake pictures among the 810 that exist. Built, not walked: nothing seen on a phone. | 25-26 Dec updates (built, not walked): search and artist page share one photo order with retry and leader-named matching (https://github.com/AppaYiipYiip/encore-public-staging/pull/321); server pre-settles artist photos via GET artist-photos so photos show at once in page, search, and Library (https://github.com/AppaYiipYiip/encore-public-staging/pull/335). Left: not walked on a phone, Year in Music top artists and Android Auto unchanged, photos not in backups, first-pass runtime unmeasured on real library.",
+  "at": "2026-12-26T16:06:42Z",
+  "by": "agent"
  },
  "N-13": {
   "state": "built",
-  "evidence": "PR for N-13 (code, after the drawing #42 and the search-outage fix #45): server memory of refusals (migration 0013, 7-day window from the last try, matcher revision, one hook in YoutubeSource, removed only after the fallback search, age_restricted its own reason), POST /refs/unavailable and the optional unavailable field on refs; app marks Search Top result and rows, album, artist Popular, genre chart, missing-songs rows; 404/405 means no verdicts. Server: test_missing.py 30 tests, whole server suite green, ruff, mypy; app: song_marks_test.dart 20 + encore_unavailable_test.dart 15, full app suites 2697 passed 5 skipped incl. architecture_test, dart analyze --fatal-infos clean, no golden changed. Built, not walked: not seen on a phone.",
-  "at": "2026-11-14T12:19:55Z",
-  "by": "Claude"
+  "evidence": "PR for N-13 (code, after the drawing #42 and the search-outage fix #45): server memory of refusals (migration 0013, 7-day window from the last try, matcher revision, one hook in YoutubeSource, removed only after the fallback search, age_restricted its own reason), POST /refs/unavailable and the optional unavailable field on refs; app marks Search Top result and rows, album, artist Popular, genre chart, missing-songs rows; 404/405 means no verdicts. Server: test_missing.py 30 tests, whole server suite green, ruff, mypy; app: song_marks_test.dart 20 + encore_unavailable_test.dart 15, full app suites 2697 passed 5 skipped incl. architecture_test, dart analyze --fatal-infos clean, no golden changed. Built, not walked: not seen on a phone. | 26 Dec update (built, not walked): server carries Deno/yt-dlp-ejs and classifies age-restricted songs cleanly as age_restricted without counting against the fast client (https://github.com/AppaYiipYiip/encore-public-staging/pull/341). Optional Google sign-in tracked separately in N-62.",
+  "at": "2026-12-26T16:06:42Z",
+  "by": "agent"
  },
  "P2-26": {
   "state": "built",
-  "evidence": "PR #45 (audit B-122, the fix of B-38): a failed search is search_failed, a retryable 502 on a tap and a 300 s wait in the keeper and the imports, not a permanent 'removed'; 4 tests seen failing first; on main the probe 'python -X utf8 docs/evidence/scripts/audit_probes.py transient' ends 'wanted: a Retry, not a GiveUp -> PASS' (14 Nov 2026). The stored-upload re-search is N-13 (PR #53). Not walked.",
-  "at": "2026-11-14T12:34:14Z",
-  "by": "Claude"
+  "evidence": "PR #45 (audit B-122, the fix of B-38): a failed search is search_failed, a retryable 502 on a tap and a 300 s wait in the keeper and the imports, not a permanent 'removed'; 4 tests seen failing first; on main the probe 'python -X utf8 docs/evidence/scripts/audit_probes.py transient' ends 'wanted: a Retry, not a GiveUp -> PASS' (14 Nov 2026). The stored-upload re-search is N-13 (PR #53). Not walked. | 26 Dec updates (built, not walked): rate-limit and transient errors retried and playlist videos recovered hourly (https://github.com/AppaYiipYiip/encore-public-staging/pull/337); server carries Deno/yt-dlp-ejs solver and classifies age-restricted songs cleanly (https://github.com/AppaYiipYiip/encore-public-staging/pull/341). Left: real YouTube/device walk, CI image build / ARM timing, second-lookup cost measurement.",
+  "at": "2026-12-26T16:06:36Z",
+  "by": "agent"
  },
  "P1-17": {
   "state": "built",
-  "evidence": "Built, not walked: one reach state and one server-kind answer, PRs #60 (B-77, B-78), #66 (the state, resolver finding, strip presenter, readers, deleted notions), #67 (the player's one read and one recheck), #68 (serverKindProvider), #69 (encoreApi accessor, encoreMode private). Whole app suite green on each base; grep finds none of the deleted names; no emulator or phone.",
-  "at": "2026-11-14T19:16:07Z",
-  "by": "Claude"
+  "evidence": "Built, not walked: one reach state and one server-kind answer, PRs #60 (B-77, B-78), #66 (the state, resolver finding, strip presenter, readers, deleted notions), #67 (the player's one read and one recheck), #68 (serverKindProvider), #69 (encoreApi accessor, encoreMode private). Whole app suite green on each base; grep finds none of the deleted names; no emulator or phone. | 26 Dec update (built, not walked): Home and Library show loading state after sign-in instead of claiming server unreachable (https://github.com/AppaYiipYiip/encore-public-staging/pull/328). Left: phone walk, Search landing page unchanged, background-job hold state.",
+  "at": "2026-12-26T16:06:35Z",
+  "by": "agent"
  },
  "N-27": {
   "state": "built",
@@ -303,9 +305,9 @@
  },
  "P2-29": {
   "state": "built",
-  "evidence": "Built, not walked (16 Nov 2026, PR #107, fix round after the review): S-95 as the app, every drawn state has a passing test. Fakes only (nothing run on a device, an emulator or VM 108). Domain card + words + the bar (download_card_test.dart: CardBar keeps a finished job's share until the card ends, so the bar never drops while the card is live), when a card is posted (download_card_presenter_test.dart: live card with a time to live, dated card with none on the SAME id, no beat outside the app, one result card per job, nothing without the permission), the real plugin's channel payload (download_card_notifications_test.dart), the jobs from S-16's line and the import watch (download_card_jobs_test.dart, import_watch_test.dart: an import running with no change for 30 min is stalled, not polled and not a card), the downloads the card follows read from real pins and a real database (card_targets_test.dart), the question at the first Import (import_started_test.dart), the downloader posts none (downloader_notifications_test.dart), the event shape pinned on the server (test_imports.py). Each new guard shown load-bearing by mutation in a throwaway copy. WHOLE app suite 3273 passed 5 skipped, dart analyze --fatal-infos and dart format clean. Known gaps named in PB-43 (import stopped elsewhere beside a Download; a failed import). Read, not run: the 4-file tail with the app killed (B-135, N-40), Notifications.kt:629.",
-  "at": "2026-11-16T23:31:56Z",
-  "by": "helper-p229b (Claude Sonnet 5.5)"
+  "evidence": "Built, not walked (16 Nov 2026, PR #107, fix round after the review): S-95 as the app, every drawn state has a passing test. Fakes only (nothing run on a device, an emulator or VM 108). Domain card + words + the bar (download_card_test.dart: CardBar keeps a finished job's share until the card ends, so the bar never drops while the card is live), when a card is posted (download_card_presenter_test.dart: live card with a time to live, dated card with none on the SAME id, no beat outside the app, one result card per job, nothing without the permission), the real plugin's channel payload (download_card_notifications_test.dart), the jobs from S-16's line and the import watch (download_card_jobs_test.dart, import_watch_test.dart: an import running with no change for 30 min is stalled, not polled and not a card), the downloads the card follows read from real pins and a real database (card_targets_test.dart), the question at the first Import (import_started_test.dart), the downloader posts none (downloader_notifications_test.dart), the event shape pinned on the server (test_imports.py). Each new guard shown load-bearing by mutation in a throwaway copy. WHOLE app suite 3273 passed 5 skipped, dart analyze --fatal-infos and dart format clean. Known gaps named in PB-43 (import stopped elsewhere beside a Download; a failed import). Read, not run: the 4-file tail with the app killed (B-135, N-40), Notifications.kt:629. | 25-26 Dec updates (built, not walked): result card waits for confirmed sync check (https://github.com/AppaYiipYiip/encore-public-staging/pull/316) and persisted told-state stops repeating failed download notifications at start (https://github.com/AppaYiipYiip/encore-public-staging/pull/336). Left: real phone walk and remaining card gaps.",
+  "at": "2026-12-26T16:06:37Z",
+  "by": "agent"
  },
  "N-39": {
   "state": "built",
@@ -424,8 +426,44 @@
  },
  "P4-26": {
   "state": "built",
-  "evidence": "Faces and mixing colours on the Jam page, join and leave shown, push-off, still with Remove animations: app/test/features/jam/jam_faces_test.dart (states one, two, many, join, leave, reduced motion, not ticking when unseen). Pictures rendered from the app, not walked on a phone.",
-  "at": "2026-12-25T19:53:36Z",
-  "by": "Claude"
+  "evidence": "Faces and mixing colours on the Jam page, join and leave shown, push-off, still with Remove animations: app/test/features/jam/jam_faces_test.dart (states one, two, many, join, leave, reduced motion, not ticking when unseen). Pictures rendered from the app, not walked on a phone. Merged in https://github.com/AppaYiipYiip/encore-public-staging/pull/332. Left: not walked on real phones, low-end phone smoothness, and real cover art.",
+  "at": "2026-12-26T16:06:40Z",
+  "by": "agent"
+ },
+ "P3-06": {
+  "state": "built",
+  "evidence": "Built in part (not walked): bare address opens setup/sign-in, Home silent-server state, Android-only join link, and recovery-key prompt (https://github.com/AppaYiipYiip/encore-public-staging/pull/314); responsive Home, People, Away, and Backups pages (https://github.com/AppaYiipYiip/encore-public-staging/pull/324); post-setup feature cards, admin Features page, and self-restart on switches (https://github.com/AppaYiipYiip/encore-public-staging/pull/334). Left: helper-backed buttons for Update, Restore, and Away from home (folded to commands until P3-25), public password-reset page, pairing QR, Firefox/Safari and real-device checks, and owner judgement walk.",
+  "at": "2026-12-26T16:06:37Z",
+  "by": "agent"
+ },
+ "P3-20": {
+  "state": "built",
+  "evidence": "Design in docs/35-add-ons.md and built in part (not walked): post-setup add-on cards, admin Features page, encore addon choose, install flags, and Soulseek add-on switches (https://github.com/AppaYiipYiip/encore-public-staging/pull/333, https://github.com/AppaYiipYiip/encore-public-staging/pull/334). Left: remaining docs/35 review items, helper-backed add-on buttons tied to P3-25, and real install walk.",
+  "at": "2026-12-26T16:06:38Z",
+  "by": "agent"
+ },
+ "P4-01": {
+  "state": "built",
+  "evidence": "Built in part (not walked): server song radio GET recs/radio and app Start radio menu (https://github.com/AppaYiipYiip/encore-public-staging/pull/330); server Made for you shelves, feedback, and pool routes (https://github.com/AppaYiipYiip/encore-public-staging/pull/340). App Made for you screens are in progress in open PR #345. Left: merge and wire app screens, Smart Shuffle, artist/album radio, owner counts and rebuild button, ListenBrainz/MusicBrainz, release notifications, per-person off switch, genres/first-run picks, live quality evaluation, and owner walk.",
+  "at": "2026-12-26T16:06:38Z",
+  "by": "agent"
+ },
+ "P4-02": {
+  "state": "built",
+  "evidence": "Built in part (not walked): Jam server module, live channel, app switch, and ended page (4 Dec); Add to queue plays next in Jam (https://github.com/AppaYiipYiip/encore-public-staging/pull/322); opening Jam leaves playing song alone, empty Jam takes no lease, codeRev and join-code fixes (https://github.com/AppaYiipYiip/encore-public-staging/pull/332). Left: Start a Jam menu, host playback-control lock, added-by names in queue list, next-up on Jam page, app Jam link/QR lobby handling, join play-or-control prompt, one-room volume, guest Leave across own devices, adding song after last finished, and two-phone walk.",
+  "at": "2026-12-26T16:06:39Z",
+  "by": "agent"
+ },
+ "P4-04": {
+  "state": "built",
+  "evidence": "Built in part (not walked): first slice with own slskd for a picked song, chromaprint check, Higher quality page, and encore soulseek command (https://github.com/AppaYiipYiip/encore-public-staging/pull/331); Encore-managed slskd container, responsibility acceptance, sharing choices, upload limits, and search pacing/ban stops (https://github.com/AppaYiipYiip/encore-public-staging/pull/333). Left: never run against real Soulseek network, automatic/bulk mode and faster whole-album downloads (N-64), daily upload limit, retry lists, queue position, chromaprint calibration on real music, and real-device walk.",
+  "at": "2026-12-26T16:06:40Z",
+  "by": "agent"
+ },
+ "P6-02": {
+  "state": "built",
+  "evidence": "Built in part (not walked): same Flutter app runs in a browser served at /encore/play/ with device-token auth, cover/font proxy, and playback/handover verified in headless Brave (https://github.com/AppaYiipYiip/encore-public-staging/pull/338). Bundling into the server image is in progress in open PR #346. Left: wide-screen desktop layouts, Jam/search/likes/playlist editing/lyrics/settings verified in browser, Firefox/Safari, real-phone handover, public HTTPS check, and browser test suite.",
+  "at": "2026-12-26T16:06:41Z",
+  "by": "agent"
  }
 }

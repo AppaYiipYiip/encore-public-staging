@@ -1,0 +1,9 @@
+{
+ "id": "20261226T160646Z-agent-a13a",
+ "item": "P0-09",
+ "role": "agent",
+ "by": "agent",
+ "at": "2026-12-26T16:06:46Z",
+ "type": "note",
+ "body": "26 Dec update (docs only): README and CONTRIBUTING refreshed (https://github.com/AppaYiipYiip/encore-public-staging/pull/343). Fresh-machine walk, B-167 hook portability, and one-command test setup remain to do."
+}

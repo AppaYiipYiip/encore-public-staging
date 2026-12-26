@@ -1352,5 +1352,70 @@
   "size": "M",
   "needs": [],
   "from": "owner"
+ },
+ "N-59": {
+  "kind": "platform",
+  "title": "Windows desktop app with the same features as the phone",
+  "note": "Later desktop app for Windows with the same features as the phone, after the browser player works.",
+  "proposal": true,
+  "size": "L",
+  "needs": [
+   {
+    "id": "P6-02",
+    "mark": "p"
+   }
+  ],
+  "why": "The Windows desktop app follows the browser player and reuses the shared large-screen layouts.",
+  "from": "owner"
+ },
+ "N-60": {
+  "kind": "feature",
+  "title": "Mark artists reported as AI and add a switch to hide them",
+  "note": "Show a clear mark on artists reported as AI before a tap and offer a switch to hide them.",
+  "proposal": true,
+  "size": "M",
+  "needs": [],
+  "from": "owner"
+ },
+ "N-61": {
+  "kind": "process",
+  "title": "Behind the scenes: trim slow or low-value automatic tests",
+  "note": "Review and trim slow or low-value tests so automatic checks stay fast without dropping real safety coverage.",
+  "proposal": true,
+  "size": "M",
+  "needs": [],
+  "from": "owner"
+ },
+ "N-62": {
+  "kind": "feature",
+  "title": "Optional Google sign-in for age-restricted songs",
+  "note": "Allow an optional sign-in path for age-restricted songs, waiting for a trial by the owner before building.",
+  "proposal": true,
+  "size": "S",
+  "needs": [],
+  "from": "owner"
+ },
+ "N-63": {
+  "kind": "feature",
+  "title": "Landscape layout for the full player screen",
+  "note": "Give the full player a clean landscape layout when a phone is rotated so controls, cover art, and lyrics remain easy to use.",
+  "proposal": true,
+  "size": "S",
+  "needs": [],
+  "from": "owner"
+ },
+ "N-64": {
+  "kind": "feature",
+  "title": "Faster Soulseek downloads for whole albums",
+  "note": "Fetch and upgrade whole albums faster through Soulseek on top of the lossless tier instead of handling one song at a time.",
+  "proposal": true,
+  "size": "M",
+  "needs": [
+   {
+    "id": "P4-04",
+    "mark": "d"
+   }
+  ],
+  "from": "owner"
  }
 }
