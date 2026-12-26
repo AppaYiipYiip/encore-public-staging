@@ -494,9 +494,14 @@ class Lossless:
         }
         account.update({key: value for key, value in made_once.items() if not stored.get(key)})
         account.update({RUN_SHARE: chosen, RUN_FOLDER: folder_, RUN_TRIES: "0", RUN_PAUSE: ""})
+        was_running = self.mode() == RUNS
         settings.put_many(account, by)
         ops_addon.set_state(self._db, lambda _: OFF, ADDON.id, RUNS, by=by, risk_text_version=risk_version)
         self._trying_since = None
+        if was_running and any(
+            stored.get(key) != value for key, value in account.items() if key in (RUN_NAME, RUN_PASSWORD, RUN_SHARE, RUN_FOLDER)
+        ):
+            self._requeue()  # slskd starts again with them
         if apply:
             self.reconcile()
 
@@ -507,7 +512,10 @@ class Lossless:
         if not self.accepted():
             raise _accept_first()
         chosen, folder_ = self._checked_share(share, folder)
+        stored = HostSettings(self._db).get_many(RUN_SHARE, RUN_FOLDER)
         HostSettings(self._db).put_many({RUN_SHARE: chosen, RUN_FOLDER: folder_}, by)
+        if (stored.get(RUN_SHARE), stored.get(RUN_FOLDER, "")) != (chosen, folder_):
+            self._requeue()  # slskd starts again to offer something else
         self.reconcile()
 
     def _checked_share(self, share: object, folder: object) -> tuple[str, str]:

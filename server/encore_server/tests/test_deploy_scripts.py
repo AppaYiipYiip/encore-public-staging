@@ -574,3 +574,64 @@ def test_a_soulseek_program_that_cannot_be_started_never_stops_the_rest(
     if started is not None:
         assert calls.read_text(encoding="utf-8").splitlines() == started
     assert ("Soulseek program could not be started" in done.stdout) is (fails == "slskd")
+
+
+def soulseek_command(tmp_path: Path, *arguments: str, stdin: str = "", accepted: int = 0) -> tuple[int, str, list[str], str]:
+    """`encore soulseek ...` with the container stood in for: what it printed, what it asked the server, and what it fed in. No person is at the keyboard."""
+    calls, fed = tmp_path / "calls", tmp_path / "fed"
+    body = "\n".join(
+        [
+            "set -Eeuo pipefail",
+            'say() { printf "%s\\n" "$*"; }',
+            'die() { echo "die: $*"; exit 1; }',
+            "need_root() { :; }",
+            f"""dc() {{
+    shift 5
+    echo "$*" >>"{shell_path(calls)}"
+    case "$*" in
+        *"op soulseek warning") printf 'version=2\\naccepted={accepted}\\nlabel=I have read this and I take responsibility\\nYou must be 18 or older.\\n' ;;
+        *) cat >>"{shell_path(fed)}" ;;
+    esac
+}}""",
+            function("soulseek_accept"),
+            function("soulseek_setup"),
+            function("cmd_soulseek"),
+            'cmd_soulseek "$@"',
+        ]
+    )
+    done = subprocess.run(
+        [BASH, "-c", body, "encore", *arguments],
+        input=stdin,
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        check=False,
+        timeout=60,
+    )
+    asked = calls.read_text(encoding="utf-8").splitlines() if calls.exists() else []
+    return done.returncode, done.stdout + done.stderr, asked, fed.read_text(encoding="utf-8") if fed.exists() else ""
+
+
+@pytest.mark.parametrize(
+    "command", [("on",), ("setup",), ("setup", "--share", "library"), ("connect", "http://slskd.invalid:5030")]
+)
+def test_without_a_person_nothing_is_turned_on_or_connected_without_the_accept_flag(
+    tmp_path: Path, command: tuple[str, ...]
+) -> None:
+    code, said, asked, fed = soulseek_command(tmp_path, *command, stdin="I have read this and I take responsibility\nkey\n")
+    assert code != 0 and "--accept-responsibility" in said and "18 or older" in said, said
+    assert [line for line in asked if "warning" not in line] == [] and fed == "", (
+        "the server was asked for nothing but the warning"
+    )
+
+
+def test_setup_without_a_person_shares_nothing_and_never_puts_the_password_on_a_command_line(tmp_path: Path) -> None:
+    code, said, asked, _ = soulseek_command(tmp_path, "setup", "--accept-responsibility")
+    assert code == 0, said
+    assert asked[-1] == "python -m encore_server op soulseek setup --share nothing --risk-version 2"
+    code, said, asked, fed = soulseek_command(
+        tmp_path, "setup", "--name", "Their Name", "--share", "downloads", "--accept-responsibility", stdin="s3cret pass\n"
+    )
+    assert code == 0, said
+    assert asked[-1] == "python -m encore_server op soulseek setup --share downloads --name Their Name --risk-version 2"
+    assert "s3cret pass" in fed and not any("s3cret" in line for line in asked)

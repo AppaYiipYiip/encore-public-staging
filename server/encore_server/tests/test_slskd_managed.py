@@ -5,6 +5,7 @@ slskd itself is replaced by `slskd_fake.py`; the real program is proved in `e2e/
 
 from __future__ import annotations
 
+import io
 import json
 import os
 import re
@@ -16,12 +17,14 @@ import httpx
 import pytest
 
 from encore_server.addons.lossless import ACCEPT_LABEL, ADDON
+from encore_server.config import Settings
 from encore_server.errors import ApiError
 from encore_server.host_settings import HostSettings, addon_key
 from encore_server.lossless import managed
 from encore_server.lossless.service import RUN_KEY, RUN_NAME, RUN_PASSWORD, Lossless
 from encore_server.lossless.slskd import Slskd
 from encore_server.ops import addon as ops_addon
+from encore_server.ops import cli
 from tests.test_lossless import ARTIST, Rig
 
 VERSION = ADDON.risk_text_version
@@ -438,3 +441,41 @@ def test_what_soulseek_did_is_counted_and_a_ban_slows_the_searching(own: Own) ->
     assert own.service._pace("d", again=False) == "wait", "a slower pace holds longer"  # noqa: SLF001
     own.rig.clock.now += 90
     assert own.service._pace("d", again=False) is None  # noqa: SLF001
+
+
+def test_a_song_in_hand_is_asked_again_when_slskd_is_started_again_with_other_choices(own: Own) -> None:
+    own.setup()
+    own.service.want(own.rig.ref, by="x")
+    with own.rig.db.tx() as conn:
+        conn.execute('UPDATE lossless_want SET state = \'searching\', detail = \'{"search": "s1", "mode": "runs"}\'')
+    own.service.change_share("nothing", None, by="p")
+    assert own.service.requests()[0]["state"] == "searching", "nothing changed, nothing is started again"
+    own.service.change_share("library", None, by="p")
+    assert own.service.requests()[0]["state"] == "queued"
+
+
+def test_the_command_sets_it_up_without_writing_slskds_settings_itself(own: Own, tmp_path: Path) -> None:
+    """`encore soulseek setup` runs as another process (and another user): it stores the choices, and the server's worker writes the file."""
+    settings = Settings(
+        data_dir=own.rig.db.path.parent, music_dir=own.rig.music, navidrome_url="http://navidrome.invalid", slskd_dir=own.folder
+    )
+    sign = own.folder / managed.ALIVE_NAME
+    sign.write_text("idle\n")  # now, by the real clock: the command has its own
+
+    def run(*argv: str, stdin: str = "") -> tuple[int, str, str]:
+        out, err = io.StringIO(), io.StringIO()
+        code = cli.command(["soulseek", *argv], settings=settings, out=out, err=err, stdin=io.StringIO(stdin))
+        return code, out.getvalue(), err.getvalue()
+
+    code, _, err = run("setup", "--share", "nothing")
+    assert code == 1 and "accept it first" in err and HostSettings(own.rig.db).get(RUN_NAME) is None
+    code, out, _ = run("setup", "--share", "nothing", "--risk-version", str(VERSION))
+    assert code == 0 and "You are sharing nothing." in out
+    assert not own.config_is_there(), "only the server writes it"
+    assert json.loads(HostSettings(own.rig.db).get("accepted.lossless") or "{}")["by"] == "command"
+    code, out, _ = run("setup", "--share", "library", "--name", "Their Name", "--risk-version", str(VERSION), stdin="pass word\n")
+    assert code == 0 and "sharing nothing" not in out
+    assert own.service.account() == {"name": "Their Name", "password": "pass word", "made": False}
+    own.service.reconcile()
+    assert own.written()["soulseek"]["username"] == "Their Name"
+    assert run("setup", "--name", "x", "--risk-version", str(VERSION))[0] == 2, "what to share has no default here"
