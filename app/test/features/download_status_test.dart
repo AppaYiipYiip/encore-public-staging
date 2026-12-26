@@ -219,6 +219,28 @@ void main() {
     expect(retried, [target]);
   });
 
+  testWidgets(
+      'no Try again now where the phone says "needs attention" but nothing can change',
+      (tester) async {
+    await tester.pumpWidget(MaterialApp(
+      theme: buildEncoreTheme(EncoreColors.dark(), brightness: Brightness.dark),
+      home: Builder(
+          builder: (context) => TextButton(
+              onPressed: () => showDownloadSheet(context,
+                  name: 'Mix',
+                  state: const PinState(
+                      pinned: true, total: 20, done: 3, failed: 2),
+                  line: stuck(2),
+                  failures: lost(2)),
+              child: const Text('open'))),
+    ));
+    await tester.tap(find.text('open'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Song 0: Not found on YouTube'), findsOneWidget);
+    expect(find.text('Try again now'), findsNothing);
+  });
+
   testWidgets('Keep downloaded closes the sheet and changes nothing',
       (tester) async {
     await show(tester, line: stuck(21), failures: lost(21));

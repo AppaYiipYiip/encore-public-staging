@@ -43,7 +43,13 @@ def classify_failure(stderr: str) -> str:
         return "age_restricted"
     # Before the phrases of a gone video: YouTube's rate limit reads "Video unavailable. This content isn't available, try again later. The current
     # session has been rate-limited", and a long download of a playlist is exactly what meets it.
-    if "rate-limited" in s or "try again later" in s or "sign in to confirm" in s or "not a bot" in s or "http error 429" in s:
+    if (
+        "rate-limited" in s
+        or "content isn't available, try again later" in s
+        or "sign in to confirm" in s
+        or "not a bot" in s
+        or "http error 429" in s
+    ):
         return "blocked"
     if any(phrase in s for phrase in _GONE_PHRASES):
         return "unavailable"

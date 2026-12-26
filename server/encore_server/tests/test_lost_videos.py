@@ -93,6 +93,29 @@ def test_songs_that_already_failed_get_their_video_back_and_are_tried_again(rig:
     assert progress(rig, made["playlistId"])["ready"] == 3
 
 
+def test_a_keep_that_searched_a_moment_before_the_video_was_attached_is_tried_again(rig: Rig) -> None:
+    rig.playlist = playlist(*VIDEOS)
+    made = rig.imported()
+    failed_as_not_found(rig)
+
+    rig.svc.video_repair.run_once()
+
+    assert progress(rig, made["playlistId"])["queued"] == 3
+
+
+def test_matching_takes_the_playlists_video_before_searching_by_name(rig: Rig) -> None:
+    made = old_import(rig)
+    sql(rig, "UPDATE import SET state = 'running'")
+    sql(rig, "UPDATE import_entry SET state = 'pending'")
+    for ref in made["refs"]:
+        rig.svc.scheduler.submit("match", ref["id"], None)
+
+    rig.drain()
+
+    assert videos_of(rig) == list(VIDEOS)
+    assert rig.source.looked_up == []
+
+
 def test_an_old_import_without_its_song_list_reads_its_link_again_once(rig: Rig) -> None:
     only_by_video(rig)
     made = old_import(rig)

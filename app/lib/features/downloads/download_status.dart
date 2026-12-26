@@ -417,10 +417,11 @@ class _DownloadSheet extends StatelessWidget {
     // Stop is offered while songs are coming (the line says so): not on a finished download, not on one with only songs that did not come, and not
     // on the line a plain music server has always had (no Stop is drawn for it).
     final canStop = !isStopped && line != null && line!.canStop;
-    // Asking again is offered for what the phone could not take and for what the server could not get.
+    // Asking again is offered only when it can change something: where songs did not come, the line says whether it can (a download the phone
+    // calls "needs attention" may hold nothing but songs nobody can get).
+    final lost = line != null && line!.failed > 0;
     final canTryAgain = !isStopped &&
-        (state.phase == PinPhase.attention ||
-            (line != null && line!.failed > 0 && line!.canRetry));
+        (lost ? line!.canRetry : state.phase == PinPhase.attention);
     return SafeArea(
       // The rows can be taller than a small phone with large text (the sheet has a row more since N-39, and each row a line): it scrolls instead of
       // running off the bottom.

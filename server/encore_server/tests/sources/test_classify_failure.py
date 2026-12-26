@@ -16,7 +16,9 @@ CASES = [
     ),
     ("blocked", "ERROR: [youtube] x: Sign in to confirm you're not a bot. Use --cookies-from-browser"),
     ("blocked", "ERROR: Unable to download API page: HTTP Error 429: Too Many Requests"),
+    ("blocked", "ERROR: [youtube] x: Video unavailable. This content isn't available, try again later."),
     # Passing failures: asked again.
+    ("download_failed", "ERROR: [youtube] x: An error occurred. Please try again later."),
     ("download_failed", "ERROR: [youtube] x: Unable to download API page: HTTP Error 503: Service Unavailable"),
     (
         "download_failed",
