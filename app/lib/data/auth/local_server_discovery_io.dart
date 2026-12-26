@@ -43,12 +43,15 @@ Future<List<DiscoveredServer>> findLocalServers() async {
       timeout: const Duration(seconds: 2),
     )) {
       var name = _instanceName(pointer.domainName);
+      String? serverId;
       await for (final txt in client.lookup<TxtResourceRecord>(
         ResourceRecordQuery.text(pointer.domainName),
         timeout: const Duration(milliseconds: 700),
       )) {
         final fromTxt = _txtValue(txt.text, 'name');
         if (fromTxt != null && fromTxt.isNotEmpty) name = fromTxt;
+        final fromId = _txtValue(txt.text, 'id');
+        if (fromId != null && fromId.isNotEmpty) serverId = fromId;
       }
       if (name.isEmpty) continue;
       await for (final service in client.lookup<SrvResourceRecord>(
@@ -63,7 +66,8 @@ Future<List<DiscoveredServer>> findLocalServers() async {
           final host = record.address.address;
           if (host == '0.0.0.0' || host.startsWith('127.')) continue;
           final uri = Uri(scheme: 'http', host: host, port: service.port);
-          found[uri.toString()] = DiscoveredServer(name: name, address: uri);
+          found[uri.toString()] =
+              DiscoveredServer(name: name, address: uri, serverId: serverId);
         }
       }
       if (found.length >= 8) break;

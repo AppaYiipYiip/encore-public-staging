@@ -85,6 +85,8 @@ class _ConnectScreenState extends ConsumerState<ConnectScreen> {
   bool _lookingNearby = false;
   String? _nearbyError;
   List<DiscoveredServer> _nearbyServers = const [];
+  DiscoveredServer? _nearbyPick;
+  bool _nearbyConfirmed = false;
   String? _step;
   String? _error;
 
@@ -117,9 +119,22 @@ class _ConnectScreenState extends ConsumerState<ConnectScreen> {
 
   void _useNearbyServer(DiscoveredServer server) {
     setState(() {
+      _nearbyPick = server;
+      _nearbyConfirmed = false;
       _address.text = server.address.toString();
       _error = null;
     });
+  }
+
+  void _addressEdited(String value) {
+    final pick = _nearbyPick;
+    if (pick == null) return;
+    if (value.trim() != pick.address.toString()) {
+      setState(() {
+        _nearbyPick = null;
+        _nearbyConfirmed = false;
+      });
+    }
   }
 
   @override
@@ -177,6 +192,13 @@ class _ConnectScreenState extends ConsumerState<ConnectScreen> {
 
   Future<void> _connect() async {
     if (!_formKey.currentState!.validate()) return;
+    if (_nearbyPick != null && !_nearbyConfirmed) {
+      setState(() {
+        _error =
+            'Check that this is the address the owner showed you, then confirm it.';
+      });
+      return;
+    }
     setState(() {
       _busy = true;
       _error = null;
@@ -201,6 +223,7 @@ class _ConnectScreenState extends ConsumerState<ConnectScreen> {
         endpoints: endpoints,
         username: _user.text.trim(),
         password: _password.text,
+        expectedId: _nearbyPick?.serverId,
         onStep: (s) {
           if (mounted) setState(() => _step = s);
         },
@@ -350,6 +373,7 @@ class _ConnectScreenState extends ConsumerState<ConnectScreen> {
                         enabled: !_busy,
                         keyboardType: TextInputType.url,
                         autocorrect: false,
+                        onChanged: _addressEdited,
                         decoration: const InputDecoration(
                           labelText: 'Server address',
                           helperText: 'For example 192.168.1.10:4533',
@@ -357,6 +381,30 @@ class _ConnectScreenState extends ConsumerState<ConnectScreen> {
                         validator: (v) =>
                             ServerSetupService.validateAddress(v ?? ''),
                       ),
+                      if (_nearbyPick != null) ...[
+                        const SizedBox(height: Space.md),
+                        Text(
+                          'Found on this Wi-Fi: ${_nearbyPick!.address}',
+                          style: context.text.bodyMedium,
+                        ),
+                        const SizedBox(height: Space.xs),
+                        Text(
+                          'This server is not verified. Check that this is the '
+                          'address the owner showed you.',
+                          style: context.text.bodyMedium,
+                        ),
+                        CheckboxListTile(
+                          contentPadding: EdgeInsets.zero,
+                          value: _nearbyConfirmed,
+                          onChanged: _busy
+                              ? null
+                              : (value) => setState(
+                                  () => _nearbyConfirmed = value ?? false),
+                          title: const Text(
+                              'This matches the address the owner showed'),
+                          controlAffinity: ListTileControlAffinity.leading,
+                        ),
+                      ],
                       const SizedBox(height: Space.md),
                     ],
                     TextFormField(

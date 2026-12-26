@@ -1,8 +1,13 @@
 import 'dart:async';
 
+import 'package:drift/native.dart';
 import 'package:encore/app/providers.dart';
+import 'package:encore/core/result.dart';
+import 'package:encore/data/auth/credential_store.dart';
 import 'package:encore/data/auth/local_server_discovery.dart';
+import 'package:encore/data/auth/server_setup_service.dart';
 import 'package:encore/data/db/app_database.dart';
+import 'package:encore/data/sync/endpoint_resolver.dart';
 import 'package:encore/domain/connect_link.dart';
 import 'package:encore/features/people/people_providers.dart';
 import 'package:flutter/material.dart';
@@ -69,6 +74,7 @@ void main() {
               DiscoveredServer(
                 name: 'Maple home',
                 address: Uri.parse('http://192.168.1.44:4533'),
+                serverId: 'maplehomeserverid000001',
               ),
             ]),
           ),
@@ -87,6 +93,61 @@ void main() {
             .text,
         'http://192.168.1.44:4533',
       );
+      expect(find.text('Found on this Wi-Fi: http://192.168.1.44:4533'),
+          findsOneWidget);
+      expect(find.textContaining('not verified'), findsOneWidget);
+      await closeApp(tester, app.db);
+    });
+
+    testWidgets(
+        'a nearby find does not send the password until the address is confirmed and the key matches',
+        (tester) async {
+      final setup = _RecordingSetup();
+      final app = await pumpApp(
+        tester,
+        seeded: false,
+        overrides: [
+          localServerDiscoveryProvider.overrideWithValue(
+            LocalServerDiscoveryFake([
+              DiscoveredServer(
+                name: 'Maple home',
+                address: Uri.parse('http://192.168.1.44:4533'),
+                serverId: 'maplehomeserverid000001',
+              ),
+            ]),
+          ),
+          serverSetupServiceProvider.overrideWith((ref) => setup),
+        ],
+      );
+      await settle(tester);
+      await tester.tap(find.text('Maple home'));
+      await settle(tester);
+      await tester.enterText(
+          find.widgetWithText(TextFormField, 'Username'), 'ana');
+      await tester.enterText(
+          find.widgetWithText(TextFormField, 'Password'), 'a-test-password');
+      await tester.scrollUntilVisible(find.text('Connect'), 200,
+          scrollable: find.byType(Scrollable).first);
+      await tester.tap(find.text('Connect'));
+      await settle(tester);
+      expect(setup.checks, isEmpty,
+          reason: 'the password must not leave before the person confirms');
+      expect(
+          find.text(
+              'Check that this is the address the owner showed you, then confirm it.'),
+          findsOneWidget);
+
+      await tester.scrollUntilVisible(
+          find.text('This matches the address the owner showed'), 200,
+          scrollable: find.byType(Scrollable).first);
+      await tester.tap(find.text('This matches the address the owner showed'));
+      await settle(tester);
+      await tester.scrollUntilVisible(find.text('Connect'), 200,
+          scrollable: find.byType(Scrollable).first);
+      await tester.tap(find.text('Connect'));
+      await settle(tester);
+      expect(setup.checks, hasLength(1));
+      expect(setup.checks.single.expectedId, 'maplehomeserverid000001');
       await closeApp(tester, app.db);
     });
 
@@ -219,4 +280,26 @@ void main() {
       await closeApp(tester, db);
     });
   });
+}
+
+class _RecordingSetup extends ServerSetupService {
+  _RecordingSetup()
+      : super(
+          db: AppDatabase(NativeDatabase.memory()),
+          credentials: InMemoryCredentialStore(),
+        );
+
+  final List<({String? expectedId})> checks = [];
+
+  @override
+  Future<Result<ServerCheckReport>> check({
+    required List<ServerEndpoint> endpoints,
+    required String username,
+    required String password,
+    void Function(String step)? onStep,
+    String? expectedId,
+  }) async {
+    checks.add((expectedId: expectedId));
+    return const Result.err(AuthFailure('refused'));
+  }
 }
