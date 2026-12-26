@@ -79,6 +79,15 @@ def test_an_invitation_never_makes_an_owner(rig: Rig) -> None:
     assert joined.json()["person"]["role"] == "member"
 
 
+def test_the_invitation_form_post_is_rate_limited_per_address(rig: Rig) -> None:
+    code = rig.invite()["code"]
+    statuses = [send(rig, "AAAA-BBBB-CCCC").status_code for _ in range(12)]
+
+    assert statuses[:10] == [404] * 10 and statuses[10] == 429
+    assert send(rig, code).status_code == 429, "a live invitation is not spent while the address is slowed"
+    assert rig.admin.created == []
+
+
 def test_every_dead_invitation_form_gets_the_very_same_page(rig: Rig) -> None:
     used = rig.invite()["code"]
     assert send(rig, used).status_code == 200

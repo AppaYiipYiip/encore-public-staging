@@ -326,6 +326,8 @@ def _join_from_form(code: str, request: Request, username: str, password: str, a
             return _join_form(request, code, key, "The two passwords are not the same. Type them again.", username, 400)
         made = accounts_of(request).join(code, username, password, username, "Browser", None, device_kind="web")
     except ApiError as error:
+        if error.code == "rate_limited":
+            raise
         if error.code == "not_found" or _join_live(request, code) is None:
             return _join_dead()
         return _join_form(request, code, key, error.message, username, error.status)
