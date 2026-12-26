@@ -1,7 +1,7 @@
-"""The Encore server's side of the helper (docs/36 section 3): one request line over a local socket, one answer, the seven actions and no others.
+"""The Encore server's side of the helper (docs/36 section 3): one request line over a local socket, one answer, the nine actions and no others.
 
 The helper runs as root on the computer and does a few fixed things; this module is the only way the server asks. It sends `TOKEN ACTION` and reads `result:`, `item:`, `done:` and `failed:` lines
-until the helper closes the connection. **Nothing here can name anything but one of the seven actions** (a request for another one never leaves this process), no action takes an argument, and no
+until the helper closes the connection. **Nothing here can name anything but one of the nine actions** (a request for another one never leaves this process), no action takes an argument, and no
 answer is trusted beyond its shape: a line that is not one of the four kinds is dropped, the answer is capped, and an answer that does not end in `done:` or `failed:` is an unavailable helper.
 """
 
@@ -17,7 +17,7 @@ from pathlib import Path
 from .config import Settings
 
 #: The whole list (docs/36 section 3). Restore and update are not here on purpose.
-ACTIONS = frozenset({"status", "backup.make", "backup.list", "away.status", "away.on", "away.off", "restart"})
+ACTIONS = frozenset({"status", "backup.make", "backup.list", "away.status", "away.on", "away.off", "restart", "music.copy", "move.pack"})
 MAX_ANSWER_BYTES = 64 * 1024
 #: A change may take longer than a read (a backup of a big library); each stays under the helper session's own limit of 300 seconds.
 TIMEOUTS = {"backup.make": 240.0}

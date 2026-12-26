@@ -111,8 +111,8 @@ def test_nothing_but_a_listed_action_ever_leaves_this_process(action: str) -> No
     assert connected == []
 
 
-def test_there_are_seven_actions_and_restore_and_update_are_not_among_them() -> None:
-    assert {"status", "backup.make", "backup.list", "away.status", "away.on", "away.off", "restart"} == ACTIONS
+def test_there_are_nine_actions_and_restore_and_update_are_not_among_them() -> None:
+    assert {"status", "backup.make", "backup.list", "away.status", "away.on", "away.off", "restart", "music.copy", "move.pack"} == ACTIONS
 
 
 def test_a_computer_without_the_helper_says_how_to_get_it(tmp_path: Path) -> None:

@@ -9,6 +9,10 @@
 #   encore backup               a locked copy of the accounts, playlists and likes (kept in /opt/encore/backups, the newest 7)
 #   encore restore FILE         put such a copy back (asks for the backup key; what is here now is set aside, not deleted)
 #   encore autobackup on|off|status   the nightly backup (on by default)
+#   encore music-backup to FOLDER     pick where copies of your music go (a second disk)
+#   encore music-backup [status]      copy the music there now: only new and changed files; nothing is ever deleted
+#   encore move pack [FOLDER] [--without-music]   moving to another computer: the music and a locked backup, into one folder
+#   encore move restore FOLDER [--yes] [--key-file FILE]   on the new computer, after installing Encore there: put both back
 #   encore addon list | ID STATE   the optional things Encore does (docs/35): who runs each, and change one (the admin pages do the same)
 #   encore soulseek             lossless copies of songs from Soulseek (setup | connect | downloads FOLDER | on | off | find WORDS | get ID)
 #   encore apply                recreate the Encore server so that it reads the settings now in .env (the helper runs it after an away address change)
@@ -419,7 +423,10 @@ lock_old_backups() {
 settings_after_restore() {
     local drop='^ENCORE_NAVIDROME_ADMIN_(USER|PASSWORD)='
     if grep -q '^ENCORE_PASSWORD_KEY=' <<<"$1"; then drop='^(ENCORE_NAVIDROME_ADMIN_(USER|PASSWORD)|ENCORE_PASSWORD_KEY)='; fi
-    { grep -vE "$drop" "$DIR/.env" || true; printf '%s\n' "$1"; }
+    local names
+    # a setting a move brings replaces this computer's line of the same name
+    names="$(sed -n 's/^\(ENCORE_[A-Z_]*\)=.*/\1/p' <<<"$1" | paste -sd'|' -)"
+    { grep -vE "$drop" "$DIR/.env" | grep -vE "^(${names:-ENCORE_NONE})=" || true; printf '%s\n' "$1" | grep . || true; }
 }
 # What a restore carries over from the backup's settings file: the music server's administrator login, and the password key when the backup has one.
 carried_settings() { grep -E '^(ENCORE_NAVIDROME_ADMIN_(USER|PASSWORD)|ENCORE_PASSWORD_KEY)=' "$1" || true; }
@@ -754,6 +761,167 @@ cmd_funnel() {
     esac
 }
 
+# ---------------------------------------------------------------------------------------------------------------- the music copy (N-05) and the move (P3-08)
+# The place is picked at the computer only (`encore music-backup to FOLDER`): the admin pages can ask for a copy INTO it and never say where. It holds Music/ and, for a move, Backup/.
+# A marker file in it proves the disk is really there.
+PLACE_MARK=.encore-backup-place
+MUSIC_LOCK="$DIR/.music-copy.lock"
+MUSIC_RECORD="$DIR/music-backup-record.txt"
+music_dir() { local d; d="$(env_value ENCORE_MUSIC_DIR)"; printf '%s' "${d:-/srv/music}"; }
+# Checks a folder for the copy and marks it. Sets PLACE to its real path.
+use_place() {
+    local folder="$1" music inst
+    case "$folder" in /*) ;; *) die "Give the whole path of the folder, starting with /" ;; esac
+    case "$folder" in *[$'\n\r',]*) die "The folder cannot contain a comma or a line break." ;; esac
+    [ -d "$folder" ] || die "There is no folder $folder on this computer."
+    PLACE="$(realpath -e -- "$folder")"
+    music="$(realpath -m -- "$(music_dir)")"
+    inst="$(realpath -m -- "$DIR")"
+    if holds_more_than_downloads "$PLACE" "$music" "$inst"; then die "$PLACE cannot hold the copy (the whole disk, a system folder, Encore's own folder, or a folder around your music). Give a folder on another disk."; fi
+    case "$PLACE/" in "$music"/*) die "$PLACE is inside your music folder. The copy belongs somewhere else, best on another disk." ;; esac
+    : >"$PLACE/$PLACE_MARK" || die "Nothing can be written into $PLACE."
+}
+picked_place() {
+    local place
+    place="$(env_value ENCORE_MUSIC_BACKUP_DIR)"
+    [ -n "$place" ] || die "No place for the copy is picked yet: sudo encore music-backup to FOLDER"
+    [ -f "$place/$PLACE_MARK" ] || die "The folder $place is not there (is the disk plugged in?). Pick it again with: sudo encore music-backup to FOLDER"
+    printf '%s' "$place"
+}
+# One copy at a time, on a lock of its own: a copy can take hours and must not hold up an update or the nightly backup.
+music_lock() {
+    exec 6>"$MUSIC_LOCK" || die "The lock file $MUSIC_LOCK could not be made."
+    flock -n 6 || die "A copy of the music is already running."
+}
+music_running() { [ -e "$MUSIC_LOCK" ] && ! ( flock -n 6 ) 6>>"$MUSIC_LOCK" 2>/dev/null; }
+record_music() { # RESULT MESSAGE
+    printf 'at=%s\nresult=%s\nmessage=%s\n' "$(date +%s)" "$1" "$2" >"$MUSIC_RECORD"
+}
+# copy_music FROM TO [--need-marker]: the server's own copier, in a throwaway container. --mount, not -v: a folder that is not there is an error, never silently made.
+copy_music() {
+    local from="$1" to="$2" extra=() out
+    shift 2
+    [ "${1:-}" = --need-marker ] && extra=(--need-marker)
+    case "$from$to" in *,*) die "A folder with a comma in its name cannot be copied." ;; esac
+    out="$(backup_tool 0:0 --mount "type=bind,source=$from,target=/from,readonly" --mount "type=bind,source=$to,target=/to" "$(image_ref)" \
+        -m encore_server music-copy --from /from --to /to ${extra[@]+"${extra[@]}"} 2>&1)" \
+        || die "$(printf '%s\n' "$out" | sed -n 's/^music-copy: //p' | head -1 | grep . || echo "The music could not be copied.")"
+    COPY_SUMMARY="$(printf '%s\n' "$out" | grep '^copied=' | tail -1)"
+}
+count_of() { printf '%s\n' "$COPY_SUMMARY" | tr ' ' '\n' | sed -n "s/^$1=//p"; }
+copy_words() {
+    local words
+    words="$(count_of copied) copied, $(count_of unchanged) already there"
+    [ "$(count_of kept-newer)" = 0 ] || words="$words, $(count_of kept-newer) newer in the copy and left alone"
+    [ "$(count_of links)" = 0 ] || words="$words, $(count_of links) link(s) not followed"
+    printf '%s' "$words"
+}
+# The music into PLACE/Music, recorded either way so that the admin pages can say how it went.
+music_to_place() {
+    local place="$1" from said
+    from="$(music_dir)"
+    [ -d "$from" ] || die "The music folder $from is not there."
+    # the marker is in the place itself, so the whole place is mounted and Music/ is made inside it
+    [ -f "$place/$PLACE_MARK" ] || die "The folder $place is not there (is the disk plugged in?)."
+    mkdir -p "$place/Music"
+    : >"$place/Music/$PLACE_MARK"
+    if ! said="$( (copy_music "$from" "$place/Music" --need-marker; printf 'summary=%s\n' "$COPY_SUMMARY") 2>&1)"; then
+        record_music failed "$(helper_message "$said")"
+        die "$(helper_message "$said")"
+    fi
+    COPY_SUMMARY="$(printf '%s\n' "$said" | sed -n 's/^summary=//p')"
+    if [ "$(count_of failed)" != 0 ]; then
+        record_music failed "$(count_of failed) file(s) could not be copied ($(copy_words))."
+        die "$(count_of failed) file(s) could not be copied ($(copy_words)). Run it again; see that the disk is healthy."
+    fi
+    record_music ok "$(copy_words)"
+}
+
+cmd_music_backup() {
+    need_root music-backup
+    local place
+    case "${1:-run}" in
+        to)
+            [ $# -eq 2 ] || die "Use:  encore music-backup to FOLDER"
+            use_place "$2"
+            set_env ENCORE_MUSIC_BACKUP_DIR "$PLACE"
+            ok "Copies of your music go to $PLACE/Music. Make one now with:  sudo encore music-backup"
+            ;;
+        run)
+            place="$(picked_place)"
+            music_lock
+            say "  … Copying your music to $place/Music (the first time can take hours)"
+            music_to_place "$place"
+            ok "Your music is copied: $(copy_words)"
+            ;;
+        status)
+            say "  Place: $(env_value ENCORE_MUSIC_BACKUP_DIR | grep . || echo "not picked (sudo encore music-backup to FOLDER)")"
+            if music_running; then say "  A copy is running now."; elif [ -f "$MUSIC_RECORD" ]; then
+                say "  Last: $(date -d "@$(record_value "$MUSIC_RECORD" at)" '+%F %H:%M') $(record_value "$MUSIC_RECORD" result): $(record_value "$MUSIC_RECORD" message)"
+            fi
+            ;;
+        *) die "Use:  encore music-backup [to FOLDER | status]" ;;
+    esac
+}
+
+# The settings of the old computer that a move takes along. Never the port, the folders, the addresses, the helper, the setup code, the proxies or the image: those are this computer's.
+MOVE_SETTINGS='ENCORE_(SERVER_NAME|TIME_ZONE|YOUTUBE|YOUTUBE_PACE_S|CATALOGUE|LYRICS|RECOMMENDATIONS|ALBUM_PASS|AUTO_TOOLS|MUSIC_WEB_PAGE|SCAN_EVERY_MIN|MIN_FREE_GB|KEEP|KEEP_AFTER_PLAY_DAYS|LOG_LEVEL)'
+
+move_pack() {
+    local folder="" music=1 arg archive said name
+    for arg in "$@"; do
+        case "$arg" in --without-music) music=0 ;; -*) die "Unknown option: $arg" ;; *) folder="$arg" ;; esac
+    done
+    backup_is_locked || die "A backup that leaves this computer must be locked: run  sudo encore secure  first."
+    if [ -n "$folder" ]; then use_place "$folder"; else PLACE="$(picked_place)"; fi
+    music_lock
+    if [ "$music" = 1 ]; then
+        say "  … Copying your music (the first time can take hours)"
+        music_to_place "$PLACE"
+        ok "Music: $(copy_words)"
+    fi
+    # The databases last, so that what happened while the music was copied is in them.
+    said="$( (UPDATE_BACKUP_NAME=1 cmd_backup --quiet) 2>&1)" || die "$(helper_message "$said")"
+    archive="$(printf '%s\n' "$said" | sed -n 's/^archive=//p' | tail -1)"
+    case "$archive" in *.age) ;; *) die "The backup was not locked, so it was not copied." ;; esac
+    name="$(basename "$archive")"
+    mkdir -p "$PLACE/Backup"
+    { cp -- "$archive" "$PLACE/Backup/$name.part" && mv -- "$PLACE/Backup/$name.part" "$PLACE/Backup/$name"; } || die "The backup could not be copied into $PLACE/Backup."
+    ok "Packed in $PLACE"
+    note "On the new computer: install Encore, plug this in, then:  sudo encore move restore THE-FOLDER   (have your backup key ready)."
+    note "What happens on this server from now on does not move. Stop it (sudo encore stop) before the new one is used."
+}
+
+move_restore() {
+    local folder="" rest=() newest
+    while [ $# -gt 0 ]; do
+        case "$1" in
+            --yes | -y) rest+=("$1") ;;
+            --key-file) rest+=("$1" "${2:?--key-file needs a file}"); shift ;;
+            -*) die "Unknown option: $1" ;;
+            *) folder="$1" ;;
+        esac
+        shift
+    done
+    [ -n "$folder" ] || die "Say which folder:  encore move restore FOLDER"
+    [ -d "$folder/Backup" ] || die "$folder holds no packed server (there is no Backup folder in it)."
+    folder="$(realpath -e -- "$folder")"
+    newest="$(backups_in "$folder/Backup" | head -1)"
+    [ -n "$newest" ] || die "There is no backup in $folder/Backup."
+    music_lock
+    MOVE_FROM="$folder" cmd_restore "$newest" ${rest[@]+"${rest[@]}"}
+    note "Away from home is set up per computer: sudo encore funnel on. If this computer has another home address, phones may ask for the server's address once."
+}
+
+cmd_move() {
+    need_root move
+    case "${1:-}" in
+        pack) shift; move_pack "$@" ;;
+        restore) shift; move_restore "$@" ;;
+        *) die "Use:  encore move pack [FOLDER] [--without-music]   or   encore move restore FOLDER" ;;
+    esac
+}
+
 cmd_backup() {
     need_root backup
     local quiet=0 stamp work stage archive pool="$BACKUP_DIR" keep="$KEEP_BACKUPS" n=1 said plain
@@ -896,6 +1064,20 @@ cmd_restore() {
     if [ "$yes" != 1 ]; then
         read -r -p "  Type  restore  to go on: " answer </dev/tty || answer=""
         [ "$answer" = restore ] || die "Nothing was changed."
+    fi
+    # A move: the music first, so that the music server never opens the moved database over an empty folder. Only newer and missing files are written.
+    if [ -n "${MOVE_FROM:-}" ]; then
+        if [ -d "$MOVE_FROM/Music" ]; then
+            say "  … Copying your music back (this can take hours)"
+            copy_music "$MOVE_FROM/Music" "$(music_dir)"
+            [ "$(count_of failed)" = 0 ] || die "$(count_of failed) music file(s) could not be copied, so nothing else was changed. Run it again."
+            ok "Music: $(copy_words)"
+            # the server, which runs as user 1000, writes in its own folder
+            if [ -d "$(music_dir)/Encore" ]; then chown -R 1000:1000 "$(music_dir)/Encore" 2>/dev/null || note "The Encore folder inside your music could not be given to the server."; fi
+        else
+            note "This folder holds no music: put your music in $(music_dir) yourself."
+        fi
+        keep="$keep"$'\n'"$(grep -E "^$MOVE_SETTINGS=" "$work/env" || true)"
     fi
     stamp="$(date -u +%Y%m%d-%H%M%S)"
     aside="$DIR/before-restore-$stamp"
@@ -1468,7 +1650,7 @@ cmd_recovery_key() {
 }
 
 # ---------------------------------------------------------------------------------------------------------------------------------------- the helper (docs/36 section 3)
-# What the admin pages may ask of this computer: SEVEN actions, each narrower than the command it calls, over a local socket that only the Encore server's container can open. The
+# What the admin pages may ask of this computer: NINE actions, each narrower than the command it calls, over a local socket that only the Encore server's container can open. The
 # session below runs as root, one request per connection, and is a `case` and nothing else: no `eval`, no `sh -c`, no argument that is a path, a command or an image (no action takes
 # an argument at all). Restore and update are NOT here, on purpose (docs/36: a restore needs the backup key's secret half, an update a release channel that can be verified).
 # The lock is NOT in /run/encore: root opens it (and truncates it, and follows a symlink) and the container can write that directory, so a link planted there would make root truncate a
@@ -1543,8 +1725,33 @@ helper_backup_list() {
             helper_say "item: $label $(basename "$file") $(stat -c %s "$file") $(stat -c %Y "$file") $(case "$file" in *.age) echo locked ;; *) echo plain ;; esac)"
         done < <(backups_in "$pool")
     done
+    helper_say "result: musicPlace=$(env_value ENCORE_MUSIC_BACKUP_DIR)"
+    if music_running; then helper_say "result: musicRunning=1"; else helper_say "result: musicRunning=0"; fi
+    if [ -f "$MUSIC_RECORD" ]; then
+        helper_say "result: musicAt=$(record_value "$MUSIC_RECORD" at)"
+        helper_say "result: musicResult=$(record_value "$MUSIC_RECORD" result)"
+        helper_say "result: musicMessage=$(record_value "$MUSIC_RECORD" message)"
+    fi
     helper_say "done: ok"
     helper_note backup.list ok
+}
+# A copy can take hours, longer than a session lives: what can be checked is checked here, then a detached unit does it.
+helper_long() { # ACTION "what was started" words...
+    local action="$1" words="$2" out
+    shift 2
+    if ! out="$( (picked_place >/dev/null; [ "$action" != move.pack ] || backup_is_locked || die "A backup that leaves this computer must be locked: run  sudo encore secure  first.") 2>&1)"; then
+        helper_say "failed: $(helper_message "$out")"
+        helper_job "$action" failed
+    elif music_running; then
+        helper_say "failed: A copy of the music is already running."
+        helper_job "$action" busy
+    elif helper_detach "$@"; then
+        helper_say "done: $words"
+        helper_job "$action" ok
+    else
+        helper_say "failed: The copy could not be started."
+        helper_job "$action" failed
+    fi
 }
 helper_restart() {
     local out
@@ -1556,7 +1763,7 @@ helper_restart() {
     fi
     helper_say "done: Restarting. The admin pages will not answer for about a minute."
     helper_job restart ok
-    helper_detach restart
+    helper_detach restart || true
 }
 
 # `encore helper-session`: ONE request line on standard input, ONE answer on standard output, then it ends. Started by systemd for every connection of the socket, as root.
@@ -1577,13 +1784,13 @@ cmd_helper_session() {
     action="${BASH_REMATCH[2]}"
     if [ "${#expected}" -lt 32 ] || [ "$token" != "$expected" ]; then helper_refuse "token"; return 0; fi
     case "$action" in
-        backup.make | away.on | away.off | restart)
+        backup.make | away.on | away.off | restart | music.copy | move.pack)
             # one change at a time: a second request is told so, not queued
             exec 9>"$HELPER_LOCK" 2>/dev/null || { helper_say "failed: The helper could not take its lock."; helper_job "$action" failed; return 0; }
             flock -n 9 || { helper_say "failed: Another request is running. Try again in a minute."; helper_job "$action" busy; return 0; }
             ;;
     esac
-    case "$action" in backup.make | away.on | away.off | restart) helper_job "$action" started ;; esac
+    case "$action" in backup.make | away.on | away.off | restart | music.copy | move.pack) helper_job "$action" started ;; esac
     case "$action" in
         status) helper_status ;;
         backup.list) helper_backup_list ;;
@@ -1597,12 +1804,14 @@ cmd_helper_session() {
         away.on) helper_run away.on "The away address is on." helper_funnel_on ;;
         away.off) helper_run away.off "The away address is off." helper_funnel_off ;;
         restart) helper_restart ;;
+        music.copy) helper_long music.copy "The copy of your music has started." music-backup ;;
+        move.pack) helper_long move.pack "Packing for the move has started." move pack ;;
         *) helper_refuse "unknown action" ;;
     esac
     # The Encore server learns a new away address by being recreated, and the caller is that server: it is recreated AFTER it has its answer, by a detached unit.
     if [ -e "$DIR/.helper-recreate" ]; then
         rm -f -- "$DIR/.helper-recreate"
-        helper_detach apply
+        helper_detach apply || true
     fi
 }
 # `away.on` as the helper asks it: never installs Tailscale, never signs in, never asks (see cmd_funnel).
@@ -1610,9 +1819,8 @@ helper_funnel_on() { ENCORE_HELPER=1 cmd_funnel on; }
 helper_funnel_off() { ENCORE_HELPER=1 cmd_funnel off; }
 # A change of the containers that the caller must outlive is made by a detached systemd unit, started after the answer.
 helper_detach() {
-    if command -v systemd-run >/dev/null 2>&1; then
-        systemd-run --no-block --collect --quiet --setenv=ENCORE_DIR="$DIR" --unit "encore-helper-$1-$(date +%s)" "$ENCORE_BIN" "$1" >/dev/null 2>&1 || true
-    fi
+    command -v systemd-run >/dev/null 2>&1 || return 1
+    systemd-run --no-block --collect --quiet --setenv=ENCORE_DIR="$DIR" --unit "encore-helper-$1-$(date +%s)" "$ENCORE_BIN" "$@" >/dev/null 2>&1
 }
 
 # `encore helper install`: the group, the socket, the token and the compose override, once (safe to run again). `--files-only` writes the files and the settings and touches no group,
@@ -1888,6 +2096,8 @@ case "${1:-help}" in
     backup) shift; cmd_backup "$@" ;;
     restore) shift; cmd_restore "$@" ;;
     autobackup) shift; cmd_autobackup "${1:-status}" ;;
+    music-backup) shift; cmd_music_backup "$@" ;;
+    move) shift; cmd_move "$@" ;;
     secure) shift; cmd_secure "$@" ;;
     addon) shift; cmd_addon "$@" ;;
     soulseek) shift; cmd_soulseek "$@" ;;
