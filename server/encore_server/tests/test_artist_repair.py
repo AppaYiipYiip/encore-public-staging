@@ -169,6 +169,40 @@ def test_undo_restores_names_keeps_lyrics_found_since_and_is_not_redone(db: Data
     assert _row(db, ref)["title"] == "River Band - Night Song"
 
 
+def test_a_lyric_video_may_be_renamed_and_a_live_upload_keeps_its_recording(db: Database) -> None:
+    studio = _store(db, "River Band - Night Song (Lyric Video)", "Fan Channel", videoId="videoid0008")
+    live = _store(
+        db,
+        "River Band - Night Song (Live at the Hall, 12 March 2011)",
+        "Fan Channel",
+        videoId="videoid0009",
+    )
+    with db.read() as conn:
+        studio_video = conn.execute("SELECT ytm_video_id FROM song_ref WHERE id = ?", (studio,)).fetchone()["ytm_video_id"]
+        live_video = conn.execute("SELECT ytm_video_id FROM song_ref WHERE id = ?", (live,)).fetchone()["ytm_video_id"]
+
+    code, lines = artist_repair.command_lines(db)
+
+    assert code == 0
+    assert any("River Band / Night Song" in line and "Lyric Video" in line for line in lines)
+    assert not any(line.endswith("River Band / Night Song") and "Live at the Hall" in line for line in lines)
+
+    artist_repair.apply(db)
+
+    assert _row(db, studio)["artists"] == ["River Band"]
+    assert _row(db, studio)["title"] == "Night Song"
+    assert _row(db, live)["title"] != "Night Song"
+    assert "Live at the Hall" in str(_row(db, live)["title"])
+    assert "2011" in str(_row(db, live)["title"])
+    with db.read() as conn:
+        assert (
+            conn.execute("SELECT ytm_video_id FROM song_ref WHERE id = ?", (studio,)).fetchone()["ytm_video_id"] == studio_video
+        )
+        assert conn.execute("SELECT ytm_video_id FROM song_ref WHERE id = ?", (live,)).fetchone()["ytm_video_id"] == live_video
+        assert conn.execute("SELECT COUNT(*) AS n FROM song_ref WHERE id IN (?, ?)", (studio, live)).fetchone()["n"] == 2
+        assert conn.execute("SELECT 1 FROM ref_merge WHERE old_id IN (?, ?)", (studio, live)).fetchone() is None
+
+
 def test_a_song_that_already_has_an_artist_basis_is_left_alone(db: Database) -> None:
     with db.tx() as conn:
         ref = str(

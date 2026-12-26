@@ -39,7 +39,7 @@ from .artist_basis import TITLE
 from .db import Database
 from .ids import now_ms
 from .imports.uploads import Reading, _name_key, _names, _split, clean_title, read_upload
-from .textnorm import VERSION_WORDS, fold, mentions_version, words
+from .textnorm import VERSION_WORDS, fold, mentions_version, version_signature, words
 
 log = logging.getLogger("encore_server.artist_repair")
 
@@ -103,6 +103,27 @@ def is_version_suffix(side: str) -> bool:
     return not leftover
 
 
+#: Words that decorate an upload of the same recording; they are not a live take, a venue or a date.
+_LABEL_MARKS = frozenset({"with", "lyrics", "lyric", "video", "official", "audio", "hd", "hq", "4k"})
+
+
+def recording_marks(title: str) -> frozenset[str]:
+    """What a title says about which recording it is: live, a venue, a date, a remaster."""
+    marks = set(version_signature(title)) | mentions_version(title)
+    marks.update(re.findall(r"\b(?:19|20)\d{2}\b", title or ""))
+    return frozenset(mark for mark in marks if mark not in _LABEL_MARKS)
+
+
+def keeps_recording_identity(stored_title: str, new_title: str) -> bool:
+    """A live take, a dated show or a named venue stays that recording: its marks are not stripped to the plain song title."""
+    marks = recording_marks(stored_title)
+    if not marks:
+        return True
+    kept = recording_marks(new_title)
+    folded = fold(new_title)
+    return all(mark in kept or mark in folded for mark in marks)
+
+
 def _has_library_file(conn: sqlite3.Connection, ref_id: str) -> bool:
     return conn.execute("SELECT 1 FROM song_file WHERE ref = ? AND source = 'library' LIMIT 1", (ref_id,)).fetchone() is not None
 
@@ -131,6 +152,8 @@ def plan(conn: sqlite3.Connection) -> list[sqlite3.Row]:
             continue
         reading = _reading_of(row)
         if reading.basis != TITLE or not reading.artist or not reading.title:
+            continue
+        if not keeps_recording_identity(str(row["title"]), reading.title):
             continue
         artists = json.dumps([reading.artist], ensure_ascii=False)
         key = refs.norm_key(reading.artist, reading.title)
@@ -224,6 +247,8 @@ def _apply(conn: sqlite3.Connection, rows: list[sqlite3.Row]) -> int:
     for row in rows:
         reading = _reading_of(row)
         if reading.basis != TITLE or not reading.artist or not reading.title:
+            continue
+        if not keeps_recording_identity(str(row["title"]), reading.title):
             continue
         artists = json.dumps([reading.artist], ensure_ascii=False)
         key = refs.norm_key(reading.artist, reading.title)
