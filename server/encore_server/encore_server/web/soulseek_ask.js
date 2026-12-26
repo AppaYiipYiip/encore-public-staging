@@ -34,6 +34,7 @@ function sharing(folders) {
     choice("share", "downloads", false, "Only songs Encore got from Soulseek", "Starts empty. Some people will still refuse you for a long time."),
     choice("share", "library", false, "My whole music library", "Fewest refusals. You give copies of all your music to strangers."),
     choice("share", "nothing", false, "Nothing", "Allowed. Some people will refuse to send to you."),
+    el("p", { class: "hint" }, "Only music files are offered, told by the ending of their name (such as .flac, .mp3 or .m4a). Nothing else in a folder is. A folder added later joins within an hour."),
   );
   set.addEventListener("change", () => {
     pick.hidden = picked(set) !== "folder";
