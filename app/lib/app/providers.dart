@@ -325,10 +325,17 @@ class CoverArtResolver {
     );
   }
 
-  /// Where a picture that lives outside is loaded from: its own address on a phone; in a browser through the server, whose page loads
-  /// nothing from anywhere else (`null` until it can be).
-  Uri? outside(String url, {int? size}) =>
-      kIsWeb ? session?.covers.urlForOutside(url, size: size) : Uri.parse(url);
+  /// Where a picture that lives outside is loaded from: through the Encore server, which loads nothing from anywhere else (ADR-R38)
+  /// and, for a big ask, fetches a video's sharp thumbnail. A plain music server has no such door, so the address is used as it is.
+  /// `null` until an Encore ticket can write the address.
+  Uri? outside(String url, {int? size}) {
+    final current = session;
+    if (current != null && current.encoreApi != null) {
+      return current.covers.urlForOutside(url, size: size);
+    }
+    if (kIsWeb) return null;
+    return Uri.parse(url);
+  }
 
   /// The cache key of the *other* size of the cover [resolve] would fetch: what stands in for it when it is not cached.
   String alternateKey(String coverArtId, int px) => CoverSize.key(

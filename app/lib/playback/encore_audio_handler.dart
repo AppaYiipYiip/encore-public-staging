@@ -8,6 +8,7 @@ import '../core/logger.dart';
 import '../domain/album_names.dart';
 import '../features/player/playback_facade.dart';
 import 'library_browser.dart';
+import 'queue_model.dart';
 
 /// Android media session / notification / Android Auto bridge (ADR-035).
 ///
@@ -221,10 +222,7 @@ class EncoreAudioHandler extends BaseAudioHandler with SeekHandler {
       _taken = false; // the library gives its service up with this
       return;
     }
-    // Not in a browser: its media controls would fetch an outside address themselves (ADR-R38).
-    final direct =
-        kIsWeb || track.imageUrl == null ? null : Uri.tryParse(track.imageUrl!);
-    final cover = track.coverArt == null ? direct : null;
+    // Artwork is a local file from the cover cache, never an outside address the lock screen would fetch itself (ADR-R38, ADR-017).
     final duration = s.duration > Duration.zero ? s.duration : track.duration;
     final item = MediaItem(
       id: track.id,
@@ -232,7 +230,7 @@ class EncoreAudioHandler extends BaseAudioHandler with SeekHandler {
       artist: track.artist,
       album: track.album,
       duration: duration,
-      artUri: cover,
+      artUri: null,
       extras: {
         'albumId': track.albumId,
         'artistId': track.artistId,
@@ -245,7 +243,7 @@ class EncoreAudioHandler extends BaseAudioHandler with SeekHandler {
           ? item.copyWith(artUri: previous!.artUri)
           : item);
     }
-    final artId = track.coverArt;
+    final artId = track.coverArt ?? track.imageUrl;
     if (artId != null && (mediaItem.valueOrNull?.artUri == null)) {
       unawaited(_attachArt(track.id, artId));
     }
@@ -276,6 +274,25 @@ class EncoreAudioHandler extends BaseAudioHandler with SeekHandler {
     if (_held && !_taken) _sayPlayingOnce();
   }
 
+  Future<void> _showQueue(List<QueueItem> items) async {
+    queue.add([
+      for (final i in items)
+        MediaItem(
+          id: i.id,
+          title: i.title,
+          artist: i.artist,
+          album: i.album,
+          duration: i.duration,
+          artUri: await _artOf(i.coverArt ?? i.imageUrl),
+        ),
+    ]);
+  }
+
+  Future<Uri?> _artOf(String? coverArtId) async {
+    if (coverArtId == null || coverArtId.isEmpty) return null;
+    return _coverArt?.call(coverArtId);
+  }
+
   Future<void> _attachArt(String trackId, String coverArtId) async {
     final resolve = _coverArt;
     if (resolve == null) return;
@@ -293,17 +310,7 @@ class EncoreAudioHandler extends BaseAudioHandler with SeekHandler {
     final items = q.items.skip(start).take(window).toList();
     _windowStart = start;
     _windowLength = items.length;
-    queue.add([
-      for (final i in items)
-        MediaItem(
-          id: i.id,
-          title: i.title,
-          artist: i.artist,
-          album: i.album,
-          duration: i.duration,
-          artUri: i.imageUrl == null ? null : Uri.tryParse(i.imageUrl!),
-        ),
-    ]);
+    unawaited(_showQueue(items));
     // The window moved: point the highlight at the same song inside it.
     final facade = _facade;
     final shown = facade == null ? null : _inWindow(facade.snapshot.queueIndex);
