@@ -2,7 +2,8 @@
 
 -- What a person said no to. By NAME, not by ref: it has to cover catalogue songs that have no ref (B-126 makes none for them), and a name survives
 -- songs being merged. 'song' = this song is never suggested; 'artist' = this artist is never suggested; 'block' = never suggested either, and the app
--- also skips the artist in the person's own lists (REQ-REC-28).
+-- also skips the artist in the person's own lists (REQ-REC-28). The one exception to "by name" is a song whose artist is not known: its name does not
+-- say which song it is, so it is kept by `ref`.
 CREATE TABLE rec_hidden (
   id     TEXT PRIMARY KEY,                         -- rh_...
   person TEXT NOT NULL REFERENCES person(id) ON DELETE CASCADE,
@@ -10,6 +11,7 @@ CREATE TABLE rec_hidden (
   key    TEXT NOT NULL,                            -- the folded artist name, or artist|title|version for a song
   artist TEXT NOT NULL,
   title  TEXT,
+  ref    TEXT,                                     -- only for a song whose artist is not known (followed through ref_merge when read)
   at     INTEGER NOT NULL,
   UNIQUE (person, kind, key)
 );

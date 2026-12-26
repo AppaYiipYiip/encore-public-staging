@@ -21,7 +21,7 @@ import sqlite3
 import time
 from collections import Counter
 from collections.abc import Callable, Iterable, Sequence
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import Any, TypeVar
 
 from . import library, recs, refs, taste
@@ -89,10 +89,11 @@ class Source:
             if self.budget.left < before:  # something went out (a remembered answer costs nothing and waits for nothing)
                 self._pause()
 
-    def artist(self, name: str) -> str | None:
+    def artist(self, name: str) -> tuple[str, str] | None:
+        """The catalogue's `(id, name)` of this artist. Its name may be only the first of a combined credit ("A & B" found as "A")."""
         names = list(dict.fromkeys(n.strip() for n in [name, *artist_parts(name)[:1]] if n.strip()))
 
-        def asking(one: str) -> Callable[[], str | None]:
+        def asking(one: str) -> Callable[[], tuple[str, str] | None]:
             return lambda: self._catalogue.pass_artist(
                 one, lambda hit: recs.same_artist(names, hit), budget=self.budget, wait_s=REQUEST_WAIT_S
             )
@@ -122,6 +123,8 @@ class Pick:
     ref: str | None = None
     track: dict[str, Any] | None = None
     reason: str = ""
+    #: artists besides the song's own credits whose block takes it away: who it was chosen for, and whoever else the catalogue names on it
+    also: tuple[str, ...] = ()
 
     @property
     def artist(self) -> str:
@@ -131,12 +134,12 @@ class Pick:
     def key(self) -> str:
         return recs.song_key(self.artist, self.title)
 
-    def why(self, reason: str) -> Pick:
-        return Pick(self.artists, self.title, self.ref, self.track, reason)
+    def why(self, reason: str, *because_of: str) -> Pick:
+        return replace(self, reason=reason, also=(*self.also, *because_of))
 
     def entry(self) -> dict[str, Any]:
         song = {"ref": self.ref} if self.ref is not None else {"track": self.track}
-        return {**song, "reason": self.reason}
+        return {**song, "reason": self.reason, **({"also": list(dict.fromkeys(self.also))} if self.also else {})}
 
 
 def _of_ref(ref: dict[str, Any]) -> Pick:
@@ -144,7 +147,8 @@ def _of_ref(ref: dict[str, Any]) -> Pick:
 
 
 def _of_track(track: dict[str, Any]) -> Pick:
-    return Pick(tuple(a["name"] for a in track["artists"]), track["title"], track=track)
+    shown = {k: v for k, v in track.items() if k != "credits"}
+    return Pick(tuple(a["name"] for a in track["artists"]), track["title"], track=shown, also=tuple(track.get("credits", ())))
 
 
 @dataclass
@@ -221,6 +225,7 @@ def _offerable(
         for t in tracks
         if t["artists"]
         and not hidden.song([a["name"] for a in t["artists"]], t["title"])
+        and not any(hidden.artist(name) for name in t.get("credits", ()))
         and (explicit_ok or not (t["explicit"] or recs.known_explicit(conn, t["description"])))
     ]
     verdicts = refs.unavailable_for(conn, [t["description"] for t in kept]) if kept else []
@@ -252,7 +257,7 @@ def build(
     old = now - REDISCOVER_DAYS * taste.DAY_MS
     by_artist: dict[str, list[taste.Song]] = {}
     for song in mine.songs.values():
-        if not (hidden.song(song.artists, song.title) or (song.explicit and not explicit_ok)):
+        if not (hidden.song(song.artists, song.title, song.ref) or (song.explicit and not explicit_ok)):
             by_artist.setdefault(recs.artist_fold(song.artist), []).append(song)
     faded = [
         s for songs in by_artist.values() for s in songs if (s.plays >= 2 or s.liked_at) and max(s.last_played, s.liked_at) < old
@@ -260,7 +265,9 @@ def build(
 
     def usable(conn: sqlite3.Connection, names: list[str]) -> list[Pick]:
         found = recs.owned_by(conn, person, names) if names else []
-        return [_of_ref(r) for r in found if not hidden.song(r["artists"], r["title"]) and (explicit_ok or not r["explicit"])]
+        return [
+            _of_ref(r) for r in found if not hidden.song(r["artists"], r["title"], r["id"]) and (explicit_ok or not r["explicit"])
+        ]
 
     #: what the person has already heard or saved: never "new"
     known = {recs.song_key(s.artist, s.title) for s in mine.songs.values()}
@@ -289,27 +296,30 @@ def build(
     # ---- what the catalogue says about these artists (each question once, one at a time)
     radio: dict[str, list[dict[str, Any]]] = {}
     top: dict[str, list[dict[str, Any]]] = {}
-    releases: list[tuple[str, dict[str, Any]]] = []
+    #: (the name the album is labelled with, the catalogue's own name of that artist, the album)
+    releases: list[tuple[str, str, dict[str, Any]]] = []
+    #: the catalogue's own name of each seed
+    matched: dict[str, str] = {}
     if source is not None:
         idents: dict[str, str] = {}
         for artist in seeds:
-            ident = source.artist(artist.name)
-            if ident:
-                idents[artist.key] = ident
-                radio[artist.key] = source.radio(ident)
+            found = source.artist(artist.name)
+            if found:
+                idents[artist.key], matched[artist.key] = found
+                radio[artist.key] = source.radio(found[0])
         if youtube:
             for artist in seeds[:DEEPER_ARTISTS]:
                 if artist.key in idents:
                     top[artist.key] = source.top(idents[artist.key])
-            credit = {idents[a.key]: a.name for a in seeds if a.key in idents}
+            credit = {idents[a.key]: (a.name, matched[a.key]) for a in seeds if a.key in idents}
             # and the followed artists who are not among the favourites
             others_followed = [mine.artists[k] for k in sorted(mine.followed - {a.key for a in seeds})]
             for artist in others_followed[:MAX_SEEDS]:
-                ident = source.artist(artist.name)
-                if ident:
-                    credit[ident] = artist.name
-            for ident, name in credit.items():
-                releases.extend((name, album) for album in source.releases(ident, name))
+                found = source.artist(artist.name)
+                if found:
+                    credit[found[0]] = (artist.name, found[1])
+            for ident, (name, theirs) in credit.items():
+                releases.extend((name, theirs, album) for album in source.releases(ident, name))
 
     #: the songs the catalogue calls explicit: the server's own unmarked copy of one is that song (the radio's rule)
     explicit = sorted(
@@ -349,7 +359,7 @@ def build(
         for track in rows:
             pick = _of_track(track)
             if pick.key not in known and pick.key not in banned:
-                out.append(have.get(pick.key, pick))
+                out.append(replace(have[pick.key], also=pick.also) if pick.key in have else pick)
         return out
 
     def related_to(artist: taste.Artist) -> list[Pick]:
@@ -357,7 +367,9 @@ def build(
         why = f"Because you play {artist.name}"
         from_radio = [p for p in fresh(radio_songs.get(artist.key, [])) if recs.artist_fold(p.artist) != artist.key]
         from_shelf = [p for name in related.get(artist.key, []) for p in theirs_owned.get(recs.artist_fold(name), [])]
-        return [p.why(why) for p in [*from_shelf, *from_radio]]
+        # a no to the artist it was chosen for takes it away too, so that nothing still says it is because of them
+        because_of = (artist.name, matched.get(artist.key, artist.name))
+        return [p.why(why, *because_of) for p in [*from_shelf, *from_radio]]
 
     def new_by(artist: taste.Artist) -> list[Pick]:
         on_shelf = [p.why("In your library, not played yet") for p in owned.get(artist.key, [])]
@@ -430,12 +442,12 @@ def build(
     today = time.strftime("%Y-%m-%d", time.gmtime(now / 1000))
     since = time.strftime("%Y-%m-%d", time.gmtime((now - RELEASE_DAYS * taste.DAY_MS) / 1000))
     out = sorted(
-        ((name, a) for name, a in releases if since <= str(a["releaseDate"] or "") <= today),
-        key=lambda pair: str(pair[1]["releaseDate"]),
+        ((name, theirs, a) for name, theirs, a in releases if since <= str(a["releaseDate"] or "") <= today),
+        key=lambda one: str(one[2]["releaseDate"]),
         reverse=True,
     )
     if out:
-        items = [{"album": album, "reason": f"New from {name}"} for name, album in out[:RELEASES_SHOWN]]
+        items = [{"album": album, "reason": f"New from {name}", "also": [theirs]} for name, theirs, album in out[:RELEASES_SHOWN]]
         shelves.append({"id": "new-releases", "kind": "releases", "title": "New from artists you love", "items": items})
 
     if rediscover.picks:
@@ -476,14 +488,13 @@ def build(
 
 
 def _clusters(
-    seeds: list[taste.Artist], related: dict[str, list[str]], together: Counter[tuple[str, str]]
+    seeds: list[taste.Artist], related: dict[str, list[str]], together: Callable[[str, str], int]
 ) -> list[list[taste.Artist]]:
     """The favourite artists in groups that belong together: the catalogue plays them on each other's radio, or the person hears them in one sitting."""
     near = {key: {recs.artist_fold(n) for n in names} for key, names in related.items()}
 
     def linked(one: str, other: str) -> bool:
-        pair = (one, other) if one < other else (other, one)
-        return other in near.get(one, ()) or one in near.get(other, ()) or together[pair] >= 2
+        return other in near.get(one, ()) or one in near.get(other, ()) or together(one, other) >= 2
 
     left = list(seeds)
     groups: list[list[taste.Artist]] = []
@@ -525,7 +536,7 @@ def _starter(conn: sqlite3.Connection, person: str, hidden: Hidden, explicit_ok:
         if (
             row["artists"]
             and not is_unknown_artist(row["artists"][0])
-            and not hidden.song(row["artists"], row["title"])
+            and not hidden.song(row["artists"], row["title"], ident)
             and (explicit_ok or not row["explicit"])
         ):
             shelf.take(_of_ref(row).why("From your library"))
@@ -565,6 +576,8 @@ class _View:
         self.offered = {t["id"] for t in _offerable(conn, tracks, self.hidden, self.explicit_ok)}
 
     def item(self, entry: dict[str, Any], seen: set[str]) -> dict[str, Any] | None:
+        if any(self.hidden.artist(name) for name in entry.get("also", ())):
+            return None
         if "ref" in entry:
             ident = self.now.get(entry["ref"], entry["ref"])
             if ident not in self.can:
@@ -575,7 +588,11 @@ class _View:
                 except ApiError:
                     return None
             ref = self.refs[ident]
-            if self.hidden.song(ref["artists"], ref["title"]) or (ref["explicit"] and not self.explicit_ok) or ident in seen:
+            if (
+                self.hidden.song(ref["artists"], ref["title"], ident)
+                or (ref["explicit"] and not self.explicit_ok)
+                or ident in seen
+            ):
                 return None
             if recs.song_key(ref["artists"][0] if ref["artists"] else "", ref["title"]) in self.banned:
                 return None
@@ -628,11 +645,11 @@ def view(conn: sqlite3.Connection, person: str, body: dict[str, Any], *, youtube
                 if left:
                     items.append({"id": mix["id"], "title": mix["title"], "subtitle": _made_of(left), "items": left})
         elif shelf["kind"] == "releases":
-            items = (
-                [i for i in shelf["items"] if not any(look.hidden.artist(a["name"]) for a in i["album"]["artists"])]
-                if youtube
-                else []
-            )
+            items = [
+                {"album": i["album"], "reason": i["reason"]}
+                for i in (shelf["items"] if youtube else [])
+                if not any(look.hidden.artist(n) for n in [*(a["name"] for a in i["album"]["artists"]), *i.get("also", ())])
+            ]
         else:
             items = songs(shelf["items"])
         if items:

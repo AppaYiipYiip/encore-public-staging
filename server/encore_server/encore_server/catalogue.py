@@ -414,10 +414,24 @@ def trim_radio_track(row: object) -> dict[str, Any]:
     return {**trim_track(row), **_keep(row, "explicit_lyrics")}
 
 
+def trim_top_track(row: object) -> dict[str, Any]:
+    """An artist's best-known song also keeps everybody the catalogue names on it (a radio's song comes with its main artist only), for a block."""
+    kept = trim_radio_track(row)
+    if isinstance(row, dict) and isinstance(row.get("contributors"), list):
+        kept["contributors"] = [_keep(one, "name") for one in row["contributors"] if isinstance(one, dict)]
+    return kept
+
+
 def _flagged_tracks(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
-    """The rows as songs, each with whether the catalogue calls its words explicit."""
+    """The rows as songs, each with whether the catalogue calls its words explicit and, where the row names them, every artist on it (`credits`,
+    for filtering: it is never sent to the app)."""
+
+    def credits(row: dict[str, Any]) -> dict[str, list[str]]:
+        names = [name for name in (_text(one.get("name")) for one in row.get("contributors", [])) if name]
+        return {"credits": names} if names else {}
+
     mapped = ((row, map_track(row)) for row in rows)
-    return [{**song, "explicit": bool(row.get("explicit_lyrics"))} for row, song in mapped if song is not None]
+    return [{**song, "explicit": bool(row.get("explicit_lyrics")), **credits(row)} for row, song in mapped if song is not None]
 
 
 def _listing(trim: Callable[[object], dict[str, Any]]) -> Callable[[dict[str, Any]], dict[str, Any]]:
@@ -892,13 +906,16 @@ class Catalogue:
     ) -> list[dict[str, Any]]:
         return self._listing(kind, path, params, trim, budget, None, priority="background", deadline_s=wait_s)
 
-    def pass_artist(self, name: str, matches: Callable[[str], bool], *, budget: Budget, wait_s: float) -> str | None:
-        """The catalogue's id of the artist called [name] (only a hit [matches] accepts; of namesakes the most followed), or `None`."""
+    def pass_artist(self, name: str, matches: Callable[[str], bool], *, budget: Budget, wait_s: float) -> tuple[str, str] | None:
+        """The catalogue's `(id, name)` of the artist called [name] (only a hit [matches] accepts; of namesakes the most followed), or `None`."""
         rows = self._pass_listing(
             "radio-who", "/search/artist", {"q": name, "limit": ARTIST_SEARCH_LIMIT}, trim_artist, budget, wait_s
         )
         hits = [a for a in (map_artist(row) for row in rows) if a is not None and matches(a["name"])]
-        return max(hits, key=lambda a: a["fans"] or 0)["id"] if hits else None
+        if not hits:
+            return None
+        best = max(hits, key=lambda a: a["fans"] or 0)
+        return best["id"], best["name"]
 
     def pass_radio(self, artist_id: str, *, budget: Budget, wait_s: float) -> list[dict[str, Any]]:
         """The songs of an artist's radio (that artist and artists like it), each with its `explicit` flag."""
@@ -908,7 +925,7 @@ class Catalogue:
 
     def pass_top(self, artist_id: str, *, budget: Budget, wait_s: float) -> list[dict[str, Any]]:
         return _flagged_tracks(
-            self._pass_listing("rec-top", f"/artist/{artist_id}/top", {"limit": PASS_TOP_LIMIT}, trim_radio_track, budget, wait_s)
+            self._pass_listing("rec-top", f"/artist/{artist_id}/top", {"limit": PASS_TOP_LIMIT}, trim_top_track, budget, wait_s)
         )
 
     def pass_releases(self, artist_id: str, credit: str, *, budget: Budget, wait_s: float) -> list[dict[str, Any]]:

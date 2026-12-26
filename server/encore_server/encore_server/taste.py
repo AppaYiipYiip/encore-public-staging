@@ -70,10 +70,14 @@ class Taste:
     counted: int = 0
     #: the positive weights before any fading: how much there is to go on at all
     signal: float = 0.0
-    #: how often two artists (folded names) were heard in one sitting
-    together: Counter[tuple[str, str]] = field(default_factory=Counter)
+    #: for each artist (folded name), the sittings they were heard in. Never counted pair by pair: a long history has millions of pairs
+    sittings: dict[str, set[int]] = field(default_factory=dict)
     #: the folded names of the artists they follow
     followed: set[str] = field(default_factory=set)
+
+    def together(self, one: str, other: str) -> int:
+        """In how many sittings both were heard."""
+        return len(self.sittings.get(one, set()) & self.sittings.get(other, set()))
 
     def top(self, limit: int) -> list[Artist]:
         liked = [a for a in self.artists.values() if a.score > 0]
@@ -122,16 +126,8 @@ def profile(conn: sqlite3.Connection, person: str, now: int, hidden: Hidden) -> 
     taste = Taste()
     score = _Scorer(taste, hidden, now)
 
-    sitting: set[str] = set()
+    sitting = 0
     last = 0
-
-    def close_sitting() -> None:
-        keys = sorted(sitting)
-        for i, one in enumerate(keys):
-            for other in keys[i + 1 :]:
-                taste.together[(one, other)] += 1
-        sitting.clear()
-
     for row in conn.execute(
         f"SELECT p.ref AS ref, p.at AS at, p.ms_played AS ms, p.context AS context, r.duration_ms AS duration, {_SONG}"  # noqa: S608 - fixed text
         " FROM play_event p JOIN song_ref r ON r.id = p.ref WHERE p.person = ? ORDER BY p.at",
@@ -146,14 +142,13 @@ def profile(conn: sqlite3.Connection, person: str, now: int, hidden: Hidden) -> 
             song.last_played = max(song.last_played, at)
             key = score.add(song.artist, PLAY, at)
             if at - last > SESSION_GAP_MS:
-                close_sitting()
+                sitting += 1
             last = at
             if key:
-                sitting.add(key)
+                taste.sittings.setdefault(key, set()).add(sitting)
                 taste.artists[key].last_played = max(taste.artists[key].last_played, at)
         elif heard < MIN_COUNTED_MS and str(row["context"] or "").startswith(SUGGESTED_CONTEXTS):
             score.add(song.artist, SKIP, at)
-    close_sitting()
 
     for row in conn.execute(
         f"SELECT li.target AS ref, li.at AS at, {_SONG} FROM library_item li JOIN song_ref r ON r.id = li.target"  # noqa: S608 - fixed text

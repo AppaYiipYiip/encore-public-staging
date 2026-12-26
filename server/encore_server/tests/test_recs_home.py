@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import json
 import time
+import tracemalloc
 from collections import Counter
 from collections.abc import Callable, Iterator
 from pathlib import Path
@@ -18,7 +19,7 @@ import httpx
 import pytest
 from fastapi.testclient import TestClient
 
-from encore_server import refs
+from encore_server import rec_feedback, refs, taste
 from encore_server.api import create_app
 from encore_server.catalogue import Cache, Catalogue
 from encore_server.config import Settings
@@ -64,6 +65,8 @@ class FakeDeezer:
         self.requests: list[str] = []
         self.down = False
         self.radio: Callable[[int], list[dict[str, Any]]] | None = None
+        #: extra rows at the head of an artist's best-known songs
+        self.best: dict[int, list[dict[str, Any]]] = {}
 
     def __call__(self, request: httpx.Request) -> httpx.Response:
         path = request.url.path
@@ -82,9 +85,8 @@ class FakeDeezer:
             if parts[2] == "radio":
                 return httpx.Response(200, json={"data": (self.radio or radio_of)(who)})
             if parts[2] == "top":
-                return httpx.Response(
-                    200, json={"data": [row(who * 100 + 50 + n, who, f"{ARTISTS[who]} Best {n}") for n in range(8)]}
-                )
+                best = [row(who * 100 + 50 + n, who, f"{ARTISTS[who]} Best {n}") for n in range(8)]
+                return httpx.Response(200, json={"data": [*self.best.get(who, []), *best]})
             if parts[2] == "albums":
                 albums = [
                     {"id": who * 1000 + 1, "title": f"{ARTISTS[who]} Fresh", "release_date": day(3), "record_type": "album"},
@@ -643,3 +645,155 @@ def test_the_stored_shelves_hold_no_name_of_another_person(rig: Rig) -> None:
     with rig.db.read() as conn:
         stored = json.loads(conn.execute("SELECT body FROM rec_build").fetchone()["body"])
     assert "nina" not in json.dumps(stored)
+
+
+# ------------------------------------------------------------------------------------------- what a second check found
+
+
+def said_on(body: dict[str, Any], pool: list[dict[str, Any]]) -> str:
+    """Every word of a title or a reason the person can read."""
+    words = [s["title"] for s in body["shelves"]] + [i["reason"] for i in [*songs_of(body), *pool]]
+    words += [r["reason"] for r in shelf(body, "new-releases")]
+    words += [m[k] for m in shelf(body, "made-for-you") for k in ("title", "subtitle")]
+    return " | ".join(words)
+
+
+def test_a_blocked_artist_is_out_also_under_the_combined_credit_their_songs_came_in_with(rig: Rig) -> None:
+    """The catalogue knows the first name of "Nora Vale & Harbor", and what it released is labelled with the whole credit."""
+    for n in range(6):
+        rig.play(rig.add(f"Duet Shelf {n}", "Nora Vale & Harbor"), times=3)
+    rig.build()
+    before = rig.get("home")
+    assert [r["album"]["artists"][0]["name"] for r in shelf(before, "new-releases")] == ["Nora Vale & Harbor"]
+    assert "Because you play Nora Vale & Harbor" in said_on(before, rig.get("pool")["items"])
+
+    assert rig.say_no({"kind": "block", "artist": "Nora Vale"}).status_code == 200
+    after = rig.get("home")
+    assert shelf(after, "new-releases") == []
+    assert "Because you play Nora Vale" not in said_on(after, rig.get("pool")["items"])
+    # the songs the person has under the combined credit stay: one name is never cut up
+    assert any(named(i)[1].startswith("Duet Shelf") for i in songs_of(after))
+
+
+@pytest.mark.parametrize("kind", ["block", "artist"])
+def test_after_a_no_to_an_artist_nothing_says_it_was_chosen_because_of_them(rig: Rig, kind: str) -> None:
+    rig.listener()
+    rig.build()
+    before = rig.get("home")
+    assert "Because you play Nora Vale" in said_on(before, rig.get("pool")["items"])
+
+    said = rig.say_no({"kind": kind, "artist": "Nora Vale"}).json()["item"]
+    after = rig.get("home")
+    assert "Nora Vale" not in said_on(after, rig.get("pool")["items"])
+    assert songs_of(after), "what was chosen for other reasons stays"
+    rig.client.delete(f"{V1}/recs/feedback/{said['id']}", params=creds("marwa"))
+    assert rig.get("home")["shelves"] == before["shelves"]
+
+
+def test_not_for_me_works_on_a_song_whose_artist_is_not_known_and_hides_that_song_only(rig: Rig) -> None:
+    rig.listener()
+    # songs nobody names: two were played and then left alone for months, and a third has the first one's title
+    one, two = rig.add("Track 01", "Unknown Artist"), rig.add("Track 02", "Unknown Artist")
+    twin = rig.add("Track 01", "Unknown Artist")
+    assert twin != one
+    for ref in (one, two):
+        rig.play(ref, times=3, ago_days=200)
+    rig.build()
+
+    def offered() -> list[str]:
+        return sorted(i["ref"]["id"] for i in shelf(rig.get("home"), "rediscover"))
+
+    assert offered() == sorted([one, two]), "they are offered"
+    said = rig.say_no({"kind": "song", "ref": one})
+    assert said.status_code == 200, said.text
+    assert offered() == [two]
+    with rig.db.read() as conn:
+        hidden = rec_feedback.hidden_for(conn, rig.person())
+        assert not hidden.song(["Unknown Artist"], "Track 01", twin), "another song with the same title stays"
+    assert rig.say_no({"kind": "song", "ref": one}).json()["item"]["id"] == said.json()["item"]["id"]
+    # the song it was is merged into another one: the no goes with it
+    merged = rig.add("Track 03", "Unknown Artist")
+    with rig.db.tx() as conn:
+        conn.execute("INSERT INTO ref_merge (old_id, into_id, at) VALUES (?, ?, 1)", (one, merged))
+    with rig.db.read() as conn:
+        assert rec_feedback.hidden_for(conn, rig.person()).song(["Unknown Artist"], "Track 03", merged)
+    # nobody can be hidden by the name that says "nobody", and a name and a title do not say which song is meant
+    for body in (
+        {"kind": "artist", "ref": two},
+        {"kind": "block", "ref": two},
+        {"kind": "song", "artist": "Unknown Artist", "title": "Track 01"},
+    ):
+        assert rig.say_no(body).status_code == 400, body
+    rig.client.delete(f"{V1}/recs/feedback/{said.json()['item']['id']}", params=creds("marwa"))
+    with rig.db.read() as conn:
+        assert not rec_feedback.hidden_for(conn, rig.person()).song(["Unknown Artist"], "Track 03", merged)
+
+
+def test_a_block_covers_a_song_that_credits_the_artist_among_others(rig: Rig) -> None:
+    """Credits the server holds as separate names are matched one by one. A single name with a comma or an "&" in it stays one name."""
+    rig.listener()
+    shared = rig.add("Shared Night", "Paper Moth")
+    band = rig.add("Band Night", "Paper Moth")
+    with rig.db.tx() as conn:
+        conn.execute("UPDATE song_ref SET artists = ? WHERE id = ?", (json.dumps(["Paper Moth", "Cedar Line"]), shared))
+        conn.execute("UPDATE song_ref SET artists = ? WHERE id = ?", (json.dumps(["Harbor, Line & Sons"]), band))
+    with rig.db.read() as conn:
+        hidden = rec_feedback.Hidden(artists={"cedar line", "harbor"})
+        assert hidden.song(refs.get_ref(conn, shared)["artists"], "Shared Night")
+        assert not hidden.song(refs.get_ref(conn, band)["artists"], "Band Night"), "a name is never cut up"
+
+    # the catalogue's best-known songs of an artist name everybody on each song
+    featured = row(470, 4, "Moth Featuring")
+    featured["contributors"] = [{"id": 4, "name": "Paper Moth"}, {"id": 5, "name": "Cedar Line"}]
+    rig.upstream.best[4] = [featured]
+    rig.build()
+
+    def titles() -> set[str]:
+        return {named(i)[1] for i in [*songs_of(rig.get("home")), *rig.get("pool")["items"]]}
+
+    assert "Moth Featuring" in titles()
+    rig.say_no({"kind": "block", "artist": "Cedar Line"})
+    assert "Moth Featuring" not in titles()
+    assert all(
+        "contributors" not in i["track"] and "credits" not in i["track"] for i in songs_of(rig.get("home")) if "track" in i
+    )
+    rig.build()
+    assert "Moth Featuring" not in titles()
+
+
+def test_a_long_sitting_costs_memory_by_the_play_not_by_the_pair_of_artists(rig: Rig) -> None:
+    """1,500 artists heard in one sitting are over a million pairs, and a big history has many such sittings."""
+    person = rig.person()
+    now = int(time.time() * 1000)
+    with rig.db.tx() as conn:
+        for n in range(1500):
+            ref = str(
+                refs.resolve(conn, {"title": f"Song {n}", "artists": [f"Invented Artist {n}"], "durationMs": 200_000})["id"]
+            )
+            conn.execute(
+                "INSERT INTO play_event (id, person, ref, at, ms_played, context) VALUES (?,?,?,?,200000,NULL)",
+                (f"long{n}", person, ref, now - 1500 * 1000 + n * 1000),
+            )
+    with rig.db.read() as conn:
+        tracemalloc.start()
+        try:
+            mine = taste.profile(conn, person, now, rec_feedback.Hidden())
+            _, peak = tracemalloc.get_traced_memory()
+        finally:
+            tracemalloc.stop()
+    assert len(mine.artists) == 1500
+    assert peak < 20_000_000, f"{peak / 1_000_000:.0f} MB"
+
+
+def test_artists_heard_in_one_sitting_more_than_once_share_a_mix(tmp_path: Path, verifier: FakeVerifier) -> None:
+    for rig in make(tmp_path, verifier, catalogue=False):
+        songs = {who: [rig.add(f"{who} Shelf {n}", who) for n in range(14)] for who in ("Nora Vale", "Paper Moth", "Cedar Line")}
+        for ago in (10, 5):  # two evenings with the first two
+            for ref in [*songs["Nora Vale"][:6], *songs["Paper Moth"][:6]]:
+                rig.play(ref, ago_days=ago)
+        for ref in songs["Cedar Line"][:6]:
+            rig.play(ref, ago_days=2)
+        rig.build()
+        subtitles = [m["subtitle"] for m in shelf(rig.get("home"), "made-for-you")]
+        assert any("Nora Vale" in s and "Paper Moth" in s for s in subtitles), subtitles
+        assert not any("Cedar Line" in s and ("Nora Vale" in s or "Paper Moth" in s) for s in subtitles), subtitles

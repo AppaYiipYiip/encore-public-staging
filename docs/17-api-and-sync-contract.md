@@ -152,11 +152,11 @@ A song item is radio's `{ref}` or `{track}` with a `reason` in words ("Because y
 
 | `kind` | Means |
 |---|---|
-| `song` | "Not for me: this song". Needs `ref`, or `artist` and `title`. Never suggested again; the artist's other songs stay |
+| `song` | "Not for me: this song". Needs `ref`, or `artist` and `title`. Never suggested again; the artist's other songs stay. A song whose artist is not known ("Unknown Artist") needs `ref`, and only that song goes; `artist` and `block` cannot name it |
 | `artist` | "Not for me: this artist". Not suggested in shelves, mixes, the pool or a radio |
 | `block` | "Don't play this artist". The server leaves it out as for `artist`; **the app** also greys and skips the artist's songs in the person's own lists (REQ-REC-28), from the list `GET recs/feedback` gives |
 
-It counts at once, on every read, for that person only. An artist matches a song when it is one of the song's credits as a whole name (case, accents and a leading "the" aside); a combined credit ("A & B") is not taken apart. With suggestions switched off, `recs/home` and `recs/pool` answer `not_found` (`details.reason`: `recs_off`).
+It counts at once, on every read, for that person only. An artist matches a song when it is one of the song's credits as a whole name (case, accents and a leading "the" aside): every name of the song's list of artists, and everybody the catalogue names on an artist's best-known songs. A combined credit held as one name ("A & B") is not taken apart, and a song from a catalogue radio is matched by its main artist only (the catalogue's radio names no other). What was chosen **because of** that artist goes too (their new releases, "Because you play X" and its songs), also where the person's songs credit them as "A & B" and the catalogue knows them as "A"; other shelves stay, and the next pass fills them again. With suggestions switched off, `recs/home` and `recs/pool` answer `not_found` (`details.reason`: `recs_off`).
 
 ### Artist photos
 

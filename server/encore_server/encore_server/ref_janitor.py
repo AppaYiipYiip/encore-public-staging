@@ -118,6 +118,10 @@ NOT_POINTERS: dict[tuple[str, str], str] = {
     ): "The id of a ref that no longer exists: the tombstone clients fold the old id through; never deleted by the janitor.",
     ("song_file", "navidrome_song_id"): "The music server's own song id for the file, not a song ref.",
     (
+        "rec_hidden",
+        "ref",
+    ): "A 'not for me' on a song whose artist is not known. What could offer the song (a file, a play, a like) keeps the ref; with none of those the no has nothing left to hide.",
+    (
         "ref_recheck",
         "ref",
     ): "The worklist of the one-time key repair (P2-25 slice 3): a worklist is not a reason to keep a ref, and the janitor drops the row of a ref it retires (no foreign key).",
