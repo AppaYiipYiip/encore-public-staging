@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/providers.dart';
+import '../ai/ai_label.dart';
 import '../people/share_listening_tile.dart';
 import 'settings_controller.dart';
 import 'settings_page.dart';
@@ -44,6 +45,7 @@ class HouseholdSettingsScreen extends ConsumerWidget {
           onChanged: notifier.setPrivateListening,
         ),
         const ShareListeningTile(),
+        const NoAiMusicTile(),
         const SettingsSection('Account'),
         ListTile(
           leading: const Icon(Icons.person_outline_rounded),

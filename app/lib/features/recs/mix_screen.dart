@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../design/tokens.dart';
+import '../ai/ai_label.dart';
 import '../common/widgets.dart';
 import '../providers.dart';
 import 'recs_actions.dart';
@@ -82,8 +83,8 @@ class MixScreen extends ConsumerWidget {
                 overflow: TextOverflow.ellipsis,
                 style: context.text.bodyLarge
                     ?.copyWith(color: playing ? context.colors.accent : null)),
-            subtitle:
-                Text(song.artist, maxLines: 1, overflow: TextOverflow.ellipsis),
+            subtitle: Text(aiFirst(song.ai, [song.artist]).join(' • '),
+                maxLines: 1, overflow: TextOverflow.ellipsis),
             trailing: TrackMoreButton(
                 onPressed: () => unawaited(showRecMenu(ref, song))),
             onTap: () => play(i - 1),
