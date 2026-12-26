@@ -483,5 +483,11 @@
   "evidence": "PR #339: cards from heard time; domain and screen tests pass; not walked on a phone",
   "at": "2026-12-26T18:09:35Z",
   "by": "agent"
+ },
+ "N-65": {
+  "state": "built",
+  "evidence": "Built, not walked: Home mood playlists Calm, Energetic, Sad and Focus from the person's plays, likes and library genre tags; blocked artists and No AI music applied on read. Server tests test_recs_moods.py. Phone reuses the existing mix shelf.",
+  "at": "2026-12-26T21:20:13Z",
+  "by": "Claude"
  }
 }
