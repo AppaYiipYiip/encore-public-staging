@@ -61,5 +61,6 @@
 | N-62 | an optional Google sign-in path for age-restricted songs | The server already detects and reports age-restricted songs cleanly; optional sign-in waits for a trial by the owner before building | S | Now |
 | N-63 | a clean landscape layout for the full player screen | Keeps controls, cover art, and lyrics easy to reach when a phone is rotated | S | Now |
 | N-64 | faster Soulseek downloads for whole albums | Builds on the lossless tier to fetch and upgrade full albums quickly instead of one song at a time | M | Now, after P4-04 |
+| N-65 | ready-made playlists by mood on Home (Calm, Energetic, Sad, Focus) | The owner asked for Home to show mood playlists like a familiar music app, made from the person's own listening | M | Now |
 
 Already planned, so **not** proposals: Android Auto search and a home-screen widget (P4-12), recommendations and radio (P4-01), collaborative playlists (N-56 on one server, P4-10 across servers), compare tastes (P4-17), "Wrong song?" (P4-14), more languages and accessibility options (the owner will ask after daily use, `P6-later.md`).

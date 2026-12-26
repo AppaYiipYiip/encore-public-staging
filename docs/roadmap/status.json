@@ -501,5 +501,11 @@
   "evidence": "Invitation sign-in: the owner sends a link; the person chooses a name and password and lands signed in. Built, not walked. Bring-your-music was not in this change.",
   "at": "2026-12-26T21:39:57Z",
   "by": "Claude"
+ },
+ "N-65": {
+  "state": "built",
+  "evidence": "Built, not walked: Home mood playlists Calm, Energetic, Sad and Focus from the person's plays, likes and library genre tags; blocked artists and No AI music applied on read. Server tests test_recs_moods.py. Phone reuses the existing mix shelf.",
+  "at": "2026-12-26T21:20:13Z",
+  "by": "Claude"
  }
 }

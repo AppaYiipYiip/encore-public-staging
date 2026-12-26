@@ -79,9 +79,9 @@ The contract is `17` "Made for you"; the code is `taste.py`, `shelves.py`, `rec_
 |---|---|
 | Weights | As section 1, with these readings: a short play counts against an artist only when it was offered (context `recs:` or `radio:`); a saved release counts once; a playlist counts once for each artist in it; a follow counts when the artist photos have a name for the followed artist; "Not for me" on a song takes the song away and is no weight against its artist |
 | Two time scales | Both are computed; an artist's score is their sum |
-| Genres, adventurousness, first-run picks | Not built: the database holds no genres |
+| Genres, adventurousness, first-run picks | Genre affinities as a ranking signal, adventurousness and first-run picks are not built. Mood playlists (`moods` on Home) read the genre tag already stored on a file, and the catalogue album `genre_id` from the releases listing the pass already asks; a song with no clear genre is left out |
 | Candidates | Related artists come from the radio of each favourite artist, not `/related`; no country charts (a person with nothing yet is offered songs of the server's own folder) |
-| Rows | As section 3; all are remade together (20 hours, or 20 new plays). No bell entry for a new release |
+| Rows | As section 3, plus mood playlists named Calm, Energetic, Sad and Focus; all are remade together (20 hours, or 20 new plays). No bell entry for a new release |
 | "Not in your library yet" | Not built: with YouTube off a song the server does not have is not shown |
 | How we know it is good (6) | Not measured |
 
