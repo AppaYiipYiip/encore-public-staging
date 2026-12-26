@@ -136,6 +136,24 @@ class Slskd:
         )
         return Status(signed_in=bool(server.get("isLoggedIn")), gave_up=gave_up)
 
+    def rescan(self) -> None:
+        """Looks at the shared folders again, so that a song just added is offered. Not waited for."""
+        self._call("PUT", "/shares")
+
+    def banned_since(self, seen: str) -> str | None:
+        """The time of the newest message from Soulseek's own `server` that speaks of a ban, when it is newer than [seen]; else `None`."""
+        code, data = self._call("GET", "/conversations/server/messages")
+        if code != 200 or not isinstance(data, list):
+            return None
+        times = [
+            str(message.get("timestamp"))
+            for message in data
+            if isinstance(message, dict)
+            and "ban" in str(message.get("message", "")).lower()
+            and str(message.get("timestamp", "")) > seen
+        ]
+        return max(times, default=None)
+
     # ------------------------------------------------------------------ one search
 
     def start_search(self, text: str) -> str:

@@ -52,11 +52,21 @@ jobs:
       - uses: actions/checkout@v7
       - name: shellcheck
         run: |
-          shellcheck server/encore_server/deploy/install.sh server/encore_server/deploy/encore server/encore_server/tests/e2e/install_e2e.sh server/encore_server/tests/e2e/install_walk.sh
+          shellcheck server/encore_server/deploy/install.sh server/encore_server/deploy/encore server/encore_server/tests/e2e/install_e2e.sh server/encore_server/tests/e2e/install_walk.sh server/encore_server/tests/e2e/slskd_e2e.sh
           bash -n server/encore_server/deploy/install.sh
           bash -n server/encore_server/deploy/encore
           bash -n server/encore_server/tests/e2e/install_e2e.sh
           bash -n server/encore_server/tests/e2e/install_walk.sh
+          bash -n server/encore_server/tests/e2e/slskd_e2e.sh
+
+  slskd-real:
+    # Encore's own slskd against the real slskd image, on a network with no route out (docs/35 "Runs"): nothing here ever reaches Soulseek.
+    runs-on: ubuntu-26.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - name: Real slskd, a stand-in for the Soulseek server, no way out
+        run: bash server/encore_server/tests/e2e/slskd_e2e.sh
 
   encore-server-navidrome:
     # The keeper, the scanner link and the refs against a real Navidrome (docs/tasks P2-01 acceptance).

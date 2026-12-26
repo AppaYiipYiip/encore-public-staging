@@ -3,6 +3,7 @@
 // watch how it goes. A key is typed here and never shown again; the Soulseek password of Encore's own account is shown only when asked for.
 import { Problem, api } from "/encore/web/api.js";
 import { el, fold, icon, sheet } from "/encore/web/dom.js";
+import { askSharing, askSoulseek, warningLines } from "/encore/web/soulseek_ask.js";
 
 const ACTIVE = new Set(["queued", "searching", "downloading", "checking", "adding"]);
 
@@ -19,18 +20,19 @@ function line(ok, title, text, ...more) {
   );
 }
 
-// The warning, one short line each, then Cancel and the person's own yes (the words the server gives). Nothing is ticked beforehand.
+// The warning, then Cancel and the person's own yes (the words the server gives). Nothing is ticked beforehand.
 function warn(status, run) {
-  sheet("Before you turn this on", el("div", {}, ...status.riskText.split("\n").map((text) => el("p", {}, text))), [
+  sheet("Before you turn this on", el("div", {}, ...warningLines(status)), [
     { label: "Cancel" },
     { label: status.acceptLabel, kind: "primary", run },
   ]);
 }
 
-function choice(name, value, checked, title, text) {
-  const input = el("input", { type: "radio", name, value, checked });
-  return el("label", { class: "choice" }, input, el("span", { class: "tx" }, el("span", { class: "nm" }, title), el("span", { class: "sm" }, text)));
-}
+const SHARED = {
+  nothing: "You are sharing nothing.",
+  downloads: "You share the songs Encore got from Soulseek.",
+  library: "You share your whole music library.",
+};
 
 function figure(value, label) {
   return el("div", { class: "figure" }, el("span", { class: "stt" }, String(value)), el("span", { class: "sm" }, label));
@@ -133,65 +135,8 @@ export function renderQuality(main) {
     showAsked(status.requests);
     if (timer !== null) clearTimeout(timer);
     timer = null;
-    const waiting = status.mode === "runs" && status.connection.state === "starting";
+    const waiting = status.mode === "runs" && ["starting", "paused", "nodns"].includes(status.connection.state);
     if (!stopped && (waiting || status.requests.some((r) => ACTIVE.has(r.state)))) timer = setTimeout(load, 3000);
-  }
-
-  // Turning Encore's own on: who signs in, what is shared, the warning, and it is done. Kept while the page refreshes itself, so that a choice is not lost.
-  const account = el(
-    "fieldset",
-    { class: "choices" },
-    el("legend", {}, "Soulseek account"),
-    choice("account", "make", true, "Make one for me", "Encore makes a name and a password. You can see them here."),
-    choice("account", "own", false, "Use my own", "A Soulseek name and password you already have."),
-  );
-  const name = el("input", { type: "text", id: "soulseek-name", autocomplete: "off", autocapitalize: "none", spellcheck: "false", maxlength: "30" });
-  const password = el("input", { type: "password", id: "soulseek-password", autocomplete: "new-password" });
-  const mine = el(
-    "div",
-    { hidden: true },
-    el("label", { for: "soulseek-name" }, "Soulseek name"),
-    name,
-    el("label", { for: "soulseek-password" }, "Soulseek password"),
-    password,
-  );
-  const sharing = el(
-    "fieldset",
-    { class: "choices" },
-    el("legend", {}, "Share with other people on Soulseek"),
-    choice("share", "nothing", true, "Share nothing", "Some people will not send to you, so a song can be slower to get or not come at all."),
-    choice("share", "library", false, "Share my whole music folder", "Other people on Soulseek can copy your files. Nobody can change them."),
-  );
-  account.addEventListener("change", () => {
-    mine.hidden = account.querySelector("input:checked").value !== "own";
-  });
-
-  function startForm(status) {
-    const go = el("button", { type: "submit", class: "primary", id: "turn-on-runs" }, "Turn on…");
-    const start = el("form", { id: "soulseek-start" }, account, mine, sharing, el("div", { class: "row end" }, go));
-    start.addEventListener("submit", (event) => {
-      event.preventDefault();
-      problem.textContent = "";
-      const body = { share: sharing.querySelector("input:checked").value };
-      if (account.querySelector("input:checked").value === "own") {
-        if (!name.value || !password.value) {
-          problem.textContent = "Enter your Soulseek name and password, or choose Make one for me.";
-          return;
-        }
-        body.name = name.value;
-        body.password = password.value;
-      }
-      warn(latest, async () => {
-        try {
-          const answer = await api("POST", "/admin/soulseek/setup", { ...body, riskTextVersion: latest.riskTextVersion });
-          password.value = "";
-          show(answer);
-        } catch (error) {
-          problem.textContent = words(error, "That did not work. Try again.");
-        }
-      });
-    });
-    return start;
   }
 
   function accountLine(status) {
@@ -207,47 +152,73 @@ export function renderQuality(main) {
         problem.textContent = words(error, "That did not work. Try again.");
       }
     });
+    const again = el("button", { type: "button", class: "small", id: "change-share" }, "Change");
+    again.addEventListener("click", () => askSharing({ onDone: show }));
+    const share = status.run.share === "folder" ? `You share the folder ${status.run.folder}.` : SHARED[status.run.share] || SHARED.nothing;
     return el(
       "div",
       {},
       el("p", {}, `Soulseek name: ${status.run.name}`),
-      el("p", { class: "muted" }, status.run.share === "library" ? "Your music folder is shared (nobody can change it)." : "Nothing is shared."),
+      el("p", { class: "muted" }, "Do not sign in with this name in another program."),
       see,
       shown,
+      el("p", {}, share + " ", again),
     );
+  }
+
+  function getButton(label, id, kind) {
+    const button = el("button", { type: "button", class: kind, id }, label);
+    button.addEventListener("click", () => askSoulseek({ onDone: show }));
+    return button;
+  }
+
+  function reconnectButton() {
+    const button = el("button", { type: "button", id: "reconnect" }, "Reconnect");
+    button.addEventListener("click", async () => {
+      button.disabled = true;
+      problem.textContent = "";
+      try {
+        show(await api("POST", "/admin/soulseek/reconnect"));
+      } catch (error) {
+        problem.textContent = words(error, "That did not work. Try again.");
+        button.disabled = false;
+      }
+    });
+    return button;
   }
 
   let drawn = "";
 
   function showSwitch(status) {
-    // the card is drawn again only when what it says changed: a form half filled in stays as it is while the page asks again
+    // the card is drawn again only when what it says changed
     const says = JSON.stringify([status.mode, status.accepted, status.on, status.address, status.keySet, status.run, status.connection, status.downloads, status.library]);
     if (says === drawn) return;
     drawn = says;
     const title = el("h2", {}, status.mode === "off" ? "Off" : status.accepted ? "On" : "Waiting for you");
     const off = el("button", { type: "button", id: "turn-off" }, "Turn off");
     off.addEventListener("click", () => change({ state: "off" }, off));
+    // why no song can be asked for right now, said here where the person is looking and not only in the side column
+    const stopping = [status.connection, status.downloads, status.library].filter((check) => !check.ok).map((check) => el("p", { class: "warnwords" }, check.words));
     let body;
     if (status.mode !== "off" && !status.accepted) {
       const read = el("button", { type: "button", class: "primary", id: "turn-on" }, "Read the warning…");
       read.addEventListener("click", () => warn(status, () => change({ state: status.mode, riskTextVersion: status.riskTextVersion }, read)));
       body = [el("p", { class: "warnwords" }, status.connection.words), el("div", { class: "row end" }, off, read)];
     } else if (status.mode === "runs") {
-      // why no song can be asked for right now, said here where the person is looking and not only in the side column
-      const stopping = [status.connection, status.downloads, status.library].filter((check) => !check.ok).map((check) => el("p", { class: "warnwords" }, check.words));
-      body = [accountLine(status), ...stopping, el("div", { class: "row end" }, off)];
-      if (status.connection.state === "refused") body.push(fold("Try another account or name", startForm(status)));
+      const buttons = [off];
+      if (["elsewhere", "refused"].includes(status.connection.state)) buttons.push(reconnectButton());
+      if (status.connection.state === "refused") buttons.push(getButton("Use another account…", "another-account", ""));
+      body = [accountLine(status), ...stopping, el("div", { class: "row end" }, ...buttons)];
     } else if (status.mode === "yours") {
-      const stopping = [status.connection, status.downloads, status.library].filter((check) => !check.ok).map((check) => el("p", { class: "warnwords" }, check.words));
       body = [el("p", { class: "muted" }, "Encore asks your slskd only for the songs you pick on this page."), ...stopping, toType(status), el("div", { class: "row end" }, off)];
     } else {
-      body = [];
+      body = [el("p", { class: "muted" }, "Nothing is asked of Soulseek while this is off.")];
       if (status.keySet) {
-        const on = el("button", { type: "button", class: "primary", id: "turn-on" }, "Turn on with my slskd…");
+        const on = el("button", { type: "button", id: "turn-on" }, "Turn on with my slskd…");
         on.addEventListener("click", () => warn(status, () => change({ state: "yours", riskTextVersion: status.riskTextVersion }, on)));
-        body.push(el("p", { class: "muted" }, "Nothing is asked of Soulseek while this is off."), el("div", { class: "row end" }, on));
+        body.push(el("div", { class: "row end" }, on));
       }
-      if (status.run.available) body.push(startForm(status));
+      if (status.run.available) body.push(el("div", { class: "row end" }, getButton("Get lossless songs…", "turn-on-runs", "primary")));
       else body.push(el("p", { class: "muted", "data-unavailable": true }, status.run.unavailable));
     }
     switchCard.replaceChildren(title, ...body.filter(Boolean));
@@ -264,6 +235,13 @@ export function renderQuality(main) {
     await load();
   }
 
+  function changeShare(request) {
+    if (!request.changeShare) return null;
+    const button = el("button", { type: "button", class: "small" }, "Change what I share");
+    button.addEventListener("click", () => askSharing({ onDone: show }));
+    return button;
+  }
+
   function showAsked(requests) {
     asked.hidden = !requests.length;
     asked.replaceChildren(
@@ -276,6 +254,7 @@ export function renderQuality(main) {
             "div",
             { class: "pick", "data-state": r.state },
             el("span", { class: "tx" }, el("span", { class: "nm" }, r.title), el("span", { class: "sm" }, r.artist), el("span", { class: "sm " + (r.state === "failed" ? "warnwords" : "") }, r.words)),
+            changeShare(r),
             el("span", { class: "pill-tag " + (r.state === "done" ? "acc" : r.state === "failed" ? "warn" : "") }, r.state === "done" ? "Added" : r.state === "failed" ? "Not added" : "Working"),
           ),
         ),

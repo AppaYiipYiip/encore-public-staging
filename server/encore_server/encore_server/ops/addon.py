@@ -89,6 +89,8 @@ def set_state(
             )
         if addon.needs_acceptance and risk_text_version == addon.risk_text_version:
             settings.accept(addon.id, addon.risk_text_version, by)
+    if state == OFF and describe_before["state"] != OFF:
+        settings.put(f"last.{addon.id}", str(describe_before["state"]), by)  # which one "on" goes back to
     settings.put(addon_key(addon.id), state, by)
     chosen[addon.id] = state
     return describe(addon, running_of, chosen)

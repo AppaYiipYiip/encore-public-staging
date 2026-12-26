@@ -72,10 +72,41 @@ def soulseek_setup(
         name=body.get("name"),
         password=body.get("password"),
         share=body.get("share"),
+        folder=body.get("folder"),
         by=p.person_id,
     )
     log.info("the Soulseek program was set up and switched on by %s", p.person_id)
     return _private(service.status())
+
+
+@router.post("/admin/soulseek/share")
+def soulseek_share(
+    request: Request,
+    _: None = Depends(refuse_public),
+    p: Principal = Depends(get_principal),
+    body: dict[str, Any] = Depends(json_body),
+) -> JSONResponse:
+    """Changes what Encore's own slskd shares, leaving the account as it is."""
+    require_owner(p)
+    service = _service(request)
+    service.change_share(body.get("share"), body.get("folder"), by=p.person_id)
+    log.info("what is shared on Soulseek was changed by %s", p.person_id)
+    return _private(service.status())
+
+
+@router.post("/admin/soulseek/reconnect")
+def soulseek_reconnect(request: Request, _: None = Depends(refuse_public), p: Principal = Depends(get_principal)) -> JSONResponse:
+    require_owner(p)
+    service = _service(request)
+    service.reconnect(by=p.person_id)
+    return _private(service.status())
+
+
+@router.get("/admin/soulseek/folders")
+def soulseek_folders(request: Request, _: None = Depends(refuse_public), p: Principal = Depends(get_principal)) -> JSONResponse:
+    """The folders of the music folder that can be shared."""
+    require_owner(p)
+    return _private({"folders": _service(request).folders()})
 
 
 @router.get("/admin/soulseek/account")

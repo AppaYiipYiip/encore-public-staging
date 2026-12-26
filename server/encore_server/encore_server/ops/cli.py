@@ -7,6 +7,8 @@ container, so the Host's terminal and (where there is one) the admin page run th
     python -m encore_server op soulseek connect ADDRESS [--risk-version N]
                                                                    slskd's key on standard input (an empty line keeps the saved one); never on the command line
     python -m encore_server op soulseek on [--risk-version N]      N: the warning the person accepted (`encore soulseek` asks them to type it)
+    python -m encore_server op soulseek setup --share nothing|downloads|folder|library [--folder F] [--name N] --risk-version N
+                                                                   Encore runs slskd itself; a name's password on standard input
     python -m encore_server op reset-password NAME --info          what the command must ask: owner-with-key | owner | member
     python -m encore_server op reset-password NAME                 {"password": "...", "recoveryKey": "..."} on standard input; never on the command line
     python -m encore_server op recovery-key [NAME]                 a new recovery key for an owner
@@ -21,6 +23,7 @@ from __future__ import annotations
 import json
 import sqlite3
 import sys
+import time
 from collections.abc import Sequence
 from typing import Any, TextIO
 
@@ -39,10 +42,13 @@ from ..peer_visibility import RECENT_OBSERVATION_MS, summarize
 from . import addon as ops_addon
 from . import reset as ops_reset
 
+#: How long `op soulseek setup` waits for the program's sign of life.
+SETUP_WAIT_S = 45
+
 USAGE = (
     "usage: op addon list [--json] | op addon set ID STATE [--risk-version N] [--json]"
     " | op reset-password NAME [--info] | op recovery-key [NAME] | op library --check | op seen --check"
-    " | op soulseek status|warning|on|off|connect ADDRESS|find WORDS|get REF"
+    " | op soulseek status|warning|on|off|connect ADDRESS|setup --share S [--folder F] [--name N]|find WORDS|get REF"
 )
 
 
@@ -160,13 +166,13 @@ def _soulseek(argv: Sequence[str], db: Database, settings: Settings, stdin: Text
         def running_of(addon: AddOn) -> str:
             return addon.running(settings)
 
-        # "on" is the person's own slskd; where only Encore's own has been set up, that one
-        door = "yours"
-        if not service.configured() and HostSettings(db).get("lossless.run.name"):
-            door = "runs"
-        ops_addon.set_state(db, running_of, "lossless", door if what == "on" else "off", by="command", risk_text_version=version)
+        ops_addon.set_state(
+            db, running_of, "lossless", service.on_door() if what == "on" else "off", by="command", risk_text_version=version
+        )
         print("Higher-quality songs is on." if what == "on" else "Higher-quality songs is off.", file=out)
         return 0
+    if what == "setup":
+        return _soulseek_setup(rest, version, service, stdin, out, err)
     if what == "find" and rest:
         found = service.find_songs(" ".join(rest))
         for item in found:
@@ -196,6 +202,34 @@ def _soulseek(argv: Sequence[str], db: Database, settings: Settings, stdin: Text
         return 0
     print(USAGE, file=err)
     return 2
+
+
+def _soulseek_setup(argv: Sequence[str], version: int | None, service: Lossless, stdin: TextIO, out: TextIO, err: TextIO) -> int:
+    """`op soulseek setup --share S [--folder F] [--name N]`: Encore runs slskd itself. A name's password comes on standard input, never on the command line.
+    This stores the choices; the running server writes slskd's settings (only it may)."""
+    options = dict(zip(argv[0::2], argv[1::2], strict=False))
+    if len(argv) % 2 or set(options) - {"--share", "--folder", "--name"} or "--share" not in options:
+        print(USAGE, file=err)
+        return 2
+    name = options.get("--name")
+    password = stdin.readline().rstrip("\r\n") if name is not None else None
+    # an install that has just started: the program's sign of life takes a few seconds
+    deadline = time.monotonic() + SETUP_WAIT_S
+    while not service.program_is_there() and time.monotonic() < deadline:
+        time.sleep(2)
+    service.setup(
+        risk_version=version,
+        name=name,
+        password=password,
+        share=options["--share"],
+        folder=options.get("--folder"),
+        by="command",
+        apply=False,
+    )
+    print("Set up. Encore connects to Soulseek within a few seconds; see how it goes with:  encore soulseek", file=out)
+    if options["--share"] == "nothing":
+        print("You are sharing nothing.", file=out)
+    return 0
 
 
 def _library(argv: Sequence[str], db: Database, out: TextIO) -> int:

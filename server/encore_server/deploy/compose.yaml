@@ -106,6 +106,8 @@ services:
           fi
           if [ -n "$$want" ] && [ -z "$$pid" ] && [ "$$SECONDS" -ge "$$again" ]; then
             mkdir -p "$$app/downloads" "$$app/incomplete"
+            # each run of the program writes a log of its own, so that the server reads why THIS sign-in ended
+            find "$$app/logs" -type f -name '*.log' -delete 2>/dev/null
             SLSKD_APP_DIR="$$app" "$$program" --config "$$conf" &
             pid=$$!
             began=$$SECONDS

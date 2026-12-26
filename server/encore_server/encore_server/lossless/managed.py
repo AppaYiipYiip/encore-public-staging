@@ -24,8 +24,22 @@ ALIVE_S = 30
 APP_DIR = "/app"
 #: slskd deletes a finished or a half download after this long: Encore has made its own copy long before.
 KEEP_DOWNLOADS_MIN = 24 * 60
-#: Never shared, whatever is shared: hidden files and folders, and the half-made copies of `deliver.py`.
-NEVER_SHARED = (r"[\\/]\.", r"\.encore-lossless-")
+#: Set without asking (docs/35): uploads to other people, at once and in all.
+UPLOAD_SLOTS = 2
+UPLOAD_KIB_S = 500
+#: How often slskd looks at the shared folders again, in minutes (the least it takes). Encore also asks it to after adding a song.
+RESCAN_MIN = 60
+#: Files that are never music: pictures, documents, programs, videos. A rule on the END of a name, never "audio files only": slskd applies these to folder
+#: names too, and such a rule would leave whole folders out.
+NOT_MUSIC = (
+    r"(?i)\.(jpe?g|png|gif|webp|bmp|tiff?|heic|avif|pdf|docx?|xlsx?|pptx?|od[tsp]|rtf|txt|md|nfo|log|cue|m3u8?|pls|sfv|lrc|json|xml|yml|yaml|ini|db|html?"
+    r"|url|lnk|torrent|zip|rar|7z|tar|gz|iso|exe|msi|apk|dmg|bat|cmd|sh|py|js|mp4|mkv|avi|mov|wmv|webm|srt|sub|ass)$"
+)
+#: Never shared, whatever is shared: hidden files and folders, the half-made copies of `deliver.py`, and what is not music.
+NEVER_SHARED = (r"[\\/]\.", r"\.encore-lossless-", NOT_MUSIC)
+#: What slskd writes when its sign-in ends for good, and what says it is in again.
+_REFUSED, _ELSEWHERE, _SIGNED_IN = "invalid username or password", "another client logged in", "Logged in to the Soulseek server"
+_LOG_TAIL = 200_000
 
 
 @dataclass(frozen=True)
@@ -41,6 +55,8 @@ class Config:
     shares: tuple[str, ...] = ()
     #: `host:port` of the Soulseek server, only for tests; empty is slskd's own default
     server: str = ""
+    #: counted up to start slskd again with the same choices ("Reconnect")
+    start: int = 0
 
 
 def render(config: Config) -> str:
@@ -49,11 +65,17 @@ def render(config: Config) -> str:
     if config.server:
         host, _, port = config.server.rpartition(":")
         soulseek.update({"address": host, "port": int(port)})
+    shares: dict[str, object] = {"directories": list(config.shares), "filters": list(NEVER_SHARED)}
+    if config.shares:
+        shares["cache"] = {"retention": RESCAN_MIN}
+    else:
+        soulseek["distributed_network"] = {"disabled": True}  # nothing to offer: it only costs traffic
     document = {
         "flags": {"no_version_check": True, "no_config_watch": True},
         "soulseek": soulseek,
         "directories": {"downloads": f"{APP_DIR}/downloads", "incomplete": f"{APP_DIR}/incomplete"},
-        "shares": {"directories": list(config.shares), "filters": list(NEVER_SHARED)},
+        "shares": shares,
+        "transfers": {"upload": {"slots": UPLOAD_SLOTS, "speed_limit": UPLOAD_KIB_S}},
         "retention": {"files": {"complete": KEEP_DOWNLOADS_MIN, "incomplete": KEEP_DOWNLOADS_MIN}},
         "web": {
             "https": {"disabled": True},
@@ -64,7 +86,7 @@ def render(config: Config) -> str:
             },
         },
     }
-    return json.dumps(document, indent=2, ensure_ascii=False) + "\n"
+    return f"# start {config.start}\n" + json.dumps(document, indent=2, ensure_ascii=False) + "\n"
 
 
 class Folder:
@@ -106,3 +128,22 @@ class Folder:
 
     def remove(self) -> None:
         (self.path / CONFIG_NAME).unlink(missing_ok=True)
+
+    def sign_in_end(self) -> str | None:
+        """Why the running slskd's last sign-in ended, from its own log (the script starts each run with an empty one): `refused` (the name or password),
+        `elsewhere` (the same account signed in somewhere else), or `None`."""
+        try:
+            newest = max((self.path / "logs").glob("*.log"), key=lambda found: found.stat().st_mtime)
+            with newest.open("rb") as log:
+                log.seek(max(0, newest.stat().st_size - _LOG_TAIL))
+                lines = log.read().decode("utf-8", "replace").splitlines()
+        except (OSError, ValueError):
+            return None
+        for line in reversed(lines):
+            if _SIGNED_IN in line:
+                return None
+            if _ELSEWHERE in line:
+                return "elsewhere"
+            if _REFUSED in line:
+                return "refused"
+        return None

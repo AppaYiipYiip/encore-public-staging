@@ -10,7 +10,7 @@
 #   encore restore FILE         put such a copy back (asks for the backup key; what is here now is set aside, not deleted)
 #   encore autobackup on|off|status   the nightly backup (on by default)
 #   encore addon list | ID STATE   the optional things Encore does (docs/35): who runs each, and change one (the admin pages do the same)
-#   encore soulseek             lossless copies of songs from Soulseek (connect | downloads FOLDER | on | off | find WORDS | get ID)
+#   encore soulseek             lossless copies of songs from Soulseek (setup | connect | downloads FOLDER | on | off | find WORDS | get ID)
 #   encore apply                recreate the Encore server so that it reads the settings now in .env (the helper runs it after an away address change)
 #   encore helper install       let the admin pages make a backup and switch the away address (a socket only the Encore server can open; docs/36 section 3)
 #   encore reset-password NAME  a new password for somebody who cannot sign in (an owner is asked for the recovery key shown once at setup; none is allowed here)
@@ -987,6 +987,56 @@ soulseek_accept() {
     SOULSEEK_VERSION="$version"
 }
 
+# `encore soulseek setup [--share nothing|downloads|folder|library] [--folder FOLDER] [--name NAME] [--accept-responsibility]`: Encore runs Soulseek itself.
+# The same four questions as the page. A run without a person shares nothing unless it says otherwise. The password of a name is typed or comes on standard
+# input, never on the command line.
+soulseek_setup() { # $1 = 1 when the accept flag was given; the rest is what followed `setup`
+    local accept=$1 share="" folder="" name="" password="" answer="" args=()
+    shift
+    while [ $# -gt 0 ]; do
+        case "$1" in
+            --share) share="${2:-}" ;;
+            --folder) folder="${2:-}" ;;
+            --name) name="${2:-}" ;;
+            *) die "Use:  encore soulseek setup [--share nothing|downloads|folder|library] [--folder FOLDER] [--name NAME] [--accept-responsibility]" ;;
+        esac
+        [ $# -ge 2 ] || die "Say what comes after $1."
+        shift 2
+    done
+    soulseek_accept "$accept"
+    if [ -z "$share" ]; then
+        if [ -t 0 ]; then
+            say "  What do you want to share with other people on Soulseek?"
+            say "    1) Nothing (allowed; some people will refuse to send to you)"
+            say "    2) Only the songs Encore gets from Soulseek (starts empty)"
+            say "    3) One folder of your music folder"
+            say "    4) Your whole music folder (you give copies of all your music to strangers)"
+            read -r -p "  Type 1, 2, 3 or 4: " answer </dev/tty || answer=""
+            case "$answer" in
+                1) share=nothing ;;
+                2) share=downloads ;;
+                3) share=folder; read -r -p "  Which folder (its name inside your music folder): " folder </dev/tty || folder="" ;;
+                4) share=library ;;
+                *) die "Nothing was changed." ;;
+            esac
+        else
+            share=nothing
+        fi
+    fi
+    args=(--share "$share")
+    [ -z "$folder" ] || args+=(--folder "$folder")
+    if [ -n "$name" ]; then
+        if [ -t 0 ]; then
+            read -r -s -p "  The password of the Soulseek account $name (not shown): " password </dev/tty || password=""
+            say ""
+        else
+            IFS= read -r password || true
+        fi
+        args+=(--name "$name")
+    fi
+    printf '%s\n' "$password" | dc exec -T encore-server python -m encore_server op soulseek setup "${args[@]}" --risk-version "$SOULSEEK_VERSION"
+}
+
 # `encore soulseek`: higher-quality songs from Soulseek (docs/35). Everything runs inside the Encore container, the same code the admin page runs, except
 # `downloads`, which shares the download folder of the person's own slskd with Encore (read-only) by writing a compose override and recreating the server.
 cmd_soulseek() {
@@ -1018,8 +1068,9 @@ cmd_soulseek() {
             soulseek_accept "$accept"
             dc exec -T encore-server python -m encore_server op soulseek on --risk-version "$SOULSEEK_VERSION" </dev/null
             ;;
+        setup) soulseek_setup "$accept" "$@" ;;
         status | off | find | get) dc exec -T encore-server python -m encore_server op soulseek "$sub" "$@" </dev/null ;;
-        *) die "Use:  encore soulseek [connect ADDRESS | downloads FOLDER | on | off | find WORDS | get ID]" ;;
+        *) die "Use:  encore soulseek [setup | connect ADDRESS | downloads FOLDER | on | off | find WORDS | get ID]" ;;
     esac
 }
 

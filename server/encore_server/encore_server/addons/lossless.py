@@ -11,12 +11,13 @@ ACCEPT_LABEL = "I have read this and I take responsibility"
 #: Plain short lines, one thought each. A change of words raises [RISK_VERSION], and everybody is asked again before anything more is asked of Soulseek.
 RISK_TEXT = "\n".join(
     (
-        "Soulseek is a network where people share files with each other.",
-        "What you share: nothing, or your whole music folder (read only), as you choose. With your own slskd, it is whatever that is set to share.",
-        "Other people on Soulseek see this server's internet address.",
-        "Downloading or sharing music you do not own can be against the law where you live.",
+        "Soulseek is a network where people copy files from each other.",
         "You must be 18 or older.",
-        "You alone are responsible for what is downloaded and shared.",
+        "Other people there can see this server's internet address.",
+        "Downloading or sharing music you have no right to can be against the law where you live.",
+        "Soulseek does not allow robots. Encore searches for you, so your account could be blocked.",
+        "You choose what you share: nothing, or music that other people can then copy. With your own slskd, it is what that program is set to share.",
+        "You alone are responsible for what you download and share.",
     )
 )
 RISK_VERSION = 2

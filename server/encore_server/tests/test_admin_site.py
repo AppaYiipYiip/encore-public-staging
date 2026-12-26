@@ -101,6 +101,8 @@ def test_the_page_is_served_at_home_with_the_whole_policy(rig: TestClient) -> No
         ("api.js", "text/javascript"),
         ("dom.js", "text/javascript"),
         ("people.js", "text/javascript"),
+        ("quality.js", "text/javascript"),
+        ("soulseek_ask.js", "text/javascript"),
         ("brand.js", "text/javascript"),
         ("admin.css", "text/css"),
         ("tokens.css", "text/css"),
