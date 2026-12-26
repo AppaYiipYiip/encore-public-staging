@@ -8,6 +8,7 @@ import android.media.AudioManager
 import android.media.MediaRouter2
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
+import android.net.wifi.WifiManager
 import android.os.BatteryManager
 import android.os.Build
 import android.os.Bundle
@@ -38,8 +39,10 @@ class MainActivity : AudioServiceFragmentActivity() {
     private val NETWORK_CHANNEL = "app.encore/network"
     private val FILES_CHANNEL = "app.encore/files"
     private val DEVICE_CHANNEL = "app.encore/device"
+    private val MULTICAST_CHANNEL = "app.encore/multicast"
     private val PICK_REQUEST = 7301
     private val SAVE_REQUEST = 7302
+    private var multicastLock: WifiManager.MulticastLock? = null
 
     /** The answer owed to Dart while the system file chooser is open. */
     private var pendingPick: MethodChannel.Result? = null
@@ -61,6 +64,8 @@ class MainActivity : AudioServiceFragmentActivity() {
     override fun onDestroy() {
         outputCallback?.let { (getSystemService(AUDIO_SERVICE) as AudioManager).unregisterAudioDeviceCallback(it) }
         outputCallback = null
+        multicastLock?.let { if (it.isHeld) it.release() }
+        multicastLock = null
         super.onDestroy()
     }
 
@@ -334,6 +339,31 @@ class MainActivity : AudioServiceFragmentActivity() {
                 else -> result.notImplemented()
             }
         }
+
+        // Android drops Wi-Fi multicast unless this lock is held: without it a phone never hears a server announce itself.
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, MULTICAST_CHANNEL)
+            .setMethodCallHandler { call, result ->
+                try {
+                    val wifi = applicationContext.getSystemService(WIFI_SERVICE) as WifiManager
+                    when (call.method) {
+                        "acquire" -> {
+                            val lock = multicastLock ?: wifi.createMulticastLock("encore-discovery").also {
+                                it.setReferenceCounted(false)
+                                multicastLock = it
+                            }
+                            if (!lock.isHeld) lock.acquire()
+                            result.success(true)
+                        }
+                        "release" -> {
+                            multicastLock?.let { if (it.isHeld) it.release() }
+                            result.success(true)
+                        }
+                        else -> result.notImplemented()
+                    }
+                } catch (e: Exception) {
+                    result.success(false)
+                }
+            }
 
         // Whether Android itself found internet on the active network (NET_CAPABILITY_VALIDATED): false for a mobile network with no data
         // and for a Wi-Fi with a sign-in page, true otherwise. Android does that check; the app makes no call of its own (ADR-R38). `null` when

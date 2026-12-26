@@ -95,7 +95,7 @@ encore update >"$WORK/update2.out" 2>&1 || { cat "$WORK/update2.out"; fail "enco
 cat "$WORK/update2.out"
 answers || fail "no answer after the update"
 signs_in || fail "the owner cannot sign in after the update"
-for service in navidrome encore-server slskd; do [ -n "$(dc ps -q "$service")" ] || fail "$service is not there"; done
+for service in navidrome encore-server slskd encore-discovery; do [ -n "$(dc ps -q "$service")" ] || fail "$service is not there"; done
 ok "all three services are there"
 for _ in $(seq 1 30); do [ "$(dc exec -T slskd cat /app/encore-alive 2>/dev/null)" = idle ] && break; sleep 2; done
 [ "$(dc exec -T slskd cat /app/encore-alive)" = idle ] || fail "the Soulseek program does not wait"

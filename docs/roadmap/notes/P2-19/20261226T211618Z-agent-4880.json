@@ -1,0 +1,9 @@
+{
+ "id": "20261226T211618Z-agent-4880",
+ "item": "P2-19",
+ "role": "agent",
+ "by": "Grok (implementation sub-agent)",
+ "at": "2026-12-26T21:16:18Z",
+ "type": "note",
+ "body": "Working on Wi-Fi discovery in D:/encore-work/wt/cx-find-server (feat/find-server). start refused because the board tool still applies D-74, which the owner set aside."
+}
