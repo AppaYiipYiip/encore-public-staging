@@ -13,6 +13,7 @@ import '../../domain/blocked_artists.dart';
 import '../common/track_menu.dart';
 import '../instant/instant_play.dart';
 import '../instant/tap_play.dart';
+import '../providers.dart';
 import 'recs_providers.dart';
 
 const String kRecsNoServerLine = "Can't reach your server. Try again.";
@@ -20,7 +21,9 @@ const String kRecsNotSavedLine = "Your server didn't take that. Try again.";
 
 /// The artist a song can be blocked by: none for a song the server has no artist for.
 bool recsArtistKnown(String? artist) =>
-    artist != null && artist.isNotEmpty && artist != 'Unknown Artist';
+    artist != null &&
+    artist.isNotEmpty &&
+    artist.toLowerCase() != 'unknown artist';
 
 /// The two "say no" lines of a song's menu, each with Undo. [messenger] and [container] are taken before the menu closes.
 List<MenuAction> recsMenuActions(
@@ -77,9 +80,6 @@ List<MenuAction> recsMenuActions(
   ];
 }
 
-/// Counts the taps that start a list, so that only the last one plays.
-final _recsTaps = <ProviderContainer, int>{};
-
 /// The library rows of [songs], in order: a song the server does not have yet gets its ref now, when it is about to be queued
 /// (docs/17 "Made for you"), all in one question. `null` when the server could not be asked.
 Future<List<TrackRow>?> recsRows(
@@ -127,9 +127,16 @@ Future<void> playRecs(
 }) async {
   final container = ProviderScope.containerOf(ref.context);
   final messenger = ScaffoldMessenger.maybeOf(ref.context);
-  final tap = _recsTaps[container] = (_recsTaps[container] ?? 0) + 1;
+  final facade = container.read(playbackFacadeProvider);
+  (String?, int?) playing() => (
+        facade.snapshot.sourceId,
+        facade.queue.items.isEmpty ? null : facade.queue.items.first.uid,
+      );
+  final before = playing();
   final rows = await recsRows(container, songs);
-  if (tap != _recsTaps[container] || !ref.context.mounted) return;
+  if (!ref.context.mounted) return;
+  // The person started something else while the server was asked: theirs stays.
+  if (playing() != before && facade.snapshot.isPlaying) return;
   if (rows == null || rows.length != songs.length) {
     messenger
       ?..hideCurrentSnackBar()

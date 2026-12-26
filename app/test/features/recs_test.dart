@@ -5,7 +5,9 @@ import 'package:drift/drift.dart' show Value;
 import 'package:encore/app/providers.dart';
 import 'package:encore/app/session.dart';
 import 'package:encore/data/db/app_database.dart';
+import 'package:encore/features/catalogue/catalogue_screens.dart';
 import 'package:encore/features/common/widgets.dart';
+import 'package:encore/features/player/playback_facade.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -31,7 +33,8 @@ void main() {
   Map<String, Object?> song(String id) =>
       {'ref': server.refs[id], 'reason': 'Because you play Nora Vale'};
 
-  Future<AppDatabase> open(WidgetTester tester, {bool recs = true}) async {
+  Future<AppDatabase> open(WidgetTester tester,
+      {bool recs = true, bool withCatalogueSong = false}) async {
     server = FakeEncoreServer()..hasRecs = recs;
     final first = server.addRef('Paper Boats', 'Nora Vale');
     final second = server.addRef('Slow Kites', 'Ben Oru');
@@ -46,7 +49,38 @@ void main() {
             'id': 'mix1',
             'title': 'Evening mix',
             'subtitle': 'Nora Vale, Ben Oru and more',
-            'items': [song(first), song(second)],
+            'items': [
+              song(first),
+              song(second),
+              if (withCatalogueSong)
+                {
+                  'track': {
+                    'id': 'dz1',
+                    'title': 'Far Lantern',
+                    'artists': [
+                      {'id': 'ar8', 'name': 'Ida Fenn'}
+                    ],
+                    'durationMs': 200000,
+                  },
+                },
+            ],
+          },
+        ],
+      },
+      {
+        'id': 'new-releases',
+        'kind': 'releases',
+        'title': 'New releases',
+        'items': [
+          {
+            'album': {
+              'id': 'dz9',
+              'title': 'Night Orchard',
+              'artists': [
+                {'id': 'ar9', 'name': 'Nora Vale'}
+              ],
+            },
+            'reason': 'New from Nora Vale',
           },
         ],
       },
@@ -82,7 +116,7 @@ void main() {
         return session;
       },
     );
-    facade = app.facade;
+    facade = app.facade..simulateQueue = true;
     await settle(tester);
     await pumpUntil(tester, () => built?.serverFeatures.isNotEmpty ?? false);
     await settle(tester);
@@ -125,6 +159,74 @@ void main() {
     await settle(tester);
     expect(facade.calls,
         contains('playTracks(2, start=1, source=Evening mix, shuffle=false)'));
+    await close(tester, db);
+  });
+
+  testWidgets(
+      'a song the server would have to get is named only when the mix is played',
+      (tester) async {
+    final db = await open(tester, withCatalogueSong: true);
+    await openMix(tester);
+    expect(find.text('Far Lantern'), findsOneWidget);
+    expect(server.calls['POST refs/resolve'], isNull);
+    await tester.tap(find.text('Far Lantern'));
+    await settle(tester);
+    expect(server.calls['POST refs/resolve'], 1);
+    expect(facade.calls,
+        contains('playTracks(3, start=2, source=Evening mix, shuffle=false)'));
+    expect(facade.queue.items.map((i) => i.title),
+        ['Paper Boats', 'Slow Kites', 'Far Lantern']);
+    expect(facade.snapshot.sourceId, 'recs:mix1');
+    await close(tester, db);
+  });
+
+  testWidgets('a new release opens its album page', (tester) async {
+    final db = await open(tester);
+    await tester.tap(find.text('Night Orchard'));
+    await settle(tester);
+    expect(find.byType(CatalogueAlbumScreen), findsOneWidget);
+    await close(tester, db);
+  });
+
+  testWidgets('Undo on the block takes it back', (tester) async {
+    final db = await open(tester);
+    await openMix(tester);
+    await openMenuOf(tester, 'Slow Kites');
+    await tester.tap(find.text('Block artist'));
+    await settle(tester);
+    await tester.tap(find.text('Undo'));
+    await settle(tester);
+    expect(server.recsNo, isEmpty);
+    await close(tester, db);
+  });
+
+  testWidgets('blocking the artist who plays takes their songs off the queue',
+      (tester) async {
+    final db = await open(tester);
+    await openMix(tester);
+    await tester.tap(find.text('Paper Boats'));
+    await settle(tester);
+    facade.calls.clear();
+    await openMenuOf(tester, 'Paper Boats');
+    await tester.tap(find.text('Block artist'));
+    await settle(tester);
+    expect(facade.calls, ['next'],
+        reason: 'the one playing is theirs; the one after is not');
+    await close(tester, db);
+  });
+
+  testWidgets('a mix slow to answer does not take over a later choice',
+      (tester) async {
+    final db = await open(tester, withCatalogueSong: true);
+    final gate = Completer<void>();
+    server.resolveGate = gate;
+    await openMix(tester);
+    await tester.tap(find.text('Far Lantern'));
+    await settle(tester);
+    facade.emit(const PlaybackSnapshot(sourceId: 'other', isPlaying: true));
+    gate.complete();
+    await settle(tester);
+    expect(facade.calls.where((c) => c.startsWith('playTracks')), isEmpty);
     await close(tester, db);
   });
 

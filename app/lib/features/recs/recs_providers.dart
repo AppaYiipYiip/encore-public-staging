@@ -14,6 +14,7 @@ import '../../data/encore/recs_models.dart';
 import '../../data/sync/sync_state_store.dart';
 import '../../domain/blocked_artists.dart';
 import '../../playback/queue_model.dart';
+import '../jam/jam_providers.dart' show jamControllerProvider;
 import '../player/playback_facade.dart';
 import '../providers.dart';
 
@@ -29,16 +30,24 @@ final recsApiProvider = Provider<EncoreApi?>((ref) {
   return ref.watch(sessionProvider).value?.encoreApi;
 });
 
-/// How long until the shelves are asked for again: soon while the server is still making them.
-const Duration kRecsWaitingAgain = Duration(minutes: 1);
+/// How long until the shelves are asked for again: soon while the server is still making them, or after an ask that failed.
+const Duration kRecsSoonAgain = Duration(minutes: 1);
 const Duration kRecsAgain = Duration(hours: 1);
 
-/// The shelves, or `null` where there are none to show (no feature, the server away, an answer that failed): Home never waits for them.
+/// The last answer of this server, kept while the app runs: a failed ask or a server that is away does not empty Home (docs/17: a phone
+/// may keep the last answer).
+final _recsKept = Provider<List<RecsHome?>>((ref) {
+  ref.watch(recsApiProvider);
+  return [null];
+});
+
+/// The shelves, or `null` where there are none to show (no feature, or nothing was ever answered): Home never waits for them.
 final recsHomeProvider = FutureProvider<RecsHome?>((ref) async {
   final api = ref.watch(recsApiProvider);
   if (api == null) return null;
+  final kept = ref.watch(_recsKept);
   if (ref.watch(serverReachabilityProvider.select((r) => r.isAway))) {
-    return null;
+    return kept.first;
   }
   Timer? again;
   ref.onDispose(() => again?.cancel());
@@ -46,9 +55,11 @@ final recsHomeProvider = FutureProvider<RecsHome?>((ref) async {
   final json = answer.valueOrNull;
   if (!ref.mounted) return null;
   final home = json == null ? null : RecsHome.fromJson(json);
-  again = Timer(home?.state == 'waiting' ? kRecsWaitingAgain : kRecsAgain,
+  if (home != null) kept.first = home;
+  again = Timer(
+      home == null || home.state == 'waiting' ? kRecsSoonAgain : kRecsAgain,
       ref.invalidateSelf);
-  return home;
+  return kept.first;
 });
 
 /// One artist this person said "Don't play" to.
@@ -159,12 +170,22 @@ class RecsFeedback {
     await _container.read(blockedArtistsProvider.notifier).refresh();
   }
 
-  /// A blocked artist's songs waiting in the queue go, and the one playing is passed over.
+  /// A blocked artist's songs waiting in the queue go, and the one playing is passed over. Not in a Jam: that queue is everybody's.
   Future<void> _dropFromQueue(String key) async {
+    if (_container.read(jamControllerProvider).live) return;
     final PlaybackFacade player = _container.read(playbackFacadeProvider);
-    bool theirs(QueueItem item) =>
-        item.artist != null && artistKey(item.artist!) == key;
+    final repo = _container.read(libraryRepositoryProvider);
     final queue = player.queue;
+    // By the same rule the lists use: the credit, or any name of the song's list of artists.
+    final blocked = <int>{};
+    for (final item in queue.items) {
+      final row = await repo?.trackOnce(item.id);
+      if (byBlockedArtist({key},
+          artist: item.artist, artistsJson: row?.artistsJson)) {
+        blocked.add(item.uid);
+      }
+    }
+    bool theirs(QueueItem item) => blocked.contains(item.uid);
     for (var i = queue.items.length - 1; i > queue.currentIndex; i--) {
       if (theirs(queue.items[i])) await player.removeFromQueue(i);
     }

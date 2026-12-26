@@ -466,6 +466,9 @@ class FakeEncoreServer {
   /// Lists the feature `recs`.
   bool hasRecs = false;
 
+  /// While set, `POST refs/resolve` waits for it.
+  Completer<void>? resolveGate;
+
   /// What `GET recs/home` answers, without the songs the person said no to (the fake drops a `{ref}` item whose id they named).
   List<Map<String, Object?>> recsShelves = [];
   final List<Map<String, Object?>> recsNo = [];
@@ -664,6 +667,7 @@ class FakeEncoreServer {
     final path = r.uri.path;
     final key = '${r.method} ${_shape(path)}';
     calls[key] = (calls[key] ?? 0) + 1;
+    if (path.endsWith('/refs/resolve')) await resolveGate?.future;
     final exact = _handlers[path];
     if (exact != null) return exact(r);
     final likeMatch =
