@@ -7,7 +7,12 @@ not, and a font is asked of the one font host only for a name of the engine's sh
 
 from __future__ import annotations
 
-from collections.abc import Iterator
+import gzip
+import os
+import threading
+import time
+from collections.abc import Callable, Iterator
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import httpx
@@ -216,3 +221,169 @@ def test_a_font_that_could_not_be_had_is_not_asked_for_again_at_once(rig: TestCl
     for _ in range(3):
         assert rig.get("/encore/play/fallback-fonts/notosans/v1/missing.woff2", headers=HOME).status_code == 404
     assert len(asked) == 1
+
+
+# ---------------------------------------------------------------------------------------------------------- memory, outside hosts, no build
+
+
+def _never_whole(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Reading a file whole is what made every slow reader of the engine cost its size in memory."""
+
+    def whole(self: Path) -> bytes:
+        raise AssertionError(f"{self.name} was read whole into memory")
+
+    monkeypatch.setattr(Path, "read_bytes", whole)
+
+
+@pytest.mark.parametrize("encoding", ["identity", "gzip"])
+def test_a_big_file_is_sent_from_disk(rig: TestClient, build: Path, monkeypatch: pytest.MonkeyPatch, encoding: str) -> None:
+    big = b"\0asm" + os.urandom(300_000)
+    (build / "canvaskit" / "canvaskit.wasm").write_bytes(big)
+    _never_whole(monkeypatch)
+    answer = rig.get("/encore/play/canvaskit/canvaskit.wasm", headers={**HOME, "Accept-Encoding": encoding})
+    assert answer.status_code == 200 and answer.content == big and answer.headers["content-type"] == "application/wasm"
+
+
+def test_the_compressed_copy_lies_on_disk_and_only_the_newest(rig: TestClient, build: Path, tmp_path: Path) -> None:
+    copies = tmp_path / "data" / "web_gz"
+    rig.get("/encore/play/main.dart.js", headers={**HOME, "Accept-Encoding": "gzip"})
+    (first,) = copies.glob("*.gz")
+    (build / "main.dart.js").write_bytes(SCRIPT + b"// newer\n")
+    answer = rig.get("/encore/play/main.dart.js", headers={**HOME, "Accept-Encoding": "gzip"})
+    assert answer.content.endswith(b"// newer\n")
+    (second,) = copies.glob("*.gz")
+    assert second != first and gzip.decompress(second.read_bytes()) == answer.content
+
+
+def test_a_kept_font_is_sent_from_disk(rig: TestClient, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    _fonts(rig, tmp_path / "fonts", [])
+    assert rig.get(f"/encore/play/fallback-fonts/{LISTED}", headers=HOME).content == b"wOF2font"
+    _never_whole(monkeypatch)
+    assert rig.get(f"/encore/play/fallback-fonts/{LISTED}", headers=HOME).content == b"wOF2font"
+
+
+MANY = [f"notosans/v1/part{n}.woff2" for n in range(8)]
+
+
+def _host(rig: TestClient, build: Path, folder: Path, answer: Callable[[httpx.Request], httpx.Response]) -> list[str]:
+    (build / "main.dart.js").write_bytes("".join(f'f("{name}");' for name in MANY).encode())
+    asked: list[str] = []
+
+    def heard(request: httpx.Request) -> httpx.Response:
+        asked.append(str(request.url).split("/s/")[1])
+        return answer(request)
+
+    rig.app.state.fallback_fonts = web_app.FallbackFonts(folder, build, httpx.Client(transport=httpx.MockTransport(heard)))
+    return asked
+
+
+def _font(rig: TestClient, name: str) -> httpx.Response:
+    return rig.get(f"/encore/play/fallback-fonts/{name}", headers=STRANGER)
+
+
+def test_a_request_is_refused_at_once_while_every_turn_is_taken(rig: TestClient, build: Path, tmp_path: Path) -> None:
+    release = threading.Event()
+
+    def slow(_: httpx.Request) -> httpx.Response:
+        release.wait(30)
+        return httpx.Response(200, content=b"wOF2font")
+
+    asked = _host(rig, build, tmp_path / "fonts", slow)
+    with ThreadPoolExecutor(4) as pool:
+        taken = [pool.submit(_font, rig, name) for name in MANY[:4]]
+        _until(lambda: len(asked) == 4)
+        began = time.monotonic()
+        fifth = _font(rig, MANY[4])
+        waited = time.monotonic() - began
+        release.set()
+        assert [f.result().status_code for f in taken] == [200] * 4
+    assert fifth.status_code == 503 and waited < 3, (fifth.status_code, waited)
+    assert asked == MANY[:4] or sorted(asked) == MANY[:4]
+
+
+@pytest.mark.parametrize("failure", ["unreachable", "too many", "broken"])
+def test_a_host_that_fails_is_left_alone_for_a_while_for_every_name(
+    rig: TestClient, build: Path, tmp_path: Path, failure: str
+) -> None:
+    def failing(request: httpx.Request) -> httpx.Response:
+        if failure == "unreachable":
+            raise httpx.ConnectTimeout("blocked", request=request)
+        return httpx.Response(429 if failure == "too many" else 502)
+
+    asked = _host(rig, build, tmp_path / "fonts", failing)
+    assert [_font(rig, name).status_code for name in MANY[:3]] == [503] * 3
+    assert asked == MANY[:1]
+
+
+def test_a_name_the_host_does_not_have_is_left_alone_but_not_the_others(rig: TestClient, build: Path, tmp_path: Path) -> None:
+    asked = _host(
+        rig, build, tmp_path / "fonts", lambda r: httpx.Response(404 if "part0" in str(r.url) else 200, content=b"wOF2font")
+    )
+    assert _font(rig, MANY[0]).status_code == 404 and _font(rig, MANY[0]).status_code == 404
+    assert _font(rig, MANY[1]).status_code == 200
+    assert asked == MANY[:2]
+
+
+def test_a_host_that_drips_does_not_hold_a_turn(
+    rig: TestClient, build: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(web_app, "_FONT_DEADLINE_S", 0.3, raising=False)
+
+    def drip() -> Iterator[bytes]:
+        for _ in range(40):
+            time.sleep(0.05)
+            yield b"x"
+
+    _host(rig, build, tmp_path / "fonts", lambda _: httpx.Response(200, content=drip()))
+    began = time.monotonic()
+    assert _font(rig, MANY[0]).status_code == 503
+    assert time.monotonic() - began < 1.5
+    assert not list((tmp_path / "fonts").glob("*"))
+
+
+def test_only_a_few_pictures_are_fetched_at_once(client: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
+    release, lock = threading.Event(), threading.Lock()
+    running, most = 0, 0
+
+    def fetched(_: str) -> bytes:
+        nonlocal running, most
+        with lock:
+            running += 1
+            most = max(most, running)
+        release.wait(30)
+        with lock:
+            running -= 1
+        return JPEG
+
+    ticket = _ticket(client)
+    monkeypatch.setattr(media, "fetch_cover", fetched)
+    wanted = "https://cdn-images.dzcdn.net/images/cover/abc/500x500-a.jpg"
+    with ThreadPoolExecutor(20) as pool:
+        asked = [pool.submit(client.get, "/encore/picture", params={**ticket, "u": wanted}) for _ in range(20)]
+        _until(lambda: running >= 8)
+        time.sleep(0.5)
+        release.set()
+        assert [f.result().status_code for f in asked] == [200] * 20, "the others waited their turn, none was refused"
+    assert most == 8, most
+
+
+@pytest.mark.parametrize("path", ["/play", "/encore/play", "/encore/play/"])
+def test_a_server_without_the_browser_app_says_so_in_words(tmp_path: Path, path: str) -> None:
+    settings = Settings(
+        data_dir=tmp_path / "data",
+        music_dir=tmp_path / "music",
+        navidrome_url="http://navidrome.invalid",
+        youtube=False,
+        web_app_dir=tmp_path / "nowhere",
+    )
+    with TestClient(create_app(settings, verifier=FakeVerifier()), client=PROXY) as client:
+        answer = client.get(path, headers=HOME)
+        assert answer.status_code == 404 and answer.headers["content-type"].startswith("text/html")
+        assert "does not have the browser app" in answer.text
+
+
+def _until(done: Callable[[], bool], seconds: float = 20.0) -> None:
+    end = time.monotonic() + seconds
+    while not done():
+        assert time.monotonic() < end, "it never got there"
+        time.sleep(0.02)

@@ -2,15 +2,17 @@
 
 from __future__ import annotations
 
+import asyncio
 import logging
 import re
 import time
+from collections.abc import Callable
 from typing import Any
 from urllib.parse import urlparse
 
 from fastapi import Request
 from fastapi.responses import JSONResponse, Response, StreamingResponse
-from starlette.concurrency import iterate_in_threadpool
+from starlette.concurrency import iterate_in_threadpool, run_in_threadpool
 
 from .. import (
     refs,
@@ -83,7 +85,27 @@ def cover(cover_id: str, request: Request) -> Response:
     )
 
 
-def picture(request: Request) -> Response:
+class Turns:
+    """A few outside fetches at once. The others wait without holding a worker thread, and past [waiting] of them the answer is "busy" at once: a slow
+    picture host must not take the threads every other request needs."""
+
+    def __init__(self, at_once: int, waiting: int) -> None:
+        self._turns = asyncio.Semaphore(at_once)
+        self._room = at_once + waiting
+        self._held = 0
+
+    async def run[T](self, work: Callable[[], T]) -> T:
+        if self._held >= self._room:
+            raise ApiError("server_busy", retry_after_ms=1000)
+        self._held += 1
+        try:
+            async with self._turns:
+                return await run_in_threadpool(work)
+        finally:
+            self._held -= 1
+
+
+async def picture(request: Request) -> Response:
     """`GET /encore/picture?u=`: a picture that lives outside (a catalogue's cover, a video's thumbnail), fetched by this server for a browser, whose page loads
     nothing from anywhere else (ADR-R38). Behind the cover ticket, and only the picture hosts the keeper already trusts, so it is no way to make the server
     fetch an address of a person's choosing."""
@@ -97,11 +119,16 @@ def picture(request: Request) -> Response:
     if size is not None and not 16 <= size <= 2000:
         raise ApiError("validation", "A picture is asked for between 16 and 2000 pixels.")
     person, sig, url = query.get("p", ""), query.get("sig", ""), query.get("u", "")
-    with svc.db.read() as conn:
-        still_here = person_may_listen(conn, person)
-    if not still_here or not valid_stream_signature(svc.stream_key, person, COVER_PASS_SCOPE, expires, sig):
+
+    def may_listen() -> bool:
+        with svc.db.read() as conn:
+            return person_may_listen(conn, person)
+
+    if not await run_in_threadpool(may_listen) or not valid_stream_signature(
+        svc.stream_key, person, COVER_PASS_SCOPE, expires, sig
+    ):
         raise ApiError("unauthorized", "This picture address has expired. Ask the app for it again.")
-    content = fetch_cover(at_size(url, size)) if len(url) <= 2000 else None
+    content = await request.app.state.picture_turns.run(lambda: fetch_cover(at_size(url, size))) if len(url) <= 2000 else None
     kind = image_kind(content) if content is not None else None
     if content is None or kind is None:
         raise ApiError("not_found", "There is no such picture.")

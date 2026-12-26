@@ -7,10 +7,14 @@ the music server's catch-all, like the admin's.
 from __future__ import annotations
 
 from fastapi import Request
-from fastapi.responses import RedirectResponse, Response
+from fastapi.responses import FileResponse, HTMLResponse, RedirectResponse, Response
 
 from .. import web_app
 from ..errors import ApiError
+
+
+def _no_build() -> Response:
+    return HTMLResponse(web_app.NO_BUILD_PAGE, status_code=404, headers=web_app.NO_BUILD_HEADERS)
 
 
 def _serve(request: Request, path: str) -> Response:
@@ -23,32 +27,35 @@ def _serve(request: Request, path: str) -> Response:
         return Response(status_code=304, headers=headers)
     if found.gzipped:
         headers["Content-Encoding"] = "gzip"
-    if request.method == "HEAD":
-        headers["Content-Length"] = str(len(found.body))
-        return Response(headers=headers, media_type=found.kind)
-    return Response(found.body, headers=headers, media_type=found.kind)
+    # Sent from the disk in pieces (HEAD and ranges included): a slow reader holds a piece, not the file.
+    return FileResponse(found.path, headers=headers, media_type=found.kind)
 
 
 def app_page(request: Request) -> Response:
     """`GET /encore/play/`: the app's page. It holds no data: the app asks for a sign-in."""
-    return _serve(request, "index.html")
+    return _serve(request, "index.html") if request.app.state.web_app.built() else _no_build()
 
 
 def app_file(path: str, request: Request) -> Response:
     """`GET /encore/play/{path}`: a file of the build (anything else is the same 404 as any unknown route)."""
-    return _serve(request, path or "index.html")
+    return _serve(request, path) if path else app_page(request)
 
 
 def fallback_font(path: str, request: Request) -> Response:
     """`GET /encore/play/fallback-fonts/{path}`: a font for letters the app's own font lacks, asked of Google by this server, never by the browser."""
-    body = request.app.state.fallback_fonts.get(path)
-    if body is None:
+    try:
+        kept = request.app.state.fallback_fonts.get(path)
+    except web_app.FontsBusy:
+        raise ApiError("server_busy", retry_after_ms=1000) from None
+    if kept is None:
         raise ApiError("not_found")
     kind = web_app.TYPES.get("." + path.rsplit(".", 1)[-1], "application/octet-stream")
     headers = {**web_app.HEADERS, "Cache-Control": "public, max-age=2592000, immutable"}
-    return Response(body if request.method != "HEAD" else b"", headers=headers, media_type=kind)
+    return FileResponse(kept, headers=headers, media_type=kind)
 
 
 def short_play(request: Request) -> Response:
     """`GET /play` and `GET /encore/play`: the short addresses a person types. To the page, whose files are relative to the slash."""
+    if not request.app.state.web_app.built():
+        return _no_build()
     return RedirectResponse("/encore/play/", status_code=302, headers={"Cache-Control": "no-store"})
