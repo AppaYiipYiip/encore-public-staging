@@ -6,6 +6,7 @@ User-visible changes, newest first. One line per change, in plain words.
 
 Everything below is built and tested but **not yet walked on a phone** (`docs/tasks/RELEASE-CANDIDATE.md`, the definition of pass); nothing here is released.
 
+* **Select many songs at once.** Press and hold a song in a playlist, an album or Liked Songs, tap the others, then add them to a playlist or the queue, download them, or take them out of the playlist.
 * **Your server shows what fills its disk, and you can limit what Encore keeps.** A new Storage page has one bar (FLAC, Opus, MP3, other music, Encore itself, other files, free) and two kinds of limit: the room for the songs Encore keeps, and the biggest and longest single song. When the limit is reached it says so and keeps nothing more; no file is ever removed. (Server; built, not walked.)
 * **"Made for you" is on the phone.** Home shows your server's mixes and shelves, a mix opens as a list that plays, and a song's menu has "Not interested" and "Block artist", both with Undo. A blocked artist's songs are grey in your lists and are left out. Only on a server that has suggestions on.
 * **A forgotten password: the owner sends a one-time link.** On your server's People page choose New password link; the person opens it and chooses a new password, and their devices are signed out. `sudo encore reset-password NAME` still works, and now ends any link left open. (Server; built, not walked.)
