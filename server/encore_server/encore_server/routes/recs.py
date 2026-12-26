@@ -12,7 +12,7 @@ from .. import rec_feedback, recs, refs, shelves
 from ..auth import Principal
 from ..errors import ApiError
 from .catalogue import _catalogue_call, _catalogue_charge, _catalogue_of
-from .common import API_PREFIX, _ok, get_principal, json_body, services
+from .common import API_PREFIX, _ok, flagged, get_principal, json_body, services
 
 router = APIRouter(prefix=API_PREFIX)
 
@@ -45,7 +45,7 @@ def radio(request: Request, seed: str = "", page: int = 0, p: Principal = Depend
         )
         with svc.db.read() as conn:
             items = recs.page(conn, p.person_id, song, songs, first=page == 0, hidden=rec_feedback.hidden_for(conn, p.person_id))
-        return {"items": items, "next": page + 1 if more else None}
+        return flagged(request, p, {"items": items, "next": page + 1 if more else None})
 
     return _catalogue_call(catalogue, work)
 
@@ -90,7 +90,13 @@ def home(request: Request, p: Principal = Depends(get_principal)) -> JSONRespons
         message = JUST_STARTING
     elif body["madeFrom"] == "library":
         message = FROM_LIBRARY
-    return _ok({"state": body["state"], "message": message, "builtAt": built_at, "madeFrom": body["madeFrom"], "shelves": found})
+    return _ok(
+        flagged(
+            request,
+            p,
+            {"state": body["state"], "message": message, "builtAt": built_at, "madeFrom": body["madeFrom"], "shelves": found},
+        )
+    )
 
 
 @router.get("/recs/pool")
@@ -102,7 +108,7 @@ def pool(request: Request, p: Principal = Depends(get_principal)) -> JSONRespons
     svc = services(request)
     with svc.db.read() as conn:
         items = shelves.view_pool(conn, p.person_id, body, youtube=svc.youtube is not None)
-    return _ok({"items": items, "builtAt": built_at})
+    return _ok(flagged(request, p, {"items": items, "builtAt": built_at}))
 
 
 # What a person said no to is theirs whether or not suggestions are switched on: a block also tells the app what to skip.

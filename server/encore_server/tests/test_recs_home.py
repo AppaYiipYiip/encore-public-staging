@@ -65,6 +65,8 @@ class FakeDeezer:
         self.requests: list[str] = []
         self.down = False
         self.radio: Callable[[int], list[dict[str, Any]]] | None = None
+        #: whole answers by path, for what a test needs that the artists above do not give
+        self.extra: dict[str, Any] = {}
         #: extra rows at the head of an artist's best-known songs
         self.best: dict[int, list[dict[str, Any]]] = {}
 
@@ -73,6 +75,8 @@ class FakeDeezer:
         self.requests.append(path)
         if self.down:
             return httpx.Response(503)
+        if path in self.extra:
+            return httpx.Response(200, json=self.extra[path])
         if path == "/search/artist":
             wanted = request.url.params["q"]
             hits = [{"id": i, "name": n, "nb_fan": 100} for i, n in ARTISTS.items() if n == wanted]

@@ -6,6 +6,7 @@ User-visible changes, newest first. One line per change, in plain words.
 
 Everything below is built and tested but **not yet walked on a phone** (`docs/tasks/RELEASE-CANDIDATE.md`, the definition of pass); nothing here is released.
 
+* **Your server now marks artists reported as AI**, in search and on songs, with who says so, and each person can switch on "No AI music" to keep them out of radio and mixes. It starts with a short, checked list; no label does not mean a person made the music. The phone screens come later: nothing new shows in the app yet. (Server; built, not walked.)
 * **Pressing Next many times no longer asks for every song you pass.** The screen follows each press at once; only the song you stop on is loaded, about half a second after the last press. A single Next is as quick as before.
 * **Your server now carries the JavaScript engine that YouTube asks for**, so fetching songs no longer depends on the one way in that works without it. A song that needs an age check still says so. (Server; built, not walked.)
 * **Your server now makes suggestions for each person: mixes, "Because you play", new releases, songs to rediscover and deeper cuts, from that person's own plays and likes only.** Each song says why it is there. You can say "not for me" to a song or an artist, or block an artist, and undo it. With the catalogue off they are made from your own library. The phone screens for this come later: nothing new shows in the app yet. (Server; built, not walked.)

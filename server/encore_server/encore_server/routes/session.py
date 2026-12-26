@@ -130,6 +130,7 @@ def me(request: Request, p: Principal = Depends(get_principal)) -> JSONResponse:
                 "username": row["navidrome_user"],
                 "role": row["role"],
                 "explicitOk": bool(row["explicit_ok"]),
+                "noAiMusic": bool(row["no_ai_music"]),
                 "federationOk": bool(row["federation_ok"]),
             }
         )

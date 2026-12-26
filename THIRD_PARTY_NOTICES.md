@@ -27,6 +27,7 @@ services and the checks that are still open are in [`docs/25-licences-and-third-
 | Deno (runs yt-dlp's challenges) | MIT |
 | yt-dlp-ejs (yt-dlp's challenge scripts; includes meriyah and astring) | The Unlicense; ISC; MIT |
 | brotli, certifi, pycryptodomex, requests, urllib3, websockets (yt-dlp's recommended companions) | MIT; MPL-2.0; BSD-2-Clause and public domain; Apache-2.0; MIT; BSD-3-Clause |
+| Soul Over AI, the list the artists reported as AI start from (data, changed: matched to Deezer artist numbers, filtered, names removed) | CC BY 4.0, https://github.com/xoundbyte/soul-over-ai |
 | FFmpeg (Debian package in the server image) | LGPL-2.1+ or GPL, depending on the Debian build; its source is available from Debian |
 
 ## Programs Encore talks to or can run beside, unmodified, as separate containers

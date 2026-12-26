@@ -33,7 +33,7 @@ dev = ["pytest>=8", "hypothesis>=6", "ruff==0.17.8", "mypy==2.5.0"]
 include = ["encore_server*"]
 
 [tool.setuptools.package-data]
-encore_server = ["migrations/*.sql", "web/*", "web/fonts/*"]
+encore_server = ["migrations/*.sql", "web/*", "web/fonts/*", "data/*.json"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

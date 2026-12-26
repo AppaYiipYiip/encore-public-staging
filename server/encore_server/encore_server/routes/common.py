@@ -16,6 +16,7 @@ from fastapi.responses import JSONResponse
 from starlette.concurrency import run_in_threadpool
 
 from .. import (
+    ai_artists,
     library,
     netaddr,
     subsonic_guard,
@@ -82,6 +83,8 @@ FEATURES = [
     #: `playlist-edit`: a playlist carries a `comment` (its page's description) that a create and a PATCH take
     #: (docs/17 "A playlist's comment"). An app that does not find it shows no description field.
     "playlist-edit",
+    #: artists, albums and songs carry `ai` when reported as AI; `ai/artists` and `PATCH me` `noAiMusic` (docs/17 "Reported as AI")
+    "ai-labels",
 ]
 #: What a server with a music-server account adds: `GET artist-photos`, the photo it settled for each artist.
 ARTIST_PHOTO_FEATURES = ["artist-photos"]
@@ -517,6 +520,14 @@ def refuse_public(request: Request) -> None:
     stranger without a token is told "not found", not "sign in"."""
     if is_public_request(request):
         raise ApiError("not_found")
+
+
+def flagged(request: Request, p: Principal, answer: dict[str, Any]) -> dict[str, Any]:
+    """[answer] with `ai` on every artist, album and song in it that is reported as AI, as this person is to see it (docs/17 "Reported as AI").
+    The answer must be this call's own copy: it is changed."""
+    with services(request).db.read() as conn:
+        ai_artists.annotate(conn, p.person_id, answer)
+    return answer
 
 
 def require_owner(p: Principal) -> None:
