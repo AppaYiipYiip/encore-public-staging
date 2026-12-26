@@ -1,0 +1,9 @@
+{
+ "id": "20261226T202232Z-agent-1e12",
+ "item": "P1-26",
+ "role": "agent",
+ "by": "claude-sonnet",
+ "at": "2026-12-26T20:22:32Z",
+ "type": "note",
+ "body": "Built (PR fix/sharp-browser-covers): in the browser a big picture of a video thumbnail is asked at 1280x720 (720 px square after the crop, was 180), falling back to the old address when YouTube has none; small list pictures unchanged; outside covers are cached per size in the browser. Not walked. Phones still load mqdefault directly."
+}
