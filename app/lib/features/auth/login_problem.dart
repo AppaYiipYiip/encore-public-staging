@@ -265,8 +265,10 @@ class _SignInAgainScreenState extends ConsumerState<SignInAgainScreen> {
               ),
               const SizedBox(height: Space.sm),
               Text(
-                '${signedOut ? 'Enter your password to use it here again. ' : ''}'
-                'Your music, playlists, downloads and the song you were listening to stay as they are.',
+                kIsWeb
+                    ? 'Your music, playlists and the song you were listening to stay as they are.'
+                    : '${signedOut ? 'Enter your password to use it here again. ' : ''}'
+                        'Your music, playlists, downloads and the song you were listening to stay as they are.',
                 style: context.text.bodyMedium?.copyWith(color: c.onBgMuted),
               ),
               const SizedBox(height: Space.xl),
