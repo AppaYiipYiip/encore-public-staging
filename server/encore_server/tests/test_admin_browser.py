@@ -624,3 +624,97 @@ def test_higher_quality_is_connected_warned_about_switched_on_and_one_song_is_fe
         assert browser.js("document.querySelector('[data-card=get]').hidden") is True
         browser.click("button", "Turn off")
         browser.wait("document.getElementById('turn-on')")
+
+
+@pytest.fixture()
+def own_server(tmp_path: Path) -> Iterator[tuple[Server, Any, Path]]:
+    """A server whose install has Encore's own slskd: the folder they share, the program's sign of life, and a stand-in for the program."""
+    own = tmp_path / "slskd"
+    own.mkdir()
+    (tmp_path / "music" / "Encore").mkdir(parents=True)
+    (tmp_path / "music" / "My recordings").mkdir()
+    verifier = FakeVerifier()
+    admin = FakeAdmin(verifier)
+    settings = Settings(
+        data_dir=tmp_path / "data",
+        music_dir=tmp_path / "music",
+        navidrome_url="http://navidrome.invalid",
+        youtube=False,
+        server_name="Our music",
+        workers=False,
+        slskd_dir=own,
+    )
+    app = create_app(settings, verifier=verifier, navidrome_admin=admin)  # type: ignore[arg-type]
+    lossless = app.state.services.lossless
+    slskd = FakeSlskd()
+    lossless._slskd = lambda address, key: slskd.client(address, KEY)  # noqa: SLF001 - the stand-in knows one key, Encore makes its own
+    stop = threading.Event()
+
+    def sign_of_life() -> None:
+        while True:
+            (own / "encore-alive").write_text("idle\n")
+            if stop.wait(1):
+                return
+
+    beating = threading.Thread(target=sign_of_life, daemon=True)
+    beating.start()
+    running = uvicorn.Server(uvicorn.Config(app, host="127.0.0.1", port=0, log_level="warning"))
+    thread = threading.Thread(target=running.run, daemon=True)
+    thread.start()
+    deadline = time.monotonic() + 15
+    while not running.started and time.monotonic() < deadline:
+        time.sleep(0.05)
+    assert running.started, "the test server did not start"
+    port = running.servers[0].sockets[0].getsockname()[1]
+    try:
+        yield Server(f"http://127.0.0.1:{port}", verifier, admin), lossless, own
+    finally:
+        stop.set()
+        running.should_exit = True
+        running.force_exit = True
+        thread.join(timeout=5)
+        beating.join(timeout=5)
+
+
+def test_songs_from_soulseek_are_turned_on_by_tap_read_and_yes(own_server: tuple[Server, Any, Path]) -> None:
+    server, lossless, own = own_server
+    config = own / "encore-slskd.yml"
+    accept = "[...document.querySelectorAll('dialog.sheet button')].at(-1)"
+    with Browser(EXECUTABLE) as browser:  # type: ignore[arg-type]
+        sign_in_page(browser, server, "marwa", "pw-marwa")
+        browser.wait("document.querySelector('.arail')")
+        browser.click(".arail button", "Higher quality")
+        browser.wait("document.getElementById('turn-on-runs')")
+        browser.js("document.getElementById('turn-on-runs').click()")
+        browser.wait("document.querySelector('dialog.sheet')")
+        read = browser.text("dialog.sheet")
+        assert "18 or older" in read and "against the law" in read and "robots" in read and "Router port" in read
+        assert browser.js("document.querySelectorAll('dialog.sheet input[name=share]:checked').length") == 0, "nothing is ticked"
+        assert browser.js(f"{accept}.innerText") == "I have read this and I take responsibility"
+        assert browser.js(f"{accept}.disabled") is True, "not before something is picked"
+        assert lossless.mode() == "off" and not config.exists()
+        browser.js("document.querySelector('dialog.sheet input[value=nothing]').click()")
+        assert browser.js(f"{accept}.disabled") is False
+        browser.js(f"{accept}.click()")
+        browser.wait("document.querySelector('[data-card=switch]').innerText.includes('You are sharing nothing')")
+        browser.wait("document.querySelector('.amain').innerText.includes('Connected')")
+        assert config.exists() and lossless.accepted()
+        password = lossless.account()["password"]
+        assert password not in browser.js("document.body.innerHTML")
+        browser.click("[data-card=switch] button", "Show the password")
+        browser.wait(f"document.querySelector('[data-card=switch]').innerText.includes({json.dumps(password)})")
+        # another answer to what is shared: one folder, picked from a list
+        browser.js("document.getElementById('change-share').click()")
+        browser.wait("document.querySelector('dialog.sheet input[value=folder]')")
+        browser.js("document.querySelector('dialog.sheet input[value=folder]').click()")
+        browser.js(
+            "const list = document.getElementById('share-folder'); list.value = 'My recordings';"
+            "list.dispatchEvent(new Event('change', { bubbles: true }));"
+        )
+        browser.click("dialog.sheet button", "Save")
+        browser.wait("document.querySelector('[data-card=switch]').innerText.includes('You share the folder My recordings')")
+        assert "/music/My recordings" in config.read_text(encoding="utf-8")
+        browser.click("[data-card=switch] button", "Turn off")
+        browser.wait("document.getElementById('turn-on-runs')")
+        lossless.reconcile()  # the server's worker does it within seconds; it is off in this test
+        assert not config.exists()
