@@ -133,6 +133,9 @@ class ImportService:
         #: What each person's phones were last TOLD of each import (`import.progress`, by anybody: the matching, Stop, the watch of stored songs): the watch pushes only what differs.
         self._shown: dict[tuple[str, str], tuple[Any, ...]] = {}
 
+    def read_link(self, url: str) -> Playlist:
+        return self._read(url)
+
     def use(self, scheduler: Scheduler | None) -> None:
         """The scheduler that runs this service's matching (made after the service, because it needs the service's handler)."""
         self._scheduler = scheduler
@@ -387,6 +390,12 @@ class ImportService:
             return
         video = ref.get("videoId")
         if video is None and not (ref.get("file") or {}).get("navidromeSongId"):
+            # The playlist's own video comes before a search by name.
+            video = next((r["video"] for r in rows if r["video"]), None)
+            if video is not None:
+                with self._db.tx() as conn:
+                    refs.remember_video(conn, item.ref, str(video))
+        if video is None and not (ref.get("file") or {}).get("navidromeSongId"):
             try:
                 video = self._finder.find(wanted_from_ref(ref))
             except DownloadError as error:
@@ -395,11 +404,6 @@ class ImportService:
                         f"YouTube is not answering ({error.code})", after_s=max(_REST[error.code], self._finder.resting_for())
                     ) from error
                 video = None
-            if video is None:
-                video = next((r["video"] for r in rows if r["video"]), None)
-                if video is not None:
-                    with self._db.tx() as conn:
-                        refs.remember_video(conn, item.ref, str(video))
         found = video is not None or bool((ref.get("file") or {}).get("navidromeSongId"))
         persons: dict[str, str] = {}
         with self._db.tx() as conn:

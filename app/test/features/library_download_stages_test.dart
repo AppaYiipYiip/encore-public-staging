@@ -165,7 +165,7 @@ void main() {
   });
 
   testWidgets(
-      'songs that did not come are named, with Retry that asks the server again',
+      'songs that did not come are counted, named behind See why, with Retry that asks the server again',
       (tester) async {
     final shown = await arrange(tester, {
       const KeepGroupKey('playlist', 'pl1'): serverGroup('pl1',
@@ -195,13 +195,16 @@ void main() {
 
     expect(find.text('4 of 6 on this phone · 2 songs did not come'),
         findsOneWidget);
-    expect(find.text('Nude: YouTube is resting.'), findsOneWidget);
-    expect(find.text('Weird Fishes: Not found.'), findsOneWidget);
+    expect(find.text('Nude: YouTube is resting.'), findsNothing);
 
     await tester.tap(find.text('Retry'));
     await tester.pump();
-
     expect(shown.keep.retried, [const KeepGroupKey('playlist', 'pl1')]);
+
+    await tester.tap(find.text('See why'));
+    await settle(tester);
+    expect(find.text('Nude: YouTube is resting.'), findsOneWidget);
+    expect(find.text('Weird Fishes: Not found.'), findsOneWidget);
     await closeApp(tester, shown.db);
   });
 
