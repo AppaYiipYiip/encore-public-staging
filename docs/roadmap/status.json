@@ -427,5 +427,11 @@
   "evidence": "Faces and mixing colours on the Jam page, join and leave shown, push-off, still with Remove animations: app/test/features/jam/jam_faces_test.dart (states one, two, many, join, leave, reduced motion, not ticking when unseen). Pictures rendered from the app, not walked on a phone.",
   "at": "2026-12-25T19:53:36Z",
   "by": "Claude"
+ },
+ "P4-05": {
+  "state": "built",
+  "evidence": "PR #339: cards from heard time; domain and screen tests pass; not walked on a phone",
+  "at": "2026-12-26T16:43:58Z",
+  "by": "agent"
  }
 }
