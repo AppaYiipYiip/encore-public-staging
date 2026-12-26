@@ -133,6 +133,26 @@ void main() {
         '/encore/api/v1/playlists/pl_00000000000000000000000000/export');
   });
 
+  test(
+      'playlist export with device-auth carries the Bearer and no login in the address',
+      () async {
+    final canned = _Canned(200, 'title\r\n');
+    final api = EncoreApi(
+      dio: Dio()..httpClientAdapter = canned,
+      baseUrl: () => Uri.parse('http://home.test:4540'),
+      auth: () => {'u': 'tester', 't': 'tok', 's': 'salt'},
+    );
+    api.deviceAuth = () => true;
+    api.savedDeviceToken = () async => 'ed_phone';
+
+    await api.exportPlaylist('pl_00000000000000000000000000');
+
+    final request = canned.asked.single;
+    expect(request.headers['authorization'], 'Bearer ed_phone');
+    expect(request.uri.queryParameters, isEmpty,
+        reason: 'no u, t or s anywhere in the address');
+  });
+
   group(
       'a Wi-Fi sign-in page answering instead of the server (field test 2026-10-31)',
       () {

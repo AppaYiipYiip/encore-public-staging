@@ -782,9 +782,19 @@ class EncoreApi {
 
   /// A playlist as a CSV file, written by the server.
   Future<Result<String>> exportPlaylist(String playlistId) => guard(() async {
+        // Same sign-in as the other playlist calls: a device key rides in the
+        // Authorization header, and the login stays out of the address.
+        final device = await _deviceInHand();
         final response = await _dio.getUri<String>(
-          _uri('/playlists/${Uri.encodeComponent(playlistId)}/export'),
-          options: Options(responseType: ResponseType.plain),
+          _uri('/playlists/${Uri.encodeComponent(playlistId)}/export', const {},
+              device == null),
+          options: _options.copyWith(
+            responseType: ResponseType.plain,
+            headers: {
+              ...?_options.headers,
+              if (device != null) 'Authorization': 'Bearer $device',
+            },
+          ),
         );
         return response.data ?? '';
       });
