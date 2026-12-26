@@ -5,8 +5,10 @@ from __future__ import annotations
 import logging
 import secrets
 from typing import Any
+from urllib.parse import parse_qs
 
 from fastapi import APIRouter, Depends, Query, Request
+from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import HTMLResponse, JSONResponse, Response
 
 from .. import (
@@ -14,6 +16,7 @@ from .. import (
     library,
 )
 from .. import join_page as join_pages
+from .. import reset_page as reset_pages
 from ..accounts import LoginGuard
 from ..auth import (
     Principal,
@@ -269,3 +272,46 @@ def join_page(code: str, request: Request, key: str | None = Query(None, alias="
         android=join_pages.on_android(request.headers.get("user-agent")),
     )
     return HTMLResponse(page, headers=join_pages.VALID_HEADERS)
+
+
+def _reset_live(request: Request, code: str) -> bool:
+    accounts = services(request).accounts
+    return accounts is not None and bool(join_pages.CODE_SHAPE.match(code)) and accounts.reset_link_live(code)
+
+
+def _reset_dead() -> Response:
+    return HTMLResponse(reset_pages.DEAD_PAGE, status_code=404, headers=reset_pages.HEADERS)
+
+
+def _reset_form(request: Request, problem: str | None = None, status: int = 200) -> Response:
+    page = reset_pages.form_page(services(request).settings.server_name, problem)
+    return HTMLResponse(page, status_code=status, headers=reset_pages.HEADERS)
+
+
+def reset_link_page(code: str, request: Request) -> Response:
+    """`GET /encore/reset/{code}`: the page of a password link (docs/design W-10, `reset_page.py`). Looking spends nothing."""
+    limiter_of(request).refuse(f"join-address:{client_address(request)}", 20, 60)
+    return _reset_form(request) if _reset_live(request, code) else _reset_dead()
+
+
+def _reset_from_form(code: str, request: Request, password: str, again: str) -> Response:
+    try:
+        limiter_of(request).refuse(f"join-address:{client_address(request)}", 10, 60)
+        if not _reset_live(request, code):
+            return _reset_dead()
+        if password != again:
+            return _reset_form(request, "The two passwords are not the same. Type them again.", 400)
+        accounts_of(request).reset_password(code, password, None, None)
+    except ApiError as error:
+        # A refused password leaves the link live; anything else that ended it meanwhile gets the dead page.
+        if error.code == "validation" and not _reset_live(request, code):
+            return _reset_dead()
+        return _reset_form(request, error.message, error.status)
+    return HTMLResponse(reset_pages.DONE_PAGE, headers=reset_pages.HEADERS)
+
+
+async def reset_link_send(code: str, request: Request) -> Response:
+    """The page's own form: the same reset as `POST auth/reset`, under the same limit, answered as a page. No device is made: the person signs in in the app."""
+    fields = parse_qs((await request.body()).decode("utf-8", "replace"), keep_blank_values=True)
+    password, again = (fields.get(name, [""])[0] for name in ("password", "again"))
+    return await run_in_threadpool(_reset_from_form, code, request, password, again)
