@@ -314,11 +314,14 @@ class LibraryLinker:
         busy_s: float = 5.0,
         min_gap_s: float = 60.0,
         before: Callable[[], object] | None = None,
+        after: Callable[[], object] | None = None,
         clock: Callable[[], float] = time.monotonic,
     ) -> None:
         self._db = db
         self._navidrome = navidrome
         self._before = before
+        #: Told after a pass with linked songs: whoever waits for a song of an artist to be known.
+        self._after = after
         self._scan_status = scan_status
         self._clock = clock
         self._plan = LinkPlan(first_after_s=first_after_s, every_s=every_s, watch_s=watch_s, busy_s=busy_s, min_gap_s=min_gap_s)
@@ -354,6 +357,8 @@ class LibraryLinker:
                 why,
                 time.monotonic() - began,
             )
+        if self._after is not None and self.last.linked:
+            self._after()
         return self.last
 
     def poke(self) -> None:

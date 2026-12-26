@@ -711,11 +711,19 @@ class _ArtistPicture extends ConsumerWidget {
           fallbackLabel: artist.name,
           circular: true);
     }
+    // The catalogue is asked only about an artist the server has not settled a
+    // photo (or none) for.
+    final photos = ref.watch(artistPhotosProvider);
+    final settled = photos.value?.containsKey(id) ?? false;
+    final catalogue =
+        settled ? null : ref.watch(libraryArtistCatalogueProvider(id));
     return LibraryArtistArt(
       artistId: id,
       name: artist.name,
       coverArtId: ref.watch(artistProvider(id)).value?.coverArt,
-      photoUrl: ref.watch(libraryArtistCatalogueProvider(id)).value?.imageUrl,
+      photoUrl: catalogue?.value?.imageUrl,
+      photoPending:
+          catalogue != null && !catalogue.hasValue && !catalogue.hasError,
     );
   }
 }

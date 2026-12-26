@@ -33,16 +33,20 @@ class SongHit extends SearchHit {
 class ArtistHit extends SearchHit {
   const ArtistHit.local(ArtistRow this.local, super.score)
       : catalogue = null,
-        libraryId = null;
+        libraryId = null,
+        namesake = false;
 
   /// A catalogue artist; [libraryId] is the library's artist when the person has this one (its page shows what is missing), and
   /// [local] that artist's row when the library's own search found it too (one hit, with the catalogue's fans and releases).
   const ArtistHit.catalogue(CatalogueArtist this.catalogue, super.score,
-      {this.libraryId, this.local});
+      {this.libraryId, this.local, this.namesake = false});
 
   final ArtistRow? local;
   final CatalogueArtist? catalogue;
   final String? libraryId;
+
+  /// The catalogue lists more than one artist of this name: its photo may be another one's face.
+  final bool namesake;
 
   @override
   bool get owned => local != null || libraryId != null;
@@ -135,6 +139,12 @@ AssembledSearch assembleSearch(
   final artists = <Ranked<ArtistHit>>[];
   final localById = {for (final a in local.artists) a.id: a};
   final merged = <String>{};
+  final sameName = <String, int>{};
+  for (final a in catalogue?.artists ?? const <CatalogueArtist>[]) {
+    if ((a.albumCount ?? 1) <= 0) continue;
+    final key = searchKey(a.name);
+    sameName[key] = (sameName[key] ?? 0) + 1;
+  }
   for (final a in catalogue?.artists ?? const <CatalogueArtist>[]) {
     final libraryId = catalogue!.ownedArtists[a.id];
     final row = libraryId == null ? null : localById[libraryId];
@@ -143,7 +153,11 @@ AssembledSearch assembleSearch(
     final score = artistMatch(query, row?.name ?? a.name) *
         ((a.albumCount ?? 1) <= 0 ? 0.9 : 1);
     artists.add(Ranked(
-        ArtistHit.catalogue(a, score, libraryId: libraryId, local: row), score,
+        ArtistHit.catalogue(a, score,
+            libraryId: libraryId,
+            local: row,
+            namesake: (sameName[searchKey(a.name)] ?? 0) > 1),
+        score,
         owned: libraryId != null));
   }
   for (final a in local.artists) {
