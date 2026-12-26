@@ -227,6 +227,20 @@ esac
 """
 
 
+# A full disk: a copy that fails has already emptied or half written its target. "copy": it fills while the databases are kept for the undo, and stays full while that
+# partial copy is there. "settings": it is full when the undo puts the settings back.
+FAKE_CP = r"""#!/usr/bin/env bash
+src="${@: -2:1}"; dst="${@: -1}"
+case "${FAKE_DISK_FULL:-}" in
+    copy)
+        if [[ $dst == */.update-undo/data/* ]]; then echo partial >"$dst"; exit 1; fi
+        if [ -e "$ENCORE_DIR/.update-undo/data/encore.db" ] && [[ $src == */.update-undo/* ]]; then : >"$dst"; exit 1; fi ;;
+    settings) if [[ $src == */.update-undo/env ]]; then : >"$dst"; exit 1; fi ;;
+esac
+exec /usr/bin/cp "$@"
+"""
+
+
 def fake_bin(tmp_path: Path) -> Path:
     folder = tmp_path / "bin"
     folder.mkdir(exist_ok=True)
@@ -242,7 +256,8 @@ def fake_bin(tmp_path: Path) -> Path:
     (folder / "fakepython").write_text(
         f'#!/usr/bin/env bash\nexec "{Path(sys.executable).as_posix()}" "$@"\n', encoding="utf-8", newline="\n"
     )
-    for name in ("docker", "id", "curl", "chown", "ip", "fakepython"):
+    (folder / "cp").write_text(FAKE_CP, encoding="utf-8", newline="\n")
+    for name in ("docker", "id", "curl", "chown", "cp", "ip", "fakepython"):
         (folder / name).chmod(0o755)
     return folder
 
@@ -756,6 +771,34 @@ def test_when_the_data_cannot_be_copied_the_new_version_is_never_started(tmp_pat
     assert marker_of(install.root / "data" / "encore.db") == "encore-nocopy"
     assert marker_of(install.root / "navidrome" / "navidrome.db") == "navidrome-nocopy"
     assert install.env == env_before and not install.record()
+
+
+def test_a_disk_that_fills_while_the_data_is_copied_leaves_the_settings_whole_and_the_old_version_running(
+    tmp_path: Path,
+) -> None:
+    install = Install(tmp_path, None, "fullcopy", compose=OLD_COMPOSE)
+    env_before = install.env
+    result = install.encore("update", extra_env={"FAKE_DISK_FULL": "copy"})
+    assert result.returncode != 0 and "The version from before runs" in result.stderr, result.stdout + result.stderr
+    assert install.env == env_before and install.container_image() == OLD_ID
+
+
+def test_a_disk_that_is_full_during_the_undo_does_not_empty_the_settings(tmp_path: Path) -> None:
+    install = Install(tmp_path, None, "fullundo")
+    broken = {"FAKE_BROKEN_IMAGE": "sha256:image1", "ENCORE_UPDATE_WAIT_TRIES": "1", "FAKE_DISK_FULL": "settings"}
+    result = install.encore("update", extra_env=broken)
+    assert result.returncode != 0 and "did not work either" in result.stderr, result.stdout + result.stderr
+    assert "ENCORE_NAVIDROME_ADMIN_PASSWORD=" in install.env and "ENCORE_PASSWORD_KEY=" in install.env
+
+
+def test_a_later_update_that_keeps_no_copy_leaves_the_one_a_failed_undo_left(tmp_path: Path) -> None:
+    install = Install(tmp_path, None, "leftover")
+    kept = install.root / ".update-undo" / "data" / "encore.db"
+    kept.parent.mkdir(parents=True)
+    kept.write_text("the only copy", encoding="utf-8")
+    result = install.encore("update", "--skip-backup")
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert kept.read_text(encoding="utf-8") == "the only copy"
 
 
 def test_when_going_back_does_not_answer_either_the_way_back_by_hand_is_kept_and_printed(tmp_path: Path) -> None:

@@ -623,6 +623,16 @@ put_back_data() {
     done
 }
 
+# Copies a kept file back over a live one through a new file that is renamed into place: "cp" straight onto it empties it first, and on a full disk .env would
+# be left without the music server's login and password key.
+put_file() {
+    local tmp
+    tmp="$(mktemp "$2.XXXXXX")" || return 1
+    if cp -p -- "$1" "$tmp" && mv -f -- "$tmp" "$2"; then return 0; fi
+    rm -f -- "$tmp"
+    return 1
+}
+
 # The EXIT trap of the part of an update that can be undone.
 undo_update() {
     local status=$? aside
@@ -635,10 +645,11 @@ undo_update() {
     [ "$status" != 0 ] || status=1
     rm -f -- "$ENCORE_BIN.new" "$DIR/compose.yaml.new"
     if [ "$UNDO_COPIED" != 1 ]; then
-        # nothing was replaced yet: only what was stopped is started again
+        # nothing was replaced yet: only what was stopped is started again. The half-made copies of the databases go first: they may be what filled the disk.
+        rm -rf -- "$UNDO_DIR/data" "$UNDO_DIR/navidrome"
         # The pull has moved the tag to the new program: it is moved back first, or "up" would start the new one on the live data. When it cannot be, the containers
         # that are there are only started again, which changes none of them.
-        if cp -p -- "$UNDO_DIR/env" "$DIR/.env" \
+        if put_file "$UNDO_DIR/env" "$DIR/.env" \
             && { if docker tag "$UNDO_IMAGE" "$UNDO_REF" >/dev/null 2>&1; then dc_up; else dc start encore-server navidrome >/dev/null 2>&1; fi; } \
             && healthy; then
             rm -rf -- "$UNDO_DIR"
@@ -655,8 +666,8 @@ undo_update() {
     dc logs --no-color --tail 200 encore-server navidrome >"$aside/logs.txt" 2>&1
     if dc down >/dev/null 2>&1 \
         && put_back_data "$aside" \
-        && cp -p -- "$UNDO_DIR/env" "$DIR/.env" \
-        && cp -p -- "$UNDO_DIR/compose.yaml" "$DIR/compose.yaml" \
+        && put_file "$UNDO_DIR/env" "$DIR/.env" \
+        && put_file "$UNDO_DIR/compose.yaml" "$DIR/compose.yaml" \
         && { [ "$UNDO_HAD_MARK" = 1 ] || rm -f -- "$KEY_MARK"; } \
         && docker tag "$UNDO_IMAGE" "$UNDO_REF" >/dev/null 2>&1 \
         && dc_up && healthy; then
@@ -782,7 +793,8 @@ cmd_update() {
     fi
     # The new version is healthy: from here nothing is undone.
     UNDO_ARMED=0
-    rm -rf -- "$UNDO_DIR"
+    # only the copy this run made: one a failed undo left, and pointed the person to, may be the only one
+    [ "$undo" != 1 ] || rm -rf -- "$UNDO_DIR"
     if [ "$made_key" = 1 ]; then note "The music server's passwords are now locked with a key of this install (in $DIR/.env, and in every backup)."; fi
     if ! backup_is_locked; then note "Your backups are not locked yet: run  sudo encore secure  once to lock them and to get the key that opens them."; fi
     after="$(server_version)"
