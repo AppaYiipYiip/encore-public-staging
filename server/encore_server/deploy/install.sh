@@ -513,6 +513,8 @@ if [ "$FRESH" = 1 ]; then
         env_line ENCORE_PORT "$PORT"
         env_line ENCORE_MUSIC_DIR "$MUSIC_DIR"
         env_line ENCORE_SERVER_NAME "$SERVER_NAME"
+        echo "# Real albums writes a song's album into your files, for good: off until you switch it on, on the Features page or with  encore addon choose."
+        env_line ENCORE_ALBUM_PASS 0
         env_line ENCORE_NAVIDROME_ADMIN_USER encore-admin
         env_line ENCORE_NAVIDROME_ADMIN_PASSWORD "$(head -c 32 /dev/urandom | base64 | tr -d '/+=\n' | cut -c1-32)"
         echo "# The key every person's password is stored under in the music server. Never change it, never lose it (it is in every backup)."

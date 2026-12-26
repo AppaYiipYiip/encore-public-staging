@@ -291,6 +291,7 @@ def _card_lines(found: list[dict[str, Any]]) -> list[str]:
     """What the terminal asks, in the order of the pages: id, kind (switch | computer | soulseek), state (on | off | unknown), what it needs, the risk text's version and
     words (empty: none), the name and the line."""
     offered = [i for i in found if i["card"] and (i["id"] != "lossless" or "runs" in i["states"])]
+    off = {i["id"] for i in found if i["state"] == "off"}
     lines = []
     for item in sorted(offered, key=lambda i: (i["card"]["page"], i["card"]["order"])):
         kind = (
@@ -302,7 +303,9 @@ def _card_lines(found: list[dict[str, Any]]) -> list[str]:
             if item["cannot"]
             else "switch"
         )
-        state = "unknown" if item["state"] is None else "off" if item["state"] == "off" else "on"
+        # one with a warning whose need is off does nothing: asked as off, so that Enter never starts it when the need is switched on
+        idle = item["riskText"] and off.intersection(item["needs"])
+        state = "unknown" if item["state"] is None else "off" if item["state"] == "off" or idle else "on"
         words = " ".join((item["riskText"] or "").split())
         fields = (
             item["id"],
@@ -352,11 +355,13 @@ def _addon(argv: Sequence[str], db: Database, settings: Settings, as_json: bool,
             return 0
         if argv[1] == "choose":
             states, versions = _choices(argv[2:])
-            ops_addon.choose(db, running_of, states, by="command", risk_text_versions=versions)
+            held = ops_addon.choose(db, running_of, states, by="command", risk_text_versions=versions)
             found = ops_addon.list_addons(db, running_of, settings.data_dir)
             for item in found:
                 if item["id"] in states:
                     print(line(item), file=out)
+            for addon in held:
+                print(f"{addon.title} stays off until you have read its warning: sudo encore addon choose", file=out)
             if any(i["restartNeeded"] for i in found):
                 print("restart", file=out)
             return 0

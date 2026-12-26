@@ -23,20 +23,20 @@ export async function renderCards(root, { onDone, openPage = null, doneLabel = "
 
   const items = () => listing.items;
   const byId = (id) => items().find((i) => i.id === id);
-  const isOn = (item) => item.state !== null && item.state !== "off";
+  const stored = (item) => item.state !== null && item.state !== "off";
+  // one with a warning whose need is off does nothing: it shows as off, so that switching the need on never looks like a yes to it
+  const isOn = (item) => stored(item) && (!item.riskText || item.needs.every((id) => byId(id) && stored(byId(id))));
   const wants = (item) => (draft.has(item.id) ? draft.get(item.id) : isOn(item));
   const parentsOn = (item) => item.needs.every((id) => byId(id) && wants(byId(id)));
   // A card that needs another is shown only while that one is on.
   const visible = (item) => offered(item) && parentsOn(item);
   const cardsOn = (page) => items().filter((i) => offered(i) && i.card.page === page).sort((a, b) => a.card.order - b.card.order);
 
+  // Only what the person touched is kept. What needs a card that is off is hidden and not sent, so it comes back by itself when the answer is taken back (Skip, or
+  // switching it on again); the server switches it off with its need when that is really saved.
   function set(item, on) {
     draft.set(item.id, on);
-    if (!on) {
-      accepted.delete(item.id);
-      // what needs this one goes with it
-      for (const other of items()) if (other.needs.includes(item.id) && wants(other)) set(other, false);
-    }
+    if (!on) accepted.delete(item.id);
   }
 
   function toggle(item) {
@@ -209,7 +209,7 @@ export async function renderCards(root, { onDone, openPage = null, doneLabel = "
     const states = {};
     const versions = {};
     for (const item of items()) {
-      if (!draft.has(item.id) || elsewhere(item) || item.id === SOULSEEK || wants(item) === isOn(item)) continue;
+      if (!draft.has(item.id) || elsewhere(item) || item.id === SOULSEEK || wants(item) === isOn(item) || !parentsOn(item)) continue;
       states[item.id] = wants(item) ? "runs" : "off";
       if (wants(item) && accepted.has(item.id)) versions[item.id] = accepted.get(item.id);
     }

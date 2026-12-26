@@ -42,9 +42,14 @@ dc() {
 """
 
 
-def choose(tmp_path: Path, *args: str, answers: str | None = "", **env: str) -> tuple[int, str, str]:
+def choose(tmp_path: Path, *args: str, answers: str | None = "", real_soulseek: bool = False, **env: str) -> tuple[int, str, str]:
     text = COMMAND.read_text(encoding="utf-8")
     functions = text[text.index("# `encore addon choose`:") : text.index("# The setup page's link while")]
+    if real_soulseek:  # `encore soulseek setup` itself in place of the stand-in above
+        functions += (
+            "need_root() { :; }\n"
+            + text[text.index("# The Soulseek warning (docs/35)") : text.index("# Whether the folder $1 is more than")]
+        )
     log = tmp_path / "log"
     log.write_text("", encoding="utf-8")
     more = {"LOG": str(log), "PY": sys.executable, "ENCORE_DATA_DIR": str(tmp_path / "data"), **env}
@@ -84,7 +89,17 @@ def test_the_list_comes_from_the_server_in_the_order_of_the_pages(server: Path) 
     settings = Settings(data_dir=server / "data")
     assert cli.command(["addon", "cards"], settings=settings, out=out, err=io.StringIO()) == 0
     ids = [line.split("\x1f")[0] for line in out.getvalue().splitlines()]
-    assert ids == ["youtube", "catalogue", "album-pass", "lyrics", "away", "backups", "recommendations", "music-web-page"]
+    assert ids == [
+        "youtube",
+        "lossless",
+        "catalogue",
+        "album-pass",
+        "lyrics",
+        "away",
+        "backups",
+        "recommendations",
+        "music-web-page",
+    ]
 
 
 def test_without_switches_off_with_what_needs_it_and_restarts_once(server: Path) -> None:
@@ -111,12 +126,13 @@ def test_with_a_risk_and_nobody_to_ask_leaves_it_off_and_says_the_command(server
 
 
 def test_the_questions_keep_on_enter_and_a_risk_is_never_taken_by_enter(server: Path) -> None:
-    # youtube kept, pictures off (real albums and suggestions are then not asked), lyrics kept, the web page: yes to the switch, Enter at the warning
-    code, out, log = choose(server, answers="\nn\n\ny\n\n")
+    # youtube kept, Soulseek left off, pictures off (real albums and suggestions are then not asked), lyrics kept, the web page: yes to the switch, Enter at the
+    # warning
+    code, out, log = choose(server, answers="\n\nn\n\ny\n\n")
     assert code == 0, out
     assert "Real albums" not in out and "Suggestions" not in out
     assert chosen(server) == {"catalogue": "off", "album-pass": "off", "recommendations": "off"}
-    code, out, log = choose(server, answers="\n\n\ny\nyes\n")
+    code, out, log = choose(server, answers="\n\n\n\ny\nyes\n")
     assert chosen(server)["music-web-page"] == "runs", out
 
 
@@ -135,11 +151,6 @@ def test_soulseek_without_a_person_needs_the_accept_flag(server: Path) -> None:
     assert code == 0 and not log and "--accept-responsibility" in out, out
     code, out, log = choose(server, "--with", "soulseek", "--accept-responsibility", answers=None, FAKE_CARDS=SOULSEEK)
     assert "soulseek setup --accept-responsibility" in log, out
-
-
-def test_soulseek_is_refused_in_words_where_the_server_does_not_offer_it(server: Path) -> None:
-    code, out, log = choose(server, "--with", "soulseek", answers=None)
-    assert code != 0 and "offers nothing called 'soulseek'" in out and not log, out
 
 
 def test_no_questions_asks_nothing_even_with_a_terminal(server: Path) -> None:
@@ -161,7 +172,28 @@ def test_enter_through_the_questions_does_not_turn_real_albums_on_with_the_pictu
 
     # as `.env` has it: the pictures off, nothing else chosen by anybody
     HostSettings(Database(server / "data" / "encore.db")).put("addon.catalogue", "off", "command")
-    # youtube kept, the pictures turned on, then Enter for every other question
-    code, out, log = choose(server, answers="\ny\n\n\n\n\n")
+    # youtube kept, Soulseek left off, the pictures turned on, then Enter for every other question
+    code, out, log = choose(server, answers="\n\ny\n\n\n\n\n")
     assert code == 0, out
     assert chosen(server)["catalogue"] == "runs" and chosen(server).get("album-pass") == "off", out
+
+
+def test_soulseek_chosen_with_the_installers_flag_is_set_up_by_the_real_command(server: Path) -> None:
+    """The whole way: the server's own list, `encore addon choose`, `encore soulseek setup`, the server's operation. Encore's slskd is stood in for by its sign
+    of life only."""
+    folder = server / "slskd"
+    folder.mkdir()
+    (folder / "encore-alive").write_text("idle\n", encoding="utf-8")
+    choose(server, "--without", "lyrics", answers=None)
+    code, out, _ = choose(
+        server,
+        "--with",
+        "soulseek,lyrics",
+        "--accept-responsibility",
+        answers=None,
+        real_soulseek=True,
+        ENCORE_SLSKD_DIR=str(folder),
+    )
+    assert code == 0, out
+    assert chosen(server)["lossless"] == "runs" and chosen(server)["lyrics"] == "runs", out
+    assert "You are sharing nothing." in out

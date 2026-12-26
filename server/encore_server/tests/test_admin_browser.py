@@ -369,7 +369,12 @@ def test_the_first_run_page_makes_the_owner_and_lands_signed_in(fresh_server: Se
 def first_run_cards(browser: Browser, server: Server) -> None:
     browser.wait("document.querySelector('.pcard')")
     assert "Where your songs come from" in browser.text("h1") and "Real albums" in browser.text(".cards")
-    assert "Songs from Soulseek" not in browser.text(".cards"), "offered only where Encore can run it"
+    # Soulseek's card is off until its own questions are answered; this server has no program for it, and the card says so when tapped
+    assert browser.js("document.querySelector('[data-addon=lossless]').getAttribute('aria-checked')") == "false"
+    browser.click("[data-addon=lossless]")
+    browser.wait("document.querySelector('dialog')")
+    assert "cannot run the Soulseek program" in browser.text("dialog")
+    browser.click("dialog button", "Close")
     # what needs a card that is switched off goes with it
     browser.click("[data-addon=catalogue]")
     assert browser.js("document.querySelector('[data-addon=album-pass]')") is None
@@ -753,3 +758,39 @@ def test_songs_from_soulseek_are_turned_on_by_tap_read_and_yes(own_server: tuple
         browser.wait("document.getElementById('turn-on-runs')")
         lossless.reconcile()  # the server's worker does it within seconds; it is off in this test
         assert not config.exists()
+
+
+def test_skip_takes_back_the_whole_answer_also_what_it_hid_on_the_other_page(server: Server) -> None:
+    """Switching the pictures off hides Suggestions, which needs them, on the next page. Skip is not a "no": Suggestions must still be on there."""
+    with Browser(EXECUTABLE) as browser:  # type: ignore[arg-type]
+        sign_in_page(browser, server, "marwa", "pw-marwa")
+        browser.wait("document.querySelector('.arail')")
+        browser.click(".arail button", "Features")
+        browser.wait("document.querySelector('[data-addon=catalogue]')")
+        browser.click("[data-addon=catalogue]")
+        browser.click(".wfoot button", "Skip")
+        browser.wait("document.querySelector('[data-addon=backups]')")
+        assert browser.js("document.querySelector('[data-addon=recommendations]').getAttribute('aria-checked')") == "true"
+
+
+def test_the_soulseek_card_asks_its_own_questions_and_switches_it_on_and_off(own_server: tuple[Server, Any, Path]) -> None:
+    server, lossless, own = own_server
+    card = "document.querySelector('[data-addon=lossless]')"
+    with Browser(EXECUTABLE) as browser:  # type: ignore[arg-type]
+        sign_in_page(browser, server, "marwa", "pw-marwa")
+        browser.wait("document.querySelector('.arail')")
+        browser.click(".arail button", "Features")
+        browser.wait(card)
+        browser.js(f"{card}.click()")
+        browser.wait("document.querySelector('dialog.sheet input[name=share]')")
+        browser.js("document.querySelector('dialog.sheet input[value=nothing]').click()")
+        browser.click("dialog.sheet button", "I have read this and I take responsibility")
+        browser.wait(f"{card}.getAttribute('aria-checked') === 'true'")
+        assert lossless.mode() == "runs" and (own / "encore-slskd.yml").exists()
+        browser.js(f"{card}.click()")
+        browser.click(".wfoot button", "Continue")
+        browser.click(".wfoot button", "Continue")
+        browser.wait("document.querySelector('.sum')")
+        browser.click(".wfoot button", "Save")
+        browser.wait("document.body.innerText.includes('Saved.')")
+        assert lossless.mode() == "off"

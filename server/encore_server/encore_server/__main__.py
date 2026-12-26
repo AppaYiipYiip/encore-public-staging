@@ -127,6 +127,9 @@ def main(argv: list[str] | None = None) -> None:
         raise SystemExit(1) from None
     settings = Settings.from_env()
     configure_logging(settings.log_level)
+    # What this process was started with: starting over must be a fresh start. `activate` below adds the fetched yt-dlp to PYTHONPATH, and a new process that
+    # inherited it took that copy for the image's own, found the stored one "not newer" and deleted the very files it was importing from.
+    environment = dict(os.environ)
     # A newer yt-dlp the server fetched and checked earlier (docs/11 ADR-R39) must be first on the import path before anything imports yt_dlp.
     wanted = settings.auto_tools and (settings.youtube or _youtube_was_chosen(settings))
     active = activate(ToolStore(settings.data_dir / "tools" / "yt-dlp")) if wanted else None
@@ -138,7 +141,7 @@ def main(argv: list[str] | None = None) -> None:
         raise SystemExit(1) from None
     if _serve(app, settings):
         logging.getLogger("encore_server").info("Starting again, to read what was chosen")
-        os.execv(sys.executable, [sys.executable, "-m", "encore_server"])  # noqa: S606 - this very program
+        os.execve(sys.executable, [sys.executable, "-m", "encore_server"], environment)  # noqa: S606 - this very program
 
 
 if __name__ == "__main__":

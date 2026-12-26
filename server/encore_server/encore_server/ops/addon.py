@@ -73,6 +73,28 @@ def _say_what_the_computer_says(found: list[dict[str, Any]], data_dir: Path) -> 
             item["state"] = item["running"] = None if nightly is None else (RUNS if nightly else OFF)
 
 
+def _working(addon: AddOn, states: Mapping[str, str]) -> bool:
+    """On, and nothing it needs is off: what the server would really be doing."""
+    return states[addon.id] != OFF and all(states[need] != OFF for need in addon.needs)
+
+
+def _started_unasked(
+    before: Mapping[str, str], after: Mapping[str, str], settings: HostSettings, versions: Mapping[str, object]
+) -> list[AddOn]:
+    """Add-ons with a warning that [after] would set working, not working [before], and whose present words nobody accepted: switching on what they need is not a
+    yes to them."""
+    return [
+        a
+        for a in ADDONS
+        if a.risk_text
+        and a.needs
+        and _working(a, after)
+        and not _working(a, before)
+        and versions.get(a.id) != a.risk_text_version
+        and settings.accepted_version(a.id) != a.risk_text_version
+    ]
+
+
 def choose(
     db: Database,
     running_of: Running,
@@ -80,9 +102,11 @@ def choose(
     *,
     by: str,
     risk_text_versions: Mapping[str, object] | None = None,
-) -> None:
-    """Several switches at once (the cards): the final combination is checked, then all of it is stored or none. What needs an add-on that ends up off is switched off
-    with it. Only the add-ons the server reads when it starts are chosen here: a live one and a host-managed one have their own doors."""
+) -> list[AddOn]:
+    """Several switches at once (the cards): the final combination is checked, then all of it is stored or none. What needs an add-on that this request switches off is
+    switched off with it; nothing else that was not asked for is touched, except that an add-on with a warning never starts working just because what it needs was
+    switched on (it is stored off, and returned). Only the add-ons the server reads when it starts are chosen here: a live one and a host-managed one have their own
+    doors."""
     versions = risk_text_versions or {}
     chosen = HostSettings(db).addon_states()
     final = {a.id: describe(a, running_of, chosen)["state"] for a in ADDONS}
@@ -100,33 +124,54 @@ def choose(
     before = dict(final)
     final.update({k: str(v) for k, v in states.items()})
     changes = {k: str(v) for k, v in states.items()}
+    # only what this request switches off takes others with it: what `.env` already had off is not the Host's choice, and must not become one
+    gone = {k for k, v in changes.items() if v == OFF and before[k] != OFF}
     moved = True
     while moved:
         moved = False
         for addon in ADDONS:
-            off = [need for need in addon.needs if final[need] == OFF]
-            if not off or final[addon.id] == OFF:
-                continue
-            if states.get(addon.id) == RUNS and before[addon.id] == OFF:
-                needed = by_id(off[0])
-                raise ApiError(
-                    "conflict",
-                    f"Turn on “{needed.title if needed else off[0]}” first: {addon.title} needs it.",
-                    details={"needs": off[0]},
-                )
-            final[addon.id] = changes[addon.id] = OFF
-            moved = True
+            if final[addon.id] != OFF and gone.intersection(addon.needs):
+                final[addon.id] = changes[addon.id] = OFF
+                gone.add(addon.id)
+                moved = True
+    for addon_id, state in states.items():
+        addon = by_id(addon_id)
+        assert addon is not None
+        off = [need for need in addon.needs if final[need] == OFF]
+        if state != OFF and before[addon_id] == OFF and off:
+            needed = by_id(off[0])
+            raise ApiError(
+                "conflict",
+                f"Turn on “{needed.title if needed else off[0]}” first: {addon.title} needs it.",
+                details={"needs": off[0]},
+            )
+    settings = HostSettings(db)
+    held = _started_unasked(before, final, settings, versions)
+    for addon in held:
+        if states.get(addon.id, OFF) != OFF:
+            raise _read_first(addon)
+        final[addon.id] = changes[addon.id] = OFF
     for addon_id, state in changes.items():
         addon = by_id(addon_id)
         assert addon is not None
         if state != OFF and before[addon_id] == OFF and addon.risk_text and versions.get(addon_id) != addon.risk_text_version:
-            raise ApiError(
-                "validation",
-                f"Read the warning for “{addon.title}” before switching it on.",
-                details={"riskText": addon.risk_text, "riskTextVersion": addon.risk_text_version, "addon": addon_id},
-            )
+            raise _read_first(addon)
+    for addon_id, state in states.items():
+        addon = by_id(addon_id)
+        assert addon is not None
+        if state != OFF and addon.risk_text and versions.get(addon_id) == addon.risk_text_version:
+            settings.accept(addon_id, addon.risk_text_version, by)
     if changes:
-        HostSettings(db).put_many({addon_key(k): v for k, v in changes.items()}, by)
+        settings.put_many({addon_key(k): v for k, v in changes.items()}, by)
+    return held
+
+
+def _read_first(addon: AddOn) -> ApiError:
+    return ApiError(
+        "validation",
+        f"Read the warning for “{addon.title}” before switching it on.",
+        details={"riskText": addon.risk_text, "riskTextVersion": addon.risk_text_version, "addon": addon.id},
+    )
 
 
 def set_state(
@@ -173,8 +218,12 @@ def set_state(
                 "Read the warning for this one before switching it on.",
                 details={"riskText": addon.risk_text, "riskTextVersion": addon.risk_text_version},
             )
-        if addon.needs_acceptance and risk_text_version == addon.risk_text_version:
+        if addon.risk_text and risk_text_version == addon.risk_text_version:
             settings.accept(addon.id, addon.risk_text_version, by)
+    now = {a.id: describe(a, running_of, chosen)["state"] for a in ADDONS}
+    for held in _started_unasked(now, {**now, addon.id: state}, settings, {}):
+        if held.id != addon.id:
+            settings.put(addon_key(held.id), OFF, by)
     if state == OFF and describe_before["state"] != OFF:
         settings.put(f"last.{addon.id}", str(describe_before["state"]), by)  # which one "on" goes back to
     settings.put(addon_key(addon.id), state, by)
