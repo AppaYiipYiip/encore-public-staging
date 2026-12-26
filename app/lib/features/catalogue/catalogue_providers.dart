@@ -192,7 +192,15 @@ final libraryArtistCatalogueProvider = FutureProvider.autoDispose
       bestOverlap = overlap;
     }
   }
-  return best ?? same.first;
+  if (best != null && bestOverlap > 0) return best;
+  // Several artists of this name and nothing says which is this one: the page may still list the best known one's releases, but
+  // their face is not shown.
+  final guess = best ?? same.first;
+  return CatalogueArtist(
+      id: guess.id,
+      name: guess.name,
+      fans: guess.fans,
+      albumCount: guess.albumCount);
 });
 
 /// Key: `(artistId, artistName)`.

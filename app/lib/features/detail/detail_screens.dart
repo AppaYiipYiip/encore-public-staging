@@ -785,8 +785,8 @@ class ArtistScreen extends ConsumerWidget {
 
     // What the catalogue knows of this artist: its popular songs and everything it released, next to what the library holds. Only
     // when it is reachable; without it the page is the library's own albums.
-    final catalogueArtist =
-        ref.watch(libraryArtistCatalogueProvider(artistId)).value;
+    final catalogueLookup = ref.watch(libraryArtistCatalogueProvider(artistId));
+    final catalogueArtist = catalogueLookup.value;
     final releasesAsync = catalogueArtist == null
         ? null
         : ref.watch(catalogueArtistReleasesProvider(
@@ -853,6 +853,7 @@ class ArtistScreen extends ConsumerWidget {
         name: artist.name,
         coverArtId: artist.coverArt,
         photoUrl: catalogueArtist?.imageUrl,
+        photoPending: !catalogueLookup.hasValue && !catalogueLookup.hasError,
       ),
       subtitleLines: [
         _meta(
