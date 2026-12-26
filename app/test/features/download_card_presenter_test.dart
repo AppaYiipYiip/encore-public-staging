@@ -724,6 +724,82 @@ void main() {
     });
   });
 
+  group(
+      'the app started again tells nothing twice (the user: it must never nag)',
+      () {
+    late InMemoryResultCardStore memory;
+    setUp(() => memory = InMemoryResultCardStore());
+
+    /// One run of the app: the first look sees the downloads as still running (the server has not answered), a later one how they stand.
+    Future<void> openApp(List<CardJob> ended) async {
+      final run = DownloadCardPresenter(
+          sink: sink, now: () => now, minGap: Duration.zero, memory: memory);
+      await run.update(jobs: [
+        for (final job in ended) _job(job.key, job.name, songs: job.songs),
+      ], foreground: true);
+      await run.update(jobs: ended, foreground: true);
+      run.dispose();
+    }
+
+    CardJob partly(String key, {int failed = 2, int onPhone = 8}) =>
+        _job(key, 'List $key',
+            songs: 10,
+            onPhone: onPhone,
+            ready: onPhone,
+            failed: failed,
+            phase: CardPhase.partly,
+            saving: false);
+
+    CardJob stopped(String key) => _job(key, 'List $key',
+        songs: 10, onPhone: 4, ready: 4, phase: CardPhase.stopped);
+
+    test('a swiped card stays away, for failures and for a stopped download',
+        () async {
+      final ended = [
+        partly('playlist:a'),
+        partly('playlist:b'),
+        partly('playlist:c'),
+        stopped('playlist:d'),
+      ];
+      await openApp(ended);
+      expect(sink.results, hasLength(1),
+          reason: 'several playlists make one notification');
+      sink.dismiss(kResultCardId);
+
+      await openApp(ended);
+      await openApp([partly('playlist:a', onPhone: 9), ...ended.skip(1)]);
+
+      expect(sink.results, hasLength(1));
+    });
+
+    test('a song that failed since is told, once', () async {
+      await openApp([partly('playlist:a', failed: 2)]);
+      sink.dismiss(kResultCardId);
+
+      await openApp([partly('playlist:a', failed: 3)]);
+      sink.dismiss(kResultCardId);
+      await openApp([partly('playlist:a', failed: 3)]);
+      await openApp([partly('playlist:a', failed: 1)]);
+
+      expect(sink.results, hasLength(2));
+      expect(sink.results.last.spec.title, contains('3'));
+    });
+
+    test('a finished download is told once', () async {
+      final done = _job('playlist:a', 'Alpha',
+          songs: 10,
+          onPhone: 10,
+          ready: 10,
+          phase: CardPhase.ready,
+          saving: false);
+      await openApp([done]);
+      sink.dismiss(kResultCardId);
+      await openApp([done]);
+
+      expect(sink.results, hasLength(1));
+    });
+  });
+
   group('what ended is ONE card', () {
     CardJob ready(String key, String name,
             {int songs = 10, int onPhone = 10}) =>

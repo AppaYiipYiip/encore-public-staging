@@ -25,6 +25,31 @@ final downloadCardPaceProvider =
 /// added to what the shown card names instead of replacing it.
 class PreferencesResultCardStore implements ResultCardStore {
   static const _key = 'encore.downloadCard.results';
+  static const _toldKey = 'encore.downloadCard.told';
+
+  @override
+  Future<Map<String, String>> readTold() async {
+    try {
+      final data = jsonDecode((await _prefs).getString(_toldKey) ?? '{}');
+      return {
+        if (data is Map)
+          for (final e in data.entries)
+            if (e.value is String) '${e.key}': e.value as String,
+      };
+    } on Object catch (error) {
+      Log.debug('notify', 'what was told was not remembered: $error');
+      return {};
+    }
+  }
+
+  @override
+  Future<void> writeTold(Map<String, String> told) async {
+    try {
+      await (await _prefs).setString(_toldKey, jsonEncode(told));
+    } on Object catch (error) {
+      Log.debug('notify', 'what was told was not remembered: $error');
+    }
+  }
 
   Future<SharedPreferences> get _prefs => SharedPreferences.getInstance();
 

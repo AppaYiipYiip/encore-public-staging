@@ -65,10 +65,10 @@ class DownloadCardPresenter {
   /// card is gone.
   final Map<String, CardResult> _results = {};
 
-  /// The last result posted for each job, by its [CardResult.signature]: a download the back-off tried again, and that ended the same
-  /// way, is no news and must not post its card again (PB-43). Kept when the person dismisses the card (the same failure must not bring
-  /// it back), dropped once the job is gone (downloading the same list again is a new story).
-  final Map<String, String> _reported = {};
+  /// What was told of each job ([CardResult.mark]), kept in [_memory] between runs: the app started again, a download the back-off tried
+  /// again, or a swiped card tells nothing twice (PB-43). A job's entry is dropped when the job is seen to go away (downloading the same list
+  /// again is a new story).
+  Map<String, String>? _told;
 
   /// Whether the result card was really posted: only one that was can be "still on screen".
   bool _resultPosted = false;
@@ -81,14 +81,20 @@ class DownloadCardPresenter {
   }) {
     if (_disposed) return _queue;
     final results = resultsBetween(_jobs, jobs, _words);
-    // A job that is gone has no story left to keep quiet about: the same list downloaded again starts its own.
+    // Judged between two looks of THIS run: at the start of a run nothing has loaded yet, so an absent or running job says nothing about it.
     final live = {for (final j in jobs) j.key};
-    _reported.removeWhere((key, _) => !live.contains(key));
+    final forget = [
+      for (final was in _jobs)
+        if (!live.contains(was.key)) was.key
+    ];
     final left = foreground != _foreground;
     _jobs = jobs;
     // The bar follows every look, the app in front or not: a job that ends while the app is left is still part of the card when it comes back.
     _bar.apply(jobs);
     _foreground = foreground;
+    if (forget.isNotEmpty) {
+      _enqueue(() => _forget(forget));
+    }
     if (results.isNotEmpty) {
       _enqueue(() => _postResults(results));
     }
@@ -194,11 +200,24 @@ class DownloadCardPresenter {
 
   // --------------------------------------------------------------------------------------------------------------------- result cards
 
+  Future<Map<String, String>> _ledger() async =>
+      _told ??= {...?await _memory?.readTold()};
+
+  Future<void> _forget(List<String> keys) async {
+    final told = await _ledger();
+    var changed = false;
+    for (final key in keys) {
+      changed = told.remove(key) != null || changed;
+    }
+    if (changed) await _memory?.writeTold(told);
+  }
+
   /// One card for the results of this look (and any the card on screen already names). A card that was dismissed is not brought back:
   /// its results are gone with it, and the new one starts from the new results. A card still on screen after the app was killed and
   /// started again is added to as well: what it names is kept in [_memory], so the new result never replaces it silently.
   Future<void> _postResults(List<CardResult> results) async {
     if (_disposed) return;
+    final told = await _ledger();
     final shown = await _sink.isShown(kResultCardId);
     if (!shown) {
       if (_resultPosted) {
@@ -209,13 +228,14 @@ class DownloadCardPresenter {
     } else if (!_resultPosted) {
       // The card is there but this run did not post it (the app was restarted): take back what it names.
       _results.addAll(await _memory?.read() ?? const {});
+      // A card from before the app remembered what it told.
       for (final result in _results.values) {
-        _reported[result.key] = result.signature;
+        told.putIfAbsent(result.key, () => result.mark);
       }
     }
     final news = [
       for (final result in results)
-        if (_reported[result.key] != result.signature) result
+        if (!result.knownBy(told[result.key])) result
     ];
     if (news.isEmpty) return;
     for (final result in news) {
@@ -239,9 +259,10 @@ class DownloadCardPresenter {
     ));
     _resultPosted = true;
     for (final result in news) {
-      _reported[result.key] = result.signature;
+      told[result.key] = result.mark;
     }
     await _memory?.write(_results);
+    await _memory?.writeTold(told);
   }
 
   void _enqueue(Future<void> Function() step) {
