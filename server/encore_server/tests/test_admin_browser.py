@@ -376,12 +376,12 @@ def test_the_first_run_page_makes_the_owner_and_lands_signed_in(fresh_server: Se
 def first_run_cards(browser: Browser, server: Server) -> None:
     browser.wait("document.querySelector('.pcard')")
     assert "Where your songs come from" in browser.text("h1") and "Real albums" in browser.text(".cards")
-    # Soulseek's card is off until its own questions are answered; this server has no program for it, and the card says so when tapped
+    # Soulseek's card is off until its own questions are answered; this server has no program for it, so the card offers connecting the Host's own
     assert browser.js("document.querySelector('[data-addon=lossless]').getAttribute('aria-checked')") == "false"
     browser.click("[data-addon=lossless]")
     browser.wait("document.querySelector('dialog')")
-    assert "cannot run the Soulseek program" in browser.text("dialog")
-    browser.click("dialog button", "Close")
+    assert "I already run my own" in browser.text("dialog")
+    browser.click("dialog button", "Cancel")
     # what needs a card that is switched off goes with it
     browser.click("[data-addon=catalogue]")
     assert browser.js("document.querySelector('[data-addon=album-pass]')") is None
@@ -793,6 +793,9 @@ def test_the_soulseek_card_asks_its_own_questions_and_switches_it_on_and_off(own
         browser.click(".arail button", "Features")
         browser.wait(card)
         browser.js(f"{card}.click()")
+        browser.wait("document.querySelector('dialog.sheet input[name=way]')")
+        browser.js("document.querySelector('dialog.sheet input[value=runs]').click()")
+        browser.click("dialog.sheet button", "Continue")
         browser.wait("document.querySelector('dialog.sheet input[name=share]')")
         browser.js("document.querySelector('dialog.sheet input[value=nothing]').click()")
         browser.click("dialog.sheet button", "I have read this and I take responsibility")
@@ -844,3 +847,52 @@ def test_real_albums_once_accepted_does_not_show_off_and_then_come_on(own_server
         browser.click("[data-addon=catalogue]")
         browser.wait("document.querySelector('[data-addon=album-pass]')")
         assert browser.js("document.querySelector('[data-addon=album-pass]').getAttribute('aria-checked')") == "true"
+
+
+OWN_ADDRESS = "http://slskd.example:5030"
+OWN_KEY = "made-up-slskd-key-0001"
+
+
+def test_the_soulseek_card_offers_connecting_your_own_when_this_computer_cannot_run_it(server: Server) -> None:
+    """This test server has no Soulseek program. The card must still offer connecting the Host's own slskd."""
+    with Browser(EXECUTABLE) as browser:  # type: ignore[arg-type]
+        sign_in_page(browser, server, "marwa", "pw-marwa")
+        browser.wait("document.querySelector('.arail')")
+        browser.click(".arail button", "Features")
+        browser.wait("document.querySelector('[data-addon=lossless]')")
+        browser.click("[data-addon=lossless]")
+        browser.wait("document.querySelector('dialog')")
+        shown = browser.text("dialog")
+        assert "I already run my own" in shown
+        assert "cannot run the Soulseek program" not in shown or "I already run my own" in shown
+
+
+def test_connecting_own_slskd_from_the_card_stores_the_address_and_key_as_yours(server: Server) -> None:
+    token = server.sign_in("marwa")
+    with Browser(EXECUTABLE) as browser:  # type: ignore[arg-type]
+        sign_in_page(browser, server, "marwa", "pw-marwa")
+        browser.wait("document.querySelector('.arail')")
+        browser.click(".arail button", "Features")
+        browser.wait("document.querySelector('[data-addon=lossless]')")
+        browser.click("[data-addon=lossless]")
+        browser.wait("document.querySelector('dialog')")
+        if (
+            "I already run my own" in browser.text("dialog")
+            and browser.js("document.getElementById('slskd-own-address')") is None
+        ):
+            browser.click("dialog button, dialog label", "I already run my own")
+        browser.wait("document.getElementById('slskd-own-address') && document.getElementById('slskd-own-key')")
+        browser.js(
+            f"document.getElementById('slskd-own-address').value = {json.dumps(OWN_ADDRESS)};"
+            f"document.getElementById('slskd-own-key').value = {json.dumps(OWN_KEY)};"
+            "document.getElementById('slskd-own-address').dispatchEvent(new Event('input', { bubbles: true }));"
+            "document.getElementById('slskd-own-key').dispatchEvent(new Event('input', { bubbles: true }));"
+        )
+        browser.click("dialog.sheet button", "I have read this and I take responsibility")
+        browser.wait("document.querySelector('[data-addon=lossless]').getAttribute('aria-checked') === 'true'")
+        assert OWN_KEY not in browser.js("document.body.innerHTML")
+    found = {i["id"]: i for i in server.api("GET", "/admin/addons", token=token)["items"]}
+    status = server.api("GET", "/admin/soulseek", token=token)
+    assert found["lossless"]["state"] == "yours"
+    assert status["address"] == OWN_ADDRESS and status["keySet"] is True and status["mode"] == "yours"
+    server.api("PUT", "/admin/addons/lossless", {"state": "off"}, token=token)

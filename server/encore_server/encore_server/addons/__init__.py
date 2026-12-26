@@ -26,7 +26,7 @@ ADDONS: tuple[AddOn, ...] = (
     album_pass.ADDON,
     music_server.ADDON,
     music_web_page.ADDON,
-    # its card is written here; the page offers it only where the add-on lets Encore run Soulseek itself (`runs`)
+    # its card is written here; the page offers Encore running Soulseek, or connecting the Host's own slskd
     replace(
         lossless.ADDON,
         card=Card(

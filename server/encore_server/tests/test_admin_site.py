@@ -384,3 +384,16 @@ def test_every_listed_page_exists_and_every_served_type_has_a_real_content_type(
     for name, file in web.PAGES.items():
         assert (WEB / file).is_file(), name
     assert all("/" in kind for kind in web.ASSET_TYPES.values())
+
+
+def test_the_setup_cards_offer_connecting_the_slskd_the_host_already_runs(rig: TestClient) -> None:
+    cards = rig.get("/encore/web/cards.js", headers=HOME)
+    ask = rig.get("/encore/web/soulseek_ask.js", headers=HOME)
+    assert cards.status_code == 200 and ask.status_code == 200
+    assert 'item.states.includes("yours")' in cards.text
+    assert "askSoulseekCard" in cards.text
+    assert "I already run my own" in ask.text
+    assert "slskd-own-address" in ask.text and "slskd-own-key" in ask.text
+    assert "/admin/soulseek/connect" in ask.text
+    assert 'state: "yours"' in ask.text
+    assert "askSoulseekCard" in ask.text

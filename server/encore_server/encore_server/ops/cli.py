@@ -290,7 +290,7 @@ def _recovery_key(argv: Sequence[str], db: Database, out: TextIO) -> int:
 def _card_lines(found: list[dict[str, Any]]) -> list[str]:
     """What the terminal asks, in the order of the pages: id, kind (switch | computer | soulseek), state (on | off | unknown), what it needs, the risk text's version and
     words (empty: none), the name and the line."""
-    offered = [i for i in found if i["card"] and (i["id"] != "lossless" or "runs" in i["states"])]
+    offered = [i for i in found if i["card"] and (i["id"] != "lossless" or "runs" in i["states"] or "yours" in i["states"])]
     off = {i["id"] for i in found if i["state"] == "off"}
     lines = []
     for item in sorted(offered, key=lambda i: (i["card"]["page"], i["card"]["order"])):

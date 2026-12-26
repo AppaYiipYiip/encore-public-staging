@@ -1417,5 +1417,19 @@
    }
   ],
   "from": "owner"
+ },
+ "N-66": {
+  "kind": "feature",
+  "title": "Setup lets you connect the Soulseek program you already run",
+  "note": "Setup and the admin cards offer connecting the Host's own slskd with its address and API key, instead of installing a second one. Where this computer cannot run the program, connecting their own is still offered.",
+  "proposal": true,
+  "size": "S",
+  "needs": [
+   {
+    "id": "P4-04",
+    "mark": "d"
+   }
+  ],
+  "from": "owner"
  }
 }

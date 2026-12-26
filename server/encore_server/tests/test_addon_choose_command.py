@@ -141,8 +141,15 @@ SOULSEEK = "lossless\\x1fsoulseek\\x1foff\\x1f\\x1f2\\x1fThe servers own warning
 def test_soulseek_is_asked_about_by_its_own_command(server: Path) -> None:
     code, out, log = choose(server, answers="n\n", FAKE_CARDS=SOULSEEK)
     assert code == 0 and "soulseek" not in log, out
-    code, out, log = choose(server, answers="y\n", FAKE_CARDS=SOULSEEK)
+    code, out, log = choose(server, answers="y\n1\n", FAKE_CARDS=SOULSEEK)
     assert "soulseek setup" in log and "--accept-responsibility" not in log, out
+
+
+def test_soulseek_can_be_the_one_the_host_already_runs(server: Path) -> None:
+    code, out, log = choose(server, answers="y\n2\nhttp://slskd.example:5030\n", FAKE_CARDS=SOULSEEK)
+    assert code == 0, out
+    assert "soulseek connect http://slskd.example:5030" in log and "soulseek on" in log, log
+    assert "soulseek setup" not in log
 
 
 def test_soulseek_without_a_person_needs_the_accept_flag(server: Path) -> None:

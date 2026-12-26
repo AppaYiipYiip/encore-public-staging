@@ -495,5 +495,11 @@
   "evidence": "PR #339: cards from heard time; domain and screen tests pass; not walked on a phone",
   "at": "2026-12-26T18:09:35Z",
   "by": "agent"
+ },
+ "N-66": {
+  "state": "built",
+  "evidence": "Setup and admin cards offer connecting the Host's own slskd with address and key; built, not walked.",
+  "at": "2026-12-26T22:36:14Z",
+  "by": "Grok (4.7)"
  }
 }

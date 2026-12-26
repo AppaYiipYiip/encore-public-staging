@@ -1587,9 +1587,21 @@ choose_accept() { # TEXT
 # (never the list this is reading), and a refusal there leaves the rest of the choices as they are.
 choose_soulseek() {
     local -a extra=()
+    local way="" address=""
     [ "$CHOOSE_ACCEPT" != 1 ] || extra+=(--accept-responsibility)
     [ -z "$CHOOSE_SHARE" ] || extra+=(--share "$CHOOSE_SHARE")
     if [ -n "$CHOOSE_TTY" ]; then
+        say "  How should Soulseek run?"
+        say "    1) Encore runs it"
+        say "    2) I already run my own"
+        way="$(choose_read 'Type 1 or 2:')"
+        if [ "$way" = 2 ]; then
+            address="$(choose_read 'Address of your slskd:')"
+            [ -n "$address" ] || { note "Songs from Soulseek was left off."; return 0; }
+            (cmd_soulseek connect "$address" ${extra[@]+"${extra[@]}"} <&7) || { note "Songs from Soulseek was left off."; return 0; }
+            (cmd_soulseek on ${extra[@]+"${extra[@]}"} <&7) || note "Songs from Soulseek was left off."
+            return 0
+        fi
         (cmd_soulseek setup ${extra[@]+"${extra[@]}"} <&7) || note "Songs from Soulseek was left off."
     elif [ "$CHOOSE_ACCEPT" = 1 ]; then
         (cmd_soulseek setup "${extra[@]}" </dev/null) || note "Songs from Soulseek was left off."
