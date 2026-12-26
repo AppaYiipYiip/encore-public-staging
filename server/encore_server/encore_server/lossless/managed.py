@@ -96,9 +96,13 @@ def folders_below(music_dir: Path, shares: tuple[str, ...]) -> tuple[str, ...]:
     return tuple(sorted(found))
 
 
+#: Folders by name, each holding the folders below it.
+_Folders = dict[str, "_Folders"]
+
+
 def _tree(paths: tuple[str, ...]) -> str:
     """A regular expression that matches exactly [paths], sharing what they begin with (a library has thousands of folders)."""
-    root: dict[str, dict] = {}
+    root: _Folders = {}
     wanted: set[tuple[str, ...]] = set()
     for path in paths:
         parts = tuple(path.strip("/").split("/"))
@@ -107,7 +111,7 @@ def _tree(paths: tuple[str, ...]) -> str:
         for part in parts:
             node = node.setdefault(part, {})
 
-    def below(node: dict[str, dict], done: tuple[str, ...]) -> str:
+    def below(node: _Folders, done: tuple[str, ...]) -> str:
         choices = []
         for name, children in sorted(node.items()):
             here = (*done, name)
