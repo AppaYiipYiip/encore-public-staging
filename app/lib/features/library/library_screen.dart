@@ -15,6 +15,7 @@ import '../../data/sync/sync_scheduler.dart';
 import '../../design/tokens.dart';
 import '../../domain/album_names.dart';
 import '../../domain/household.dart';
+import '../common/artist_art.dart';
 import '../common/collection_menu.dart';
 import '../common/cover_art.dart';
 import '../common/encore_sheet.dart';
@@ -120,8 +121,6 @@ class LibraryScreen extends ConsumerWidget {
             ? AlbumSort.recentlyAdded
             : AlbumSort.alphabetical));
     final artists = artistsOrNull ?? const <ArtistRow>[];
-    final artistFallbacks = ref.watch(artistCoverFallbacksProvider).value ??
-        const <String, String>{};
     final albums = albumsOrNull ?? const <AlbumRow>[];
     final liked = ref.watch(likedTracksProvider).value ?? const [];
     final me = ref.watch(accountNameProvider);
@@ -151,8 +150,7 @@ class LibraryScreen extends ConsumerWidget {
               for (final p in _sortPlaylists(playlists, sort))
                 _LibraryEntry.playlist(p, me),
             if (filter == null || filter == LibraryFilter.artists)
-              for (final a in artists)
-                _LibraryEntry.artist(a, artistFallbacks[a.id]),
+              for (final a in artists) _LibraryEntry.artist(a),
             if (filter == null || filter == LibraryFilter.albums)
               for (final a in albums) _LibraryEntry.album(a),
           ];
@@ -365,14 +363,12 @@ class _LibraryEntry {
         count = p.songCount,
         playlist = p;
 
-  _LibraryEntry.artist(ArtistRow a, String? fallbackCover)
+  _LibraryEntry.artist(ArtistRow a)
       : kind = _Kind.artist,
         id = a.id,
         title = a.name,
         subtitle = 'Artist',
-        coverArt = a.coverArt ?? fallbackCover,
-        // Without a picture of its own the song's cover IS the row's picture: nothing is left to try after it.
-        songCover = a.coverArt == null ? null : fallbackCover,
+        coverArt = a.coverArt,
         count = a.albumCount,
         playlist = null;
 
@@ -392,9 +388,6 @@ class _LibraryEntry {
   final String title;
   final String subtitle;
   final String? coverArt;
-
-  /// Artist entries: the cover of one of its songs.
-  String? songCover;
   final int count;
   final PlaylistRow? playlist;
 
@@ -505,6 +498,10 @@ class _EntryArt extends ConsumerWidget {
         ),
       );
     }
+    if (entry.kind == _Kind.artist) {
+      return LibraryArtistArt(
+          artistId: entry.id, name: entry.title, coverArtId: entry.coverArt);
+    }
     final mosaic = entry.kind == _Kind.playlist
         ? (ref.watch(playlistCoverIdsProvider(entry.id)).value ??
             const <String>[])
@@ -512,12 +509,9 @@ class _EntryArt extends ConsumerWidget {
     return CoverArt(
       coverArtId: entry.coverArt,
       mosaicIds: mosaic,
-      // An artist's own picture may be one that cannot be had: then a song's cover.
-      fallbackCoverId: entry.songCover,
       fallbackLabel: entry.title,
       fallbackArtist: entry.artistName,
       radius: radius,
-      circular: entry.kind == _Kind.artist,
     );
   }
 }

@@ -75,6 +75,7 @@ class _SearchResultsViewState extends ConsumerState<SearchResultsView> {
     final local = ref.watch(searchResultsProvider(query));
     final catalogue = ref.watch(catalogueSearchProvider(query));
     final cause = ref.watch(awayCauseProvider);
+    final cataloguePending = !catalogue.hasValue && !catalogue.hasError;
     // The catalogue could not be asked (off, resting, the server away): its empty lists are not "nothing found".
     final trouble = catalogue.value?.trouble;
     final partial = catalogue.value?.unavailable.isNotEmpty ?? false;
@@ -159,7 +160,9 @@ class _SearchResultsViewState extends ConsumerState<SearchResultsView> {
     return ListView(
       padding: const EdgeInsets.only(bottom: Space.xxl),
       children: [
-        if (found.top != null) _TopResult(hit: found.top!, onOpen: _opened),
+        if (found.top != null)
+          _TopResult(
+              hit: found.top!, onOpen: _opened, pending: cataloguePending),
         if (found.songs.isNotEmpty) ...[
           const SectionHeader(title: 'Songs'),
           for (final (i, hit) in found.songs.indexed)
@@ -168,7 +171,7 @@ class _SearchResultsViewState extends ConsumerState<SearchResultsView> {
         if (found.artists.isNotEmpty) ...[
           const SectionHeader(title: 'Artists'),
           for (final hit in found.artists)
-            _ArtistRow(hit: hit, onOpen: _opened),
+            _ArtistRow(hit: hit, onOpen: _opened, pending: cataloguePending),
         ],
         if (found.albums.isNotEmpty) ...[
           const SectionHeader(title: 'Albums'),
@@ -211,7 +214,11 @@ class _QuietLine extends StatelessWidget {
 // ----------------------------------------------------------------- the top
 
 class _TopResult extends ConsumerWidget {
-  const _TopResult({required this.hit, required this.onOpen});
+  const _TopResult(
+      {required this.hit, required this.onOpen, required this.pending});
+
+  /// The catalogue has not answered this search yet.
+  final bool pending;
 
   final SearchHit hit;
   final VoidCallback onOpen;
@@ -276,7 +283,7 @@ class _TopResult extends ConsumerWidget {
           imageUrl: h.catalogue?.coverUrl,
           fallbackLabel: h.album ?? h.title,
         ),
-      final ArtistHit h => _artistArt(h),
+      final ArtistHit h => _artistArt(h, pending: pending),
       final AlbumHit h => CoverArt(
           coverArtId: h.local?.coverArt,
           imageUrl: h.catalogue?.coverUrl,
@@ -715,10 +722,11 @@ class _Row extends StatelessWidget {
 }
 
 /// The picture of an artist in search: the one the artist's page will show, from what this search already has (no request is added).
-Widget _artistArt(ArtistHit hit) {
+Widget _artistArt(ArtistHit hit, {required bool pending}) {
   final local = hit.local;
   final catalogue = hit.catalogue;
-  if (local == null) {
+  final libraryId = local?.id ?? hit.libraryId;
+  if (libraryId == null) {
     return CoverArt(
       imageUrl: catalogue?.imageUrl,
       circular: true,
@@ -728,16 +736,20 @@ Widget _artistArt(ArtistHit hit) {
   // The page takes no catalogue artist that has nothing released (a namesake).
   final released = (catalogue?.albumCount ?? 1) > 0;
   return LibraryArtistArt(
-    artistId: local.id,
+    artistId: libraryId,
     name: hit.name,
-    coverArtId: local.coverArt,
-    photoUrl: released ? catalogue?.imageUrl : null,
+    coverArtId: local?.coverArt,
+    photoUrl: released && !hit.namesake ? catalogue?.imageUrl : null,
+    photoPending: pending,
   );
 }
 
 class _ArtistRow extends ConsumerWidget {
-  const _ArtistRow({required this.hit, required this.onOpen});
+  const _ArtistRow(
+      {required this.hit, required this.onOpen, required this.pending});
 
+  /// The catalogue has not answered this search yet.
+  final bool pending;
   final ArtistHit hit;
   final VoidCallback onOpen;
 
@@ -755,7 +767,7 @@ class _ArtistRow extends ConsumerWidget {
       if (catalogue == null) 'Artist',
     ];
     return _Row(
-      leading: _artistArt(hit),
+      leading: _artistArt(hit, pending: pending),
       title: hit.name,
       subtitle: parts.join(' - '),
       onTap: () => _open(context, ref, hit, onOpen),

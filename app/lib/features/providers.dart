@@ -12,11 +12,13 @@ import '../core/perf.dart';
 import '../core/stream_utils.dart';
 import '../data/db/app_database.dart';
 import '../data/db/search_dao.dart';
+import '../data/encore/artist_photos.dart';
 import '../data/jam/jam_models.dart';
 import '../data/jam/jam_server.dart';
 import '../data/repos/library_repository.dart';
 import '../data/repos/lyrics_repository.dart';
 import '../data/sync/playlist_mutations.dart';
+import '../data/sync/sync_state_store.dart';
 import '../domain/artist_typo.dart';
 import '../domain/household.dart';
 import '../domain/search_rank.dart' show searchKey;
@@ -472,6 +474,31 @@ final artistCoverFallbacksProvider =
     FutureProvider.autoDispose<Map<String, String>>((ref) async {
   ref.watch(artistsProvider.select((a) => a.value?.length));
   return await _repo(ref)?.artistCoverFallbacks() ?? const <String, String>{};
+});
+
+/// The photo the server settled for each artist (absent: not settled, `null`: none): what the phone kept, at once, then what
+/// changed, asked again after each sync. Empty for a server without it.
+final artistPhotosProvider = StreamProvider<Map<String, String?>>((ref) async* {
+  final server = await ref.watch(activeServerProvider.future);
+  if (server == null) {
+    yield const {};
+    return;
+  }
+  ref.watch(syncStatusProvider.select((s) => s.value?.lastSuccessAt));
+  final words = ref.watch(serverFeaturesProvider).value ?? const <String>{};
+  final session = ref.watch(sessionProvider).value;
+  final store =
+      ArtistPhotoStore(SyncStateStore(ref.watch(databaseProvider), server.id));
+  await store.load();
+  yield store.photos;
+  // While a switch is made the session may still be another server's or person's.
+  final api = session != null &&
+          session.server.id == server.id &&
+          session.server.username == server.username
+      ? session.encoreApi
+      : null;
+  if (api == null || !words.contains('artist-photos')) return;
+  if (await store.refresh(api.artistPhotos)) yield store.photos;
 });
 
 /// The artists of a song, each on its own (empty when the phone knows only the one string a song shows): what the player makes tappable.
