@@ -153,29 +153,22 @@ class DownloadBar extends StatelessWidget {
   }
 }
 
-/// How many songs that did not come are named under a row; the rest are counted behind "and N more", and its sheet names every one the server gave
-/// (Downloads 31).
-const int namedFailures = 3;
-
-/// The line of the two stages for one download, with its bar, and - when songs did not come - Retry and, with [showNames], which ones and why. Shows
+/// The line of the two stages for one download, with its bar, and - when songs did not come - how many, "See why" (the download's sheet names each
+/// one, with a few words of reason) and Retry when asking again can help. Never the names on the page itself. Shows
 /// nothing for a download the person has not made, one that is finished, and the line a plain music server has always had (its screens keep their own).
 class DownloadStatus extends ConsumerWidget {
   const DownloadStatus({
     super.key,
     required this.target,
     required this.name,
-    this.showNames = false,
     this.showLine = true,
     this.padding = EdgeInsets.zero,
   });
 
   final DownloadTarget target;
 
-  /// The download's own name: the title of its sheet, which [showNames]'s failures open.
+  /// The download's own name: the title of its sheet, which "See why" opens.
   final String name;
-
-  /// Name the songs that did not come (the Library list); a page header keeps to the line.
-  final bool showNames;
 
   /// Draw the line's text too. A row that already says it in its own subtitle passes `false` and gets only the bar and what follows.
   final bool showLine;
@@ -190,10 +183,14 @@ class DownloadStatus extends ConsumerWidget {
     if (line == null || !line.twoStages || line.complete) {
       return const SizedBox.shrink();
     }
-    // Names only while the line itself speaks of songs that did not come (not while the phone waits: the server's side is stale then).
-    final failures = showNames && line.failed > 0
+    // Only while the line itself speaks of songs that did not come (not while the phone waits: the server's side is stale then).
+    final failures = line.failed > 0
         ? ref.watch(keepFailuresProvider(target))
         : const <KeepFailure>[];
+    final lost =
+        '${line.failed == 1 ? '1 song' : '${line.failed} songs'} could not be downloaded';
+    // Nothing more is coming: the one thing to say is what did not come, not the two numbers beside it.
+    final onlyLost = line.failed > 0 && line.stuck && !line.stopped;
     final style = context.text.bodyMedium;
     return Padding(
         padding: padding,
@@ -201,7 +198,7 @@ class DownloadStatus extends ConsumerWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisSize: MainAxisSize.min,
           children: [
-            if (showLine) Text(line.text, style: style),
+            if (showLine) Text(onlyLost ? lost : line.text, style: style),
             const SizedBox(height: Space.xs),
             DownloadBar(
                 phoneFraction: line.phoneFraction,
@@ -211,14 +208,15 @@ class DownloadStatus extends ConsumerWidget {
             // Retry never stands alone (owner, 7 Nov 2026: "a download that has no failed, or at least I can't tell it failed, why does it have a
             // Retry button"): while songs are still coming the line speaks of progress only, so the failures are told on their own line, whether or not
             // the names follow.
-            if (line.failed > 0 && !line.text.contains('did not come'))
-              Text(
-                  '${line.failed == 1 ? '1 song' : '${line.failed} songs'} did not come',
-                  style: style),
+            if (line.failed > 0 &&
+                !(showLine && onlyLost) &&
+                !line.text.contains('did not come'))
+              Text(lost, style: style),
             // Stop stands where Retry stands (S-16): under the line and the bar, in every place the status is drawn. Resume takes Stop's place on a
             // stopped download, which has no Retry (it would send asks, which a stopped download does not).
             if (line.canStop ||
                 line.stopped ||
+                failures.isNotEmpty ||
                 (line.failed > 0 && line.canRetry))
               Align(
                 alignment: AlignmentDirectional.centerStart,
@@ -254,24 +252,19 @@ class DownloadStatus extends ConsumerWidget {
                           child: const Text('Retry'),
                         ),
                       ),
+                    // Only when the sheet has something to name: a press must not open an empty list.
+                    if (failures.isNotEmpty)
+                      TextButton(
+                        style: TextButton.styleFrom(
+                            minimumSize: const Size(48, 48),
+                            tapTargetSize: MaterialTapTargetSize.padded),
+                        onPressed: () => unawaited(openDownloadOptions(
+                            context, ref,
+                            download: target, name: name, failures: failures)),
+                        child: const Text('See why'),
+                      ),
                   ],
                 ),
-              ),
-            for (final f in failures.take(namedFailures))
-              Text(f.title.isEmpty ? f.reason : '${f.title}: ${f.reason}',
-                  style: context.text.bodySmall),
-            // Only when the sheet would name songs the row does not: a press that promises
-            // "and 5 more" and opens an empty list is worse than no press.
-            if (showNames && failures.length > namedFailures)
-              TextButton(
-                style: TextButton.styleFrom(
-                    minimumSize: const Size(48, 48),
-                    tapTargetSize: MaterialTapTargetSize.padded),
-                onPressed: () => unawaited(openDownloadOptions(context, ref,
-                    download: target, name: name, failures: failures)),
-                child: Text(
-                    'and ${line.failed - failures.take(namedFailures).length} more',
-                    style: context.text.bodySmall),
               ),
           ],
         ));
@@ -342,7 +335,10 @@ Future<void> openDownloadOptions(
     state: current,
     waiting: ref.read(downloadsWaitProvider),
     line: ref.read(downloadLineProvider(download)),
-    failures: failures,
+    // Opened from the button too, not only from "See why": the server's reasons are there either way.
+    failures: failures.isNotEmpty
+        ? failures
+        : ref.read(keepFailuresProvider(download)),
     // A row that can do nothing is not offered: a release has no pin of its own here (its remove is
     // the album page's, passed as [onRemove]).
     canRemove: onRemove != null || download.type != null,
@@ -447,14 +443,19 @@ class _DownloadSheet extends StatelessWidget {
                       '${state.bytes > 0 ? ', $size on this phone' : ''}',
               style: context.text.bodyMedium,
             ),
-            // Every failed song the server named, with its reason.
-            for (final f in failures)
+            // Every failed song the server named, with a few words why; the server's owner also reads the whole sentence.
+            for (final f in failures) ...[
               Padding(
-                padding: const EdgeInsets.only(top: Space.xs),
+                padding: const EdgeInsets.only(top: Space.sm),
                 child: Text(
-                    f.title.isEmpty ? f.reason : '${f.title}: ${f.reason}',
+                    f.title.isEmpty ? f.words : '${f.title}: ${f.words}',
                     style: context.text.bodySmall),
               ),
+              if (f.detail != null)
+                Text(f.detail!,
+                    style:
+                        context.text.bodySmall?.copyWith(color: c.onBgMuted)),
+            ],
             // The server names only so many: the rest are counted, in words that are no press.
             if (failures.isNotEmpty && (line?.failed ?? 0) > failures.length)
               Padding(

@@ -204,6 +204,8 @@ def progress(db: Database, scheduler: Scheduler, person: str, *, host: bool, gro
                     "reason": verdict[ref_id][1],
                     "retry": verdict[ref_id][2],
                     "short": verdict[ref_id][3],
+                    # The whole sentence, for the Host alone (a member's `reason` says no more than `short`).
+                    "detail": verdict[ref_id][1] if host else None,
                 }
                 for ref_id in failed[:MAX_NAMED]
             ]
