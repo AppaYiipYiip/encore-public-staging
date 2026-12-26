@@ -393,7 +393,7 @@ def trim_artist(row: object) -> dict[str, Any]:
 
 
 def trim_album(row: object) -> dict[str, Any]:
-    kept = _keep(row, "id", "title", "cover_xl", "cover_big", "nb_tracks", "release_date", "record_type")
+    kept = _keep(row, "id", "title", "cover_xl", "cover_big", "nb_tracks", "release_date", "record_type", "genre_id")
     if isinstance(row, dict) and isinstance(row.get("artist"), dict):
         kept["artist"] = _keep(row["artist"], "id", "name")
     return kept
@@ -951,6 +951,18 @@ class Catalogue:
         )
         who = {"id": artist_id, "name": credit}
         return fold_releases([a for a in (map_album(row, who) for row in rows) if a is not None])
+
+    def pass_release_genre_ids(self, artist_id: str, *, budget: Budget, wait_s: float) -> list[int]:
+        """The catalogue genre numbers of an artist's releases. Same request and cache as [pass_releases]: no extra outside call."""
+        rows = self._pass_listing(
+            "releases", f"/artist/{artist_id}/albums", {"limit": RELEASES_LIMIT}, trim_album, budget, wait_s
+        )
+        out: list[int] = []
+        for row in rows:
+            ident = _number(row.get("genre_id"))
+            if ident:
+                out.append(ident)
+        return out
 
     @staticmethod
     def genres() -> dict[str, Any]:
