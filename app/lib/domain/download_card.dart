@@ -253,6 +253,12 @@ class CardResult {
   }
 
   static const _partly = 'partly:';
+
+  /// Whether a remembered [mark] is of a download (and not of an import).
+  static bool isDownloadMark(String mark) =>
+      mark.startsWith(_partly) ||
+      mark == 'stopped' ||
+      mark.startsWith('${CardResultKind.downloadReady}|');
 }
 
 /// A result as plain data, for a card that outlives the app (the one result card waits in the shade while the app is not running):

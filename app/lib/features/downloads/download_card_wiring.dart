@@ -11,6 +11,7 @@ import '../../core/logger.dart';
 import '../../domain/download_card.dart';
 import 'download_card_jobs.dart';
 import 'download_card_presenter.dart';
+import 'download_providers.dart';
 
 /// Where the card of the downloads goes: the phone's notifications. Tests replace it with a recorder.
 final downloadCardSinkProvider = Provider<DownloadCardSink>(
@@ -112,9 +113,13 @@ final downloadCardProvider = Provider<void>((ref) {
   void look() => unawaited(presenter.update(
         jobs: ref.read(downloadCardJobsProvider),
         foreground: ref.read(appInFrontProvider),
+        pinned: ref.read(downloadGroupEntriesProvider).hasValue
+            ? {for (final t in ref.read(cardTargetsProvider)) t.key}
+            : null,
       ));
 
   ref.listen(downloadCardJobsProvider, (_, __) => look());
   ref.listen(appInFrontProvider, (_, __) => look());
+  ref.listen(cardTargetsProvider, (_, __) => look());
   look();
 });

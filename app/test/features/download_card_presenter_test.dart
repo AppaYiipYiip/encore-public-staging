@@ -2,7 +2,10 @@ import 'dart:async';
 
 import 'package:encore/domain/download_card.dart';
 import 'package:encore/features/downloads/download_card_presenter.dart';
+import 'package:encore/features/downloads/download_card_wiring.dart'
+    show PreferencesResultCardStore;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 /// docs/design S-95 (P2-29): WHEN the one card is posted, refreshed, switched to its dated form, ended. A recorder stands in for the notification
 /// manager: nothing here touches a phone.
@@ -713,7 +716,8 @@ void main() {
       expect(sink.results, hasLength(1));
 
       // The person removes the download...
-      await presenter.update(jobs: const [], foreground: true);
+      await presenter.update(
+          jobs: const [], foreground: true, pinned: const {});
       // ...and downloads the same list again, which fails the same way.
       await presenter.update(jobs: running, foreground: true);
       await presenter.update(jobs: failed, foreground: true);
@@ -783,6 +787,56 @@ void main() {
 
       expect(sink.results, hasLength(2));
       expect(sink.results.last.spec.title, contains('3'));
+    });
+
+    test('a later failure is told after songs that had failed did come',
+        () async {
+      await openApp([partly('playlist:a', failed: 3)]);
+      await openApp([partly('playlist:a', failed: 1)]);
+      sink.dismiss(kResultCardId);
+      await openApp([partly('playlist:a', failed: 2)]);
+
+      expect(sink.results, hasLength(2));
+    });
+
+    test(
+        'a download missing from a look is not forgotten: only a removed one is',
+        () async {
+      final run = DownloadCardPresenter(
+          sink: sink, now: () => now, minGap: Duration.zero, memory: memory);
+      const key = 'pin:playlist:a';
+      final running = _job(key, 'Alpha', songs: 10);
+      final ended = partly(key);
+      Future<void> look(List<CardJob> jobs, {Set<String>? pinned}) =>
+          run.update(jobs: jobs, foreground: true, pinned: pinned);
+
+      await look([running], pinned: {key});
+      await look([ended], pinned: {key});
+      sink.dismiss(kResultCardId);
+      // A list that is loading again: the job is away for a look.
+      await look(const []);
+      await look(const [], pinned: {key});
+      await look([running], pinned: {key});
+      await look([ended], pinned: {key});
+      expect(sink.results, hasLength(1));
+
+      await look(const [], pinned: const {});
+      await look([running], pinned: {key});
+      await look([ended], pinned: {key});
+      run.dispose();
+      expect(sink.results, hasLength(2));
+    });
+
+    test('what was told is kept on the phone, also when the card is forgotten',
+        () async {
+      SharedPreferences.setMockInitialValues({});
+      final store = PreferencesResultCardStore();
+
+      await store.writeTold({'pin:playlist:a': 'partly:2'});
+      await store.clear();
+
+      expect(await PreferencesResultCardStore().readTold(),
+          {'pin:playlist:a': 'partly:2'});
     });
 
     test('a finished download is told once', () async {

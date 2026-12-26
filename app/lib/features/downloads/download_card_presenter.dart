@@ -66,7 +66,7 @@ class DownloadCardPresenter {
   final Map<String, CardResult> _results = {};
 
   /// What was told of each job ([CardResult.mark]), kept in [_memory] between runs: the app started again, a download the back-off tried
-  /// again, or a swiped card tells nothing twice (PB-43). A job's entry is dropped when the job is seen to go away (downloading the same list
+  /// again, or a swiped card tells nothing twice (PB-43). A download's entry is dropped when the download is removed (downloading the same list
   /// again is a new story).
   Map<String, String>? _told;
 
@@ -75,25 +75,23 @@ class DownloadCardPresenter {
 
   /// Looks at the jobs again. Completes when what this look asked for has been handed to the notification manager (a card held back to keep the
   /// pace completes later, by itself).
+  ///
+  /// [pinned] is every download the phone holds, by job key, or `null` while that list has not been read. Only it says that a download was
+  /// removed: a job missing from one look proves nothing (a list that is loading again).
   Future<void> update({
     required List<CardJob> jobs,
     required bool foreground,
+    Set<String>? pinned,
   }) {
     if (_disposed) return _queue;
     final results = resultsBetween(_jobs, jobs, _words);
-    // Judged between two looks of THIS run: at the start of a run nothing has loaded yet, so an absent or running job says nothing about it.
-    final live = {for (final j in jobs) j.key};
-    final forget = [
-      for (final was in _jobs)
-        if (!live.contains(was.key)) was.key
-    ];
     final left = foreground != _foreground;
     _jobs = jobs;
     // The bar follows every look, the app in front or not: a job that ends while the app is left is still part of the card when it comes back.
     _bar.apply(jobs);
     _foreground = foreground;
-    if (forget.isNotEmpty) {
-      _enqueue(() => _forget(forget));
+    if (pinned != null) {
+      _enqueue(() => _forgetRemoved(pinned));
     }
     if (results.isNotEmpty) {
       _enqueue(() => _postResults(results));
@@ -203,13 +201,16 @@ class DownloadCardPresenter {
   Future<Map<String, String>> _ledger() async =>
       _told ??= {...?await _memory?.readTold()};
 
-  Future<void> _forget(List<String> keys) async {
+  /// An import's entry stays: it is no download, and an import's id is never used again.
+  Future<void> _forgetRemoved(Set<String> pinned) async {
     final told = await _ledger();
-    var changed = false;
-    for (final key in keys) {
-      changed = told.remove(key) != null || changed;
-    }
-    if (changed) await _memory?.writeTold(told);
+    final gone = [
+      for (final e in told.entries)
+        if (!pinned.contains(e.key) && CardResult.isDownloadMark(e.value)) e.key
+    ];
+    if (gone.isEmpty) return;
+    gone.forEach(told.remove);
+    await _memory?.writeTold(told);
   }
 
   /// One card for the results of this look (and any the card on screen already names). A card that was dismissed is not brought back:
@@ -237,6 +238,17 @@ class DownloadCardPresenter {
       for (final result in results)
         if (!result.knownBy(told[result.key])) result
     ];
+    // Fewer songs missing than were told of: the lower number is what a later failure is counted from.
+    var fewer = false;
+    for (final result in results) {
+      if (result.kind == CardResultKind.downloadPartly &&
+          result.knownBy(told[result.key]) &&
+          told[result.key] != result.mark) {
+        told[result.key] = result.mark;
+        fewer = true;
+      }
+    }
+    if (fewer) await _memory?.writeTold(told);
     if (news.isEmpty) return;
     for (final result in news) {
       // The same job is the same entry: it is never counted twice.
