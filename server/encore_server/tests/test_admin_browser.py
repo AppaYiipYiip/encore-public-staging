@@ -185,6 +185,12 @@ def test_the_sign_in_the_people_page_an_invitation_a_lock_and_a_removal_in_a_rea
         browser.wait("document.querySelectorAll('.pt-r').length === 2")
         browser.js("document.querySelectorAll('.pt-r')[1].querySelector('.ibtn').click()")
         assert "Signs them out everywhere" in browser.text(".pt-r:last-child .menu")
+        browser.click(".pt-r:last-child .menu button", "New password link")
+        browser.wait("document.querySelector('dialog .linkfield')")
+        reset = browser.js("document.querySelector('dialog .linkfield').value")
+        assert reset.startswith(f"{server.base}/encore/reset/"), reset
+        browser.click("dialog button", "Done")
+        browser.wait("!document.querySelector('dialog')")
 
         # -- two more people; one is locked by the owner
         server.sign_in("nina")
