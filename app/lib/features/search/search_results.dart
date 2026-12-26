@@ -100,15 +100,26 @@ class _SearchResultsViewState extends ConsumerState<SearchResultsView> {
     }
     if (!local.hasValue) return const SizedBox.shrink();
 
-    // With "No AI music" on, what the catalogue has from reported artists is folded into one line; the person's own music is never taken out.
-    final everything = catalogue.value;
+    // With "No AI music" on, what only the catalogue has from reported artists is folded into one line.
+    AssembledSearch assemble({bool hideReported = false}) => assembleSearch(
+          query,
+          local: local.requireValue,
+          catalogue: catalogue.value,
+          hideReported: hideReported,
+        );
     final fold =
         (ref.watch(noAiMusicProvider).value ?? false) && _shownFor != query;
-    final shown = fold && everything != null
-        ? everything.withoutReportedAsAi()
-        : everything;
-    final hidden =
-        everything == null ? 0 : everything.length - (shown?.length ?? 0);
+    final all = assemble();
+    // The rows Show brings back: the reported ones of the full page that are not the person's own.
+    final hidden = !fold
+        ? 0
+        : [
+            if (all.top != null) all.top!,
+            ...all.songs,
+            ...all.artists,
+            ...all.albums
+          ].where(_hiddenByFold).length;
+    final found = fold ? assemble(hideReported: true) : all;
     final foldLine = hidden == 0
         ? null
         : ListTile(
@@ -117,11 +128,6 @@ class _SearchResultsViewState extends ConsumerState<SearchResultsView> {
             trailing: const Text('Show'),
             onTap: () => setState(() => _shownFor = query),
           );
-    final found = assembleSearch(
-      query,
-      local: local.requireValue,
-      catalogue: shown,
-    );
     WidgetsBinding.instance
         .addPostFrameCallback((_) => mounted ? _prepareLikelyTap(found) : null);
     // The songs the server already knows it cannot get are marked (N-13): one question for the whole list, once the rows are drawn. A catalogue song has no
@@ -218,9 +224,17 @@ class _SearchResultsViewState extends ConsumerState<SearchResultsView> {
 }
 
 AiReport? _reportOf(SearchHit hit) => switch (hit) {
-      final SongHit h => h.catalogue?.ai,
+      final SongHit h => h.ai,
       final ArtistHit h => h.catalogue?.ai,
-      final AlbumHit h => h.catalogue?.ai,
+      final AlbumHit h => h.ai,
+    };
+
+bool _hiddenByFold(SearchHit hit) =>
+    _reportOf(hit) != null &&
+    switch (hit) {
+      final SongHit h => h.local == null,
+      final ArtistHit h => h.local == null && h.libraryId == null,
+      final AlbumHit h => h.local == null,
     };
 
 /// The one quiet last line of the results (S-12 offline, or a catalogue that could not be asked): it takes no room above the list, has no
@@ -326,6 +340,7 @@ class _TopResult extends ConsumerWidget {
     return Semantics(
       button: true,
       label: 'Top result: $kind, $title${artist == null ? '' : ', $artist'}'
+          '${_reportOf(hit) == null ? '' : ', $kReportedAsAi'}'
           '${mark == null ? '' : ', ${markWords(mark)}'}',
       excludeSemantics: true,
       onTap: () => _open(context, ref, hit, onOpen),
@@ -846,9 +861,7 @@ class _AlbumRow extends ConsumerWidget {
         radius: Radii.art,
       ),
       title: hit.title,
-      subtitle: gone
-          ? kNotDownloadedWords
-          : aiFirst(catalogue?.ai, parts).join(' - '),
+      subtitle: gone ? kNotDownloadedWords : aiFirst(hit.ai, parts).join(' - '),
       onTap: () => _open(context, ref, hit, onOpen),
       // With the instant-play service a row is just a row; asking for the original files is on the release page (ADR-067).
       trailing: catalogue != null && ref.watch(requestPortalOfferedProvider)

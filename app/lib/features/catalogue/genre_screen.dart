@@ -7,6 +7,7 @@ import 'package:go_router/go_router.dart';
 import '../../app/navigation.dart';
 import '../../data/catalogue/catalogue_models.dart';
 import '../../design/tokens.dart';
+import '../ai/ai_label.dart';
 import '../common/away_words.dart';
 import '../common/cover_art.dart';
 import '../common/playability.dart';
@@ -131,7 +132,7 @@ class _GenreChart extends ConsumerWidget {
                     ),
                     title: Text(a.name,
                         maxLines: 1, overflow: TextOverflow.ellipsis),
-                    subtitle: const Text('Artist'),
+                    subtitle: Text(aiFirst(a.ai, ['Artist']).join(' • ')),
                     onTap: () =>
                         Nav.catalogueArtist(context, a.id, preloaded: a),
                   );

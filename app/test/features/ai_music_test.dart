@@ -4,7 +4,9 @@ import 'package:encore/data/encore/encore_api.dart';
 import 'package:encore/data/encore/encore_instant.dart';
 import 'package:encore/features/ai/ai_providers.dart';
 import 'package:encore/features/instant/instant_play.dart';
+import 'package:encore/features/providers.dart';
 import 'package:encore/features/requests/request_providers.dart';
+import 'package:encore/features/search/search_assembly.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -47,6 +49,20 @@ void main() {
     expect(await container.read(noAiMusicProvider.future), isFalse);
     await container.read(noAiMusicProvider.notifier).choose(true);
     expect(server.noAiMusic, isTrue);
+  });
+
+  test('an artist and a song the person has are never folded away', () {
+    const report = AiReport(source: 'list');
+    final page = assembleSearch('lantern',
+        local: const SearchResults(),
+        catalogue: const CatalogueResults(
+          artists: [
+            CatalogueArtist(id: '9', name: 'Lantern', ai: report, albumCount: 1)
+          ],
+          ownedArtists: {'9': 'ar9'},
+        ),
+        hideReported: true);
+    expect([page.top, ...page.artists], isNot(everyElement(isNull)));
   });
 
   testWidgets('a reported song is folded away in search, and labelled on Show',

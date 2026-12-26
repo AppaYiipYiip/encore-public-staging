@@ -1,9 +1,11 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../app/connection.dart';
 import '../../app/providers.dart';
 import '../../app/server_kind.dart';
 import '../../core/result.dart';
 import '../../data/encore/encore_api.dart';
+import '../../data/sync/sync_state_store.dart';
 import '../recs/recs_providers.dart';
 
 /// "Reported as AI" (docs/17): the label comes inside the server's answers; the switch and the list's credit are asked of a server that
@@ -22,11 +24,30 @@ final noAiMusicProvider =
     AsyncNotifierProvider<NoAiMusic, bool?>(NoAiMusic.new);
 
 class NoAiMusic extends AsyncNotifier<bool?> {
+  static const _key = 'ai.noAiMusic';
+
   @override
   Future<bool?> build() async {
     final api = ref.watch(aiApiProvider);
     if (api == null) return null;
-    return (await api.me()).valueOrNull?.noAiMusic;
+    // A first ask that found no server is asked again when it answers.
+    ref.listen(serverFindingProvider, (_, now) {
+      if (now.value == ServerFinding.answering && !state.isLoading) {
+        ref.invalidateSelf();
+      }
+    });
+    final server = ref.watch(sessionProvider).value?.server.id;
+    final store = server == null
+        ? null
+        : SyncStateStore(ref.watch(databaseProvider), server);
+    final answer = (await api.me()).valueOrNull?.noAiMusic;
+    if (answer != null) {
+      await store?.set(_key, '$answer');
+      return answer;
+    }
+    // Not answered: what the person last had on this phone holds.
+    final kept = await store?.get(_key);
+    return kept == null ? null : kept == 'true';
   }
 
   /// The switch moves at once and goes back, with the reason returned, if the server did not take it. `null` means it worked.
@@ -40,6 +61,11 @@ class NoAiMusic extends AsyncNotifier<bool?> {
     if (failure != null) {
       state = AsyncData(before);
     } else {
+      final server = ref.read(sessionProvider).value?.server.id;
+      if (server != null) {
+        await SyncStateStore(ref.read(databaseProvider), server)
+            .set(_key, '$on');
+      }
       // The server leaves them out of its suggestions from now: ask for the shelves again.
       ref.invalidate(recsHomeProvider);
     }

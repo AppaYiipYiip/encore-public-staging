@@ -182,27 +182,6 @@ class CatalogueResults {
   final Map<String, String> ownedArtists;
 
   bool get isEmpty => artists.isEmpty && albums.isEmpty && tracks.isEmpty;
-
-  int get length => artists.length + albums.length + tracks.length;
-
-  /// The same answer with nothing of an artist reported as AI.
-  CatalogueResults withoutReportedAsAi() => CatalogueResults(
-        artists: [
-          for (final a in artists)
-            if (a.ai == null) a,
-        ],
-        albums: [
-          for (final a in albums)
-            if (a.ai == null) a,
-        ],
-        tracks: [
-          for (final t in tracks)
-            if (t.ai == null) t,
-        ],
-        ownedArtists: ownedArtists,
-        unavailable: unavailable,
-        trouble: trouble,
-      );
 }
 
 /// What is on top in one genre: the songs, artists and albums people play.
