@@ -24,7 +24,7 @@ from collections.abc import Callable, Iterable, Sequence
 from dataclasses import dataclass, field, replace
 from typing import Any, TypeVar
 
-from . import library, recs, refs, taste
+from . import library, moods, recs, refs, taste
 from .catalogue import Catalogue
 from .deezer import Budget, BudgetSpent, LookupUnavailable, NotInCatalogue
 from .errors import ApiError
@@ -112,6 +112,10 @@ class Source:
 
     def releases(self, ident: str, credit: str) -> list[dict[str, Any]]:
         return self._ask(lambda: self._catalogue.pass_releases(ident, credit, budget=self.budget, wait_s=REQUEST_WAIT_S), [])
+
+    def release_genres(self, ident: str) -> list[int]:
+        """Genre numbers of that artist's releases. The listing is the one [releases] already asked, so a remembered answer costs nothing."""
+        return self._ask(lambda: self._catalogue.pass_release_genre_ids(ident, budget=self.budget, wait_s=REQUEST_WAIT_S), [])
 
 
 @dataclass(frozen=True)
@@ -288,9 +292,15 @@ def build(
     #: what the person has already heard or saved: never "new"
     known = {recs.song_key(s.artist, s.title) for s in mine.songs.values()}
     with conn_of() as conn:
-        wanted = [s.ref for a in seeds for s in by_artist.get(a.key, [])] + [s.ref for s in faded]
+        wanted = [s.ref for s in mine.songs.values()] + [s.ref for s in faded]
         can = playable(conn, person, list(dict.fromkeys(wanted)), youtube=youtube)
         owned = {a.key: [p for p in usable(conn, [a.name]) if p.key not in known] for a in seeds}
+        tagged = moods.genres_of_refs(
+            conn,
+            list(
+                dict.fromkeys([s.ref for s in mine.songs.values()] + [p.ref for picks in owned.values() for p in picks if p.ref])
+            ),
+        )
 
     def familiar_order(songs: list[taste.Song]) -> list[Pick]:
         """Weighted at random: what is played and liked more tends to come first, and another day gives another order."""
@@ -314,6 +324,8 @@ def build(
     top: dict[str, list[dict[str, Any]]] = {}
     #: (the name the album is labelled with, the catalogue's own name of that artist, the album)
     releases: list[tuple[str, str, dict[str, Any]]] = []
+    #: catalogue genre numbers of each seed's releases, from the same listing as [releases]
+    album_moods: dict[str, list[str | None]] = {}
     #: the catalogue's own name of each seed
     matched: dict[str, str] = {}
     if source is not None:
@@ -335,7 +347,10 @@ def build(
                 if found:
                     credit[found[0]] = (artist.name, found[1])
             for ident, (name, theirs) in credit.items():
-                releases.extend((name, theirs, album) for album in source.releases(ident, name))
+                albums = source.releases(ident, name)
+                releases.extend((name, theirs, album) for album in albums)
+                key = recs.artist_fold(name)
+                album_moods.setdefault(key, []).extend(moods.mood_of_catalogue(g) for g in source.release_genres(ident))
 
     #: the songs the catalogue calls explicit: the server's own unmarked copy of one is that song (the radio's rule)
     explicit = sorted(
@@ -367,6 +382,7 @@ def build(
                 theirs_owned.setdefault(recs.artist_fold(pick.artist), []).append(pick)
         radio_songs = {key: _offerable(conn, rows, hidden, explicit_ok) for key, rows in radio.items()} if youtube else {}
         top_songs = {key: _offerable(conn, rows, hidden, explicit_ok) for key, rows in top.items()}
+        tagged.update(moods.genres_of_refs(conn, [p.ref for picks in theirs_owned.values() for p in picks if p.ref]))
     #: a song the server has is offered as the server's, also when the catalogue named it
     have = {p.key: p for picks in [*owned.values(), *theirs_owned.values()] for p in picks}
 
@@ -440,6 +456,22 @@ def build(
     shelves: list[dict[str, Any]] = []
     if mixes:
         shelves.append({"id": "made-for-you", "kind": "mixes", "title": "Made for you", "items": mixes})
+
+    mood_shelf = _mood_playlists(
+        mine,
+        tagged,
+        album_moods,
+        owned,
+        theirs_owned,
+        radio_songs if youtube else {},
+        have,
+        known,
+        banned,
+        can,
+        rng,
+    )
+    if mood_shelf:
+        shelves.append(mood_shelf)
 
     def songs_shelf(ident: str, title: str, shelf: _Shelf) -> None:
         if len(shelf.picks) >= SHELF_MIN:
@@ -524,6 +556,89 @@ def _clusters(
                 left.remove(artist)
         groups.append(group)
     return groups
+
+
+def _mood_playlists(
+    mine: taste.Taste,
+    tagged: dict[str, str],
+    album_moods: dict[str, list[str | None]],
+    owned: dict[str, list[Pick]],
+    theirs_owned: dict[str, list[Pick]],
+    radio_songs: dict[str, list[dict[str, Any]]],
+    have: dict[str, Pick],
+    known: set[str],
+    banned: set[str],
+    can: set[str],
+    rng: random.Random,
+) -> dict[str, Any] | None:
+    """Ready-made mood playlists from classified songs. Library songs first; a mood with too few songs is left out."""
+    by_artist: dict[str, list[str | None]] = {}
+    for song in mine.songs.values():
+        tag = tagged.get(song.ref)
+        by_artist.setdefault(recs.artist_fold(song.artist), []).append(moods.mood_of_tag(tag) if tag else None)
+    artist_mood: dict[str, str] = {}
+    for key, found in by_artist.items():
+        lead = moods.leading_mood(found)
+        if lead:
+            artist_mood[key] = lead
+    for key, found in album_moods.items():
+        if key not in artist_mood:
+            lead = moods.leading_mood(found)
+            if lead:
+                artist_mood[key] = lead
+
+    def mood_of(pick: Pick) -> str | None:
+        if pick.ref and (tag := tagged.get(pick.ref)):
+            named = moods.mood_of_tag(tag)
+            if named:
+                return named
+        return artist_mood.get(recs.artist_fold(pick.artist))
+
+    library: dict[str, list[Pick]] = {ident: [] for ident, _ in moods.MOODS}
+    catalogue: dict[str, list[Pick]] = {ident: [] for ident, _ in moods.MOODS}
+    seen: set[str] = set()
+
+    def offer(pick: Pick, into: dict[str, list[Pick]], why: str) -> None:
+        if pick.key in seen or pick.key in banned:
+            return
+        mood = mood_of(pick)
+        if mood is None:
+            return
+        seen.add(pick.key)
+        into[mood].append(pick.why(why))
+
+    heard = sorted(
+        (s for s in mine.songs.values() if s.ref in can and (s.plays or s.liked_at or s.saved)),
+        key=lambda s: -(s.plays + (3 if s.liked_at else 0) + rng.random()),
+    )
+    for song in heard:
+        why = "You liked this" if song.liked_at else f"You play {song.artist}" if song.plays else "You added this"
+        offer(Pick(tuple(song.artists), song.title, ref=song.ref), library, why)
+    for picks in [*owned.values(), *theirs_owned.values()]:
+        for pick in picks:
+            offer(pick, library, "In your library")
+    for rows in radio_songs.values():
+        for track in rows:
+            pick = _of_track(track)
+            if pick.key in known:
+                continue
+            offer(
+                replace(have[pick.key], also=pick.also, also_ids=pick.also_ids) if pick.key in have else pick,
+                catalogue,
+                "Like what you play",
+            )
+
+    items: list[dict[str, Any]] = []
+    for ident, title in moods.MOODS:
+        shelf = _Shelf(set(), MIX_SIZE, MIX_PER_ARTIST)
+        shelf.fill(library[ident])
+        shelf.fill(catalogue[ident])
+        if len(shelf.picks) < MIX_MIN:
+            continue
+        items.append({"id": f"mood-{ident}", "title": title, "items": [p.entry() for p in _spread(shelf.picks)]})
+    if not items:
+        return None
+    return {"id": "moods", "kind": "mixes", "title": "Moods", "items": items}
 
 
 def _mix(used: set[str], old: list[Pick], new: list[Pick]) -> list[Pick]:
@@ -657,18 +772,21 @@ def view(conn: sqlite3.Connection, person: str, body: dict[str, Any], *, youtube
         elif shelf["kind"] == "mixes":
             entries.extend(e for mix in shelf["items"] for e in mix["items"])
     seen: set[str] = set()
+    #: mood playlists may hold a song that is also on another shelf; within moods a song is still once
+    mood_seen: set[str] = set()
     look = _View(conn, person, entries, body.get("explicit", []), youtube=youtube, seeds=body.get("seeds"))
 
-    def songs(stored: list[dict[str, Any]]) -> list[dict[str, Any]]:
-        return [item for item in (look.item(e, seen) for e in stored) if item is not None]
+    def songs(stored: list[dict[str, Any]], into: set[str]) -> list[dict[str, Any]]:
+        return [item for item in (look.item(e, into) for e in stored) if item is not None]
 
     out: list[dict[str, Any]] = []
     for shelf in body["shelves"]:
         items: list[dict[str, Any]]
         if shelf["kind"] == "mixes":
             items = []
+            into = mood_seen if shelf["id"] == "moods" else seen
             for mix in shelf["items"]:
-                left = songs(mix["items"])
+                left = songs(mix["items"], into)
                 if left:
                     items.append({"id": mix["id"], "title": mix["title"], "subtitle": _made_of(left), "items": left})
         elif shelf["kind"] == "releases":
@@ -679,7 +797,7 @@ def view(conn: sqlite3.Connection, person: str, body: dict[str, Any], *, youtube
                 and not look.hidden.by_ai(str(a["id"]) for a in i["album"]["artists"])
             ]
         else:
-            items = songs(shelf["items"])
+            items = songs(shelf["items"], seen)
         if items:
             out.append({**shelf, "items": items})
     return out
