@@ -74,3 +74,22 @@ def test_a_page_can_start_the_copy_only_into_the_place_picked_at_the_computer(tm
     assert rig.install.encore("music-backup", "to", msys(disk)).returncode == 0
     assert "done: " in rig.ask(f"{TOKEN} music.copy\n").stdout
     assert rig.run_log.read_text(encoding="utf-8").split()[-1] == "music-backup"
+
+
+def test_packs_asked_for_by_a_page_never_touch_the_computers_own_backups_and_one_bad_file_does_not_stop_them(
+    tmp_path: Path,
+) -> None:
+    public, _ = new_key()
+    install = Install(tmp_path, KEY_A, "page")
+    music, disk = tmp_path / "music", tmp_path / "disk"
+    music.mkdir()
+    (disk / "Music" / "blocked.mp3").mkdir(parents=True)
+    (music / "blocked.mp3").write_bytes(b"invented song")
+    install.put_setting("ENCORE_MUSIC_DIR", msys(music))
+    install.lock_with(public)
+    assert install.encore("backup", "--quiet").returncode == 0
+    before = sorted(install.backups.glob("encore-backup-*"))
+    packed = install.encore("move", "pack", msys(disk), "--from-page")
+    assert packed.returncode != 0 and "could not copy: blocked.mp3" in packed.stdout
+    assert sorted(install.backups.glob("encore-backup-*")) == before
+    assert len(list((disk / "Backup").glob("encore-backup-*.age"))) == 1

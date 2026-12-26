@@ -785,7 +785,8 @@ picked_place() {
     local place
     place="$(env_value ENCORE_MUSIC_BACKUP_DIR)"
     [ -n "$place" ] || die "No place for the copy is picked yet: sudo encore music-backup to FOLDER"
-    [ -f "$place/$PLACE_MARK" ] || die "The folder $place is not there (is the disk plugged in?). Pick it again with: sudo encore music-backup to FOLDER"
+    # no path in these sentences: the admin pages show them
+    [ -f "$place/$PLACE_MARK" ] || die "The place you picked for the copy is not there (is the disk plugged in?). See: sudo encore music-backup status"
     printf '%s' "$place"
 }
 # One copy at a time, on a lock of its own: a copy can take hours and must not hold up an update or the nightly backup.
@@ -807,7 +808,10 @@ copy_music() {
         -m encore_server music-copy --from /from --to /to ${extra[@]+"${extra[@]}"} 2>&1)" \
         || die "$(printf '%s\n' "$out" | sed -n 's/^music-copy: //p' | head -1 | grep . || echo "The music could not be copied.")"
     COPY_SUMMARY="$(printf '%s\n' "$out" | grep '^copied=' | tail -1)"
+    COPY_NAMES="$(printf '%s\n' "$out" | grep '^failed-file: ' || true)"
 }
+# the files that could not be copied, named at the terminal (never on a page)
+say_failed() { printf '%s\n' "$1" | sed -n 's/^failed-file: /    could not copy: /p'; }
 count_of() { printf '%s\n' "$COPY_SUMMARY" | tr ' ' '\n' | sed -n "s/^$1=//p"; }
 copy_words() {
     local words
@@ -816,25 +820,30 @@ copy_words() {
     [ "$(count_of links)" = 0 ] || words="$words, $(count_of links) link(s) not followed"
     printf '%s' "$words"
 }
-# The music into PLACE/Music, recorded either way so that the admin pages can say how it went.
+# The music into PLACE/Music, recorded either way so that the admin pages can say how it went. Dies when nothing could be copied; a file or two that could not
+# be is left in MUSIC_SHORT for the caller. No path in the sentences: the admin pages show them.
 music_to_place() {
     local place="$1" from said
+    MUSIC_SHORT=0
     from="$(music_dir)"
-    [ -d "$from" ] || { record_music failed "The music folder $from is not there."; die "The music folder $from is not there."; }
-    # the marker is in the place itself, so the whole place is mounted and Music/ is made inside it
-    [ -f "$place/$PLACE_MARK" ] || die "The folder $place is not there (is the disk plugged in?)."
+    [ -d "$from" ] || { record_music failed "The music folder is not there."; die "The music folder $from is not there."; }
+    # the marker is in the place itself first, so that a folder of a disk that is not plugged in gets nothing
+    [ -f "$place/$PLACE_MARK" ] || die "The place you picked for the copy is not there (is the disk plugged in?)."
     mkdir -p "$place/Music"
+    chown --reference="$place" "$place/Music" 2>/dev/null || true
     : >"$place/Music/$PLACE_MARK"
-    if ! said="$( (copy_music "$from" "$place/Music" --need-marker; printf 'summary=%s\n' "$COPY_SUMMARY") 2>&1)"; then
+    if ! said="$( (copy_music "$from" "$place/Music" --need-marker; printf 'summary=%s\n%s\n' "$COPY_SUMMARY" "$COPY_NAMES") 2>&1)"; then
         record_music failed "$(helper_message "$said")"
         die "$(helper_message "$said")"
     fi
     COPY_SUMMARY="$(printf '%s\n' "$said" | sed -n 's/^summary=//p')"
-    if [ "$(count_of failed)" != 0 ]; then
-        record_music failed "$(count_of failed) file(s) could not be copied ($(copy_words))."
-        die "$(count_of failed) file(s) could not be copied ($(copy_words)). Run it again; see that the disk is healthy."
+    MUSIC_SHORT="$(count_of failed)"
+    if [ "$MUSIC_SHORT" != 0 ]; then
+        say_failed "$said"
+        record_music failed "$MUSIC_SHORT file(s) could not be copied ($(copy_words))."
+    else
+        record_music ok "$(copy_words)"
     fi
-    record_music ok "$(copy_words)"
 }
 
 cmd_music_backup() {
@@ -852,6 +861,7 @@ cmd_music_backup() {
             music_lock
             say "  … Copying your music to $place/Music (the first time can take hours)"
             music_to_place "$place"
+            [ "$MUSIC_SHORT" = 0 ] || die "$MUSIC_SHORT file(s) could not be copied ($(copy_words)). A disk may refuse some characters in names."
             ok "Your music is copied: $(copy_words)"
             ;;
         status)
@@ -868,9 +878,13 @@ cmd_music_backup() {
 MOVE_SETTINGS='ENCORE_(SERVER_NAME|TIME_ZONE|YOUTUBE|YOUTUBE_PACE_S|CATALOGUE|LYRICS|RECOMMENDATIONS|ALBUM_PASS|AUTO_TOOLS|MUSIC_WEB_PAGE|SCAN_EVERY_MIN|MIN_FREE_GB|KEEP|KEEP_AFTER_PLAY_DAYS|LOG_LEVEL)'
 
 move_pack() {
-    local folder="" music=1 arg archive said name
+    local folder="" music=1 arg archive said name from_page=()
+    MUSIC_SHORT=0
     for arg in "$@"; do
-        case "$arg" in --without-music) music=0 ;; -*) die "Unknown option: $arg" ;; *) folder="$arg" ;; esac
+        case "$arg" in
+            --without-music) music=0 ;;
+            # asked by a web page (docs/36 section 3): its backup goes to the helper's own pool, so no number of requests rotates a nightly one out
+            --from-page) from_page=(--pool=helper) ;; -*) die "Unknown option: $arg" ;; *) folder="$arg" ;; esac
     done
     backup_is_locked || die "A backup that leaves this computer must be locked: run  sudo encore secure  first."
     if [ -n "$folder" ]; then use_place "$folder"; else PLACE="$(picked_place)"; fi
@@ -880,15 +894,20 @@ move_pack() {
         music_to_place "$PLACE"
         ok "Music: $(copy_words)"
     fi
+    # A file or two that a disk refuses must not stop the move: the backup is made all the same, and the end says what is missing.
     # The databases last, so that what happened while the music was copied is in them.
     # what the admin pages show is about the whole pack: not done until the backup is in the folder too
     record_music failed "The music was copied, but the backup is not in the folder yet."
-    said="$( (UPDATE_BACKUP_NAME=1 cmd_backup --quiet) 2>&1)" || { record_music failed "No backup could be made: $(helper_message "$said")"; die "$(helper_message "$said")"; }
+    said="$( (UPDATE_BACKUP_NAME=1 cmd_backup --quiet ${from_page[@]+"${from_page[@]}"}) 2>&1)" || { record_music failed "No backup could be made: $(helper_message "$said")"; die "$(helper_message "$said")"; }
     archive="$(printf '%s\n' "$said" | sed -n 's/^archive=//p' | tail -1)"
     case "$archive" in *.age) ;; *) die "The backup was not locked, so it was not copied." ;; esac
     name="$(basename "$archive")"
     mkdir -p "$PLACE/Backup"
     { cp -- "$archive" "$PLACE/Backup/$name.part" && mv -- "$PLACE/Backup/$name.part" "$PLACE/Backup/$name"; } || die "The backup could not be copied into $PLACE/Backup."
+    if [ "$MUSIC_SHORT" != 0 ]; then
+        record_music failed "Packed, but $MUSIC_SHORT file(s) of music could not be copied."
+        die "Packed in $PLACE, but $MUSIC_SHORT file(s) of music could not be copied (named above): bring those to the new computer yourself."
+    fi
     record_music ok "Packed for a move: the backup is in the folder$([ "$music" = 1 ] && printf ' and the music too')."
     ok "Packed in $PLACE"
     note "On the new computer: install Encore, plug this in, then:  sudo encore move restore THE-FOLDER   (have your backup key ready)."
@@ -913,6 +932,8 @@ move_restore() {
     [ -n "$newest" ] || die "There is no backup in $folder/Backup."
     music_lock
     MOVE_FROM="$folder" cmd_restore "$newest" ${rest[@]+"${rest[@]}"}
+    # the owner came with the backup: without this mark `encore status` would go on offering the setup link of the fresh install
+    printf 'done\n' >"$DIR/data/setup-complete" || true
     note "Away from home is set up per computer: sudo encore funnel on. If this computer has another home address, phones may ask for the server's address once."
 }
 
@@ -1073,6 +1094,7 @@ cmd_restore() {
         if [ -d "$MOVE_FROM/Music" ]; then
             say "  … Copying your music back (this can take hours)"
             copy_music "$MOVE_FROM/Music" "$(music_dir)"
+            say_failed "$COPY_NAMES"
             [ "$(count_of failed)" = 0 ] || die "$(count_of failed) music file(s) could not be copied, so nothing else was changed. Run it again."
             ok "Music: $(copy_words)"
             # the server, which runs as user 1000, writes in its own folder
@@ -1728,7 +1750,7 @@ helper_backup_list() {
             helper_say "item: $label $(basename "$file") $(stat -c %s "$file") $(stat -c %Y "$file") $(case "$file" in *.age) echo locked ;; *) echo plain ;; esac)"
         done < <(backups_in "$pool")
     done
-    helper_say "result: musicPlace=$(env_value ENCORE_MUSIC_BACKUP_DIR)"
+    if [ -n "$(env_value ENCORE_MUSIC_BACKUP_DIR)" ]; then helper_say "result: musicPicked=1"; else helper_say "result: musicPicked=0"; fi
     if music_running; then helper_say "result: musicRunning=1"; else helper_say "result: musicRunning=0"; fi
     if [ -f "$MUSIC_RECORD" ]; then
         helper_say "result: musicAt=$(record_value "$MUSIC_RECORD" at)"
@@ -1808,7 +1830,7 @@ cmd_helper_session() {
         away.off) helper_run away.off "The away address is off." helper_funnel_off ;;
         restart) helper_restart ;;
         music.copy) helper_long music.copy "The copy of your music has started." music-backup ;;
-        move.pack) helper_long move.pack "Packing for the move has started." move pack ;;
+        move.pack) helper_long move.pack "Packing for the move has started." move pack --from-page ;;
         *) helper_refuse "unknown action" ;;
     esac
     # The Encore server learns a new away address by being recreated, and the caller is that server: it is recreated AFTER it has its answer, by a detached unit.

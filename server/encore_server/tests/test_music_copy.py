@@ -49,3 +49,12 @@ def test_a_disk_that_is_not_there_is_not_copied_into(tmp_path: Path) -> None:
     assert list(target.iterdir()) == []
     (target / MARKER).write_text("", encoding="utf-8")
     assert copy_tree(source, target, need_marker=True).copied == 1
+
+
+def test_a_file_that_cannot_be_copied_is_named_and_the_rest_is_copied(tmp_path: Path) -> None:
+    source, target = tmp_path / "music", tmp_path / "copy"
+    put(source / "blocked.mp3", "song", 1_000_000)
+    put(source / "fine.mp3", "song", 1_000_000)
+    (target / "blocked.mp3").mkdir(parents=True)
+    result = copy_tree(source, target)
+    assert (result.copied, result.failed, result.names) == (1, 1, ["blocked.mp3"])

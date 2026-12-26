@@ -88,7 +88,7 @@ def _music(answer: HelperAnswer, empty: dict[str, Any]) -> dict[str, Any]:
     last = None
     if at.isascii() and at.isdigit() and len(at) <= 12:
         last = {"at": int(at) * 1000, "ok": said.get("musicResult") == "ok", "message": said.get("musicMessage", "")}
-    return {**empty, "place": said.get("musicPlace", ""), "running": said.get("musicRunning") == "1", "last": last}
+    return {**empty, "picked": said.get("musicPicked") == "1", "running": said.get("musicRunning") == "1", "last": last}
 
 
 @router.get("/admin/backups")
@@ -101,7 +101,7 @@ def list_backups(request: Request, _: None = Depends(refuse_public), p: Principa
         "nightlyAt": NIGHTLY_AT,
         "how": "sudo encore helper install",
         "restore": "sudo encore restore FILE",
-        "music": {"place": "", "running": False, "last": None, "how": "sudo encore music-backup to FOLDER"},
+        "music": {"picked": False, "running": False, "last": None, "how": "sudo encore music-backup to FOLDER"},
         "move": {"restore": "sudo encore move restore FOLDER"},
     }
     if _installed(svc) is None:

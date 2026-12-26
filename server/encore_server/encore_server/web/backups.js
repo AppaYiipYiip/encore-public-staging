@@ -37,7 +37,7 @@ function row(item) {
 
 // The music files and the move: both go into one folder picked at the computer (a page never says where), and both run on after the answer.
 function musicCards(music, move, start) {
-  const picked = Boolean(music.place);
+  const picked = music.picked;
   const button = (label, id, path) => {
     const b = el("button", { type: "button", id }, label);
     b.disabled = music.running;
@@ -56,7 +56,7 @@ function musicCards(music, move, start) {
       { class: "card" },
       el("h2", {}, "Your music files"),
       el("p", { class: "muted" }, "Copies new and changed files to another place. Nothing is ever deleted there."),
-      el("p", { class: "muted" }, picked ? `Goes to ${music.place}. ${last}` : "First pick where the copy goes, once, on the computer."),
+      el("p", { class: "muted" }, picked ? `Goes to the place you picked. ${last}` : "First pick where the copy goes, once, on the computer."),
       picked ? button("Back up my music", "copy-music", "/admin/backups/music") : pick(),
     ),
     el(

@@ -20,7 +20,7 @@ import shutil
 import stat
 import sys
 from collections.abc import Iterator
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import TextIO
 
@@ -28,6 +28,7 @@ MARKER = ".encore-backup-place"
 PART = ".encore-copy.part"
 #: FAT and exFAT (most USB disks) keep a file's time only to the nearest two seconds.
 SAME_TIME_S = 2.0
+NAMED = 20
 
 
 class CopyError(Exception):
@@ -42,6 +43,13 @@ class Result:
     kept_newer: int = 0
     links: int = 0
     failed: int = 0
+    #: the first files that could not be copied, to be named at the terminal
+    names: list[str] = field(default_factory=list)
+
+    def fail(self, name: str) -> None:
+        self.failed += 1
+        if len(self.names) < NAMED:
+            self.names.append("".join(c for c in name if c.isprintable()))
 
     def line(self) -> str:
         return (
@@ -64,13 +72,29 @@ def _files(source: Path, result: Result) -> Iterator[tuple[Path, os.stat_result]
             path = Path(folder, name)
             try:
                 info = path.lstat()
+            except FileNotFoundError:
+                continue  # gone since the folder was listed: the server tidies its own songs while a long copy runs
             except OSError:
-                result.failed += 1
+                result.fail(str(path.relative_to(source)))
                 continue
             if stat.S_ISREG(info.st_mode):
                 yield path, info
             elif stat.S_ISLNK(info.st_mode):
                 result.links += 1
+
+
+def _own(path: Path, owner: os.stat_result) -> None:
+    """What the copier makes belongs to whoever owns the folder it copies into, not to the administrator it runs as; a disk without owners is fine."""
+    if hasattr(os, "chown"):
+        with contextlib.suppress(OSError):
+            os.chown(path, owner.st_uid, owner.st_gid)
+
+
+def _folder(path: Path, owner: os.stat_result) -> None:
+    if not path.is_dir():
+        _folder(path.parent, owner)
+        path.mkdir(exist_ok=True)
+        _own(path, owner)
 
 
 def _wanted(source: os.stat_result, target: Path, result: Result) -> bool:
@@ -79,7 +103,7 @@ def _wanted(source: os.stat_result, target: Path, result: Result) -> bool:
     except FileNotFoundError:
         return True
     if not stat.S_ISREG(there.st_mode):
-        result.failed += 1
+        result.fail(target.name)
         return False
     if there.st_mtime > source.st_mtime + SAME_TIME_S:
         result.kept_newer += 1
@@ -105,8 +129,9 @@ def copy_tree(source: Path, target: Path, *, need_marker: bool = False) -> Resul
             if _wanted(info, there, result):
                 todo.append((path, there, info))
         except OSError:
-            result.failed += 1
+            result.fail(str(path.relative_to(source)))
     target.mkdir(parents=True, exist_ok=True)
+    owner = target.stat()
     needed = sum(info.st_size for _, _, info in todo)
     free = shutil.disk_usage(target).free
     if needed > free:
@@ -116,9 +141,10 @@ def copy_tree(source: Path, target: Path, *, need_marker: bool = False) -> Resul
     for path, there, info in todo:
         part = there.parent / PART
         try:
-            there.parent.mkdir(parents=True, exist_ok=True)
+            _folder(there.parent, owner)
             part.unlink(missing_ok=True)
             shutil.copyfile(path, part, follow_symlinks=False)
+            _own(part, owner)
             os.utime(part, ns=(info.st_atime_ns, info.st_mtime_ns))
             os.replace(part, there)
         except OSError as error:
@@ -128,7 +154,8 @@ def copy_tree(source: Path, target: Path, *, need_marker: bool = False) -> Resul
                 raise CopyError(
                     "The disk for the copy is full. What was copied is kept; free some room and run it again."
                 ) from error
-            result.failed += 1
+            if path.exists():
+                result.fail(str(path.relative_to(source)))
             continue
         result.copied += 1
         result.bytes += info.st_size
@@ -155,5 +182,7 @@ def command(argv: list[str], *, out: TextIO | None = None, err: TextIO | None = 
     except OSError as error:
         print(f"music-copy: The folder for the copy could not be written ({type(error).__name__}).", file=err)
         return 1
+    for name in result.names:
+        print(f"failed-file: {name}", file=out)
     print(result.line(), file=out)
     return 0
