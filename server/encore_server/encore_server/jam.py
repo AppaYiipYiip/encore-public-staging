@@ -515,7 +515,12 @@ def apply(
         seen = _count(base_rev)
         if op in PRESSES and seen < after["transportRev"]:
             return False  # a late press never wins
-        moved = handler(after, command, _Who(of["person"], mine["device"], seen, host=of["role"] == "host", speaker_elsewhere=speaker_elsewhere), now_ms)
+        moved = handler(
+            after,
+            command,
+            _Who(of["person"], mine["device"], seen, host=of["role"] == "host", speaker_elsewhere=speaker_elsewhere),
+            now_ms,
+        )
         if moved and op in PRESSES:
             after["failedInARow"] = 0
         return moved
