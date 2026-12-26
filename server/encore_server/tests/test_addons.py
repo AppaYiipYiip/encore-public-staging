@@ -396,3 +396,31 @@ def test_the_terminal_explains_when_seen_needs_migration_0026(tmp_path: Path) ->
     assert cli.command(["seen", "--check"], settings=settings, out=out, err=err) == 1
     assert out.getvalue() == ""
     assert err.getvalue() == "The server has not started since this version was installed: start it first.\n"
+
+
+def test_setup_can_use_your_own_away_address_and_backup_folder(tmp_path: Path) -> None:
+    _, app = make_app(tmp_path)
+    with TestClient(app, client=PROXY) as client:
+        owner = token(client, "marwa")
+        refused = put(client, owner, "away", state="yours")
+        assert refused.status_code == 400 and "address" in refused.json()["error"]["message"]
+        away = put(client, owner, "away", state="yours", address="https://music.example")
+        assert away.status_code == 200 and away.json()["addon"]["state"] == "yours"
+        assert away.json()["addon"]["restartNeeded"] is True
+        refused_place = put(client, owner, "backups", state="yours", path="/etc")
+        assert refused_place.status_code == 400 and "cannot hold" in refused_place.json()["error"]["message"]
+        backups = put(client, owner, "backups", state="yours", path="/mnt/backups")
+        assert backups.status_code == 200 and backups.json()["addon"]["state"] == "yours"
+        listed = items(client, owner)
+        assert listed["away"]["state"] == "yours" and listed["backups"]["state"] == "yours"
+        assert "https://music.example" not in json.dumps(listed) and "/mnt/backups" not in json.dumps(listed)
+        assert (tmp_path / "data" / "backup-place").read_text(encoding="utf-8") == "/mnt/backups\n"
+        still = put(client, owner, "away", state="runs")
+        assert still.status_code == 409 and "encore funnel" in still.json()["error"]["message"]
+    _, again = make_app(tmp_path)
+    with TestClient(again, client=PROXY) as client:
+        assert again.state.services.settings.away_url == "https://music.example"
+        found = items(client, token(client, "marwa"))
+        assert found["away"]["state"] == "yours" and found["away"]["running"] == "yours"
+        server = client.get(f"{V1}/server", headers=token(client, "marwa")).json()
+        assert {"kind": "away", "url": "https://music.example"} in server["addresses"]

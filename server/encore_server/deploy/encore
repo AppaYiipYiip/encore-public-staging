@@ -195,7 +195,62 @@ funnel_address() {
     printf '%s\n' "$status" | funnel_address_for "$PORT"
 }
 
+# Root re-checks a backup folder the server user wrote. A system folder, the install, the data and the music are refused, including a symlink to one of them.
+# An existing non-empty folder that is not already a backup folder is left as it is: backups go in encore-backups inside it.
+backup_folder_is_ours() {
+    local place="$1"
+    [ -d "$place" ] || return 1
+    [ "$place" = "$DIR/backups" ] && return 0
+    [ "$(basename "$place")" = encore-backups ] && return 0
+    find "$place" -maxdepth 1 \( -name 'encore-backup-*.tar.gz' -o -name 'encore-backup-*.tar.gz.age' \) -print -quit 2>/dev/null | grep -q .
+}
+backup_place_forbidden() {
+    local place="$1" music resolved forbidden
+    resolved="$(readlink -f "$place" 2>/dev/null || printf '%s' "$place")"
+    music="$(env_value ENCORE_MUSIC_DIR)"
+    for forbidden in / /etc /usr /bin /sbin /lib /lib64 /boot /dev /proc /sys /run /root /var /opt/encore "$DIR" "$DIR/data" "$DIR/navidrome" ${music:+"$music"}; do
+        [ -n "$forbidden" ] || continue
+        case "$resolved" in
+            "$forbidden" | "$forbidden"/*) return 0 ;;
+        esac
+        case "$place" in
+            "$forbidden" | "$forbidden"/*) return 0 ;;
+        esac
+    done
+    return 1
+}
+safe_backup_place() {
+    local place="$1" resolved
+    case "$place" in
+        /*) ;;
+        *) return 1 ;;
+    esac
+    [ "$place" != / ] || return 1
+    case "$place" in
+        *..*) return 1 ;;
+    esac
+    backup_place_forbidden "$place" && return 1
+    if [ -L "$place" ] || [ -d "$place" ]; then
+        resolved="$(readlink -f "$place")" || return 1
+        backup_place_forbidden "$resolved" && return 1
+        place="$resolved"
+    fi
+    if [ -d "$place" ] && [ -n "$(find "$place" -mindepth 1 -maxdepth 1 -print -quit 2>/dev/null)" ] && ! backup_folder_is_ours "$place"; then
+        place="$place/encore-backups"
+        backup_place_forbidden "$place" && return 1
+    fi
+    printf '%s' "$place"
+}
+
 BACKUP_DIR="$(env_value ENCORE_BACKUP_DIR)"; BACKUP_DIR="${BACKUP_DIR:-$DIR/backups}"
+# A folder chosen on the setup cards ("use your own") is written by the server into its data folder. An explicit ENCORE_BACKUP_DIR still wins.
+# The file is writable by the server user, so the path is checked again here before root uses it.
+if [ -z "$(env_value ENCORE_BACKUP_DIR)" ] && [ -f "$DIR/data/backup-place" ]; then
+    chosen_place="$(tr -d '\r\n' <"$DIR/data/backup-place")"
+    if safe_backup_dir="$(safe_backup_place "$chosen_place")"; then
+        BACKUP_DIR="$safe_backup_dir"
+    fi
+fi
 KEEP_BACKUPS=7
 # The backups a web page asked for live in a pool of their own (docs/36 section 3): the newest 3, at most one in ten minutes, and never in the folder of the nightly and the terminal's, so that no
 # number of requests can rotate a good backup out.
@@ -1107,7 +1162,10 @@ cmd_backup() {
     [ -f "$DIR/navidrome/navidrome.db" ] || die "The music server's database was not found in $DIR/navidrome."
     stamp="$(date -u +%Y%m%d-%H%M%S)"
     mkdir -p "$BACKUP_DIR"
-    chmod 700 "$BACKUP_DIR"
+    # Never tighten an existing non-empty folder that is not already a backup folder.
+    if [ ! -d "$BACKUP_DIR" ] || [ -z "$(find "$BACKUP_DIR" -mindepth 1 -maxdepth 1 -print -quit 2>/dev/null)" ] || backup_folder_is_ours "$BACKUP_DIR"; then
+        chmod 700 "$BACKUP_DIR"
+    fi
     find "$pool" -maxdepth 1 -name 'encore-backup-*.part' -delete 2>/dev/null || true
     work="$(mktemp -d "$DIR/.backup-XXXXXX")"
     stage="$(mktemp -d "$DIR/.backup-stage-XXXXXX")"
@@ -1297,7 +1355,7 @@ ensure_backup_key() {
     public="$(printf '%s\n' "$pair" | sed -n 's/^public=//p' | head -1)"
     secret="$(printf '%s\n' "$pair" | sed -n 's/^secret=//p' | head -1)"
     pair=""
-    [ -n "$public" ] && [ -n "$secret" ] || die "A backup key could not be made."
+    if [ -z "$public" ] || [ -z "$secret" ]; then die "A backup key could not be made."; fi
     printf '# The key that locks Encore backups, made %s. Its secret half is NOT kept on this computer.\n%s\n' "$(date -u +%F)" "$public" >"$BACKUP_PUB"
     chmod 644 "$BACKUP_PUB"
     say ""
@@ -1595,6 +1653,7 @@ addon_choose() {
             if [ "$ask" = 1 ] || [ -n "$want" ]; then
                 choose_say_card "$name ($state)" "$line"
                 if [ "$id" = away ]; then note "Switched on the computer:  sudo encore funnel on  (or off)"; else note "Switched on the computer:  sudo encore autobackup on  (or off)"; fi
+                if [ "$id" = away ]; then note "Or use an address you already have:  sudo encore addon away yours --address URL"; else note "Or use a folder you already have:  sudo encore addon backups yours --path FOLDER"; fi
             fi
             continue
         fi
@@ -1845,7 +1904,7 @@ helper_job() {
     local at
     at="$(date +%s)"
     HELPER_SEQ=$((HELPER_SEQ + 1))
-    mkdir -p "$HELPER_JOBS" 2>/dev/null && chmod 700 "$HELPER_JOBS" 2>/dev/null || true
+    if mkdir -p "$HELPER_JOBS" 2>/dev/null; then chmod 700 "$HELPER_JOBS" 2>/dev/null || true; fi
     printf '{"at":%s,"action":"%s","result":"%s"}\n' "$at" "$1" "$2" >"$HELPER_JOBS/$at-$$-$HELPER_SEQ-$1.json" 2>/dev/null || true
     logger -t encore-helper -- "$1 $2" 2>/dev/null || true
     # the newest 2000 change records are kept
