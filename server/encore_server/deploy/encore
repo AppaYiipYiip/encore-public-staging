@@ -1557,6 +1557,8 @@ addon_choose() {
     done
     with="${with//,/ }"; without="${without//,/ }"
     [ -z "$with$without" ] || ask=0
+    # "catalogue" (pictures and search) is always on now: an old script that still names it is not refused
+    with=" $with "; with="${with// catalogue / }"; without=" $without "; without="${without// catalogue / }"
     CHOOSE_TTY="${ENCORE_TTY:-}"
     if [ "$nobody" = 1 ]; then
         CHOOSE_TTY=""

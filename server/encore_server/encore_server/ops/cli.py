@@ -29,7 +29,7 @@ import time
 from collections.abc import Sequence
 from typing import Any, TextIO
 
-from ..addons import AddOn
+from ..addons import RETIRED, AddOn
 from ..addons.lossless import ACCEPT_LABEL, ADDON
 from ..config import Settings
 from ..db import Database
@@ -340,6 +340,9 @@ def _addon(argv: Sequence[str], db: Database, settings: Settings, as_json: bool,
     if len(argv) < 2 or argv[1] not in ("list", "set", "cards", "choose"):
         print(USAGE, file=err)
         return 2
+    if argv[1] == "set" and len(argv) > 2 and argv[2] in RETIRED:
+        print("Pictures and search is always on now: there is nothing to switch.", file=out)
+        return 0
     store = HostSettings(db)
     try:
         boot = store.boot_states()

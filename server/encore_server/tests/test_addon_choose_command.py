@@ -92,7 +92,6 @@ def test_the_list_comes_from_the_server_in_the_order_of_the_pages(server: Path) 
     assert ids == [
         "youtube",
         "lossless",
-        "catalogue",
         "album-pass",
         "lyrics",
         "away",
@@ -102,13 +101,11 @@ def test_the_list_comes_from_the_server_in_the_order_of_the_pages(server: Path) 
     ]
 
 
-def test_without_switches_off_with_what_needs_it_and_restarts_once(server: Path) -> None:
+def test_without_switches_off_and_an_old_catalogue_name_is_not_refused(server: Path) -> None:
     code, out, log = choose(server, "--without", "catalogue,lyrics", answers=None)
     assert code == 0, out
     assert {k: v for k, v in chosen(server).items()} == {
-        "catalogue": "off",
         "lyrics": "off",
-        "album-pass": "off",
     }
     assert log.count("restarted") == 1
 
@@ -125,12 +122,11 @@ def test_with_a_risk_and_nobody_to_ask_leaves_it_off_and_says_the_command(server
 
 
 def test_the_questions_keep_on_enter_and_a_risk_is_never_taken_by_enter(server: Path) -> None:
-    # youtube kept, Soulseek left off, pictures off (real albums is then not asked), lyrics and suggestions kept, the web page: yes to the switch, Enter at the
-    # warning
-    code, out, log = choose(server, answers="\n\nn\n\n\ny\n\n")
+    # youtube, Soulseek, real albums, lyrics and suggestions kept, the web page: yes to the switch, Enter at the warning
+    code, out, log = choose(server, answers="\n\n\n\n\ny\n\n")
     assert code == 0, out
-    assert "Real albums" not in out and "Suggestions" in out
-    assert chosen(server) == {"catalogue": "off", "album-pass": "off"}
+    assert "Real albums" in out and "Suggestions" in out
+    assert chosen(server) == {}
     code, out, log = choose(server, answers="\n\n\n\n\ny\nyes\n")
     assert chosen(server)["music-web-page"] == "runs", out
 
@@ -166,17 +162,6 @@ def test_asking_for_soulseek_with_something_else_does_not_refuse_the_other(serve
     assert chosen(server)["lyrics"] == "runs" and "soulseek setup --accept-responsibility" in log, out
 
 
-def test_enter_through_the_questions_does_not_turn_real_albums_on_with_the_pictures(server: Path) -> None:
-    from encore_server.db import Database
-
-    # as `.env` has it: the pictures off, nothing else chosen by anybody
-    HostSettings(Database(server / "data" / "encore.db")).put("addon.catalogue", "off", "command")
-    # youtube kept, Soulseek left off, the pictures turned on, then Enter for every other question
-    code, out, log = choose(server, answers="\n\ny\n\n\n\n\n")
-    assert code == 0, out
-    assert chosen(server)["catalogue"] == "runs" and chosen(server).get("album-pass") == "off", out
-
-
 def test_soulseek_chosen_with_the_installers_flag_is_set_up_by_the_real_command(server: Path) -> None:
     """The whole way: the server's own list, `encore addon choose`, `encore soulseek setup`, the server's operation. Encore's slskd is stood in for by its sign
     of life only."""
@@ -209,23 +194,7 @@ def test_real_albums_already_on_shows_its_warning_and_only_a_typed_yes_accepts_i
     assert code == 0, out
     assert out.index("written into the file on your disk") > out.index("Real albums"), "the warning, under its name"
     assert accepted(server, "album-pass") is None and "album-pass" not in chosen(server), "Enter changes and records nothing"
-    code, out, _ = choose(server, answers="\n\n\nyes\n\n\n\n")
+    code, out, _ = choose(server, answers="\n\nyes\n\n\n\n")
     assert code == 0 and accepted(server, "album-pass") == 1, out
     code, out, _ = choose(server, answers="\n\n\n\n\n\n\n")
     assert "written into the file on your disk" not in out, "once accepted, it is not shown again"
-
-
-def test_the_terminal_list_says_real_albums_is_on_once_accepted_although_the_pictures_are_off(server: Path) -> None:
-    from encore_server.db import Database
-
-    store = HostSettings(Database(server / "data" / "encore.db"))
-    store.put("addon.catalogue", "off", "command")
-
-    def state() -> str:
-        out = io.StringIO()
-        assert cli.command(["addon", "cards"], settings=Settings(data_dir=server / "data"), out=out, err=io.StringIO()) == 0
-        return next(line.split("\x1f")[2] for line in out.getvalue().splitlines() if line.startswith("album-pass\x1f"))
-
-    assert state() == "off", "nobody said yes: switching the pictures on will not start it"
-    store.accept("album-pass", 1, "p_owner")
-    assert state() == "on", "it was accepted: it comes back with the pictures"

@@ -11,7 +11,7 @@ import json
 from dataclasses import replace
 from typing import Any
 
-from .addons import ADDONS, RUNS
+from .addons import ADDONS, OFF, RUNS, by_id
 from .config import Settings
 from .db import Database
 from .ids import now_ms
@@ -90,8 +90,22 @@ class HostSettings:
         return {str(r["key"])[len(KEY_PREFIX) :]: str(r["value"]) for r in rows}
 
 
+def _hold_real_albums(settings: Settings, db: Database) -> None:
+    """The catalogue was a switch once. Where it was off, Real albums did nothing; now that the catalogue is always on, it would start writing album names into the
+    person's files although nobody accepted its warning. So it is stored off, once, unless a choice or a yes is there already."""
+    store = HostSettings(db)
+    stored = store.addon_states()
+    before = stored.get("catalogue")
+    was_off = before == OFF if before in (OFF, RUNS) else settings.catalogue_was_off
+    album_pass = by_id("album-pass")
+    assert album_pass is not None
+    if was_off and "album-pass" not in stored and store.accepted_version("album-pass") != album_pass.risk_text_version:
+        store.put(addon_key("album-pass"), OFF, "server")
+
+
 def overlay(settings: Settings, db: Database) -> Settings:
     """The settings the server runs with: the environment's, with the Host's stored choices put over the add-ons that are built and that the server reads at start."""
+    _hold_real_albums(settings, db)
     chosen = HostSettings(db).addon_states()
     changes: dict[str, Any] = {}
     for addon in ADDONS:

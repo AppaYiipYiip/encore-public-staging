@@ -9,7 +9,6 @@ from . import (
     auto_update,
     away,
     backups,
-    catalogue,
     federation,
     lossless,
     lyrics,
@@ -22,7 +21,6 @@ from .model import OFF, RUNS, STATES, YOURS, AddOn, Card
 
 ADDONS: tuple[AddOn, ...] = (
     youtube.ADDON,
-    catalogue.ADDON,
     album_pass.ADDON,
     music_server.ADDON,
     music_web_page.ADDON,
@@ -46,8 +44,12 @@ ADDONS: tuple[AddOn, ...] = (
 )
 
 
+#: Ids that were add-ons once and are always on now: a stored choice for one is ignored, and naming one does nothing (old installers, old commands).
+RETIRED = frozenset({"catalogue"})
+
+
 def by_id(addon_id: str) -> AddOn | None:
     return next((a for a in ADDONS if a.id == addon_id), None)
 
 
-__all__ = ["ADDONS", "OFF", "RUNS", "STATES", "YOURS", "AddOn", "Card", "by_id"]
+__all__ = ["ADDONS", "OFF", "RETIRED", "RUNS", "STATES", "YOURS", "AddOn", "Card", "by_id"]
