@@ -107,4 +107,28 @@ void main() {
         containsAll(['First Song', 'Second Song']));
     expect(await db.select(db.albums).get(), hasLength(3));
   });
+
+  test(
+      'an empty album listing on the new-files path keeps a small library\'s albums',
+      () async {
+    encore.addRef('First Song', 'Bench Artist',
+        album: 'Bench Album', fileId: 'nd-1');
+    await engine.run(reason: SyncReason.manual);
+    expect(
+        await (db.select(db.albums)..where((a) => a.deletedAtMs.isNull()))
+            .get(),
+        hasLength(2));
+
+    music
+      ..artists = []
+      ..albums = [];
+    await engine.takeNewFiles();
+
+    expect(
+        await (db.select(db.albums)..where((a) => a.deletedAtMs.isNull()))
+            .get(),
+        hasLength(2),
+        reason:
+            'the new-files path only adds; a missing disk must not wipe albums');
+  });
 }

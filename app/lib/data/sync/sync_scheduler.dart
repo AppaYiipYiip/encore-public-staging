@@ -378,10 +378,14 @@ class SyncScheduler {
     } else {
       _scheduleProbe(_nextProbeDelay());
     }
-    if (_filesAgain) {
-      _filesAgain = false;
-      filesChanged();
-    }
+    _drainFilesAgain();
+  }
+
+  /// A files.changed that arrived while a pass or a probe was working is pulled now that the work has ended, cancelled or not.
+  void _drainFilesAgain() {
+    if (!_filesAgain) return;
+    _filesAgain = false;
+    filesChanged();
   }
 
   /// User/pull-to-refresh or after a local mutation.
@@ -446,18 +450,17 @@ class SyncScheduler {
         _scheduleNextForeground();
         _quietProbes = 0;
         _scheduleProbe(_nextProbeDelay());
-        if (_filesAgain) {
-          _filesAgain = false;
-          filesChanged();
-        }
+        _drainFilesAgain();
       case SyncCancelled():
         _setStatus(_status.copyWith(isSyncing: false, clearProgress: true));
+        _drainFilesAgain();
       case SyncBusy():
         // The other engine (the background job) is syncing: it writes the same
         // database, so the screen updates by itself. Keep the normal rhythm.
         _setStatus(_status.copyWith(isSyncing: false, clearProgress: true));
         _scheduleNextForeground();
         _scheduleProbe(_probeDelay);
+        _drainFilesAgain();
       case SyncFailed(:final failure, :final browseFailure, :final browseRan):
         _consecutiveFailures++;
         Log.info('scheduler',
@@ -487,6 +490,7 @@ class SyncScheduler {
           // (docs/23, B4).
           _scheduleNextForeground();
         }
+        _drainFilesAgain();
     }
   }
 
