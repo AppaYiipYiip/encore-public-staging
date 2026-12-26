@@ -762,7 +762,7 @@ def test_songs_from_soulseek_are_turned_on_by_tap_read_and_yes(own_server: tuple
 
 
 def test_skip_takes_back_the_whole_answer_also_what_it_hid_on_the_other_page(server: Server) -> None:
-    """Switching the pictures off hides Suggestions, which needs them, on the next page. Skip is not a "no": Suggestions must still be on there."""
+    """Switching the pictures off and then skipping the page is not a "no" to anything: Suggestions, on the next page, must still be on."""
     with Browser(EXECUTABLE) as browser:  # type: ignore[arg-type]
         sign_in_page(browser, server, "marwa", "pw-marwa")
         browser.wait("document.querySelector('.arail')")

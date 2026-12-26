@@ -59,7 +59,8 @@ def test_switching_off_what_others_need_switches_them_off_with_it(rig: TestClien
     done = choose(rig, owner, {"catalogue": "off"})
     assert done.status_code == 200, done.text
     found = {i["id"]: i for i in done.json()["items"]}
-    assert [found[i]["state"] for i in ("catalogue", "album-pass", "recommendations")] == ["off"] * 3
+    assert [found[i]["state"] for i in ("catalogue", "album-pass")] == ["off"] * 2
+    assert found["recommendations"]["state"] == "runs", "the shelves can do without the catalogue"
     assert done.json()["selfRestart"] is False and done.json()["restarting"] is False, "no server process here to restart"
     assert found["catalogue"]["restartNeeded"] is True
 
@@ -77,7 +78,7 @@ def test_nothing_is_stored_when_one_of_the_switches_cannot_be(rig: TestClient) -
         assert refused.status_code in (400, 404, 409, 422), (states, refused.text)
         assert items(rig, owner)["lyrics"]["state"] == "runs", states
     choose(rig, owner, {"catalogue": "off"})
-    refused = choose(rig, owner, {"recommendations": "runs"})
+    refused = choose(rig, owner, {"album-pass": "runs"}, riskTextVersions={"album-pass": 1})
     assert refused.status_code == 409 and "Pictures, search and artist pages" in refused.text
 
 
@@ -260,7 +261,7 @@ def stored(app: Any) -> dict[str, str]:
 
 
 def test_saving_with_nothing_changed_stores_nothing_that_nobody_chose(tmp_path: Path) -> None:
-    """`.env` has the pictures off; Real albums and Suggestions need them. Nothing the Host did not change may be stored, or they stay off when `.env` is
+    """`.env` has the pictures off; Real albums needs them. Nothing the Host did not change may be stored, or they stay off when `.env` is
     turned back on."""
     app = make_app(tmp_path, catalogue=False)[1]
     with TestClient(app, client=PROXY) as client:

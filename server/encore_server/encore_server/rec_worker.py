@@ -59,9 +59,14 @@ class SuggestionWorker:
         self._thread = threading.Thread(target=self._loop, name="suggestions", daemon=True)
         self._thread.start()
 
-    def stop(self, timeout: float = 5.0) -> None:
+    def ask_to_stop(self) -> None:
+        """Tells the loop to end and does not wait: what was half made is made again at the next start."""
         self._stop.set()
         self._wake.set()
+
+    def stop(self, timeout: float = 5.0) -> None:
+        """Ends the loop and waits for it: it asks the catalogue and writes the database, which are closed after."""
+        self.ask_to_stop()
         if self._thread is not None:
             self._thread.join(timeout)
 
@@ -126,6 +131,8 @@ class SuggestionWorker:
         except _Stopped:
             return
         except Exception:  # noqa: BLE001 - one person's trouble must not stop everybody's, or come round again at once
+            if self._stop.is_set():
+                return  # the server is stopping and took something away from under the pass: no fault of this person's shelves
             log.exception("suggestions for %s could not be made", person)
             self._defer(person, now)
             return

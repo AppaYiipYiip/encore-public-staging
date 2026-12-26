@@ -11,8 +11,7 @@ ADDON = AddOn(
     states=(RUNS, OFF),
     default=RUNS,
     running=switch("recommendations"),
-    needs=("catalogue",),
     setting="recommendations",
     feature="radio",
-    card=Card(name="Suggestions", line="Mixes made for each person, and radio from any song.", icon="sparkle", page=2, order=3),
+    card=Card(name="Suggestions", line="Mixes from each person's listening. Radio also needs Pictures and search.", icon="sparkle", page=2, order=3),
 )
