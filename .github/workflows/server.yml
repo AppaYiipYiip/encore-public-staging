@@ -122,8 +122,14 @@ jobs:
       - name: Say how big the image is
         run: |
           echo "unpacked, bytes: $(docker image inspect --format '{{.Size}}' localhost:5000/encore-server:ci)"
-          curl -sf -H 'Accept: application/vnd.docker.distribution.manifest.v2+json, application/vnd.oci.image.manifest.v1+json' \
-            http://localhost:5000/v2/encore-server/manifests/ci | jq -r '"downloaded, bytes: \([.layers[].size] | add)"'
+          manifest() {
+            curl -sf "http://localhost:5000/v2/encore-server/manifests/$1" -H 'Accept: application/vnd.oci.image.index.v1+json, application/vnd.docker.distribution.manifest.list.v2+json, application/vnd.oci.image.manifest.v1+json, application/vnd.docker.distribution.manifest.v2+json'
+          }
+          found=$(manifest ci)
+          # An index (the image and its attestation) points at the image's own manifest.
+          amd64=$(jq -r 'first(.manifests[]? | select(.platform.architecture == "amd64") | .digest) // empty' <<<"$found")
+          if [ -n "$amd64" ]; then found=$(manifest "$amd64"); fi
+          jq -r '"downloaded, bytes: \([.layers[].size] | add)"' <<<"$found"
           docker history --format '{{.Size}}\t{{.CreatedBy}}' localhost:5000/encore-server:ci | grep web_app
       - name: Install by the ${{ matrix.door }} door and walk the first run
         run: sudo bash server/encore_server/tests/e2e/install_e2e.sh ${{ matrix.door }} localhost:5000/encore-server ci ${{ matrix.door == 'browser' && 'web-app' || 'no-web-app' }}

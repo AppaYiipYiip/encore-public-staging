@@ -54,7 +54,8 @@ jobs:
     # and the base image, not to test the code again.
     if: github.event_name == 'push'
     runs-on: ubuntu-26.04
-    timeout-minutes: 15
+    # A guard against a hung run, as in server.yml: the suite takes 10 to 15 minutes.
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
