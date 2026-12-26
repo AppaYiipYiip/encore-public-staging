@@ -123,6 +123,9 @@ final sessionProvider = FutureProvider<ServerSession?>((ref) async {
     credentialStore: ref.watch(credentialStoreProvider),
   );
   ref.onDispose(() => unawaited(session.dispose()));
+  // In a browser the address takes longer to prove itself (the signature is checked in JavaScript), and what is asked before that is
+  // lost: the picture ticket, the device sign-in, the saved playback.
+  if (kIsWeb) await session.whenAddressKnown();
   return session;
 });
 

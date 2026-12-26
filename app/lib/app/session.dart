@@ -681,10 +681,7 @@ class ServerSession {
       scheduler.start();
       _startLive();
       unawaited(_learnAddresses());
-      // In a browser proving the address takes longer (the signature is checked in JavaScript): a ticket asked before that is lost.
-      unawaited(kIsWeb
-          ? whenAddressKnown().then((_) => covers.ensure())
-          : covers.ensure());
+      unawaited(covers.ensure());
       return;
     }
     unawaited(_detectAndUpgrade());
