@@ -76,6 +76,12 @@ RUN_TRIES = "lossless.run.tries"  # names tried in place of a taken one
 RUN_BAN = "lossless.run.ban"  # the time of the last ban message acted on
 RUN_KEYS = (RUN_NAME, RUN_PASSWORD, RUN_MADE, RUN_SHARE, RUN_FOLDER, RUN_KEY, RUN_WEB_USER, RUN_WEB_PASSWORD, RUN_STARTS)
 SEARCHES = "lossless.searches"  # when searches were made, and for what (their digest)
+ACTIVITY = (
+    "lossless.activity"  # how often: searches, found, refusals, waits, bans. The owner sees them; the pace is tuned from them
+)
+ACTIVITY_NAMES = ("searches", "found", "refusals", "waits", "bans")
+#: **The one setting of the search pace**: seconds between searches once a few quick ones are spent. It starts slow, and doubles after a ban.
+PACE = "lossless.search_every_s"
 
 #: What can be shared. Never a default: the person picks.
 SHARE_CHOICES = ("nothing", "downloads", "folder", "library")
@@ -85,8 +91,9 @@ SOULSEEK_HOST = "vps.slsknet.org:2271"
 #: Soulseek's own limit for a name: 1 to 30 printable ASCII characters, no space at either end.
 MAX_NAME = 30
 MAX_PASSWORD = 128
-#: Soulseek stops an account that searches too fast. A few quick searches for a person who taps, then one in thirty seconds, and never the same one twice in ten minutes.
-SEARCH_BURST, SEARCH_WINDOW_S, SEARCH_REPEAT_S = 3, 90, 10 * 60
+#: Soulseek stops an account that searches too fast. A few quick searches for a person who taps, then one every [PACE] seconds, and never the same one twice in
+#: ten minutes.
+SEARCH_BURST, SEARCH_EVERY_S, SEARCH_EVERY_MAX_S, SEARCH_REPEAT_S = 3, 30, 5 * 60, 10 * 60
 #: A sign-in nobody answers is Soulseek being down or a temporary ban: stopping for this long is what it asks.
 PAUSE_S = 30 * 60
 NO_ANSWER_S = 3 * 60
@@ -607,6 +614,8 @@ class Lossless:
             return
         if banned is not None:
             settings.put(RUN_BAN, banned, "server")
+            self._count("bans")
+            settings.put(PACE, str(min(SEARCH_EVERY_MAX_S, self.search_every_s() * 2)), "server")  # slower from now on
             self._pause_now("ban")
             return
         stored = settings.get_many(RUN_NAME, RUN_MADE, RUN_SIGNED, RUN_TRIES)
@@ -780,6 +789,7 @@ class Lossless:
             "library": {"ok": library_folder.ok, "words": library_folder.words},
             "downloadsCommand": "sudo encore soulseek downloads /path/to/slskd/downloads",
             "counts": self.counts(),
+            "activity": {**self.activity(), "searchEveryS": self.search_every_s()},
             "requests": self.requests(),
         }
 
@@ -1013,6 +1023,7 @@ class Lossless:
             self._set(row["ref"], "failed", "This song was searched for a moment ago. Ask again in 10 minutes.", detail)
             return
         if pace == "wait":
+            self._count("waits", detail)
             self._set(
                 row["ref"],
                 "queued",
@@ -1029,6 +1040,7 @@ class Lossless:
             return
         search = client.start_search(text)
         self._searched(text)
+        self._count("searches")
         self._set(
             row["ref"], "searching", "Looking for it on Soulseek.",
             {"search": search, "started": detail["started"], "queue": [], "why": "", "mode": self.mode()},
@@ -1037,17 +1049,44 @@ class Lossless:
     def _searches(self) -> list[tuple[int, str]]:
         try:
             stored = json.loads(HostSettings(self._db).get(SEARCHES) or "[]")
-            return [(int(at), str(what)) for at, what in stored if self._now() - int(at) < SEARCH_REPEAT_S * 1000]
+            keep = max(SEARCH_REPEAT_S, SEARCH_BURST * self.search_every_s())
+            return [(int(at), str(what)) for at, what in stored if self._now() - int(at) < keep * 1000]
         except (ValueError, TypeError):
             return []
 
     def _pace(self, text: str, *, again: bool) -> str | None:
         """`wait` while searches come too fast, `repeat` for the same search within ten minutes (unless [again]: slskd was stopped under it), else `None`."""
         made = self._searches()
-        if not again and any(what == _digest(text) for _, what in made):
+        if not again and any(what == _digest(text) and self._now() - at < SEARCH_REPEAT_S * 1000 for at, what in made):
             return "repeat"
-        recent = sum(1 for at, _ in made if self._now() - at < SEARCH_WINDOW_S * 1000)
+        window = SEARCH_BURST * self.search_every_s()
+        recent = sum(1 for at, _ in made if self._now() - at < window * 1000)
         return "wait" if recent >= SEARCH_BURST else None
+
+    def search_every_s(self) -> int:
+        try:
+            return max(1, int(HostSettings(self._db).get(PACE) or SEARCH_EVERY_S))
+        except ValueError:
+            return SEARCH_EVERY_S
+
+    # ------------------------------------------------------------ what is counted
+
+    def activity(self) -> dict[str, int]:
+        try:
+            stored = json.loads(HostSettings(self._db).get(ACTIVITY) or "{}")
+            return {name: int(stored.get(name, 0)) for name in ACTIVITY_NAMES}
+        except (ValueError, TypeError, AttributeError):
+            return dict.fromkeys(ACTIVITY_NAMES, 0)
+
+    def _count(self, name: str, detail: dict[str, Any] | None = None) -> None:
+        """One more of [name]; with [detail], once for that request only."""
+        if detail is not None:
+            if name in detail.setdefault("counted", []):
+                return
+            detail["counted"].append(name)
+        counts = self.activity()
+        counts[name] += 1
+        HostSettings(self._db).put(ACTIVITY, json.dumps(counts), "server")
 
     def _searched(self, text: str) -> None:
         HostSettings(self._db).put(SEARCHES, json.dumps([*self._searches(), (self._now(), _digest(text))][-40:]), "server")
@@ -1079,6 +1118,7 @@ class Lossless:
                 detail,
             )
             return
+        self._count("found")
         self._next(row["ref"], detail)
 
     def _next(self, ref_id: str, detail: dict[str, Any]) -> None:
@@ -1101,6 +1141,7 @@ class Lossless:
                 detail["queue"].pop(0)
                 detail["why"] = str(problem)
                 detail["refused"] = detail.get("refused", 0) + 1
+                self._count("refusals")
                 continue
             detail["queue"].pop(0)
             detail.update({"current": {**current, "ours": ours}, "bytes": 0, "moved": self._now()})
@@ -1133,6 +1174,7 @@ class Lossless:
             said_no = f"{state} {transfer.get('exception') if transfer else ''}"
             if any(sign in said_no for sign in ("Rejected", "not shared", "Banned")):
                 detail["refused"] = detail.get("refused", 0) + 1
+                self._count("refusals")
             self._cancel(detail)
             self._next(row["ref"], detail)
             return
@@ -1144,6 +1186,8 @@ class Lossless:
             self._cancel(detail)
             self._next(row["ref"], detail)
             return
+        if "Queued" in state:
+            self._count("waits", detail)  # waiting for a turn at the other person's
         percent = min(99, done * 100 // current["size"])
         said = f"Downloading: {percent}%." if done else "Waiting for the person sharing it to send it."
         self._set(row["ref"], "downloading", said, detail)

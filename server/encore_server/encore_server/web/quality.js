@@ -57,6 +57,25 @@ function libraryCard(counts) {
   );
 }
 
+// What Soulseek has done for this server so far: what the pace of searching is judged by.
+function activityCard(activity) {
+  return el(
+    "div",
+    { class: "card", "data-card": "activity" },
+    el("h2", {}, "Soulseek so far"),
+    el(
+      "div",
+      { class: "figures" },
+      figure(activity.searches, "searches"),
+      figure(activity.found, "songs found"),
+      figure(activity.refusals, "refusals"),
+      figure(activity.waits, "waits"),
+      figure(activity.bans, "ban messages"),
+    ),
+    el("p", { class: "muted" }, `After a few quick ones, Encore searches at most once every ${activity.searchEveryS} seconds.`),
+  );
+}
+
 export function renderQuality(main) {
   const head = el(
     "div",
@@ -70,6 +89,7 @@ export function renderQuality(main) {
   );
   const problem = el("p", { class: "error", role: "alert" });
   const library = el("div", {});
+  const seen = el("div", {});
   const connection = el("div", { class: "hlist one" });
   const switchCard = el("div", { class: "card", "data-card": "switch" });
   const getCard = el("div", { class: "card", "data-card": "get", hidden: true });
@@ -100,7 +120,7 @@ export function renderQuality(main) {
   main.replaceChildren(
     head,
     problem,
-    el("div", { class: "cols" }, el("div", {}, switchCard, getCard, asked, own), el("div", {}, library, connection)),
+    el("div", { class: "cols" }, el("div", {}, switchCard, getCard, asked, own), el("div", {}, library, connection, seen)),
   );
 
   let timer = null;
@@ -117,6 +137,7 @@ export function renderQuality(main) {
   function show(status) {
     latest = status;
     library.replaceChildren(libraryCard(status.counts));
+    seen.replaceChildren(...(status.mode === "off" && !status.activity.searches ? [] : [activityCard(status.activity)]));
     if (document.activeElement !== address) address.value = status.address;
     key.placeholder = status.keySet ? "Saved. Leave empty to keep it" : "";
     // opened by itself once, for a person who uses their own; after that it stays as they left it

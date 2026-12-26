@@ -375,7 +375,7 @@ def test_every_service_of_the_install_compose_rotates_its_logs() -> None:
     compose = (DEPLOY / "compose.yaml").read_text(encoding="utf-8")
     parts = re.split(r"(?m)^  ([a-z][a-z0-9-]*):$", compose)
     services = dict(zip(parts[1::2], parts[2::2], strict=False))
-    assert set(services) == {"navidrome", "encore-server"}, "the services are read, not assumed"
+    assert set(services) == {"navidrome", "slskd", "encore-server"}, "the services are read, not assumed"
     for name, block in services.items():
         assert "logging:" in block, f"{name} has a logging block"
         assert "driver: json-file" in block, f"{name} keeps Docker's own driver"
@@ -483,6 +483,7 @@ die() { echo "die: $*"; exit 1; }
 ok() { echo "ok: $*"; }
 guard_password_key() { :; }
 wait_answers() { :; }
+note() { echo "note: $*"; }
 docker() { echo "docker $*" >>"$DIR/calls"; }
 """
     body = "\n".join(
@@ -491,6 +492,7 @@ docker() { echo "docker $*" >>"$DIR/calls"; }
             settings_block(DEPLOY / "encore"),
             stubs,
             function("dc"),
+            function("dc_up"),
             function("holds_more_than_downloads"),
             function("soulseek_downloads"),
             f'soulseek_downloads "{shell_path(folder)}"',
@@ -529,6 +531,7 @@ die() { echo "die: $*"; exit 1; }
 ok() { echo "ok: $*"; }
 guard_password_key() { :; }
 wait_answers() { :; }
+note() { echo "note: $*"; }
 docker() { echo "docker $*" >>"$DIR/calls"; }
 """
     body = "\n".join(
@@ -537,6 +540,7 @@ docker() { echo "docker $*" >>"$DIR/calls"; }
             settings_block(DEPLOY / "encore"),
             stubs,
             function("dc"),
+            function("dc_up"),
             function("holds_more_than_downloads"),
             function("soulseek_downloads"),
             f'soulseek_downloads "{folder}"',
@@ -546,3 +550,27 @@ docker() { echo "docker $*" >>"$DIR/calls"; }
     assert done.returncode != 0 and "die:" in done.stdout, (done.stdout, done.stderr)
     assert not (install / "compose.soulseek.yaml").exists() and not (install / "calls").exists()
     assert (install / ".env").read_text(encoding="utf-8") == env, "a refusal changes nothing"
+
+
+@pytest.mark.parametrize(
+    ("fails", "started", "code"), [("", ["up -d"], 0), ("slskd", ["up -d", "up -d navidrome encore-server"], 0), ("all", None, 1)]
+)
+def test_a_soulseek_program_that_cannot_be_started_never_stops_the_rest(
+    tmp_path: Path, fails: str, started: list[str] | None, code: int
+) -> None:
+    """`dc_up`: everything, else everything but slskd (its image may not have downloaded), else a failure for the caller to say."""
+    calls = tmp_path / "calls"
+    body = "\n".join(
+        [
+            "set -Eeuo pipefail",
+            'note() { echo "note: $*"; }',
+            f'dc() {{ echo "$*" >>"{shell_path(calls)}"; [ "{fails}" != all ] || return 1; [ "{fails}" != slskd ] || [ $# -gt 2 ]; }}',
+            function("dc_up"),
+            "dc_up",
+        ]
+    )
+    done = subprocess.run([BASH, "-c", body], capture_output=True, text=True, encoding="utf-8", check=False, timeout=60)
+    assert done.returncode == code, done.stderr
+    if started is not None:
+        assert calls.read_text(encoding="utf-8").splitlines() == started
+    assert ("Soulseek program could not be started" in done.stdout) is (fails == "slskd")

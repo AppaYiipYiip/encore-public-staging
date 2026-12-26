@@ -197,6 +197,12 @@ def _soulseek(argv: Sequence[str], db: Database, settings: Settings, stdin: Text
         print(status["library"]["words"], file=out)
         counts = status["counts"]
         print(f"Your library: {counts['lossless']} lossless, {counts['other']} not, {counts['unknown']} unknown", file=out)
+        seen = status["activity"]
+        print(
+            f"Soulseek so far: {seen['searches']} searches, {seen['found']} found, {seen['refusals']} refusals, {seen['waits']} waits,"
+            f" {seen['bans']} ban messages (one search every {seen['searchEveryS']} s)",
+            file=out,
+        )
         for item in status["requests"][:10]:
             print(f"  {item['artist']} - {item['title']}: {item['words']}", file=out)
         return 0
