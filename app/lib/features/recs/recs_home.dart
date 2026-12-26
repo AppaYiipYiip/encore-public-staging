@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../app/navigation.dart';
 import '../../data/encore/recs_models.dart';
 import '../../design/tokens.dart';
+import '../ai/ai_label.dart';
 import '../common/cover_art.dart';
 import '../common/widgets.dart';
 import 'recs_actions.dart';
@@ -63,7 +64,7 @@ class _Shelf extends ConsumerWidget {
           return _Card(
             cover: album.coverUrl,
             title: album.title,
-            subtitle: album.artistName,
+            subtitle: aiFirst(album.ai, [album.artistName]).join(' • '),
             onTap: () => Nav.catalogueAlbum(context, album),
           );
         }
@@ -71,7 +72,7 @@ class _Shelf extends ConsumerWidget {
         return _Card(
           cover: song.cover,
           title: song.title,
-          subtitle: song.artist,
+          subtitle: aiFirst(song.ai, [song.artist]).join(' • '),
           onTap: () => unawaited(playRecs(ref, shelf.songs,
               startIndex: i, sourceName: shelf.title, id: shelf.id)),
           onLongPress: () => unawaited(showRecMenu(ref, song)),
