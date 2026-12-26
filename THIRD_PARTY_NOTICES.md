@@ -10,6 +10,7 @@ services and the checks that are still open are in [`docs/25-licences-and-third-
 | Flutter and the Dart SDK | BSD-3-Clause |
 | Dart packages listed in `app/pubspec.yaml` (audio, database, state, HTTP, notifications, downloads, QR, colours, secure storage, ...) | mostly MIT, BSD-3-Clause or Apache-2.0; the full licence text of every package is shown in the app under Settings, on Flutter's open-source licences page |
 | `cryptography` (Dart) | Apache-2.0 |
+| `multicast_dns` (Dart; looks for a server on this Wi-Fi, not used in the browser) | BSD-3-Clause |
 | Figtree typeface (`app/assets/fonts`) | SIL Open Font Licence 1.1, text in `app/assets/fonts/OFL.txt` |
 | SQLite for the browser app (`app/web/sqlite3.wasm`, the unchanged file of release `sqlite3-3.5.2` of github.com/simolus3/sqlite3.dart, SHA-256 `13d3f11d05b39ba0618a7115fb41640a5d48b6300f5d3f325f554b42bd6688a4`) | SQLite is public domain; the build and bindings are MIT |
 
@@ -20,6 +21,7 @@ services and the checks that are still open are in [`docs/25-licences-and-third-
 | FastAPI, Starlette, uvicorn | MIT, BSD-3-Clause, BSD-3-Clause |
 | `pyrage` (Python; wraps the `rage` library, the age file format) | MIT |
 | `cryptography` (Python) | Apache-2.0 or BSD-3-Clause |
+| `zeroconf` (Python; announces this server on the local network) | LGPL-2.1-or-later |
 | Pillow (cleans an uploaded picture before it is kept) | HPND (Historical Permission Notice and Disclaimer) |
 | mutagen (audio tags) | GPL-2.0-or-later (compatible with GPL-3.0) |
 | yt-dlp | The Unlicense |
