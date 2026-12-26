@@ -15,6 +15,7 @@ import logging
 import os
 import re
 import threading
+import time
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -101,31 +102,61 @@ FONT_PATH = re.compile(r"^(roboto|noto[a-z0-9]{0,60})/v[0-9]{1,3}/[A-Za-z0-9_-]{
 _FONT_HOST = "https://fonts.gstatic.com/s/"
 _FONT_FILE_LIMIT = 16 * 1024 * 1024
 _FONT_FOLDER_LIMIT = 256 * 1024 * 1024
+#: The names as the built script lists them (the engine's own list of the fonts it can ask for).
+_LISTED_FONT = re.compile(r"(?:roboto|noto[a-z0-9]{0,60})/v[0-9]{1,3}/[A-Za-z0-9_.-]{1,200}\.(?:ttf|otf|woff2)")
+#: How long a font that could not be had is not asked for again, and how long a request waits for its turn to ask.
+_AGAIN_AFTER_S = 60.0
+_TURN_WAIT_S = 10.0
 
 
 class FallbackFonts:
     """The fonts the engine needs for letters Figtree does not have (Chinese, Arabic, emoji): fetched once by the server, kept in its data folder, so a browser never
-    speaks to Google. Only names of the shape above, only from that one host, bounded in size."""
+    speaks to Google. The address is public, so only the names the served build itself lists are ever asked for, only from that one host, bounded in size."""
 
-    def __init__(self, folder: Path, client: httpx.Client | None = None) -> None:
+    def __init__(self, folder: Path, build: Path, client: httpx.Client | None = None) -> None:
         self.folder = folder
+        self._script = build / "main.dart.js"
         self._http = client or httpx.Client(timeout=httpx.Timeout(20.0, connect=5.0), follow_redirects=False)
         self._turns = threading.BoundedSemaphore(4)
+        self._lock = threading.Lock()
+        self._listed: tuple[str, frozenset[str]] | None = None
+        self._failed: dict[str, float] = {}
+
+    def _names(self) -> frozenset[str]:
+        """The font names of the build being served, read again when the build changes."""
+        try:
+            stat = self._script.stat()
+            tag = f"{stat.st_mtime_ns:x}-{stat.st_size:x}"
+            with self._lock:
+                if self._listed is None or self._listed[0] != tag:
+                    text = self._script.read_text(encoding="utf-8", errors="replace")
+                    self._listed = (tag, frozenset(_LISTED_FONT.findall(text)))
+                return self._listed[1]
+        except OSError:
+            return frozenset()
 
     def get(self, path: str) -> bytes | None:
-        if FONT_PATH.fullmatch(path) is None:
+        if FONT_PATH.fullmatch(path) is None or path not in self._names():
             return None
         kept = self.folder / path.replace("/", "__")
         if kept.is_file():
             return kept.read_bytes()
-        with self._turns:
-            try:
-                answer = self._http.get(_FONT_HOST + path)
-            except httpx.HTTPError as error:
-                log.info("a font for the browser app could not be fetched: %s", type(error).__name__)
-                return None
+        failed = self._failed.get(path)
+        if failed is not None and time.monotonic() - failed < _AGAIN_AFTER_S:
+            return None
+        if not self._turns.acquire(timeout=_TURN_WAIT_S):
+            return None
+        try:
+            answer = self._http.get(_FONT_HOST + path)
+        except httpx.HTTPError as error:
+            log.info("a font for the browser app could not be fetched: %s", type(error).__name__)
+            self._failed[path] = time.monotonic()
+            return None
+        finally:
+            self._turns.release()
         body = answer.content
         if answer.status_code != 200 or len(body) > _FONT_FILE_LIMIT:
+            self._failed[path] = time.monotonic()
             return None
         self._keep(kept, body)
         return body

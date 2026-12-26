@@ -494,7 +494,7 @@ def create_app(
     app.add_api_route("/setup", setup_routes.short_setup, methods=["GET", "HEAD"], include_in_schema=False)
     # The app in a browser (P6-02): public like the join page, because the player is used from outside too.
     app.state.web_app = web_app.WebApp(settings.web_app_dir)
-    app.state.fallback_fonts = web_app.FallbackFonts(settings.data_dir / "web_fonts")
+    app.state.fallback_fonts = web_app.FallbackFonts(settings.data_dir / "web_fonts", app.state.web_app.folder)
     app.add_api_route("/encore/play", web_app_routes.short_play, methods=["GET", "HEAD"], include_in_schema=False)
     app.add_api_route("/play", web_app_routes.short_play, methods=["GET", "HEAD"], include_in_schema=False)
     app.add_api_route("/encore/play/", web_app_routes.app_page, methods=["GET", "HEAD"], include_in_schema=False)

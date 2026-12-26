@@ -23,7 +23,9 @@ from tests.conftest import FakeVerifier, creds, says
 PROXY = ("::1", 50000)  # the connection comes from a proxy of ours, so X-Forwarded-For says who is asking
 STRANGER = {"X-Forwarded-For": "2001:db8::9"}  # a visitor from the internet (a documentation address)
 HOME = {"X-Forwarded-For": "fd00::20"}  # a visitor on the home network (a private address)
-SCRIPT = b"function main(){return 1}\n" * 200
+#: A font of the engine's list, as the built script names it.
+LISTED = "notosanssc/v37/k3kCo84MPvpLmixcA63oeAL7Iqp5IZJF9bmaG9_F.117.woff2"
+SCRIPT = b"function main(){return 1}\n" * 200 + f'f("{LISTED}");f("notosans/v1/missing.woff2");\n'.encode()
 
 
 @pytest.fixture()
@@ -109,13 +111,14 @@ def _fonts(rig: TestClient, folder: Path, asked: list[str]) -> None:
         asked.append(str(request.url))
         return httpx.Response(404) if "missing" in str(request.url) else httpx.Response(200, content=b"wOF2font")
 
-    rig.app.state.fallback_fonts = web_app.FallbackFonts(folder, httpx.Client(transport=httpx.MockTransport(answer)))
+    build = rig.app.state.web_app.folder
+    rig.app.state.fallback_fonts = web_app.FallbackFonts(folder, build, httpx.Client(transport=httpx.MockTransport(answer)))
 
 
 def test_a_font_is_asked_of_the_font_host_once_and_then_kept(rig: TestClient, tmp_path: Path) -> None:
     asked: list[str] = []
     _fonts(rig, tmp_path / "fonts", asked)
-    path = "notosanssc/v37/k3kCo84MPvpLmixcA63oeAL7Iqp5IZJF9bmaG9_F.117.woff2"
+    path = LISTED
     for _ in range(2):
         answer = rig.get(f"/encore/play/fallback-fonts/{path}", headers=HOME)
         assert answer.status_code == 200 and answer.content == b"wOF2font" and answer.headers["content-type"] == "font/woff2"
@@ -196,3 +199,20 @@ def test_the_picture_route_is_no_way_to_fetch_any_address(client: TestClient, mo
 def test_a_picture_is_asked_at_the_size_on_screen(url: str, asked: str) -> None:
     assert media.at_size(url, 256) == asked
     assert media.at_size(url, None) == url
+
+
+def test_a_stranger_cannot_make_the_server_ask_for_a_font_the_build_does_not_name(rig: TestClient, tmp_path: Path) -> None:
+    asked: list[str] = []
+    _fonts(rig, tmp_path / "fonts", asked)
+    made_up = ("notosans/v1/madeup.woff2", "roboto/v99/x.woff2", LISTED.replace(".117.", ".118."))
+    for name in made_up:
+        assert rig.get(f"/encore/play/fallback-fonts/{name}", headers=STRANGER).status_code == 404
+    assert asked == []
+
+
+def test_a_font_that_could_not_be_had_is_not_asked_for_again_at_once(rig: TestClient, tmp_path: Path) -> None:
+    asked: list[str] = []
+    _fonts(rig, tmp_path / "fonts", asked)
+    for _ in range(3):
+        assert rig.get("/encore/play/fallback-fonts/notosans/v1/missing.woff2", headers=HOME).status_code == 404
+    assert len(asked) == 1
