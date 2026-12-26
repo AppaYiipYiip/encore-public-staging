@@ -6,18 +6,21 @@
 **What a page holds:** the catalogue's songs, mixed with songs this server already has by the same artists (only the ones the person may see:
 `library.visible_to`), each song once, at most [PER_ARTIST] of one artist and never two of them in a row while another artist waits. A song the
 server has comes as its ref; a catalogue song comes in the catalogue's shape and **no ref is made for it here** (B-126): the app resolves it only when
-it is about to be queued. Nothing is asked of YouTube here.
+it is about to be queued. Nothing is asked of YouTube here. What the person said no to, or blocks, is left out (`rec_feedback.py`).
 """
 
 from __future__ import annotations
 
 import random
 import sqlite3
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from . import library, refs
 from .errors import ApiError
 from .textnorm import artist_key, artist_parts, is_unknown_artist, title_key, version_signature
+
+if TYPE_CHECKING:
+    from .rec_feedback import Hidden
 
 #: The most songs of one artist on a page (the seed's own artist included).
 PER_ARTIST = 3
@@ -25,7 +28,7 @@ PER_ARTIST = 3
 OWNED_EVERY = 3
 
 
-def _artist(name: str) -> str:
+def artist_fold(name: str) -> str:
     """A name as two artist names are compared here: the shared fold, without a leading "the"."""
     key = artist_key(name)
     return key[4:] if key.startswith("the ") else key
@@ -33,7 +36,7 @@ def _artist(name: str) -> str:
 
 def song_key(artist: str, title: str) -> str:
     """What makes two rows one song on a radio: the lead artist, the title and which version it is."""
-    return f"{_artist(artist)}|{title_key(title)}|{' '.join(sorted(version_signature(title)))}"
+    return f"{artist_fold(artist)}|{title_key(title)}|{' '.join(sorted(version_signature(title)))}"
 
 
 def seed_artists(ref: dict[str, Any]) -> list[str]:
@@ -46,8 +49,8 @@ def seed_artists(ref: dict[str, Any]) -> list[str]:
 
 
 def same_artist(names: list[str], other: str) -> bool:
-    wanted = {_artist(n) for n in names}
-    return _artist(other) in wanted
+    wanted = {artist_fold(n) for n in names}
+    return artist_fold(other) in wanted
 
 
 def owned_by(conn: sqlite3.Connection, person: str, names: list[str]) -> list[dict[str, Any]]:
@@ -67,12 +70,12 @@ def owned_by(conn: sqlite3.Connection, person: str, names: list[str]) -> list[di
     return list(found.values())
 
 
-def _explicit_ok(conn: sqlite3.Connection, person: str) -> bool:
+def explicit_ok(conn: sqlite3.Connection, person: str) -> bool:
     row = conn.execute("SELECT explicit_ok FROM person WHERE id = ?", (person,)).fetchone()
     return row is not None and bool(row["explicit_ok"])
 
 
-def _known_explicit(conn: sqlite3.Connection, description: dict[str, Any]) -> bool:
+def known_explicit(conn: sqlite3.Connection, description: dict[str, Any]) -> bool:
     """Is the ref the app would get for this description marked explicit (a clean listing resolves to the server's explicit copy)?"""
     try:
         row = refs.find(conn, refs.parse_item(description))
@@ -99,7 +102,7 @@ def _without_explicit(
         [
             c
             for c in catalogue_songs
-            if not c["explicit"] and of_song(c) not in banned and not _known_explicit(conn, c["description"])
+            if not c["explicit"] and of_song(c) not in banned and not known_explicit(conn, c["description"])
         ],
     )
 
@@ -111,6 +114,7 @@ def page(
     catalogue_songs: list[dict[str, Any]],
     *,
     first: bool,
+    hidden: Hidden | None = None,
     rng: random.Random | None = None,
 ) -> list[dict[str, Any]]:
     """The items of one page: `{"ref": ...}` (the server has it) or `{"track": ...}` (the catalogue's shape, with the `explicit` flag taken
@@ -118,8 +122,11 @@ def page(
     names = seed_artists(seed)
     on_page = [c["artists"][0]["name"] for c in catalogue_songs if c["artists"]]
     owned = owned_by(conn, person, [*(names if first else []), *on_page])
-    if not _explicit_ok(conn, person):
+    if not explicit_ok(conn, person):
         owned, catalogue_songs = _without_explicit(conn, owned, catalogue_songs)
+    if hidden is not None:  # what the person said no to, and what they block (rec_feedback.py)
+        owned = [r for r in owned if not hidden.song(r["artists"], r["title"])]
+        catalogue_songs = [c for c in catalogue_songs if not hidden.song([a["name"] for a in c["artists"]], c["title"])]
     catalogue_songs = [{k: v for k, v in c.items() if k != "explicit"} for c in catalogue_songs]
     (rng or random.Random()).shuffle(owned)
 
@@ -128,7 +135,7 @@ def page(
 
     def take(artist: str, title: str) -> bool:
         key = song_key(artist, title)
-        who = _artist(artist)
+        who = artist_fold(artist)
         if key in seen or count.get(who, 0) >= PER_ARTIST:
             return False
         seen.add(key)
@@ -152,17 +159,17 @@ def page(
     while mine or fresh:
         source = mine if mine and (len(mixed) % OWNED_EVERY == OWNED_EVERY - 1 or not fresh) else fresh
         mixed.append(source.pop(0))
-    return _spread(mixed, after=str(seed["artists"][0]) if first else "")
+    return spread(mixed, after=str(seed["artists"][0]) if first else "")
 
 
-def _spread(songs: list[tuple[str, dict[str, Any]]], *, after: str) -> list[dict[str, Any]]:
+def spread(songs: list[tuple[str, dict[str, Any]]], *, after: str) -> list[dict[str, Any]]:
     """The same songs, in the same order as far as possible, without the same artist twice in a row while another artist is waiting."""
     waiting = list(songs)
     out: list[dict[str, Any]] = []
-    last = _artist(after)
+    last = artist_fold(after)
     while waiting:
-        index = next((i for i, (artist, _) in enumerate(waiting) if _artist(artist) != last), 0)
+        index = next((i for i, (artist, _) in enumerate(waiting) if artist_fold(artist) != last), 0)
         artist, item = waiting.pop(index)
-        last = _artist(artist)
+        last = artist_fold(artist)
         out.append(item)
     return out

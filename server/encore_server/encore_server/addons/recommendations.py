@@ -7,7 +7,7 @@ from .model import OFF, RUNS, YOURS, AddOn, switch  # noqa: F401
 ADDON = AddOn(
     id="recommendations",
     title="Suggestions",
-    summary="Song radio: from any song, play on with songs like it. Made for you and Smart Shuffle come later.",
+    summary="Made for you: mixes and shelves from each person's own plays and likes. And song radio: play on with songs like any song.",
     states=(RUNS, OFF),
     default=RUNS,
     running=switch("recommendations"),

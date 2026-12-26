@@ -67,6 +67,7 @@ from .notifications import Notifications
 from .prepare import Preparer
 from .quiet import InFlight, InFlightMiddleware
 from .real_paths import RealPaths
+from .rec_worker import SuggestionWorker
 from .ref_janitor import RefJanitor
 from .request_id import RequestIdMiddleware
 from .request_id import of as request_id_of
@@ -266,6 +267,8 @@ def create_app(
     # The outside lyrics source (REQ-PLR-15): made only when the Host has the add-on on, so a server with it off never even holds a client to
     # it. A test gives its own client; nothing is asked until a phone asks for a song.
     lyrics_service = LyricsService(database, lyrics_client) if settings.lyrics else None
+    # "Made for you" (shelves.py): a pass of its own makes each person's shelves, so that opening Home never waits on the catalogue.
+    suggestions = SuggestionWorker(database, catalogue, youtube=youtube is not None) if settings.recommendations else None
     # The ONE gate to the catalogue: every look-up of this server that has no client of its own (the cover finder, the artist finder, the keeper's cover and its album question)
     # goes through it, and so do the routes. Taken away again when the server stops (a test makes many apps in one process). Made BEFORE the keeper, which asks through it.
     deezer.install(catalogue.client)
@@ -390,6 +393,8 @@ def create_app(
                 import_watch.start()
             jam_watch.start()
             lossless_worker.start()
+            if suggestions is not None:
+                suggestions.start()
         # The Host's sign of life in the log: uvicorn's own start and stop lines are kept out with its handshake lines, which name the caller (__main__).
         log.info("Encore server %s started (port %d)", __version__, settings.port)
         try:
@@ -404,6 +409,8 @@ def create_app(
 
             lossless_worker.ask_to_stop()  # not waited for: see stopping.py
             jam_watch.stop(timeout=room())
+            if suggestions is not None:
+                suggestions.stop(timeout=room())  # before the catalogue it asks is closed
             if import_watch is not None:
                 import_watch.stop(timeout=room())
             if keep_watch is not None:
@@ -447,6 +454,7 @@ def create_app(
         artist_finder=artist_finder,
         catalogue=catalogue,
         lyrics=lyrics_service,
+        suggestions=suggestions,
         lossless=lossless,
         make_owner_account=make_owner_account or default_owner_account,
         helper=helper or HelperClient.from_settings(settings),
