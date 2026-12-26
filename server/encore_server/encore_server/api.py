@@ -277,7 +277,7 @@ def create_app(
     # "Made for you" (shelves.py): a pass of its own makes each person's shelves, so that opening Home never waits on the catalogue.
     suggestions = SuggestionWorker(database, catalogue, youtube=youtube is not None) if settings.recommendations else None
     # Which artist each held song with a catalogue number is by, for the songs' "reported as AI" (ai_artists.py).
-    song_artists = SongArtistWorker(database, catalogue)
+    song_artists = SongArtistWorker(database, catalogue, settings.music_dir)
     # The ONE gate to the catalogue: every look-up of this server that has no client of its own (the cover finder, the artist finder, the keeper's cover and its album question)
     # goes through it, and so do the routes. Taken away again when the server stops (a test makes many apps in one process). Made BEFORE the keeper, which asks through it.
     deezer.install(catalogue.client)

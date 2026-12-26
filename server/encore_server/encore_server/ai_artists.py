@@ -10,8 +10,9 @@ docs/20 section 9 says how an artist gets on it). "Not AI" from either of the fi
 number (`song_ref.deezer_id`), so the artist of each such song is asked once, quietly (`SongArtistWorker`), and kept in `catalogue_song_artist`.
 
 **That song number is only a claim.** A phone names it when it describes a song, and it lands on a held song matched by its name, so it can be wrong,
-or put there on purpose. The artist counts only when the catalogue's song of that number is the held song: the same lead artist, title and version,
-and a length the server knows, within 2 s. A song with no catalogue number, no known length or no such agreement carries no label.
+or put there on purpose. So is the LENGTH on a ref: a phone fills a missing one. The artist counts only when the catalogue's song of that number is the
+held song: the same lead artist, title and version, and the length of the server's OWN copy of the song, read from the file, within 2 s. A song with
+no catalogue number, no readable file or no such agreement carries no label.
 """
 
 from __future__ import annotations
@@ -32,6 +33,8 @@ from .catalogue import Catalogue
 from .db import Database
 from .deezer import Budget, BudgetSpent, LookupUnavailable, NotInCatalogue
 from .ids import new_id, now_ms
+from .keeper.tagging import file_length_ms
+from .place import trusted_file
 from .recs import artist_fold
 from .refs import lead_artist
 from .textnorm import is_unknown_artist, title_key, version_signature
@@ -218,8 +221,9 @@ def forget(conn: sqlite3.Connection, person: str | None, artist: str) -> None:
 # ------------------------------------------------------------------------------------------------ which artist a held song is by
 
 
-def _artist_of(ref: sqlite3.Row, song: Mapping[str, Any]) -> str:
-    """The catalogue's artist of the held song [ref], or "" when its catalogue [song] does not show that it IS this song."""
+def _artist_of(ref: sqlite3.Row, length_ms: int, song: Mapping[str, Any]) -> str:
+    """The catalogue's artist of the held song [ref], or "" when its catalogue [song] does not show that it IS this song. [length_ms] is the length
+    of the server's own file: never the ref's, which may be what a phone said."""
     lead = lead_artist(ref["artists"])
     if is_unknown_artist(lead) or not song["artists"]:
         return ""
@@ -231,7 +235,7 @@ def _artist_of(ref: sqlite3.Row, song: Mapping[str, Any]) -> str:
         and title_key(song["title"]) == title_key(ref["title"])
         and version_signature(song["title"]) == version_signature(ref["title"])
         and song["durationMs"] is not None
-        and abs(song["durationMs"] - ref["duration_ms"]) <= LENGTH_TOLERANCE_MS
+        and abs(song["durationMs"] - length_ms) <= LENGTH_TOLERANCE_MS
     )
     return str(credit["id"]) if same else ""
 
@@ -244,6 +248,7 @@ class SongArtistWorker:
         self,
         db: Database,
         catalogue: Catalogue,
+        music_dir: Path,
         *,
         first_s: float = 45.0,
         pause_s: float = 2.0,
@@ -252,6 +257,7 @@ class SongArtistWorker:
     ) -> None:
         self._db = db
         self._catalogue = catalogue
+        self._music = music_dir
         self._first, self._pause, self._idle, self._batch = first_s, pause_s, idle_s, batch
         self._stop = threading.Event()
         self._thread: threading.Thread | None = None
@@ -294,9 +300,10 @@ class SongArtistWorker:
             rows = [
                 row
                 for row in conn.execute(
-                    # a song with no known length cannot be shown to be the catalogue's: it waits until the server knows one
-                    "SELECT r.id, r.deezer_id, r.title, r.artists, r.duration_ms FROM song_ref r"
-                    " WHERE r.deezer_id IS NOT NULL AND r.duration_ms IS NOT NULL AND NOT EXISTS"
+                    # only a song the server has a file of, at a checked place: without one there is nothing of its own to compare
+                    "SELECT r.id, r.deezer_id, r.title, r.artists, f.id AS file, f.path FROM song_ref r JOIN song_file f ON f.id ="
+                    " (SELECT id FROM song_file WHERE ref = r.id AND path_real = 1 AND path IS NOT NULL AND missing_since IS NULL"
+                    " ORDER BY preferred DESC, added_at DESC, id LIMIT 1) WHERE r.deezer_id IS NOT NULL AND NOT EXISTS"
                     " (SELECT 1 FROM catalogue_song_artist c WHERE c.ref = r.id AND c.deezer_song_id = r.deezer_id)"
                     " ORDER BY r.created_at DESC, r.id LIMIT ?",
                     (self._batch + len(left_alone),),
@@ -315,9 +322,16 @@ class SongArtistWorker:
             artist = ""
             # ASCII digits only, as the cover finder asks (the number goes into an address)
             if re.fullmatch(r"[0-9]{1,20}", number):
+                path = trusted_file(self._db, self._music, str(row["file"]), str(row["path"]))
+                length = file_length_ms(path) if path is not None else None
+                if length is None:
+                    self._strikes[number] = (
+                        STRIKES  # not readable just now: nothing is remembered, and it is left until a restart
+                    )
+                    continue
                 try:
                     song = self._catalogue.pass_song(number, budget=budget, wait_s=20.0)
-                    artist = _artist_of(row, song) if song is not None else ""
+                    artist = _artist_of(row, length, song) if song is not None else ""
                     self._answered += 1
                 except NotInCatalogue:
                     self._answered += 1

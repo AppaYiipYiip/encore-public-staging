@@ -11,6 +11,7 @@ import fnmatch
 import json
 import re
 import tomllib
+import wave
 from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
@@ -171,8 +172,27 @@ def held(rig: Rig, title: str, song_number: int, artist_number: str) -> str:
     ref = rig.add(title, "The Lanterns")
     with rig.db.tx() as conn:
         conn.execute("UPDATE song_ref SET deezer_id = ? WHERE id = ?", (str(song_number), ref))
+    give_file(rig, ref)
     rig.upstream.extra[f"/track/{song_number}"] = catalogue_song(song_number, title, artist_number)
     return ref
+
+
+def give_file(rig: Rig, ref: str, seconds: int = 200) -> None:
+    """The server's own copy of a song: a real (silent) sound file in the music folder, at a checked place."""
+    folder = Path(rig.services.settings.music_dir)
+    folder.mkdir(parents=True, exist_ok=True)
+    with wave.open(str(folder / f"{ref}.wav"), "wb") as sound:
+        sound.setnchannels(1)
+        sound.setsampwidth(1)
+        sound.setframerate(100)
+        sound.writeframes(b"\x80" * (seconds * 100))
+    with rig.db.tx() as conn:
+        conn.execute("UPDATE song_file SET path = ?, path_real = 1 WHERE ref = ?", (f"{ref}.wav", ref))
+        if not conn.execute("SELECT 1 FROM song_file WHERE ref = ?", (ref,)).fetchone():
+            conn.execute(
+                "INSERT INTO song_file (id, ref, path, path_real, source, preferred, added_at) VALUES (?, ?, ?, 1, 'library', 1, 1)",
+                (f"sf_{ref}", ref, f"{ref}.wav"),
+            )
 
 
 def catalogue_song(number: int, title: str, artist_number: str = REPORTED, *, seconds: int = 200) -> dict[str, Any]:
@@ -180,7 +200,7 @@ def catalogue_song(number: int, title: str, artist_number: str = REPORTED, *, se
 
 
 def worker(rig: Rig) -> SongArtistWorker:
-    return SongArtistWorker(rig.db, rig.services.catalogue, pause_s=0.0)
+    return SongArtistWorker(rig.db, rig.services.catalogue, Path(rig.services.settings.music_dir), pause_s=0.0)
 
 
 def ids_of(items: list[dict[str, Any]]) -> set[str]:
@@ -263,6 +283,9 @@ def test_a_song_number_a_phone_names_marks_nothing_unless_the_catalogue_song_is_
         rig.upstream.extra[f"/track/{number}"] = catalogue_song(number, theirs)
         sent.append({"title": title, "artists": [artist], "deezerId": str(number), **({"durationMs": length} if length else {})})
     made = rig.client.post(f"{V1}/refs/resolve", params=creds("nina"), json={"songs": sent}).json()["items"]
+    for ref in made:
+        if ref["title"] != "No Length":  # that one the server has no file of
+            give_file(rig, ref["id"], seconds=claims[int(ref["deezerId"])][2] // 1000)
     worker(rig).run_once()
     seen = rig.client.post(f"{V1}/refs/lookup", params=creds("marwa"), json={"ids": [r["id"] for r in made]}).json()["items"]
     assert {r["title"]: r.get("ai") for r in seen} == {
@@ -272,6 +295,21 @@ def test_a_song_number_a_phone_names_marks_nothing_unless_the_catalogue_song_is_
         "No Length": None,
         "Truly Theirs": FLAG,
     }
+
+
+def test_a_length_a_phone_gave_is_no_evidence(rig: Rig) -> None:
+    """A held song with no length takes one, and a song number, from a namesake's description: the check must not compare the catalogue with itself."""
+    real = rig.add("Glass", "The Lanterns")
+    with rig.db.tx() as conn:
+        conn.execute("UPDATE song_ref SET duration_ms = NULL WHERE id = ?", (real,))
+    give_file(rig, real, seconds=260)
+    rig.upstream.extra["/track/2100"] = catalogue_song(2100, "Glass")
+    theirs = {"title": "Glass", "artists": ["The Lanterns"], "durationMs": 200_000, "deezerId": "2100"}
+    for _ in range(2):
+        made = rig.client.post(f"{V1}/refs/resolve", params=creds("nina"), json={"songs": [theirs]}).json()["items"]
+        assert made[0]["id"] == real and made[0]["durationMs"] == 200_000, "the description is taken, as it is for any song"
+    worker(rig).run_once()
+    assert "ai" not in get(rig, f"refs/{real}")
 
 
 # ------------------------------------------------------------------------------------------------ who wins, and whose business it is
@@ -330,6 +368,7 @@ def test_one_persons_switch_is_theirs_alone_and_off_to_begin_with(rig: Rig) -> N
 def test_song_artists_are_asked_once_and_never_while_nobody_is_marked(rig: Rig, monkeypatch: pytest.MonkeyPatch) -> None:
     held(rig, "Lantern Held", 2000, REPORTED)
     unknown = rig.add("No Such Song", "The Lanterns")
+    give_file(rig, unknown)
     with rig.db.tx() as conn:
         conn.execute("UPDATE song_ref SET deezer_id = '4040' WHERE id = ?", (unknown,))
     monkeypatch.setattr(ai_artists, "listed", lambda: a_list())
@@ -347,6 +386,7 @@ def test_song_artists_are_asked_once_and_never_while_nobody_is_marked(rig: Rig, 
 def test_song_artists_are_kept_and_not_asked_again(rig: Rig) -> None:
     held(rig, "Lantern Held", 2000, REPORTED)
     unknown = rig.add("No Such Song", "The Lanterns")
+    give_file(rig, unknown)
     with rig.db.tx() as conn:
         conn.execute("UPDATE song_ref SET deezer_id = '4040' WHERE id = ?", (unknown,))
     worker(rig).run_once()
@@ -364,6 +404,7 @@ def test_a_song_number_the_catalogue_keeps_refusing_does_not_stop_the_others(rig
     # an error answer that is no sign the catalogue is unwell: it rests nobody, and it comes every time
     rig.upstream.extra["/track/7000"] = {"error": {"code": 500, "message": "no"}}
     odd = rig.add("Odd Number", "The Lanterns")
+    give_file(rig, odd)
     with rig.db.tx() as conn:
         conn.execute("UPDATE song_ref SET deezer_id = ?, created_at = created_at + 2000 WHERE id = ?", ("\u0661\u0662", odd))
         conn.execute("UPDATE song_ref SET created_at = created_at + 1000 WHERE id = ?", (bad,))
