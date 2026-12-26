@@ -185,6 +185,10 @@ void main() {
           reason: 'an apostrophe joins letters, as in artistMatch');
     });
 
+    test('finds a typo in a non-Latin name without transliterating it', () {
+      expect(index(['Лунный Ветер']).find('лунный ветре'), ['Лунный Ветер']);
+    });
+
     test('the closest first, then the order of the library; at most [limit]',
         () {
       final names = index(['Jinjir', 'Jonjer', 'Jinjer', 'Jenjer', 'Janjer']);
@@ -274,14 +278,14 @@ void main() {
       expect(folded, 2, reason: 'the name and the typed words');
     });
 
-    test('5,000 names are scanned within the 10 ms budget', () {
+    test('20,000 names are scanned within the 40 ms budget', () {
       final random = Random(7);
       String name() => String.fromCharCodes(
           [for (var i = 0; i < 9; i++) 97 + random.nextInt(26)]);
       // The worst case for the length filter: every name has the length of the query.
-      final names = [for (var i = 0; i < 5000; i++) name()];
+      final names = [for (var i = 0; i < 20000; i++) name()];
       final built = index(names);
-      // The first search folds the 5,000 names once (about 100 ms in a debug run, which is why it is kept); it is not what is timed.
+      // The first search folds the names once, which is not what is timed.
       built.find('warmup');
       var best = 1 << 30;
       for (var run = 0; run < 7; run++) {
@@ -290,10 +294,10 @@ void main() {
         sw.stop();
         best = min(best, sw.elapsedMicroseconds);
       }
-      // The budget is 10 ms; a run takes about 1.5 ms here (JIT). The best of 7 runs after a warm-up is taken, so that a busy machine
+      // The budget scales linearly from 5,000 names at 10 ms. The best of 7 runs after a warm-up is taken, so that a busy machine
       // does not make it flaky: what it guards is that the scan is a loop over folded keys and not a fold, a query or an all-pairs
       // comparison per name.
-      expect(best, lessThan(10000), reason: 'best of 7 runs: $best us');
+      expect(best, lessThan(40000), reason: 'best of 7 runs: $best us');
     });
   });
 

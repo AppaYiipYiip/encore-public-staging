@@ -109,4 +109,11 @@ void main() {
           'cover:7:al-1:${CoverSize.large}');
     });
   });
+
+  test('in a browser an outside picture is cached per size', () {
+    const url = 'https://i.ytimg.com/vi/abcdefghijk/mqdefault.jpg';
+    expect(CoverSize.key(7, url, CoverSize.small, web: true),
+        isNot(CoverSize.key(7, url, CoverSize.large, web: true)));
+    expect(CoverSize.key(7, url, CoverSize.large, web: false), 'url:$url');
+  });
 }
