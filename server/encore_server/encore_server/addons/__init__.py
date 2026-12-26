@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
+
 from . import (
     album_pass,
     auto_update,
@@ -16,7 +18,7 @@ from . import (
     recommendations,
     youtube,
 )
-from .model import OFF, RUNS, STATES, YOURS, AddOn
+from .model import OFF, RUNS, STATES, YOURS, AddOn, Card
 
 ADDONS: tuple[AddOn, ...] = (
     youtube.ADDON,
@@ -24,7 +26,17 @@ ADDONS: tuple[AddOn, ...] = (
     album_pass.ADDON,
     music_server.ADDON,
     music_web_page.ADDON,
-    lossless.ADDON,
+    # its card is written here; the page offers it only where the add-on lets Encore run Soulseek itself (`runs`)
+    replace(
+        lossless.ADDON,
+        card=Card(
+            name="Songs from Soulseek",
+            line="Lossless copies of songs, from a network of people sharing files.",
+            icon="share",
+            page=1,
+            order=2,
+        ),
+    ),
     away.ADDON,
     backups.ADDON,
     federation.ADDON,
@@ -38,4 +50,4 @@ def by_id(addon_id: str) -> AddOn | None:
     return next((a for a in ADDONS if a.id == addon_id), None)
 
 
-__all__ = ["ADDONS", "OFF", "RUNS", "STATES", "YOURS", "AddOn", "by_id"]
+__all__ = ["ADDONS", "OFF", "RUNS", "STATES", "YOURS", "AddOn", "Card", "by_id"]

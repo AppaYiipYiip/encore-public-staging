@@ -8,9 +8,11 @@ from typing import Any
 
 from fastapi import APIRouter, Depends, Request
 from fastapi.responses import JSONResponse
+from starlette.background import BackgroundTask
 
 from ..addons import AddOn
 from ..auth import Principal
+from ..errors import ApiError
 from ..ops import addon as ops_addon
 from .common import API_PREFIX, _ok, get_principal, json_body, refuse_public, require_owner, services
 
@@ -27,7 +29,40 @@ def running_by(request: Request) -> ops_addon.Running:
 @router.get("/admin/addons")
 def list_addons(request: Request, _: None = Depends(refuse_public), p: Principal = Depends(get_principal)) -> JSONResponse:
     require_owner(p)
-    return _ok({"items": ops_addon.list_addons(services(request).db, running_by(request))})
+    return _ok(_listing(request))
+
+
+def _listing(request: Request) -> dict[str, Any]:
+    svc = services(request)
+    return {
+        "items": ops_addon.list_addons(svc.db, running_by(request), svc.settings.data_dir),
+        "selfRestart": getattr(request.app.state, "restart", None) is not None,
+        "restartHow": "sudo encore restart",
+    }
+
+
+@router.post("/admin/addons/choose")
+def choose_addons(
+    request: Request,
+    _: None = Depends(refuse_public),
+    p: Principal = Depends(get_principal),
+    body: dict[str, Any] = Depends(json_body),
+) -> JSONResponse:
+    """The cards: stores several switches together, then restarts the server by itself when something is waiting for it (it reads these when it starts). Where it
+    cannot restart itself, `restartNeeded` stays on the items and `restartHow` says what to type."""
+    require_owner(p)
+    states, versions = body.get("states"), body.get("riskTextVersions", {})
+    if not isinstance(states, dict) or not isinstance(versions, dict):
+        raise ApiError("validation", "Send the switches as states.")
+    ops_addon.choose(services(request).db, running_by(request), states, by=p.person_id, risk_text_versions=versions)
+    log.info("add-ons chosen by %s: %s", p.person_id, ", ".join(f"{k}={v}" for k, v in states.items()) or "no change")
+    listing = _listing(request)
+    restart = getattr(request.app.state, "restart", None)
+    restarting = restart is not None and any(i["restartNeeded"] for i in listing["items"])
+    answer = _ok({**listing, "restarting": restarting})
+    if restart is not None and restarting:
+        answer.background = BackgroundTask(restart)  # after the answer is sent
+    return answer
 
 
 @router.put("/admin/addons/{addon_id}")

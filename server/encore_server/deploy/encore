@@ -1128,7 +1128,8 @@ COMPOSE
 cmd_addon() {
     need_root addon
     case "${1:-}" in
-        "" | help) die "Use:  encore addon list   or   encore addon ID runs|yours|off [--risk-version N]" ;;
+        "" | help) die "Use:  encore addon list | choose [--with NAMES] [--without NAMES]   or   encore addon ID runs|yours|off [--risk-version N]" ;;
+        choose) shift; addon_choose "$@" ;;
         list) shift; dc exec -T encore-server python -m encore_server op addon list "$@" ;;
         *)
             local id="$1" state="${2:-}" accept=0 skip=0 arg rest=()
@@ -1150,6 +1151,157 @@ cmd_addon() {
             dc exec -T encore-server python -m encore_server op addon set "$id" "$@"
             ;;
     esac
+}
+
+# `encore addon choose`: the cards of the browser as a question list (REQ-INS-15), or answered by --with and --without. What there is to choose, its words and its warnings come from the
+# server's own list (`op addon cards`); nothing here keeps a copy. A warning is never accepted by pressing Enter.
+choose_say_card() { printf '\n  %s\n    %s\n' "$1" "$2"; }
+# One line from the person, from the terminal (ENCORE_TTY in a test). Empty when nobody can be asked.
+choose_read() {
+    local answer=""
+    [ -n "$CHOOSE_TTY" ] || { printf ''; return 0; }
+    printf '  %s ' "$1" >&2
+    read -r answer <&7 || true
+    printf '%s' "$answer"
+}
+choose_off_by() { # ID NEEDS: is something this card needs off (as chosen so far)?
+    local need
+    for need in ${2//,/ }; do case " $CHOOSE_OFF_NOW " in *" $need "*) return 0 ;; esac; done
+    return 1
+}
+# The server's warning, then an explicit yes. Succeeds only on that.
+choose_accept() { # TEXT
+    printf '\n%s\n\n' "$1" | fold -s -w 78 | sed 's/^/    /'
+    [ "$(choose_read 'Type yes to turn it on [no]:')" = yes ]
+}
+# Soulseek has its own command, which shows its warning, has the accepting sentence typed out and asks its questions: the one place that does. It gets the terminal
+# (never the list this is reading), and a refusal there leaves the rest of the choices as they are.
+choose_soulseek() {
+    local -a extra=()
+    [ "$CHOOSE_ACCEPT" != 1 ] || extra+=(--accept-responsibility)
+    [ -z "$CHOOSE_SHARE" ] || extra+=(--share "$CHOOSE_SHARE")
+    if [ -n "$CHOOSE_TTY" ]; then
+        (cmd_soulseek setup ${extra[@]+"${extra[@]}"} <&7) || note "Songs from Soulseek was left off."
+    elif [ "$CHOOSE_ACCEPT" = 1 ]; then
+        (cmd_soulseek setup "${extra[@]}" </dev/null) || note "Songs from Soulseek was left off."
+    else
+        note "Songs from Soulseek was left off. Without a person at the keyboard, read its warning (sudo encore soulseek setup) and add  --accept-responsibility"
+    fi
+}
+
+addon_choose() {
+    local with="" without="" ask=1 nobody=0 cards id kind state needs version risk name line unread want answer
+    local -a args=()
+    CHOOSE_SHARE="" CHOOSE_ACCEPT=0
+    while [ $# -gt 0 ]; do
+        case "$1" in
+            --with) with+=" ${2:?--with needs a name}"; shift ;;
+            --without) without+=" ${2:?--without needs a name}"; shift ;;
+            --accept-responsibility) CHOOSE_ACCEPT=1 ;;
+            --no-questions) nobody=1 ;;
+            --share) CHOOSE_SHARE="${2:?--share needs a value}"; shift ;;
+            *) die "Use:  encore addon choose [--with NAMES] [--without NAMES] [--accept-responsibility] [--share WHAT]" ;;
+        esac
+        shift
+    done
+    with="${with//,/ }"; without="${without//,/ }"
+    [ -z "$with$without" ] || ask=0
+    CHOOSE_TTY="${ENCORE_TTY:-}"
+    if [ "$nobody" = 1 ]; then
+        CHOOSE_TTY=""
+    elif [ -z "$CHOOSE_TTY" ]; then
+        if [ -t 0 ]; then CHOOSE_TTY=/dev/stdin; elif { : </dev/tty; } 2>/dev/null; then CHOOSE_TTY=/dev/tty; fi
+    fi
+    if [ "$ask" = 1 ] && [ -z "$CHOOSE_TTY" ]; then die "Nobody can be asked here. Use  --with NAMES  and  --without NAMES."; fi
+    if [ -n "$CHOOSE_TTY" ]; then exec 7<"$CHOOSE_TTY"; fi
+    cards="$(dc exec -T encore-server python -m encore_server op addon cards </dev/null)" || die "Encore is not running: start it with  sudo encore start"
+
+    # a name that is not on the list is refused before anything is changed ("soulseek" is what a person calls it)
+    local known=" "
+    while IFS=$'\x1f' read -r id kind _; do
+        known+="$id "
+        [ "$kind" != soulseek ] || known+="soulseek "
+    done <<<"$cards"
+    for want in $with $without; do
+        case "$known" in *" $want "*) ;; *) die "This server offers nothing called '$want' to choose. The names are:${known}" ;; esac
+    done
+
+    CHOOSE_OFF_NOW=" "
+    while IFS=$'\x1f' read -r id kind state needs version risk name line unread; do
+        [ -n "$id" ] || continue
+        want=""
+        if [ "$ask" = 0 ]; then
+            case " $with " in *" $id "*) want=on ;; esac
+            case " $without " in *" $id "*) want=off ;; esac
+            if [ "$kind" = soulseek ]; then
+                case " $with " in *" soulseek "*) want=on ;; esac
+                case " $without " in *" soulseek "*) want=off ;; esac
+            fi
+        fi
+        if [ "$kind" = computer ]; then
+            if [ "$ask" = 1 ] || [ -n "$want" ]; then
+                choose_say_card "$name ($state)" "$line"
+                if [ "$id" = away ]; then note "Switched on the computer:  sudo encore funnel on  (or off)"; else note "Switched on the computer:  sudo encore autobackup on  (or off)"; fi
+            fi
+            continue
+        fi
+        if [ "$kind" = cannot ]; then
+            if [ "$ask" = 1 ] || [ -n "$want" ]; then
+                choose_say_card "$name" "$line"
+                note "Not possible on this server."
+            fi
+            continue
+        fi
+        if [ "$ask" = 1 ]; then
+            # what needs something that is off is not offered
+            if choose_off_by "$id" "$needs"; then CHOOSE_OFF_NOW+="$id "; continue; fi
+            choose_say_card "$name" "$line"
+            if [ "$unread" = 1 ]; then
+                # on without anybody's yes: its warning first. Only the typed word is a yes; Enter leaves things as they are and records nothing
+                printf '\n%s\n\n' "$risk" | fold -s -w 78 | sed 's/^/    /'
+                answer="$(choose_read 'On. Keep it on? Type yes to accept this, n to turn it off, Enter to decide later:')"
+                case "$answer" in
+                    [Nn]*) want=off ;;
+                    yes) want=on; args+=(--risk "$id:$version") ;;
+                    *) want=on ;;
+                esac
+            elif [ "$state" = on ]; then
+                answer="$(choose_read 'On. Keep it on? [Y/n]:')"
+                case "$answer" in [Nn]*) want=off ;; *) want=on ;; esac
+            else
+                answer="$(choose_read 'Off. Turn it on? [y/N]:')"
+                case "$answer" in [Yy]*) want=on ;; *) want=off ;; esac
+            fi
+        fi
+        [ -n "$want" ] || continue
+        if [ "$want" = off ]; then CHOOSE_OFF_NOW+="$id "; fi
+        [ "$want" != "$state" ] || continue
+        if [ "$want" = on ] && [ -n "$risk" ] && [ "$kind" != soulseek ]; then
+            if ! { [ -n "$CHOOSE_TTY" ] && choose_accept "$risk"; }; then
+                [ -n "$CHOOSE_TTY" ] || printf '\n%s\n\n' "$risk" | fold -s -w 78 | sed 's/^/    /'
+                note "$name was left off. Once you have read the text above:  sudo encore addon $id runs --risk-version $version"
+                continue
+            fi
+        fi
+        case "$kind:$want" in
+            soulseek:on) choose_soulseek ;;
+            soulseek:off) dc exec -T encore-server python -m encore_server op addon set "$id" off </dev/null || note "$name could not be switched off." ;;
+            *) args+=("--$want" "$id"); if [ "$want" = on ] && [ -n "$risk" ]; then args+=(--risk "$id:$version"); fi ;;
+        esac
+    done <<<"$cards"
+    [ -z "$CHOOSE_TTY" ] || exec 7<&-
+
+    if [ "${#args[@]}" -eq 0 ]; then ok "Nothing else to change."; return 0; fi
+    local done_
+    done_="$(dc exec -T encore-server python -m encore_server op addon choose "${args[@]}" </dev/null)" || die "Nothing was changed."
+    printf '%s\n' "$done_" | grep -v '^restart$' || true
+    if printf '%s\n' "$done_" | grep -qx restart; then
+        guard_password_key
+        say "  … Restarting Encore so that it does this"
+        dc restart encore-server >/dev/null 2>&1 || die "Encore could not be restarted. Run  sudo encore restart"
+        wait_answers || die "Encore did not answer after the restart. See: encore logs"
+        ok "Done"
+    fi
 }
 
 # The setup page's link while the owner's account is still to be made in the browser (docs/36 section 2). Nothing when it is done, when there is no code, or when this user cannot
@@ -1180,7 +1332,7 @@ tidy_setup_code() {
 # cannot know when the last backup was made, when the away address's key ends or whether the backup key was made. It holds no secret and no path outside the install, and the
 # server reads it as untrusted input (host_status.py): an old or odd file says "this computer has not told Encore yet", never "all good".
 write_host_status() {
-    local out="$DIR/data/host-status.json" tmp now backup at="" bytes="" locked=false address key="" made="" expiry
+    local out="$DIR/data/host-status.json" nightly tmp now backup at="" bytes="" locked=false address key="" made="" expiry
     [ -d "$DIR/data" ] || return 0
     now="$(date +%s)000"
     backup="$(newest_backup)"
@@ -1197,6 +1349,8 @@ write_host_status() {
         if [ -n "$expiry" ] && key="$(date -d "$expiry" +%s 2>/dev/null)"; then key="${key}000"; else key=""; fi
     fi
     if [ -s "$BACKUP_PUB" ]; then made="$(stat -c %Y "$BACKUP_PUB")000"; fi
+    # the nightly backup, as `encore autobackup` last left it (nothing when it was never set: nobody can say)
+    case "$(env_value ENCORE_AUTOBACKUP)" in 1) nightly=true ;; 0) nightly=false ;; *) nightly="" ;; esac
     # the temporary file is made in the install's own (root-only) folder and renamed into data/: a folder the container can write is never where root creates or chmods a file
     tmp="$(mktemp "$DIR/.host-status-XXXXXX")" || return 0
     {
@@ -1204,6 +1358,7 @@ write_host_status() {
         if [ -n "$at" ]; then printf ',"lastBackup":{"at":%s,"bytes":%s,"locked":%s}' "$at" "$bytes" "$locked"; fi
         if [ -n "$address" ]; then printf ',"away":{"address":"%s"%s}' "$address" "${key:+,\"keyExpiresAt\":$key}"; fi
         if [ -n "$made" ]; then printf ',"backupKey":{"madeAt":%s}' "$made"; fi
+        if [ -n "$nightly" ]; then printf ',"nightlyBackup":%s' "$nightly"; fi
         printf '}\n'
     } >"$tmp"
     if chmod 644 "$tmp" && mv -f -- "$tmp" "$out"; then :; else rm -f -- "$tmp"; fi
@@ -1606,6 +1761,7 @@ unit_env() {
 
 remember_autobackup() {
     set_env ENCORE_AUTOBACKUP "$1"
+    write_host_status || true
 }
 
 cmd_autobackup() {

@@ -25,6 +25,7 @@ from encore_server import refs
 from encore_server.api import create_app
 from encore_server.config import Settings
 from encore_server.helper import HelperAnswer
+from encore_server.host_settings import HostSettings
 from tests.conftest import FakeVerifier
 from tests.devtools import Browser, find_browser
 from tests.slskd_fake import KEY, FakeSlskd
@@ -340,6 +341,8 @@ def test_the_first_run_page_makes_the_owner_and_lands_signed_in(fresh_server: Se
         browser.js("document.getElementById('saved').click();")
         assert browser.js("document.querySelector('button.primary').disabled") is False
         browser.js("document.querySelector('button.primary').click();")
+        # what the server should do, as cards: two pages and a page to check
+        first_run_cards(browser, server)
         # signed in on Home: the address for the app, how to add music, no invented download and nothing about one
         browser.wait("document.querySelector('#connect') && document.querySelector('.hrow')")
         assert browser.text(".amain h1") == "Home"
@@ -362,6 +365,44 @@ def test_the_first_run_page_makes_the_owner_and_lands_signed_in(fresh_server: Se
         browser.go(f"{server.base}/encore/setup")
         browser.wait("document.querySelector('.amain') || document.getElementById('user')")
         assert browser.js("location.pathname") == "/encore/admin"
+
+
+def first_run_cards(browser: Browser, server: Server) -> None:
+    browser.wait("document.querySelector('.pcard')")
+    assert "Where your songs come from" in browser.text("h1") and "Real albums" in browser.text(".cards")
+    # Soulseek's card is off until its own questions are answered; this server has no program for it, and the card says so when tapped
+    assert browser.js("document.querySelector('[data-addon=lossless]').getAttribute('aria-checked')") == "false"
+    browser.click("[data-addon=lossless]")
+    browser.wait("document.querySelector('dialog')")
+    assert "cannot run the Soulseek program" in browser.text("dialog")
+    browser.click("dialog button", "Close")
+    # what needs a card that is switched off goes with it
+    browser.click("[data-addon=catalogue]")
+    assert browser.js("document.querySelector('[data-addon=album-pass]')") is None
+    browser.click("[data-addon=lyrics]")
+    for width in (390, 1280):
+        browser.call("Emulation.setDeviceMetricsOverride", width=width, height=800, deviceScaleFactor=1, mobile=width < 500)
+        assert browser.js("document.documentElement.scrollWidth <= window.innerWidth") is True
+    browser.call("Emulation.clearDeviceMetricsOverride")
+    browser.click(".wfoot button", "Continue")
+    browser.wait("document.querySelector('[data-addon=backups]')")
+    assert browser.js("document.querySelector('[data-addon=backups]').getAttribute('role')") is None, "not a switch"
+    # a tap alone never turns a risk on
+    browser.js("document.querySelector('details').open = true")
+    browser.click("[data-addon=music-web-page]")
+    browser.wait("document.querySelector('dialog')")
+    browser.click("dialog button", "Cancel")
+    assert browser.js("document.querySelector('[data-addon=music-web-page]').getAttribute('aria-checked')") == "false"
+    browser.click(".wfoot button", "Continue")
+    browser.wait("document.querySelector('.sum')")
+    assert "Lyrics from the internet" in browser.text(".sum") and "restarts" in browser.text("#restart-note")
+    browser.click(".wfoot button", "Continue")
+    # this test server cannot restart itself: it says what to type, and the choice is stored
+    browser.wait("document.querySelector('.keybox.addr') && document.body.innerText.includes('sudo encore restart')")
+    token = browser.js("sessionStorage.getItem('encore.admin.token')")
+    states = {i["id"]: i["state"] for i in server.api("GET", "/admin/addons", token=token)["items"]}
+    assert (states["catalogue"], states["album-pass"], states["lyrics"], states["music-web-page"]) == ("off",) * 4
+    browser.click(".wfoot button", "Continue")
 
 
 # ---------------------------------------------------------------------------------------------------------------------- Backups and Away from home (slice 6b)
@@ -718,3 +759,78 @@ def test_songs_from_soulseek_are_turned_on_by_tap_read_and_yes(own_server: tuple
         browser.wait("document.getElementById('turn-on-runs')")
         lossless.reconcile()  # the server's worker does it within seconds; it is off in this test
         assert not config.exists()
+
+
+def test_skip_takes_back_the_whole_answer_also_what_it_hid_on_the_other_page(server: Server) -> None:
+    """Switching the pictures off hides Suggestions, which needs them, on the next page. Skip is not a "no": Suggestions must still be on there."""
+    with Browser(EXECUTABLE) as browser:  # type: ignore[arg-type]
+        sign_in_page(browser, server, "marwa", "pw-marwa")
+        browser.wait("document.querySelector('.arail')")
+        browser.click(".arail button", "Features")
+        browser.wait("document.querySelector('[data-addon=catalogue]')")
+        browser.click("[data-addon=catalogue]")
+        browser.click(".wfoot button", "Skip")
+        browser.wait("document.querySelector('[data-addon=backups]')")
+        assert browser.js("document.querySelector('[data-addon=recommendations]').getAttribute('aria-checked')") == "true"
+
+
+def test_the_soulseek_card_asks_its_own_questions_and_switches_it_on_and_off(own_server: tuple[Server, Any, Path]) -> None:
+    server, lossless, own = own_server
+    card = "document.querySelector('[data-addon=lossless]')"
+    with Browser(EXECUTABLE) as browser:  # type: ignore[arg-type]
+        sign_in_page(browser, server, "marwa", "pw-marwa")
+        browser.wait("document.querySelector('.arail')")
+        browser.click(".arail button", "Features")
+        browser.wait(card)
+        browser.js(f"{card}.click()")
+        browser.wait("document.querySelector('dialog.sheet input[name=share]')")
+        browser.js("document.querySelector('dialog.sheet input[value=nothing]').click()")
+        browser.click("dialog.sheet button", "I have read this and I take responsibility")
+        browser.wait(f"{card}.getAttribute('aria-checked') === 'true'")
+        assert lossless.mode() == "runs" and (own / "encore-slskd.yml").exists()
+        browser.js(f"{card}.click()")
+        browser.click(".wfoot button", "Continue")
+        browser.click(".wfoot button", "Continue")
+        browser.wait("document.querySelector('.sum')")
+        browser.click(".wfoot button", "Save")
+        browser.wait("document.body.innerText.includes('Saved.')")
+        assert lossless.mode() == "off"
+
+
+def test_real_albums_already_on_shows_its_warning_on_its_card(own_server: tuple[Server, Any, Path]) -> None:
+    server, lossless, _ = own_server
+    store = HostSettings(lossless._db)  # noqa: SLF001
+    with Browser(EXECUTABLE) as browser:  # type: ignore[arg-type]
+        sign_in_page(browser, server, "marwa", "pw-marwa")
+        browser.wait("document.querySelector('.arail')")
+        browser.click(".arail button", "Features")
+        browser.wait("document.querySelector('[data-addon=album-pass]')")
+        assert browser.js("document.querySelector('[data-addon=album-pass]').getAttribute('aria-checked')") == "true"
+        assert "written into the file on your disk" in browser.text("[data-unread=album-pass]")
+        assert store.accepted_version("album-pass") is None
+        browser.click("[data-unread=album-pass] button", "Keep it on")
+        assert browser.js("document.querySelector('[data-unread=album-pass]')") is None
+        browser.click(".wfoot button", "Continue")
+        browser.click(".wfoot button", "Continue")
+        browser.wait("document.querySelector('.sum')")
+        browser.click(".wfoot button", "Save")
+        browser.wait("document.body.innerText.includes('Saved.')")
+        assert store.accepted_version("album-pass") == 1
+        browser.wait("document.querySelector('[data-addon=album-pass]')")
+        assert browser.js("document.querySelector('[data-unread=album-pass]')") is None, "accepted: not shown again"
+
+
+def test_real_albums_once_accepted_does_not_show_off_and_then_come_on(own_server: tuple[Server, Any, Path]) -> None:
+    """Accepted earlier, and the pictures off: switching them on brings Real albums back, so its card must not have said Off all along."""
+    server, lossless, _ = own_server
+    store = HostSettings(lossless._db)  # noqa: SLF001
+    store.accept("album-pass", 1, "p_owner")
+    store.put("addon.catalogue", "off", "command")
+    with Browser(EXECUTABLE) as browser:  # type: ignore[arg-type]
+        sign_in_page(browser, server, "marwa", "pw-marwa")
+        browser.wait("document.querySelector('.arail')")
+        browser.click(".arail button", "Features")
+        browser.wait("document.querySelector('[data-addon=catalogue]')")
+        browser.click("[data-addon=catalogue]")
+        browser.wait("document.querySelector('[data-addon=album-pass]')")
+        assert browser.js("document.querySelector('[data-addon=album-pass]').getAttribute('aria-checked')") == "true"

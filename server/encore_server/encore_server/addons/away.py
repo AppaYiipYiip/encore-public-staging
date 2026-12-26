@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from .model import OFF, RUNS, YOURS, AddOn, switch  # noqa: F401
+from .model import OFF, RUNS, YOURS, AddOn, Card, switch  # noqa: F401
 
 ADDON = AddOn(
     id="away",
@@ -12,4 +12,5 @@ ADDON = AddOn(
     default=OFF,
     running=lambda settings: RUNS if settings.away_url else OFF,
     host_managed="Switched on and off on the computer with encore funnel on or off, until the helper of the admin pages exists (P3-25).",
+    card=Card(name="Away from home", line="Listen outside your house, with no router settings.", icon="globe", page=2, order=1),
 )

@@ -1729,6 +1729,18 @@ def test_a_backup_tells_the_server_what_only_the_computer_knows(tmp_path: Path) 
     assert not list(data.glob(".host-status-*")), "no half-written file is left"
 
 
+@pytest.mark.parametrize(("stored", "told"), [("1", True), ("0", False), (None, None)])
+def test_the_computer_tells_the_server_whether_it_backs_up_every_night(
+    tmp_path: Path, stored: str | None, told: bool | None
+) -> None:
+    install = Install(tmp_path, KEY_A, "nightly")
+    if stored is not None:
+        install.set_env(install.env + f"ENCORE_AUTOBACKUP={stored}\n")
+    assert install.encore("backup", "--quiet").returncode == 0
+    status = host_status.read(install.root / "data")
+    assert status is not None and status.nightly_backup is told
+
+
 def test_a_plain_backup_is_told_as_not_locked_and_an_odd_address_is_never_written(tmp_path: Path) -> None:
     install = Install(tmp_path, KEY_A, "odd")
     pwned = tmp_path / "pwned"
