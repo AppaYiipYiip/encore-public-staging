@@ -349,7 +349,7 @@ class InstantController extends Notifier<Map<String, InstantStatus>> {
   /// In a Jam the song that was tapped plays in the Jam at once: it is not fetched on this phone (the server names it, and each phone that
   /// sounds streams it). `false` outside a Jam.
   Future<bool> _intoTheJam(PlaybackFacade facade, CatalogueTrack t) async {
-    if (!ref.read(jamControllerProvider).inJam) return false;
+    if (!ref.read(jamControllerProvider).live) return false;
     await facade.playStreamed([_streamItem(t, Uri.parse('jam:${t.id}'))]);
     return true;
   }
@@ -559,7 +559,7 @@ class InstantController extends Notifier<Map<String, InstantStatus>> {
         ref.mounted &&
         generation == _generation &&
         generation == _runningGeneration &&
-        !ref.read(jamControllerProvider).inJam &&
+        !ref.read(jamControllerProvider).live &&
         facade.queue.items.isNotEmpty &&
         facade.snapshot.sourceId == 'radio:${seed.id}';
     // Songs waiting behind the one playing: while there are any, a server that is away has time to come back.

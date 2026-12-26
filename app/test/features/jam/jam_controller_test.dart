@@ -650,4 +650,89 @@ void main() {
     expect(playedTitles(), ['Song 1']);
     expect(session().together, isNull, reason: 'nobody else was in this one');
   });
+
+  group('a song added to an empty Jam plays', () {
+    Result<JamAnswer> answer(JamSnapshot jam) => Result.ok(answerOf(jam));
+
+    Future<void> inAnEmptyJam() async {
+      server.replies.add(answer(snapshot(entries: const [])));
+      await controller().start();
+      server.sent.clear();
+    }
+
+    test('also on a server that leaves it paused: Play is pressed', () async {
+      await inAnEmptyJam();
+      server.replies
+        ..add(answer(snapshot(rev: 2, entries: const [1])))
+        ..add(answer(snapshot(rev: 3, playing: true, entries: const [1])));
+      await controller().send(JamCommand.add('sr_1', 'end', queued: true));
+      expect([for (final p in server.sent) p.command.op], ['add', 'play']);
+      expect(server.sent.last.baseRev, 2, reason: 'having seen the song');
+      expect(session().jam!.playing, isTrue);
+    });
+
+    test('nothing more is asked of a server that starts it itself', () async {
+      await inAnEmptyJam();
+      server.replies
+          .add(answer(snapshot(rev: 2, playing: true, entries: const [1])));
+      await controller().send(JamCommand.add('sr_1', 'end', queued: true));
+      expect([for (final p in server.sent) p.command.op], ['add']);
+    });
+
+    test('a Jam somebody paused stays paused', () async {
+      server.replies.add(answer(snapshot(entries: const [1])));
+      await controller().start();
+      server.sent.clear();
+      server.replies.add(answer(snapshot(rev: 2, entries: const [1, 2])));
+      await controller().send(JamCommand.add('sr_2', 'end', queued: true));
+      expect([for (final p in server.sent) p.command.op], ['add']);
+    });
+
+    test('a list still arriving starts nothing by itself', () async {
+      await inAnEmptyJam();
+      server.replies.add(answer(snapshot(rev: 2, entries: const [1])));
+      await controller().send(JamCommand.add('sr_1', 'end', queued: false));
+      expect([for (final p in server.sent) p.command.op], ['add']);
+    });
+  });
+
+  group('why a friend\'s code did not work', () {
+    test('an unanswered server is not said to lack Jam', () async {
+      final quiet = ProviderContainer(overrides: [
+        jamServerProvider.overrideWith((ref) async => null),
+        jamUnansweredProvider.overrideWithValue(true),
+        jamDeviceIdProvider.overrideWithValue(() => 'dv_me'),
+      ]);
+      addTearDown(quiet.dispose);
+      quiet.listen(jamControllerProvider, (_, __) {});
+      final why =
+          await quiet.read(jamControllerProvider.notifier).join('ABCDE-FGHJK');
+      expect(why, 'Your server has not answered yet.');
+    });
+
+    test('somebody came into your own Jam meanwhile: said, not silent',
+        () async {
+      final company = snapshot(
+          entries: const [],
+          devices: [device('pn_me', 'dv_me'), device('pn_nina', 'dv_n')]);
+      server.replies.add(Result.ok(answerOf(company)));
+      await controller().start();
+      final why = await controller().join('ABCDE-FGHJK');
+      expect(why, 'You are already in a Jam. Leave it first.');
+    });
+  });
+
+  test('a code replaced on another device is no longer shown here', () async {
+    server.replies.add(
+        Result.ok(answerOf(snapshot(entries: const [1]), code: 'ABCDE-FGHJK')));
+    await controller().start();
+    expect(session().code, 'ABCDE-FGHJK');
+    channel.frames.add(LiveEvent('jam.state', {
+      'type': 'jam.state',
+      'state': snapshotJson(rev: 2, entries: const [1], codeRev: 1),
+    }));
+    await settle();
+    expect(session().jam!.rev, 2);
+    expect(session().code, isNull);
+  });
 }
