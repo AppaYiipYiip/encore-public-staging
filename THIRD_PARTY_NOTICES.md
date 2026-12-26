@@ -32,7 +32,7 @@ services and the checks that are still open are in [`docs/25-licences-and-third-
 |---------|---------|-----|
 | Navidrome | GPL-3.0 | the music server Encore builds on, talked to over HTTP |
 | Lidarr | GPL-3.0 | optional, over HTTP |
-| slskd | AGPL-3.0 | optional, over HTTP; unmodified |
+| slskd | AGPL-3.0 | optional, over HTTP; unmodified; the install pulls the project's own image (`slskd/slskd`, pinned), which runs nothing until the Host turns it on. Source: https://github.com/slskd/slskd |
 | Soularr | licence to be confirmed (open check in `docs/25`) | optional |
 | Tailscale client | BSD-3-Clause | optional, for the public address |
 
