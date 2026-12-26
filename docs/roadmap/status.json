@@ -489,5 +489,11 @@
   "evidence": "PR #339: cards from heard time; domain and screen tests pass; not walked on a phone",
   "at": "2026-12-26T18:09:35Z",
   "by": "agent"
+ },
+ "P3-35": {
+  "state": "built",
+  "evidence": "Server tells every connected app when new files arrive (files.changed); the open app pulls the files feed and refreshes albums without the hourly gap. A music server whose last scan is older than five minutes is asked for a quick scan. Tests: tests/test_new_files.py, app/test/data/sync/new_files_sync_test.dart. Not walked on a phone.",
+  "at": "2026-12-26T21:40:01Z",
+  "by": "Claude"
  }
 }

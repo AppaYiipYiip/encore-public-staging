@@ -669,6 +669,57 @@ class SyncEngine {
   /// The phone is on mobile data (set by the scheduler): full library passes are spaced further apart.
   bool metered = false;
 
+  /// The server said it has new files (P3-35): pull the files feed now, then refresh artists and albums without waiting for
+  /// [SyncOptions.libraryPassGap]. The cheap probe never does this: it would be a second request every few seconds.
+  Future<void> takeNewFiles() async {
+    final encore = _encore;
+    if (encore == null) return;
+    if (_inFlight != null || _probeInFlight != null) return;
+    final done = Completer<void>();
+    _probeInFlight = done.future;
+    try {
+      if (!await _lease.tryAcquire(_leaseName, ttl: leaseTtl)) return;
+      try {
+        if (await _overtaken()) return;
+        final pulled = await encore.pullFiles();
+        if (pulled case Err(:final failure)) {
+          Log.warn(
+              'sync', 'the files feed could not be pulled: ${failure.message}');
+          return;
+        }
+        final scanResult = await _client.getScanStatus();
+        if (scanResult.failureOrNull != null) {
+          Log.warn('sync',
+              'the music server did not give its scan status (${scanResult.failureOrNull!.message}): the new files are kept, the album list waits');
+          return;
+        }
+        final outcome = await _libraryPhase(
+            scan: scanResult.valueOrNull,
+            nowMs: _clock.now().millisecondsSinceEpoch,
+            acceptShrink: false,
+            songs: false);
+        switch (outcome) {
+          case _Cancelled():
+            return;
+          case _Failed(:final failure):
+            Log.warn('sync',
+                'the browse index could not be refreshed: ${failure.message}');
+          case _Done():
+            break;
+        }
+      } on AppFailure catch (failure) {
+        Log.warn('sync', 'taking new files failed: ${failure.message}');
+      } on _LeaseLost {
+        return;
+      } finally {
+        await _lease.release(_leaseName);
+      }
+    } finally {
+      _probeInFlight = null;
+      done.complete();
+    }
+  }
+
   Future<void>? _probeInFlight;
 
   /// The cheap check for changes made on other devices (ADR-071, layer L1):

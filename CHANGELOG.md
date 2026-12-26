@@ -6,6 +6,8 @@ User-visible changes, newest first. One line per change, in plain words.
 
 Everything below is built and tested but **not yet walked on a phone** (`docs/tasks/RELEASE-CANDIDATE.md`, the definition of pass); nothing here is released.
 
+* **New music shows up in the app within minutes.** An album you drop in the music folder, or a song Encore fetches, appears while the app is open without you pulling to refresh. The server does not rescan the whole library every minute, and a phone in the background is not woken. (Built, not walked.)
+
 * **Play all of an artist's songs.** On the page of an artist you do not hold, Play and Shuffle now run through every release, not only the popular songs; an artist you do hold has "Play all releases" beside your own songs. Blocked artists are left out.
 * **Year in Music is new: full-screen cards with covers and artist pictures, and numbers that say what they are.** It counts the time you really heard, not whole song lengths; artists, songs and albums are ranked by that time with the number of plays beside it; and it says since when your history runs. Tap right or swipe to go on.
 * **Your music can be copied to a second disk, and your server moved to another computer.** Pick the folder once on the computer (`sudo encore music-backup to FOLDER`), then copy with a button on the Backups page or `sudo encore music-backup`; nothing is ever deleted there and a newer file is left alone. For a move, `sudo encore move pack` (or the button) puts the music and a locked backup into that folder, and `sudo encore move restore FOLDER` on the new computer puts both back. (Server; built, not tried on two real computers.)
