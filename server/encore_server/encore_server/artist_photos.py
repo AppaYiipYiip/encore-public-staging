@@ -4,12 +4,14 @@ Before this the app looked an artist's photo up when its page or search row was 
 site, so the artist's first letter stood there while it did.
 
 **Who the artist is** is proved by the artist's own songs, as for [artist_finder]: a catalogue recording of that song credited to that name.
-Unlike there, **every** song asked about has to agree: when two catalogue artists of one name are proved (or listed for the same song), there is
-no telling which face is right, and the artist is settled with **no photo**.
+Unlike there, **every** song asked about has to agree: when the catalogue lists two artists of this very name for them, there is no telling
+which face is right, and the artist is settled with **no photo**. A credit that only starts with the name ("X & The Band") counts only when
+no song is credited to the name itself.
 
-**Settled or not.** `none` is a fact ("no photo"); anything that only means "not now" (the catalogue could not be asked, no song of the artist
-is known yet, the picture did not download) leaves the artist unsettled and it is asked again. A `none` is looked at again after a month, and at
-once when these rules change.
+**Settled or not.** `none` is a fact ("no photo"). Songs that prove nobody are `unproven`: nothing is said to the phones, which keep their
+own look-up. Anything that only means "not now" (the catalogue could not be asked, no song of the artist is known yet, the picture did not
+download) leaves the artist unsettled and it is asked again. `none` and `unproven` are looked at again after a month, and at once when
+these rules change.
 
 **The picture** is kept as a file under the server's data folder, never in the Host's music folders, and served through the cover route under its
 own id (`ap_<hash>`), so a phone caches it like a cover and a changed picture gets a new id. A lost file (a restored backup) is fetched again.
@@ -47,7 +49,7 @@ RULES = "photo-1"
 _HOUR_MS = 3600 * 1000
 #: How long an unsettled artist is left alone before it is asked about again.
 WAITING_AFTER_MS = 6 * _HOUR_MS
-#: How long a settled "no photo" stands.
+#: How long a settled "no photo", or songs that proved nobody, stand.
 NONE_AFTER_MS = 30 * 24 * _HOUR_MS
 #: The most entries one answer of [changes] carries.
 PAGE = 500
@@ -85,6 +87,11 @@ def _same_name_ids(hits: list[dict[str, Any]], artist: str, title: str) -> set[s
     return found
 
 
+def _told(state: str) -> str:
+    """What the phones are told of a state: `unproven` is to them as unsettled."""
+    return "waiting" if state == "unproven" else state
+
+
 class ArtistPhotos:
     def __init__(
         self,
@@ -106,6 +113,10 @@ class ArtistPhotos:
         self._pause = pause_s
         self.stop = stop or threading.Event()
         self._clock = clock
+        #: Artists the catalogue could not be asked about: they wait behind everybody else, so that one name it always fails on holds up nobody.
+        self._failed: set[str] = set()
+        #: Kept photos whose lost file could not be fetched again, and when to try.
+        self._later: dict[str, int] = {}
 
     # ------------------------------------------------------------------ settling
 
@@ -124,10 +135,10 @@ class ArtistPhotos:
                 self._settle(artist_id, name)
             except LookupUnavailable as error:
                 log.info("the catalogue could not be asked (%s); the artist photos wait", error)
-                # Still due, but behind everybody never asked: one name the catalogue always fails on must not hold up the rest.
-                self._remember(artist_id, name, "waiting", tried_at=self._clock() - WAITING_AFTER_MS)
+                self._failed.add(artist_id)  # nothing is written: what was due stays due
                 report.unavailable = True
                 break
+            self._failed.discard(artist_id)
             report.asked += 1
         return report
 
@@ -148,12 +159,12 @@ class ArtistPhotos:
             elif row["state"] == "waiting":
                 if now - row["tried_at"] >= WAITING_AFTER_MS:
                     due.append((row["tried_at"], artist_id, name))
-            elif row["state"] == "none":
+            elif row["state"] in ("none", "unproven"):
                 if now - row["tried_at"] >= NONE_AFTER_MS:
                     due.append((row["tried_at"], artist_id, name))
-            elif not (self._folder / str(row["photo_id"])).is_file():
+            elif not (self._folder / str(row["photo_id"])).is_file() and now >= self._later.get(artist_id, 0):
                 due.append((row["tried_at"], artist_id, name))
-        due.sort(key=lambda item: item[0])
+        due.sort(key=lambda item: (item[1] in self._failed, item[0]))
         return [(artist_id, name) for _, artist_id, name in due]
 
     def _settle(self, artist_id: str, name: str) -> None:
@@ -170,13 +181,16 @@ class ArtistPhotos:
             if is_performer(row["basis"]) and title_key(title) not in seen and len(songs) < SONGS_PER_ARTIST:
                 seen.add(title_key(title))
                 songs.append((title, row["duration_ms"]))
-        url = self._prove(name, songs)
+        proof = self._prove(name, songs)
+        if proof is None:
+            return  # the server is stopping: nothing half asked is written
+        state, url = proof
         if url is None:
-            self._remember(artist_id, name, "none")
+            self._remember(artist_id, name, state)
             return
         data = self._fetch(url)
         if data is None or not _is_picture(data):
-            self._remember(artist_id, name, "waiting")
+            self._not_kept(artist_id, name)
             return
         photo_id = PREFIX + hashlib.sha256(data).hexdigest()[:24]
         try:
@@ -186,18 +200,29 @@ class ArtistPhotos:
             os.replace(aside, self._folder / photo_id)
         except OSError as error:
             log.warning("an artist photo could not be written: %s", type(error).__name__)
-            self._remember(artist_id, name, "waiting")
+            self._not_kept(artist_id, name)
             return
         self._remember(artist_id, name, "photo", photo_id)
 
-    def _prove(self, name: str, songs: list[tuple[str, int | None]]) -> str | None:
-        """The picture address of the one catalogue artist the songs prove, or `None` when they prove none or more than one."""
+    def _not_kept(self, artist_id: str, name: str) -> None:
+        """The proved picture could not be had. A photo the phones already have is not taken from them for that."""
+        with self._db.read() as conn:
+            old = conn.execute("SELECT name, state, rules FROM artist_photo WHERE artist_id = ?", (artist_id,)).fetchone()
+        if old is not None and (old["name"], old["state"], old["rules"]) == (name, "photo", RULES):
+            self._later[artist_id] = self._clock() + WAITING_AFTER_MS
+            return
+        self._remember(artist_id, name, "waiting")
+
+    def _prove(self, name: str, songs: list[tuple[str, int | None]]) -> tuple[str, str | None] | None:
+        """What the songs say of [name]: `("photo", address)`, `("none", None)`, `("unproven", None)`, or `None` when told to stop."""
         named: set[str] = set()  # catalogue artists of exactly this name
-        urls: dict[str, str] = {}  # by catalogue artist: those proved by a song
+        urls: dict[str, str] = {}  # by catalogue artist: those a song proves
         led: dict[str, int] = {}  # a group named after its leader needs [LEADER_SONGS] songs
         for index, (title, duration_ms) in enumerate(songs):
             if index:
                 self.stop.wait(self._pause)
+            if self.stop.is_set():
+                return None
             hits = self._search(name, title)
             named |= _same_name_ids(hits, name, title)
             found = pick_artist_picture(hits, artist=name, title=title, duration_ms=duration_ms)
@@ -208,28 +233,23 @@ class ArtistPhotos:
             else:
                 urls[found.source_id] = found.url
         self.stop.wait(self._pause)
-        if len(named) > 1 or len(urls) > 1:
-            return None
-        if urls:
-            return next(iter(urls.values()))
-        proved = [url for url, count in led.items() if count >= LEADER_SONGS]
-        return proved[0] if len(proved) == 1 else None
+        if named:
+            # The name itself is listed: only that artist's picture will do, and two of the name cannot be told apart.
+            url = urls.get(next(iter(named))) if len(named) == 1 else None
+            return ("photo", url) if url else ("none", None)
+        proved = list(urls.values()) or [url for url, count in led.items() if count >= LEADER_SONGS]
+        if len(proved) == 1:
+            return "photo", proved[0]
+        return ("none" if proved else "unproven"), None
 
-    def _remember(
-        self, artist_id: str, name: str, state: str, photo_id: str | None = None, *, tried_at: int | None = None
-    ) -> None:
-        now = self._clock() if tried_at is None else tried_at
+    def _remember(self, artist_id: str, name: str, state: str, photo_id: str | None = None) -> None:
+        now = self._clock()
         with self._db.tx() as conn:
             old = conn.execute("SELECT state, photo_id, rev FROM artist_photo WHERE artist_id = ?", (artist_id,)).fetchone()
             rev = old["rev"] if old else 0
-            if tried_at is not None and old is not None:
-                # The catalogue was away: what was settled stands, only its turn moves.
-                state, photo_id = old["state"], old["photo_id"]
-            # A phone hears of a change of what it shows; "asked again, same answer" is none, and so is a first "waiting".
-            changed = (old is None and state != "waiting") or (
-                old is not None and (old["state"], old["photo_id"]) != (state, photo_id)
-            )
-            if changed:
+            # A phone hears of a change of what it shows; "asked again, same answer" is none, and so is a first "nothing to tell".
+            before = (_told(old["state"]), old["photo_id"]) if old else ("waiting", None)
+            if before != (_told(state), photo_id):
                 rev = conn.execute("SELECT COALESCE(MAX(rev), 0) + 1 FROM artist_photo").fetchone()[0]
             conn.execute(
                 "INSERT INTO artist_photo (artist_id, name, state, photo_id, rules, tried_at, rev) VALUES (?, ?, ?, ?, ?, ?, ?)"
@@ -251,7 +271,7 @@ class ArtistPhotos:
             ).fetchall()
         page = rows[:PAGE]
         return {
-            "items": [{"artistId": row["artist_id"], "state": row["state"], "photo": row["photo_id"]} for row in page],
+            "items": [{"artistId": row["artist_id"], "state": _told(row["state"]), "photo": row["photo_id"]} for row in page],
             "cursor": page[-1]["rev"] if page else since,
             "more": len(rows) > PAGE,
             "reset": False,
@@ -294,8 +314,13 @@ class ArtistPhotoWorker:
         self._thread.start()
 
     def ask_to_stop(self) -> None:
-        """Tells the loop to end and does not wait: everything it knows is in the database."""
         self._photos.stop.set()
+
+    def stop(self, timeout: float = 5.0) -> None:
+        """Ends the loop and waits for it: it asks the catalogue and writes the database, which are closed after."""
+        self.ask_to_stop()
+        if self._thread is not None:
+            self._thread.join(timeout)
 
     def _loop(self) -> None:
         wait = self._first

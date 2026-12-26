@@ -408,7 +408,7 @@ def create_app(
 
             lossless_worker.ask_to_stop()  # not waited for: see stopping.py
             if artist_photo_worker is not None:
-                artist_photo_worker.ask_to_stop()  # not waited for either
+                artist_photo_worker.ask_to_stop()  # waited for below, with the others that ask the catalogue
             jam_watch.stop(timeout=room())
             if import_watch is not None:
                 import_watch.stop(timeout=room())
@@ -420,7 +420,10 @@ def create_app(
                 linker.stop(timeout=room())
             if scheduler is not None:
                 scheduler.stop(timeout=room())
-            # After the threads that ask the catalogue (the errands, the keeper) have stopped, not before: a look-up in flight would find its client closed.
+            if artist_photo_worker is not None:
+                # Only what is left of the budget, with no minimum of its own: the sum of stopping.py stays what it was.
+                artist_photo_worker.stop(timeout=max(0.0, deadline - time.monotonic()))
+            # After the threads that ask the catalogue (the errands, the keeper, the artist photos) have stopped, not before: a look-up in flight would find its client closed.
             if deezer.installed() is catalogue.client:
                 deezer.install(None)
             catalogue.close()

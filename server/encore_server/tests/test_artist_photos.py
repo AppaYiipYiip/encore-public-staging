@@ -3,13 +3,14 @@
 from __future__ import annotations
 
 import io
+import threading
 from pathlib import Path
 from typing import Any
 
 from fastapi.testclient import TestClient
 from PIL import Image
 
-from encore_server.artist_photos import NONE_AFTER_MS, PAGE, WAITING_AFTER_MS, ArtistPhotos
+from encore_server.artist_photos import NONE_AFTER_MS, PAGE, WAITING_AFTER_MS, ArtistPhotos, ArtistPhotoWorker
 from encore_server.db import Database
 from encore_server.deezer import LookupUnavailable
 from tests.conftest import creds
@@ -148,6 +149,118 @@ def test_a_settled_photo_stands_when_the_catalogue_is_away(tmp_path: Path) -> No
     assert told(the)["ar-1"] == before
 
 
+def test_a_song_credited_with_a_group_does_not_make_the_artist_two_artists(tmp_path: Path) -> None:
+    db = database(tmp_path)
+    kept(db, tmp_path / "music", "Nora Vale", "Harbour Lights")
+    kept(db, tmp_path / "music", "Nora Vale", "Paper Boats")
+    search = Search(
+        {
+            "Harbour Lights": [hit("Harbour Lights", "Nora Vale", 7)],
+            "Paper Boats": [hit("Paper Boats", "Nora Vale & The Lanterns", 8, OTHER)],
+        }
+    )
+    the = photos(tmp_path, db, Music(("ar-1", "Nora Vale")), search)
+
+    the.run_once()
+
+    assert told(the)["ar-1"][0] == "photo"
+
+
+def test_songs_that_prove_nobody_are_not_told_as_no_photo(tmp_path: Path) -> None:
+    db, clock = database(tmp_path), Clock()
+    kept(db, tmp_path / "music", "Nora Vale", "Harbour Lights")
+    search = Search()
+    the = photos(tmp_path, db, Music(("ar-1", "Nora Vale")), search, clock)
+
+    the.run_once()
+    the.run_once()
+
+    assert told(the) == {}, "the phone keeps its own look-up"
+    assert len(search.asked) == 1, "and the server does not ask again soon"
+
+
+def test_an_outage_leaves_an_answer_of_older_rules_and_an_old_none_still_due(tmp_path: Path) -> None:
+    db, clock = database(tmp_path), Clock()
+    kept(db, tmp_path / "music", "Nora Vale", "Harbour Lights")
+    kept(db, tmp_path / "music", "Nora Vale", "Paper Boats")
+    namesakes = {
+        "Harbour Lights": [hit("Harbour Lights", "Nora Vale", 7)],
+        "Paper Boats": [hit("Paper Boats", "Nora Vale", 8, OTHER)],
+    }
+    search = Search(namesakes)
+    the = photos(tmp_path, db, Music(("ar-1", "Nora Vale")), search, clock)
+    the.run_once()
+    for stale in ("expired", "old rules"):
+        if stale == "expired":
+            clock.now += NONE_AFTER_MS
+        else:
+            with db.tx() as conn:
+                conn.execute("UPDATE artist_photo SET rules = 'older'")
+        search.down = True
+        the.run_once()
+        search.down = False
+        before = len(search.asked)
+        the.run_once()
+        assert len(search.asked) > before, stale
+
+
+def test_a_photo_whose_file_is_lost_and_cannot_be_fetched_is_not_taken_from_the_phones(tmp_path: Path) -> None:
+    db, clock = database(tmp_path), Clock()
+    kept(db, tmp_path / "music", "Nora Vale", "Harbour Lights")
+    answers = [jpeg(), None, jpeg()]
+    search = Search({"Harbour Lights": [hit("Harbour Lights", "Nora Vale", 7)]})
+    the = photos(tmp_path, db, Music(("ar-1", "Nora Vale")), search, clock, fetch=lambda url: answers.pop(0))
+    the.run_once()
+    before = told(the)["ar-1"]
+    assert before[1] is not None
+    (tmp_path / "data" / "artist-photos" / before[1]).unlink()
+
+    the.run_once()
+    the.run_once()
+    assert told(the)["ar-1"] == before
+    assert len(search.asked) == 2, "not asked again at once"
+    clock.now += WAITING_AFTER_MS
+    the.run_once()
+    assert the.picture(before[1], 256) is not None
+
+
+def test_a_stopping_server_settles_nothing_half_asked(tmp_path: Path) -> None:
+    db = database(tmp_path)
+    kept(db, tmp_path / "music", "Nora Vale", "Harbour Lights")
+    kept(db, tmp_path / "music", "Nora Vale", "Paper Boats")
+    asked: list[str] = []
+
+    def search(artist: str, title: str) -> list[dict[str, Any]]:
+        asked.append(title)
+        the.stop.set()
+        return [hit(title, "Nora Vale", 7)]
+
+    the = photos(tmp_path, db, Music(("ar-1", "Nora Vale")), search)  # type: ignore[arg-type]
+
+    the.run_once()
+
+    assert len(asked) == 1 and told(the) == {}
+
+
+def test_stopping_the_worker_waits_for_its_thread(tmp_path: Path) -> None:
+    started, release = threading.Event(), threading.Event()
+
+    class Slow(Music):
+        def artists(self) -> list[tuple[str, str]] | None:
+            started.set()
+            release.wait(5)
+            return []
+
+    worker = ArtistPhotoWorker(photos(tmp_path, database(tmp_path), Slow(), Search()), first_s=0)
+    worker.start()
+    assert started.wait(5)
+    threading.Timer(0.2, release.set).start()
+
+    worker.stop(timeout=5)
+
+    assert release.is_set() and not any(t.name == "artist-photos" for t in threading.enumerate())
+
+
 def test_an_artist_with_no_song_known_yet_or_a_picture_that_did_not_download_is_asked_again_later(tmp_path: Path) -> None:
     db, clock = database(tmp_path), Clock()
     kept(db, tmp_path / "music", "Oren Pike", "Paper Boats")
@@ -171,10 +284,11 @@ def test_an_artist_with_no_song_known_yet_or_a_picture_that_did_not_download_is_
 def test_a_settled_answer_stands_and_only_a_change_is_told_again(tmp_path: Path) -> None:
     db, clock = database(tmp_path), Clock()
     kept(db, tmp_path / "music", "Nora Vale", "Harbour Lights")
-    search = Search()
+    search = Search({"Harbour Lights": [hit("Harbour Lights", "Nora Vale", 7), hit("Harbour Lights", "Nora Vale", 8)]})
     the = photos(tmp_path, db, Music(("ar-1", "Nora Vale")), search, clock)
 
     the.run_once()
+    assert told(the)["ar-1"] == ("none", None)
     cursor = the.changes(0)["cursor"]
     the.run_once()
     assert len(search.asked) == 1
