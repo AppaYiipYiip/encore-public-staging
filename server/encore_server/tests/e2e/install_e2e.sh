@@ -5,7 +5,7 @@
 # first-account address open to the home network) and a keys step that signed in with an account nobody had made. This runs `install.sh` itself, on a clean machine, against an image
 # built from this very change, and then walks the first run the way a Host does. Nothing here is a stand-in: real Docker, the real music server, the real installer, the real `encore`.
 #
-#   sudo bash install_e2e.sh browser|headless IMAGE TAG
+#   sudo bash install_e2e.sh browser|headless IMAGE TAG web-app|no-web-app
 #
 # IMAGE:TAG is pulled by the installer exactly as a stranger's would be (CI puts this change's image in a local registry on localhost:5000; the product has no test-only flag).
 # The machine is a throwaway: the setup code, the backup key and the recovery keys that this prints are worth nothing. It is engineering proof of the install sequence, NOT a "walked"
@@ -15,6 +15,7 @@ set -Eeuo pipefail
 DOOR="${1:?browser or headless}"
 IMAGE="${2:?the image, without its tag}"
 TAG="${3:?the tag}"
+WEB="${4:?web-app or no-web-app: was the image built with the browser app}"
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 DEPLOY="$HERE/../../deploy"
 DIR=/opt/encore
@@ -81,6 +82,18 @@ fi
 cat "$WORK/install.out"
 ok "install.sh finished"
 expect "the server answers" "$(status_of "$API/info")" 200
+step "the browser app (${WEB})"
+if [ "$WEB" = web-app ]; then
+    expect_match "the player opens at its own address" "$(curl -s "$BASE/encore/play/")" '<base href="/encore/play/">'
+    for file in flutter_bootstrap.js main.dart.js drift_worker.js sqlite3.wasm canvaskit/canvaskit.js canvaskit/canvaskit.wasm \
+        canvaskit/chromium/canvaskit.js canvaskit/chromium/canvaskit.wasm assets/FontManifest.json manifest.json; do
+        expect "the server has $file" "$(status_of "$BASE/encore/play/$file")" 200
+    done
+    expect "the short address leads there" "$(status_of "$BASE/play")" 302
+else
+    expect "a server without it says so" "$(status_of "$BASE/encore/play/")" 404
+    expect_match "in words" "$(curl -s "$BASE/encore/play/")" "does not have the browser app"
+fi
 # the Soulseek program is installed and does nothing until the owner accepts its warning (docs/35); never switched on in this run
 for _ in $(seq 1 30); do [ "$(docker compose --project-directory "$DIR" exec -T slskd cat /app/encore-alive 2>/dev/null)" = idle ] && break; sleep 2; done
 expect "the Soulseek program waits" "$(docker compose --project-directory "$DIR" exec -T slskd cat /app/encore-alive)" idle

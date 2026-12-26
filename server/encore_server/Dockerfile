@@ -23,6 +23,10 @@ RUN mkdir encore_server && touch encore_server/__init__.py \
  && deno --version && python -c "import yt_dlp_ejs" \
  && pip uninstall -y encore-server \
  && rm -rf encore_server build ./*.egg-info
+# The app for the browser, served at /encore/play/ (web_app.py). The folder is filled before the build by tools/build_web.sh (CI does it);
+# without that it is empty and the server says it has no browser app. Before the server's code, so a change of that code does not download it again.
+COPY web_app /app/web_app
+ENV ENCORE_WEB_APP_DIR=/app/web_app
 COPY encore_server /app/encore_server
 # The installer's files travel inside the image, so what an installation runs always matches the version that was downloaded.
 COPY deploy /app/deploy

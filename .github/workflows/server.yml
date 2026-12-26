@@ -7,9 +7,9 @@ name: Server
 on:
   push:
     branches: [main]
-    paths: ['server/**', 'tools/gen_admin_tokens.py', 'app/lib/design/tokens.dart', 'app/test/fixtures/deezer/**', 'app/test/fixtures/server/**', 'app/test/fixtures/text/**', 'app/lib/domain/text_fold_table.g.dart', 'tools/gen_text_fold_table.py', '.github/workflows/server.yml']
+    paths: ['server/**', 'tools/gen_admin_tokens.py', 'app/lib/design/tokens.dart', 'app/test/fixtures/deezer/**', 'app/test/fixtures/server/**', 'app/test/fixtures/text/**', 'app/lib/domain/text_fold_table.g.dart', 'tools/gen_text_fold_table.py', 'app/web/**', 'tools/build_web.sh', '.github/actions/build-web/**', '.github/workflows/server.yml']
   pull_request:
-    paths: ['server/**', 'tools/gen_admin_tokens.py', 'app/lib/design/tokens.dart', 'app/test/fixtures/deezer/**', 'app/test/fixtures/server/**', 'app/test/fixtures/text/**', 'app/lib/domain/text_fold_table.g.dart', 'tools/gen_text_fold_table.py', '.github/workflows/server.yml']
+    paths: ['server/**', 'tools/gen_admin_tokens.py', 'app/lib/design/tokens.dart', 'app/test/fixtures/deezer/**', 'app/test/fixtures/server/**', 'app/test/fixtures/text/**', 'app/lib/domain/text_fold_table.g.dart', 'tools/gen_text_fold_table.py', 'app/web/**', 'tools/build_web.sh', '.github/actions/build-web/**', '.github/workflows/server.yml']
 # `app/test/fixtures/deezer/` (the 20 recorded searches), `app/test/fixtures/server/` (answers the server's own tests write and compare) and
 # `app/test/fixtures/text/` (the text fold's rows and digests, P2-25) are read by BOTH suites: a change to them must run this workflow as well as the
 # app's (docs/30 section I). The phone's fold table `app/lib/domain/text_fold_table.g.dart` and its generator are listed for the same reason.
@@ -109,11 +109,27 @@ jobs:
         door: [browser, headless]
     steps:
       - uses: actions/checkout@v7
+      # One door gets the image as it is published, with the browser app; the other the image of a build without it, which must work all the same.
+      - name: Build the browser app
+        if: matrix.door == 'browser'
+        uses: ./.github/actions/build-web
       - name: A local registry for the image
         run: docker run -d --name registry -p 127.0.0.1:5000:5000 registry:2
       - name: Build this change's image and push it there
         run: |
           docker build -t localhost:5000/encore-server:ci server/encore_server
           docker push localhost:5000/encore-server:ci
+      - name: Say how big the image is
+        run: |
+          echo "unpacked, bytes: $(docker image inspect --format '{{.Size}}' localhost:5000/encore-server:ci)"
+          manifest() {
+            curl -sf "http://localhost:5000/v2/encore-server/manifests/$1" -H 'Accept: application/vnd.oci.image.index.v1+json, application/vnd.docker.distribution.manifest.list.v2+json, application/vnd.oci.image.manifest.v1+json, application/vnd.docker.distribution.manifest.v2+json'
+          }
+          found=$(manifest ci)
+          # An index (the image and its attestation) points at the image's own manifest.
+          amd64=$(jq -r 'first(.manifests[]? | select(.platform.architecture == "amd64") | .digest) // empty' <<<"$found")
+          if [ -n "$amd64" ]; then found=$(manifest "$amd64"); fi
+          jq -r '"downloaded, bytes: \([.layers[].size] | add)"' <<<"$found"
+          docker history --format '{{.Size}}\t{{.CreatedBy}}' localhost:5000/encore-server:ci | grep web_app
       - name: Install by the ${{ matrix.door }} door and walk the first run
-        run: sudo bash server/encore_server/tests/e2e/install_e2e.sh ${{ matrix.door }} localhost:5000/encore-server ci
+        run: sudo bash server/encore_server/tests/e2e/install_e2e.sh ${{ matrix.door }} localhost:5000/encore-server ci ${{ matrix.door == 'browser' && 'web-app' || 'no-web-app' }}

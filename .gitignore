@@ -72,3 +72,7 @@ app/test/**/failures/
 
 # the roadmap board's "Working now" claims when there is no git (with git they live inside .git)
 .encore-working/
+
+# The browser app, built into the server image's context (tools/build_web.sh).
+server/encore_server/web_app/*
+!server/encore_server/web_app/.gitkeep
