@@ -241,6 +241,30 @@ void main() {
     expect(find.text('Try again now'), findsNothing);
   });
 
+  testWidgets(
+      'with a hundred failed songs the buttons are still there without scrolling',
+      (tester) async {
+    tester.view.physicalSize = const Size(360, 740);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await show(tester, line: stuck(100, canRetry: true), failures: lost(100));
+
+    await seeWhy(tester);
+
+    for (final button in [
+      'Try again now',
+      'Remove download',
+      'Keep downloaded'
+    ]) {
+      expect(find.text(button).hitTestable(), findsOneWidget, reason: button);
+    }
+    // And every song can still be reached.
+    await tester.scrollUntilVisible(find.textContaining('Song 99:'), 400,
+        scrollable: find.descendant(
+            of: find.byKey(const Key('failed-songs')),
+            matching: find.byType(Scrollable)));
+  });
+
   testWidgets('Keep downloaded closes the sheet and changes nothing',
       (tester) async {
     await show(tester, line: stuck(21), failures: lost(21));

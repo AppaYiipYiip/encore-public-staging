@@ -444,19 +444,37 @@ class _DownloadSheet extends StatelessWidget {
                       '${state.bytes > 0 ? ', $size on this phone' : ''}',
               style: context.text.bodyMedium,
             ),
-            // Every failed song the server named, with a few words why; the server's owner also reads the whole sentence.
-            for (final f in failures) ...[
-              Padding(
-                padding: const EdgeInsets.only(top: Space.sm),
-                child: Text(
-                    f.title.isEmpty ? f.words : '${f.title}: ${f.words}',
-                    style: context.text.bodySmall),
+            // Every failed song the server named, with a few words why; the server's owner also reads the whole sentence. A hundred of
+            // them scroll in a box of their own, so that the buttons under it stay where they can be pressed.
+            if (failures.isNotEmpty)
+              ConstrainedBox(
+                key: const Key('failed-songs'),
+                constraints: BoxConstraints(
+                    maxHeight: MediaQuery.sizeOf(context).height * 0.18),
+                child: Scrollbar(
+                  child: SingleChildScrollView(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        for (final f in failures) ...[
+                          Padding(
+                            padding: const EdgeInsets.only(top: Space.sm),
+                            child: Text(
+                                f.title.isEmpty
+                                    ? f.words
+                                    : '${f.title}: ${f.words}',
+                                style: context.text.bodySmall),
+                          ),
+                          if (f.detail != null)
+                            Text(f.detail!,
+                                style: context.text.bodySmall
+                                    ?.copyWith(color: c.onBgMuted)),
+                        ],
+                      ],
+                    ),
+                  ),
+                ),
               ),
-              if (f.detail != null)
-                Text(f.detail!,
-                    style:
-                        context.text.bodySmall?.copyWith(color: c.onBgMuted)),
-            ],
             // The server names only so many: the rest are counted, in words that are no press.
             if (failures.isNotEmpty && (line?.failed ?? 0) > failures.length)
               Padding(

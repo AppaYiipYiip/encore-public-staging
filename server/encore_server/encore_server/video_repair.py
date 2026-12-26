@@ -8,18 +8,20 @@ searched by name, which is where "No upload of this song was found on YouTube" c
 [VideoRepair.run_once] is an hourly errand, safe to run for ever:
 
 1. **From what is stored** (no request): a song with no video and no file takes the video its import saved.
-2. **From the playlist's link** (one link a run, never while YouTube is being given a rest; each link is read once, and given up after
-   [READ_TRIES] unanswered tries): for imports whose songs still have no video. It only fills an EMPTY video, on a song already in that playlist,
-   and makes no song.
+2. **From the playlist's link** (one link a run, never while YouTube is being given a rest): for imports whose songs still have no video. A link
+   is read once; one nobody answered is asked again, after twice as long each time and at least once a week, and is never given up. Only an answer
+   that the playlist is gone ends it. It only fills an EMPTY video, on a song already in that playlist, and makes no song.
 3. **Once per server**: songs called removed are asked again (yt-dlp's rate-limit answer was read as "removed" until this version).
 
-A keep that failed is queued again when its song has got what it lacked. A person's Stop stays a Stop: only FAILED keeps are queued again.
+A keep that failed is queued again when its song has got what it lacked, if somebody still has the song (not from a deleted playlist). A person's
+Stop stays a Stop: only FAILED keeps are queued again.
 """
 
 from __future__ import annotations
 
 import logging
 import sqlite3
+import time
 from collections.abc import Callable
 
 from . import refs
@@ -27,7 +29,7 @@ from .db import Database
 from .imports.readers import Playlist, PlaylistError, Track
 from .keeper.keeper import GIVE_UP
 from .keeper.triggers import want_kept
-from .scheduler import Scheduler
+from .scheduler import HELD, Scheduler
 from .video_lookup import saved_video
 
 log = logging.getLogger("encore_server.video_repair")
@@ -35,7 +37,11 @@ log = logging.getLogger("encore_server.video_repair")
 #: `setting` keys: the one-time second try of the songs called removed, and what was done about each import's link.
 ASKED_AGAIN = "video_repair:removed_asked_again"
 LINK_KEY = "video_repair:link:"
-READ_TRIES = 5
+#: An unanswered link waits this long, twice as long after each further try, and never longer than [LONGEST_WAIT_S].
+FIRST_WAIT_S = 3600.0
+LONGEST_WAIT_S = 7 * 24 * 3600.0
+#: The answers after which a link is not asked again.
+_FINAL = ("not_found", "unsupported", "unreadable")
 
 #: The latest keep of a song, when it failed.
 _FAILED_KEEP = (
@@ -53,11 +59,13 @@ class VideoRepair:
         scheduler: Scheduler,
         read: Callable[[str], Playlist],
         resting_for: Callable[[], float] = lambda: 0.0,
+        clock: Callable[[], float] = time.time,
     ) -> None:
         self._db = db
         self._scheduler = scheduler
         self.read = read
         self._resting_for = resting_for
+        self.clock = clock
 
     def run_once(self) -> None:
         self._ask_removed_again()
@@ -68,6 +76,8 @@ class VideoRepair:
         """Queues the failed keep of [ref_id] again for the people who asked for it, if it failed with one of [errors]."""
         failed = conn.execute(_FAILED_KEEP, (ref_id,)).fetchone()
         if failed is None or failed["error"] not in errors:
+            return
+        if conn.execute(f"SELECT 1 WHERE ? IN ({HELD})", (ref_id,)).fetchone() is None:  # noqa: S608 - a constant
             return
         refs.clear_missing(conn, ref_id)
         for row in conn.execute("SELECT person FROM work_item_person WHERE item = ?", (failed["id"],)).fetchall():
@@ -143,10 +153,13 @@ class VideoRepair:
                 " WHERE i.source = 'youtube' AND i.url IS NOT NULL AND (i.playlist IS NULL OR p.deleted_at IS NULL)"
                 " ORDER BY i.created_at"
             ).fetchall():
-                tried = done.get(record["id"], "0")
-                if tried == "read" or int(tried) >= READ_TRIES or not self._lacking(conn, record):
+                mark = done.get(record["id"], "")
+                if mark == "read":
                     continue
-                waiting.append((int(tried), record))
+                tries, _, due = mark.partition("@")
+                if (due and float(due) > self.clock()) or not self._lacking(conn, record):
+                    continue
+                waiting.append((int(tries or 0), record))
         if not waiting:
             return None
         tried_before, record = min(waiting, key=lambda w: w[0])
@@ -162,7 +175,8 @@ class VideoRepair:
         try:
             playlist = self.read(record["url"])
         except PlaylistError as error:
-            mark = str(tried + 1) if error.code == "unreachable" else "read"
+            wait = min(FIRST_WAIT_S * 2 ** min(tried, 30), LONGEST_WAIT_S)
+            mark = "read" if error.code in _FINAL else f"{tried + 1}@{self.clock() + wait}"
             log.info("the playlist of import %s could not be read again (%s)", record["id"], error.code)
             playlist = None
         else:

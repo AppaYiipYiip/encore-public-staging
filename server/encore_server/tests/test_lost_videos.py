@@ -7,7 +7,9 @@ from dataclasses import replace
 from pathlib import Path
 from typing import Any
 
-from encore_server.imports.readers import Playlist, PlaylistError, Track
+import pytest
+
+from encore_server.imports.readers import Playlist, PlaylistError, Track, read_playlist
 from encore_server.keeper.keeper import GIVE_UP
 from encore_server.sources.youtube.errors import DownloadError
 from encore_server.sources.youtube.source import Wanted
@@ -191,9 +193,47 @@ def test_one_link_at_a_time_none_while_youtube_rests_and_an_unanswered_one_later
     assert reads == []
 
     rig.source.resting = 0.0
+    now = [1_000_000.0]
+    rig.svc.video_repair.clock = lambda: now[0]
     for _ in range(20):
         rig.svc.video_repair.run_once()
-    assert len(reads) == 10, "one per run, and each link is given up after five"
+    assert len(reads) == 2, "one per run, and a link nobody answered waits"
+    # Never given up: after a long while each is asked again, at least once a week.
+    for _week in range(1, 12):
+        now[0] += 8 * 24 * 3600
+        rig.svc.video_repair.run_once()
+        rig.svc.video_repair.run_once()
+    assert len(reads) == 2 + 22
+
+
+@pytest.mark.parametrize(
+    ("said", "code"),
+    [
+        ("ERROR: unable to download: HTTP Error 503: Service Unavailable", "unreachable"),
+        ("ERROR: [youtube:tab] PLx: Requested content is not available, try again later", "unreachable"),
+        ("ERROR: [youtube:tab] PLx: YouTube said: The playlist does not exist.", "not_found"),
+        ("ERROR: [youtube:tab] PLx: This playlist is private", "not_found"),
+    ],
+)
+def test_only_a_playlist_that_is_really_gone_is_called_that(said: str, code: str) -> None:
+    def ytdlp(url: str) -> dict[str, Any]:
+        raise RuntimeError(said)
+
+    with pytest.raises(PlaylistError) as error:
+        read_playlist("https://www.youtube.com/playlist?list=PL0123456789", ytdlp=ytdlp)
+
+    assert error.value.code == code
+
+
+def test_songs_of_a_deleted_playlist_are_not_downloaded_after_all(rig: Rig) -> None:
+    only_by_video(rig)
+    old_import(rig)
+    failed_as_not_found(rig)
+    sql(rig, "UPDATE playlist SET deleted_at = 1")
+
+    rig.svc.video_repair.run_once()
+
+    assert sql(rig, "SELECT COUNT(*) FROM work_item WHERE kind = 'keep' AND state = 'queued'")[0][0] == 0
 
 
 def test_a_playlist_video_that_is_gone_is_said_as_that(rig: Rig) -> None:

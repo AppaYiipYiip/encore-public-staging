@@ -82,7 +82,7 @@ class WorkItem:
 Handler = Callable[[WorkItem], None]
 
 #: The songs somebody still has: liked, in a playlist that exists, or in a saved release (the same holders `library.touch_ref_holders` tells).
-_HELD = (
+HELD = (
     "SELECT target FROM library_item WHERE kind = 'like'"
     " UNION SELECT e.ref FROM playlist_entry e JOIN playlist p ON p.id = e.playlist WHERE e.deleted_at IS NULL AND p.deleted_at IS NULL"
     " UNION SELECT ref FROM saved_album_ref"
@@ -302,7 +302,7 @@ class Scheduler:
                 "DELETE FROM work_item WHERE state IN ('done', 'failed', 'cancelled') AND updated_at < ?"
                 # A failed keep of a song somebody still has (liked, in a playlist, in a saved release) stays: it is the reason a phone shows
                 # for "3 songs did not come", and forgetting it after a week would turn that into "not fetched yet" with no cause.
-                " AND NOT (state = 'failed' AND kind = 'keep' AND ref IN (" + _HELD + "))",
+                " AND NOT (state = 'failed' AND kind = 'keep' AND ref IN (" + HELD + "))",
                 (now - int(self._keep_done_s * 1000),),
             )
         return back
