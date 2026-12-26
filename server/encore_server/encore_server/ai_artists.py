@@ -255,7 +255,8 @@ class SongArtistWorker:
         self._first, self._pause, self._idle, self._batch = first_s, pause_s, idle_s, batch
         self._stop = threading.Event()
         self._thread: threading.Thread | None = None
-        #: How many questions were answered; per failing song number, that count at its last failure; and its failures with answers in between.
+        #: How many questions were answered; per failing song number (the one that failed longest ago first), that count at its last failure; and its
+        #: failures with answers in between.
         self._answered = 0
         self._failed: dict[str, int] = {}
         self._strikes: dict[str, int] = {}
@@ -302,8 +303,10 @@ class SongArtistWorker:
                 )
                 if row["deezer_id"] not in left_alone
             ][: self._batch]
-        # one that failed waits behind all the others, so that it never stands in their way
-        rows.sort(key=lambda row: row["deezer_id"] in self._failed)
+        # One that failed waits behind all the others, and of those that failed the latest one last: a number that always fails must not stand in
+        # front of one that failed once.
+        turn = {number: at for at, number in enumerate(self._failed, 1)}
+        rows.sort(key=lambda row: turn.get(str(row["deezer_id"]), 0))
         budget = Budget(len(rows))
         for index, row in enumerate(rows):
             if index and self._stop.wait(self._pause):
@@ -324,6 +327,7 @@ class SongArtistWorker:
                     # not an answer. It counts against this number only if others were answered since it last failed
                     if number in self._failed and self._answered > self._failed[number]:
                         self._strikes[number] = self._strikes.get(number, 0) + 1
+                    self._failed.pop(number, None)
                     self._failed[number] = self._answered
                     return False
                 self._failed.pop(number, None)

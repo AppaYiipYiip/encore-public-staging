@@ -387,6 +387,25 @@ def test_a_song_number_the_catalogue_keeps_refusing_does_not_stop_the_others(rig
     assert not [path for path in rig.upstream.requests if "%" in path or not path.isascii()]
 
 
+def test_a_number_that_failed_once_is_reached_again_past_one_that_always_fails(rig: Rig) -> None:
+    held(rig, "Lantern Held", 2000, REPORTED)
+    bad = held(rig, "Bad Number", 7000, REPORTED)
+    with rig.db.tx() as conn:
+        conn.execute("UPDATE song_ref SET created_at = created_at + 1000 WHERE id = ?", (bad,))  # the newer of the two
+    good_answer = rig.upstream.extra["/track/2000"]
+    for number in (2000, 7000):
+        rig.upstream.extra[f"/track/{number}"] = {"error": {"code": 500, "message": "no"}}
+    asking = worker(rig)
+    for _ in range(2):
+        asking.run_once()  # both have failed now
+    rig.upstream.extra["/track/2000"] = good_answer  # and one of them only for a moment
+    for _ in range(3):
+        asking.run_once()
+    with rig.db.read() as conn:
+        known = [r[0] for r in conn.execute("SELECT deezer_song_id FROM catalogue_song_artist")]
+    assert known == ["2000"]
+
+
 # ------------------------------------------------------------------------------------------------ the list the server ships
 
 
