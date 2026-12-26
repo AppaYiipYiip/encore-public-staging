@@ -501,5 +501,11 @@
   "evidence": "Server tells every connected app when new files arrive (files.changed); the open app pulls the files feed and refreshes albums without the hourly gap. A music server whose last scan is older than five minutes is asked for a quick scan. Tests: tests/test_new_files.py, app/test/data/sync/new_files_sync_test.dart. Not walked on a phone.",
   "at": "2026-12-26T21:40:01Z",
   "by": "Claude"
+ },
+ "N-65": {
+  "state": "built",
+  "evidence": "Built, not walked: Home mood playlists Calm, Energetic, Sad and Focus from the person's plays, likes and library genre tags; blocked artists and No AI music applied on read. Server tests test_recs_moods.py. Phone reuses the existing mix shelf.",
+  "at": "2026-12-26T21:20:13Z",
+  "by": "Claude"
  }
 }
