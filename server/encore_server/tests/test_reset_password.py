@@ -147,6 +147,21 @@ def test_a_members_password_is_reset_every_device_is_signed_out_and_a_lock_is_cl
     assert "2 signed-in devices signed out" in world.audit()[0]["detail"]
 
 
+def test_the_command_ends_an_open_password_link(world: World) -> None:
+    """A link made before must not be able to replace the password the Host has just set."""
+    world.verifier.passwords["nina"] = "pw-nina"
+    world.sign_in("nina")
+    with world.db.read() as conn:
+        nina = conn.execute("SELECT id FROM person WHERE navidrome_user = 'nina'").fetchone()["id"]
+    made = world.client.post(f"{V1}/people/{nina}/reset", headers={**HOME, "Authorization": f"Bearer {world.owner_token}"})
+    code = made.json()["reset"]["code"]
+
+    ops_reset.reset_password(world.db, world.admin, "nina", "a brand new password")  # type: ignore[arg-type]
+
+    late = world.client.post(f"{V1}/auth/reset", json={"code": code, "password": "somebody else's choice"}, headers=HOME)
+    assert late.status_code == 400
+
+
 def test_an_owner_with_a_key_resets_with_it_and_gets_a_new_one(world: World) -> None:
     done = ops_reset.reset_password(world.db, world.admin, "riley", "another long password", world.owner_key.lower())  # type: ignore[arg-type]
     assert done["usedKey"] is True and done["role"] == "owner" and recovery.well_formed(done["recoveryKey"])

@@ -873,6 +873,16 @@ class Accounts:
             )
         return {"code": code, "expiresAt": now + RESET_TTL_S * 1000}
 
+    def reset_link_live(self, code: str) -> bool:
+        """Would this password link work right now? For the page the link opens; it claims and spends nothing."""
+        with self._db.read() as conn:
+            row = conn.execute(
+                "SELECT p.navidrome_user AS navidrome_user FROM reset_code r JOIN person p ON p.id = r.person "
+                "WHERE r.code_hash = ? AND r.used_at IS NULL AND r.claim_token IS NULL AND r.expires_at > ?",
+                (hash_code(code), self._now_ms()),
+            ).fetchone()
+            return row is not None and not music_account_locked(conn, row["navidrome_user"])
+
     def reset_password(self, code: str, password: object, device_name: str | None, app_version: str | None) -> dict[str, Any]:
         """The link's new password. Every device of the person is signed out; a device is made only when the caller
         names one (a page names none), and a lock is never lifted: a locked account's link is refused like a dead one."""

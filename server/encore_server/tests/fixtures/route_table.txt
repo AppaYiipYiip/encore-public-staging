@@ -93,6 +93,8 @@ GET /encore/api/v1/admin/health health routes.admin_health
 GET /encore/api/v1/admin/helper helper_state routes.admin_helper
 GET /encore/api/v1/admin/backups list_backups routes.admin_helper
 POST /encore/api/v1/admin/backups make_backup routes.admin_helper
+POST /encore/api/v1/admin/backups/music copy_music routes.admin_helper
+POST /encore/api/v1/admin/backups/move pack_for_a_move routes.admin_helper
 GET /encore/api/v1/admin/away away routes.admin_helper
 POST /encore/api/v1/admin/away/on away_on routes.admin_helper
 POST /encore/api/v1/admin/away/off away_off routes.admin_helper
@@ -112,6 +114,8 @@ GET,HEAD /encore/stream/{ref_id} stream routes.media
 GET,HEAD /encore/cover/{cover_id} cover routes.media
 GET,HEAD /encore/picture picture routes.media
 GET,HEAD /encore/join/{code} join_page routes.people
+GET,HEAD /encore/reset/{code} reset_link_page routes.people
+POST /encore/reset/{code} reset_link_send routes.people
 GET,HEAD /encore/jam/{code} link_page routes.jam
 GET,HEAD /encore/admin admin_page routes.admin_site
 GET,HEAD /encore/web/{path:path} web_file routes.admin_site
