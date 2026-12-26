@@ -64,7 +64,7 @@ dc() {
 # Starts everything. The Soulseek program is the one service Encore does without: when it cannot be downloaded, the music server and Encore still start.
 dc_up() {
     dc up -d >/dev/null 2>&1 && return 0
-    dc up -d navidrome encore-server >/dev/null 2>&1 || return 1
+    dc up -d navidrome encore-server encore-discovery >/dev/null 2>&1 || return 1
     note "The Soulseek program could not be started (it may not have downloaded). Everything else runs. Run  sudo encore update  later to try again."
 }
 
@@ -1297,7 +1297,7 @@ ensure_backup_key() {
     public="$(printf '%s\n' "$pair" | sed -n 's/^public=//p' | head -1)"
     secret="$(printf '%s\n' "$pair" | sed -n 's/^secret=//p' | head -1)"
     pair=""
-    [ -n "$public" ] && [ -n "$secret" ] || die "A backup key could not be made."
+    if [ -z "$public" ] || [ -z "$secret" ]; then die "A backup key could not be made."; fi
     printf '# The key that locks Encore backups, made %s. Its secret half is NOT kept on this computer.\n%s\n' "$(date -u +%F)" "$public" >"$BACKUP_PUB"
     chmod 644 "$BACKUP_PUB"
     say ""
@@ -1843,7 +1843,7 @@ helper_job() {
     local at
     at="$(date +%s)"
     HELPER_SEQ=$((HELPER_SEQ + 1))
-    mkdir -p "$HELPER_JOBS" 2>/dev/null && chmod 700 "$HELPER_JOBS" 2>/dev/null || true
+    if mkdir -p "$HELPER_JOBS" 2>/dev/null; then chmod 700 "$HELPER_JOBS" 2>/dev/null || true; fi
     printf '{"at":%s,"action":"%s","result":"%s"}\n' "$at" "$1" "$2" >"$HELPER_JOBS/$at-$$-$HELPER_SEQ-$1.json" 2>/dev/null || true
     logger -t encore-helper -- "$1 $2" 2>/dev/null || true
     # the newest 2000 change records are kept

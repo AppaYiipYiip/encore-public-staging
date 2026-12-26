@@ -1,5 +1,7 @@
 import 'dart:async';
 
+import 'package:encore/app/providers.dart';
+import 'package:encore/data/auth/local_server_discovery.dart';
 import 'package:encore/data/db/app_database.dart';
 import 'package:encore/domain/connect_link.dart';
 import 'package:encore/features/people/people_providers.dart';
@@ -53,6 +55,38 @@ void main() {
       // The technical words are not on the front page.
       expect(find.textContaining('Subsonic'), findsNothing);
       expect(find.textContaining('Tailscale'), findsNothing);
+      await closeApp(tester, app.db);
+    });
+
+    testWidgets('a nearby server fills the address and keeps manual entry',
+        (tester) async {
+      final app = await pumpApp(
+        tester,
+        seeded: false,
+        overrides: [
+          localServerDiscoveryProvider.overrideWithValue(
+            LocalServerDiscoveryFake([
+              DiscoveredServer(
+                name: 'Maple home',
+                address: Uri.parse('http://192.168.1.44:4533'),
+              ),
+            ]),
+          ),
+        ],
+      );
+      await settle(tester);
+
+      expect(find.text('Maple home'), findsOneWidget);
+      expect(find.text('Server address'), findsOneWidget);
+      await tester.tap(find.text('Maple home'));
+      await settle(tester);
+      expect(
+        tester
+            .widget<TextFormField>(find.byType(TextFormField).first)
+            .controller!
+            .text,
+        'http://192.168.1.44:4533',
+      );
       await closeApp(tester, app.db);
     });
 

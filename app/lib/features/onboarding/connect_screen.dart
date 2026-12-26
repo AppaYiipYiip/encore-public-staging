@@ -1,3 +1,5 @@
+import 'dart:async' show unawaited;
+
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -9,6 +11,7 @@ import '../../app/providers.dart';
 import '../../core/logger.dart';
 import '../../core/result.dart';
 import '../../core/server_name.dart';
+import '../../data/auth/local_server_discovery.dart';
 import '../../data/auth/server_setup_service.dart';
 import '../../data/sync/endpoint_resolver.dart';
 import '../../design/tokens.dart';
@@ -79,6 +82,9 @@ class _ConnectScreenState extends ConsumerState<ConnectScreen> {
   bool _showSecond = false;
   bool _obscure = true;
   bool _busy = false;
+  bool _lookingNearby = false;
+  String? _nearbyError;
+  List<DiscoveredServer> _nearbyServers = const [];
   String? _step;
   String? _error;
 
@@ -87,6 +93,33 @@ class _ConnectScreenState extends ConsumerState<ConnectScreen> {
     super.initState();
     // In a browser the server is the one the page came from (ADR-R38): there is no address to type.
     if (kIsWeb) _address.text = Uri.base.origin;
+    if (!kIsWeb) unawaited(_findLocalServers());
+  }
+
+  Future<void> _findLocalServers() async {
+    setState(() {
+      _lookingNearby = true;
+      _nearbyError = null;
+    });
+    try {
+      final servers = await ref.read(localServerDiscoveryProvider).find();
+      if (!mounted) return;
+      setState(() => _nearbyServers = servers);
+    } on Object catch (error) {
+      Log.warn('connect', 'looking for servers on this Wi-Fi failed', error);
+      if (mounted) {
+        setState(() => _nearbyError = 'Could not look on this Wi-Fi.');
+      }
+    } finally {
+      if (mounted) setState(() => _lookingNearby = false);
+    }
+  }
+
+  void _useNearbyServer(DiscoveredServer server) {
+    setState(() {
+      _address.text = server.address.toString();
+      _error = null;
+    });
   }
 
   @override
@@ -272,6 +305,33 @@ class _ConnectScreenState extends ConsumerState<ConnectScreen> {
                     ),
                     const SizedBox(height: Space.sm),
                     if (!kIsWeb) ...[
+                      Text('Servers on this Wi-Fi',
+                          style: context.text.titleSmall),
+                      const SizedBox(height: Space.sm),
+                      if (_lookingNearby)
+                        const LinearProgressIndicator()
+                      else if (_nearbyError != null)
+                        Text(_nearbyError!, style: context.text.bodyMedium)
+                      else if (_nearbyServers.isEmpty)
+                        Text('No server found on this Wi-Fi yet.',
+                            style: context.text.bodyMedium)
+                      else
+                        for (final server in _nearbyServers)
+                          Padding(
+                            padding: const EdgeInsets.only(bottom: Space.xs),
+                            child: Semantics(
+                              button: true,
+                              label: 'Use ${server.name} on this Wi-Fi',
+                              child: OutlinedButton.icon(
+                                onPressed: _busy
+                                    ? null
+                                    : () => _useNearbyServer(server),
+                                icon: const Icon(Icons.wifi_rounded),
+                                label: Text(server.name),
+                              ),
+                            ),
+                          ),
+                      const SizedBox(height: Space.md),
                       Align(
                         alignment: Alignment.centerLeft,
                         child: TextButton.icon(
