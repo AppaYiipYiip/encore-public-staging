@@ -685,7 +685,6 @@ class _ListEntry extends ConsumerWidget {
             DownloadStatus(
               target: line.target!,
               name: entry.title,
-              showNames: true,
               showLine: false,
               padding: const EdgeInsetsDirectional.fromSTEB(
                   Space.gutter + 56 + Space.md, 0, Space.gutter, Space.xs),

@@ -27,6 +27,8 @@ class Failure:
     reason: str
     #: Whether asking again can work. False for what will not change however often it is tried (the song is gone, too long, too big).
     retry: bool
+    #: A few words for a list of many songs; `reason` is the whole sentence.
+    short: str = "Server problem"
 
 
 #: A keeper error code (a key of `GIVE_UP`) -> (what a member reads, what the Host reads). Every code must be here: a test fails when one is missing.
@@ -47,6 +49,18 @@ _BY_CODE = {
         "Not the right song.",
         "The file found is not this song: its length is far from the song's. Nothing was kept; asking again will not change it.",
     ),
+    "gone_in_playlist": (
+        "Not found.",
+        "The playlist's own video is no longer on YouTube, and no other upload of this song was found.",
+    ),
+}
+_SHORT = {
+    "not_found": "Not found on YouTube",
+    "unavailable": "Removed or blocked on YouTube",
+    "age_restricted": "Needs an age check",
+    "too_big": "File too big",
+    "wrong_length": "Only a different recording found",
+    "gone_in_playlist": "The playlist's video is gone",
 }
 _TOO_LONG = ("Too long to keep.", "Longer than this server's limit for keeping a song, so it can be played but is not kept.")
 _NOT_IN_FOLDER = ("Could not be saved.", "The saved file is not inside the music folder, so the music server cannot see it.")
@@ -62,17 +76,17 @@ def describe_failure(error: str | None, *, host: bool) -> Failure:
     text = (error or "").strip()
     for code, stored in GIVE_UP.items():
         if text == stored:
-            return Failure(_BY_CODE[code][1 if host else 0], False)
+            return Failure(_BY_CODE[code][1 if host else 0], False, _SHORT[code])
     if (
         text.startswith(TOO_LONG_BEFORE)
         and text.endswith(TOO_LONG_AFTER)
         and text[len(TOO_LONG_BEFORE) : -len(TOO_LONG_AFTER)].isdigit()
     ):
-        return Failure(_TOO_LONG[1 if host else 0], False)
+        return Failure(_TOO_LONG[1 if host else 0], False, "Too long to keep")
     if text == NOT_IN_MUSIC_FOLDER:
-        return Failure(_NOT_IN_FOLDER[1 if host else 0], False)
+        return Failure(_NOT_IN_FOLDER[1 if host else 0], False, "Could not be saved")
     if text == MUSIC_SERVER_DID_NOT_FIND:
-        return Failure(_NOT_SEEN[1 if host else 0], True)
+        return Failure(_NOT_SEEN[1 if host else 0], True, "Not saved yet")
     if host and text:
         return Failure(f"Something went wrong: {text[:200].rstrip('.')}.", True)
     return Failure(_OTHER, True)
@@ -98,9 +112,9 @@ def describe_wait(error: str | None, *, host: bool) -> str | None:
 def not_fetched() -> Failure:
     """A wanted song that nothing is fetching and that has no record of a try (it was added before the server could keep, or its record
     was cleared): honest, and a Retry starts it."""
-    return Failure("The server has not fetched this song yet.", True)
+    return Failure("The server has not fetched this song yet.", True, "Not fetched yet")
 
 
 def file_lost() -> Failure:
     """The server kept this song once and no longer has its file (a rescan dropped it, the file was deleted)."""
-    return Failure("The server no longer has this song's file.", True)
+    return Failure("The server no longer has this song's file.", True, "File lost on the server")

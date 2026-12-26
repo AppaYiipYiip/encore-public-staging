@@ -1225,6 +1225,8 @@ class KeepFailure {
     required this.artist,
     required this.reason,
     required this.retry,
+    this.short,
+    this.detail,
   });
 
   factory KeepFailure.fromJson(Map<String, dynamic> json) => KeepFailure(
@@ -1233,6 +1235,8 @@ class KeepFailure {
         artist: readString(json['artist']) ?? '',
         reason: readString(json['reason']) ?? '',
         retry: readBool(json['retry']),
+        short: readString(json['short']),
+        detail: readString(json['detail']),
       );
 
   final String ref;
@@ -1240,6 +1244,13 @@ class KeepFailure {
   final String artist;
   final String reason;
   final bool retry;
+
+  /// The cause in a few words, and the whole sentence that only the server's owner is sent. A server from before has neither.
+  final String? short;
+  final String? detail;
+
+  /// What a list of many songs says about this one.
+  String get words => (short ?? '').isEmpty ? reason : short!;
 }
 
 /// How far the server is with the songs of ONE download. Every song is in exactly one of [ready], [keeping], [queued] and [failed], so they add up to
