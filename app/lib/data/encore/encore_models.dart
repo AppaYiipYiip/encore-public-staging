@@ -3,6 +3,7 @@ import 'package:meta/meta.dart';
 import '../../core/safe_int.dart';
 import '../../domain/lyrics.dart';
 import '../api/opensubsonic/json_read.dart';
+import '../catalogue/catalogue_models.dart';
 
 /// What the Encore server says (docs/17). Parsing is tolerant: an odd value is a null, never an exception, so one strange song cannot stop a
 /// sync.
@@ -126,6 +127,7 @@ class EncoreRef {
     this.explicit = false,
     this.file,
     this.unavailable,
+    this.ai,
   });
 
   factory EncoreRef.fromJson(Map<String, dynamic> json) {
@@ -152,9 +154,11 @@ class EncoreRef {
       explicit: readBool(json['explicit']),
       file: file == null ? null : EncoreFile.fromJson(file),
       unavailable: EncoreUnavailable.fromJson(json['unavailable']),
+      ai: AiReport.fromJson(json['ai']),
     );
   }
 
+  final AiReport? ai;
   final String id;
   final String title;
   final List<String> artists;
@@ -855,6 +859,7 @@ class EncoreMe {
     required this.name,
     required this.username,
     required this.role,
+    this.noAiMusic,
   });
 
   factory EncoreMe.fromJson(Map<String, dynamic> json) => EncoreMe(
@@ -862,11 +867,15 @@ class EncoreMe {
         name: readString(json['name']) ?? '',
         username: readString(json['username']) ?? '',
         role: readString(json['role']) ?? 'member',
+        noAiMusic: json['noAiMusic'] is bool ? json['noAiMusic'] as bool : null,
       );
 
   final String id;
   final String name;
   final String username;
+
+  /// `null` from a server without the switch.
+  final bool? noAiMusic;
 
   /// `owner` or `member`.
   final String role;

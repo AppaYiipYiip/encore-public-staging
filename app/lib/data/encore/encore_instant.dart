@@ -46,6 +46,7 @@ class EncoreInstantBackend implements InstantPlayBackend {
         if (r.coverUrl != null && r.coverUrl!.startsWith('https://'))
           'coverUrl': r.coverUrl,
         if (r.videoId != null) 'videoId': r.videoId,
+        if (r.deezerId != null) 'deezerId': r.deezerId,
       };
 
   /// The same song asked twice at once (a prepare, then the tap) is one question.

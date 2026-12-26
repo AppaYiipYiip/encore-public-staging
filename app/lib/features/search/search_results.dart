@@ -9,6 +9,8 @@ import '../../data/catalogue/catalogue_models.dart';
 import '../../data/db/app_database.dart' show TrackRow;
 import '../../data/repos/downloads_repository.dart' show PinTargetType;
 import '../../design/tokens.dart';
+import '../ai/ai_label.dart';
+import '../ai/ai_providers.dart';
 import '../catalogue/catalogue_widgets.dart' show formatFans;
 import '../common/artist_art.dart';
 import '../common/away_words.dart';
@@ -57,6 +59,9 @@ class _SearchResultsViewState extends ConsumerState<SearchResultsView> {
   /// The catalogue song the service was last asked to have ready: one per search, once.
   String? _prepared;
 
+  /// The search whose folded "Reported as AI" results the person opened.
+  String? _shownFor;
+
   void _prepareLikelyTap(AssembledSearch found) {
     final candidate =
         found.top is SongHit ? found.top! as SongHit : found.songs.firstOrNull;
@@ -95,11 +100,34 @@ class _SearchResultsViewState extends ConsumerState<SearchResultsView> {
     }
     if (!local.hasValue) return const SizedBox.shrink();
 
-    final found = assembleSearch(
-      query,
-      local: local.requireValue,
-      catalogue: catalogue.value,
-    );
+    // With "No AI music" on, what only the catalogue has from reported artists is folded into one line.
+    AssembledSearch assemble({bool hideReported = false}) => assembleSearch(
+          query,
+          local: local.requireValue,
+          catalogue: catalogue.value,
+          hideReported: hideReported,
+        );
+    final fold =
+        (ref.watch(noAiMusicProvider).value ?? false) && _shownFor != query;
+    final all = assemble();
+    // The rows Show brings back: the reported ones of the full page that are not the person's own.
+    final hidden = !fold
+        ? 0
+        : [
+            if (all.top != null) all.top!,
+            ...all.songs,
+            ...all.artists,
+            ...all.albums
+          ].where(_hiddenByFold).length;
+    final found = fold ? assemble(hideReported: true) : all;
+    final foldLine = hidden == 0
+        ? null
+        : ListTile(
+            title: Text(
+                '$hidden result${hidden == 1 ? '' : 's'} reported as AI hidden'),
+            trailing: const Text('Show'),
+            onTap: () => setState(() => _shownFor = query),
+          );
     WidgetsBinding.instance
         .addPostFrameCallback((_) => mounted ? _prepareLikelyTap(found) : null);
     // The songs the server already knows it cannot get are marked (N-13): one question for the whole list, once the rows are drawn. A catalogue song has no
@@ -127,6 +155,9 @@ class _SearchResultsViewState extends ConsumerState<SearchResultsView> {
       ],
     )));
 
+    if (found.isEmpty && foldLine != null) {
+      return ListView(children: [foldLine]);
+    }
     if (found.isEmpty) {
       // Offline the question is not "is the catalogue slow" but "what cannot be done": never a spinner for a line that is not there, and
       // never "No results" for what the phone simply cannot look for.
@@ -177,6 +208,7 @@ class _SearchResultsViewState extends ConsumerState<SearchResultsView> {
           const SectionHeader(title: 'Albums'),
           for (final hit in found.albums) _AlbumRow(hit: hit, onOpen: _opened),
         ],
+        if (foldLine != null) foldLine,
         if (cause != null)
           _QuietLine(words: moreResultsNeed(cause))
         else if (trouble != null)
@@ -190,6 +222,20 @@ class _SearchResultsViewState extends ConsumerState<SearchResultsView> {
 
   void _opened() => widget.onOpen(widget.query);
 }
+
+AiReport? _reportOf(SearchHit hit) => switch (hit) {
+      final SongHit h => h.ai,
+      final ArtistHit h => h.catalogue?.ai,
+      final AlbumHit h => h.ai,
+    };
+
+bool _hiddenByFold(SearchHit hit) =>
+    _reportOf(hit) != null &&
+    switch (hit) {
+      final SongHit h => h.local == null,
+      final ArtistHit h => h.local == null && h.libraryId == null,
+      final AlbumHit h => h.local == null,
+    };
 
 /// The one quiet last line of the results (S-12 offline, or a catalogue that could not be asked): it takes no room above the list, has no
 /// cross, never repeats the strip, and goes by itself.
@@ -294,6 +340,7 @@ class _TopResult extends ConsumerWidget {
     return Semantics(
       button: true,
       label: 'Top result: $kind, $title${artist == null ? '' : ', $artist'}'
+          '${_reportOf(hit) == null ? '' : ', $kReportedAsAi'}'
           '${mark == null ? '' : ', ${markWords(mark)}'}',
       excludeSemantics: true,
       onTap: () => _open(context, ref, hit, onOpen),
@@ -329,6 +376,7 @@ class _TopResult extends ConsumerWidget {
                               color: mark == null ? null : c.onBgMuted)),
                       Text(
                         [
+                          if (_reportOf(hit) != null) kReportedAsAi,
                           kind,
                           if (albumGone)
                             kNotDownloadedWords
@@ -584,10 +632,10 @@ class _CatalogueSongRow extends ConsumerWidget {
             ? (status!.message ?? 'Could not get it')
             : mark != null
                 ? kNotAvailableWords
-                : [
+                : aiFirst(track.ai, [
                     track.artistName,
                     if (track.albumTitle != null) track.albumTitle!,
-                  ].join(' • ');
+                  ]).join(' • ');
 
     return InkWell(
       onTap: () {
@@ -769,7 +817,7 @@ class _ArtistRow extends ConsumerWidget {
     return _Row(
       leading: _artistArt(hit, pending: pending),
       title: hit.name,
-      subtitle: parts.join(' - '),
+      subtitle: aiFirst(catalogue?.ai, parts).join(' - '),
       onTap: () => _open(context, ref, hit, onOpen),
       trailing: catalogue != null && owned
           ? Chip(
@@ -813,7 +861,7 @@ class _AlbumRow extends ConsumerWidget {
         radius: Radii.art,
       ),
       title: hit.title,
-      subtitle: gone ? kNotDownloadedWords : parts.join(' - '),
+      subtitle: gone ? kNotDownloadedWords : aiFirst(hit.ai, parts).join(' - '),
       onTap: () => _open(context, ref, hit, onOpen),
       // With the instant-play service a row is just a row; asking for the original files is on the release page (ADR-067).
       trailing: catalogue != null && ref.watch(requestPortalOfferedProvider)

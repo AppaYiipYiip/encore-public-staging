@@ -357,6 +357,17 @@ class EncoreApi {
           query: {'seed': seed, 'page': page},
           receiveTimeout: const Duration(seconds: 6)));
 
+  // ------------------------------------------------------------------ reported as AI
+
+  /// "No AI music" for this person (`PATCH me`, feature `ai-labels`).
+  Future<Result<void>> setNoAiMusic(bool on) => guard(() async {
+        await _send('PATCH', '/me', body: {'noAiMusic': on});
+      });
+
+  /// The credit line of the list the server ships (`GET ai/artists`).
+  Future<Result<String>> aiCredit() => guard(() async =>
+      readString((await _send('GET', '/ai/artists'))['credit']) ?? '');
+
   // ------------------------------------------------------------------ made for you
 
   /// `GET recs/home`: the person's shelves (docs/17 "Made for you"). Asked only of a server that lists the feature `recs`.

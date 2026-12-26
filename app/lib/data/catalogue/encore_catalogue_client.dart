@@ -227,6 +227,7 @@ class EncoreCatalogueClient implements CatalogueClient {
       imageUrl: readString(j['picture']),
       fans: readInt(j['fans']),
       albumCount: readInt(j['albumCount']),
+      ai: AiReport.fromJson(j['ai']),
     );
   }
 
@@ -251,6 +252,7 @@ class EncoreCatalogueClient implements CatalogueClient {
       year: readInt(j['year']),
       recordType: readString(j['recordType']),
       releaseDate: readString(j['releaseDate']),
+      ai: AiReport.fromJson(j['ai']),
     );
   }
 
@@ -280,6 +282,7 @@ class EncoreCatalogueClient implements CatalogueClient {
       isrc: readString(j['isrc']),
       trackNumber: readInt(j['trackNo']),
       discNumber: readInt(j['discNo']),
+      ai: AiReport.fromJson(j['ai']),
     );
   }
 }

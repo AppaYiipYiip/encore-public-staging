@@ -15,9 +15,16 @@ sealed class SearchHit {
 }
 
 class SongHit extends SearchHit {
-  const SongHit.local(TrackRow this.local, super.score) : catalogue = null;
+  const SongHit.local(TrackRow this.local, super.score, {AiReport? report})
+      : catalogue = null,
+        _report = report;
   const SongHit.catalogue(CatalogueTrack this.catalogue, super.score)
-      : local = null;
+      : local = null,
+        _report = null;
+
+  /// What the catalogue's copy of a library song says ("Reported as AI"): the row shown is the library's, which carries none.
+  final AiReport? _report;
+  AiReport? get ai => _report ?? catalogue?.ai;
 
   final TrackRow? local;
   final CatalogueTrack? catalogue;
@@ -55,9 +62,15 @@ class ArtistHit extends SearchHit {
 }
 
 class AlbumHit extends SearchHit {
-  const AlbumHit.local(AlbumRow this.local, super.score) : catalogue = null;
+  const AlbumHit.local(AlbumRow this.local, super.score, {AiReport? report})
+      : catalogue = null,
+        _report = report;
   const AlbumHit.catalogue(CatalogueAlbum this.catalogue, super.score)
-      : local = null;
+      : local = null,
+        _report = null;
+
+  final AiReport? _report;
+  AiReport? get ai => _report ?? catalogue?.ai;
 
   final AlbumRow? local;
   final CatalogueAlbum? catalogue;
@@ -105,7 +118,17 @@ AssembledSearch assembleSearch(
   String query, {
   required SearchResults local,
   CatalogueResults? catalogue,
+  // "No AI music": what only the catalogue has from a reported artist is left out. The person's own never is.
+  bool hideReported = false,
 }) {
+  final reportedSongs = <String, AiReport>{
+    for (final t in catalogue?.tracks ?? const <CatalogueTrack>[])
+      if (t.ai != null) matchKey(t.artistName, t.title): t.ai!,
+  };
+  final reportedAlbums = <String, AiReport>{
+    for (final a in catalogue?.albums ?? const <CatalogueAlbum>[])
+      if (a.ai != null) matchKey(a.artistName, a.title): a.ai!,
+  };
   // The artists a LIBRARY song may be "by" when its title begins with their name (P1-07, 15 Nov: "LANDMVRKS - CONCERT 4K ..." saved under the
   // uploading channel): the library's own, and the catalogue's only when the person has them or they are well known. A namesake with a handful of
   // fans ("Hotel California", 7,812) must not turn "Hotel California - 2013 Remaster" by Eagles into an upload. The catalogue's own songs are never
@@ -126,10 +149,15 @@ AssembledSearch assembleSearch(
     // The library's own search found it; a weak word match still belongs in the list, below the strong ones.
     final score = _atLeast(songMatch(query,
         artist: t.artist, title: t.title, knownArtists: knownArtists));
-    songs.add(Ranked(SongHit.local(t, score), score, owned: true));
+    songs.add(Ranked(
+        SongHit.local(t, score,
+            report: reportedSongs[matchKey(t.artist, t.title)]),
+        score,
+        owned: true));
   }
   for (final t in catalogue?.tracks ?? const <CatalogueTrack>[]) {
     if (ownedSongs.contains(matchKey(t.artistName, t.title))) continue;
+    if (hideReported && t.ai != null) continue;
     final score = songMatch(query, artist: t.artistName, title: t.title);
     songs.add(Ranked(SongHit.catalogue(t, score), score, owned: false));
   }
@@ -147,6 +175,7 @@ AssembledSearch assembleSearch(
   }
   for (final a in catalogue?.artists ?? const <CatalogueArtist>[]) {
     final libraryId = catalogue!.ownedArtists[a.id];
+    if (hideReported && a.ai != null && libraryId == null) continue;
     final row = libraryId == null ? null : localById[libraryId];
     if (row != null) merged.add(row.id);
     // The catalogue lists collaborations and tribute acts with no releases next to the real artist: they come after it.
@@ -173,10 +202,15 @@ AssembledSearch assembleSearch(
   for (final a in local.albums) {
     ownedAlbums.add(matchKey(a.artist, a.name));
     final score = _atLeast(albumMatch(query, title: a.name, artist: a.artist));
-    albums.add(Ranked(AlbumHit.local(a, score), score, owned: true));
+    albums.add(Ranked(
+        AlbumHit.local(a, score,
+            report: reportedAlbums[matchKey(a.artist, a.name)]),
+        score,
+        owned: true));
   }
   for (final a in catalogue?.albums ?? const <CatalogueAlbum>[]) {
     if (ownedAlbums.contains(matchKey(a.artistName, a.title))) continue;
+    if (hideReported && a.ai != null) continue;
     final score = albumMatch(query, title: a.title, artist: a.artistName);
     albums.add(Ranked(AlbumHit.catalogue(a, score), score, owned: false));
   }
