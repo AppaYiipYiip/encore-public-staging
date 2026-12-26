@@ -604,3 +604,50 @@ def test_signed_in_elsewhere_is_remembered_over_a_restart(own: Own) -> None:
     assert not own.config_is_there() and restarted.connection().state == "elsewhere"
     restarted.reconnect(by="p")
     assert own.config_is_there()
+
+
+# ---------------------------------------------------------------------------------------------------------------------- names, and a write that fails
+
+
+@pytest.mark.skipif(os.name != "posix", reason="only Linux keeps a name that is not UTF-8")
+def test_a_folder_name_that_is_not_utf_8_is_left_out_and_stops_nothing(own: Own) -> None:
+    """Old libraries have them (Latin-1 names). Such a folder cannot be written into slskd's settings: it is not offered, and everything else is."""
+    bad = os.fsencode(own.rig.music) + b"/Caf\xe9"
+    os.mkdir(bad)
+    os.mkdir(bad + b"/Inside")
+    for inside in (bad + b"/a.flac", bad + b"/Inside/b.flac"):
+        with open(inside, "wb") as handle:
+            handle.write(b"x")
+    (own.rig.music / "Fine").mkdir()
+    (own.rig.music / "Fine" / "c.flac").write_bytes(b"x")
+    own.setup(share="library")
+    got = offered(own.written(), own.rig.music)
+    assert "/music/Fine/c.flac" in got and not any("Caf" in path for path in got), got
+    name = os.fsdecode(b"Caf\xe9")
+    assert name not in own.service.folders(), "nor offered to be picked"
+    with pytest.raises(ApiError):
+        own.service.change_share("folder", name, by="p")
+
+
+@pytest.mark.parametrize(
+    "failure", [OSError(28, "No space left on device"), ValueError("cannot be written")], ids=["a full disk", "anything"]
+)
+def test_settings_that_cannot_be_written_never_leave_the_old_share_running(
+    own: Own, monkeypatch: pytest.MonkeyPatch, failure: Exception
+) -> None:
+    (own.rig.music / "A").mkdir()
+    (own.rig.music / "B").mkdir()
+    own.setup(share="folder", folder="A")
+    assert own.written()["shares"]["directories"] == ["/music/A"]
+
+    def fail(*_: object) -> None:
+        raise failure
+
+    monkeypatch.setattr(managed.os, "replace", fail)
+    own.service.change_share("folder", "B", by="p")
+    assert not own.config_is_there(), "slskd is stopped rather than left sharing what was taken back"
+    line = own.service.connection()
+    assert not line.ok and "could not be written" in line.words, line
+    monkeypatch.undo()
+    own.service.reconcile()
+    assert own.written()["shares"]["directories"] == ["/music/B"] and own.service.connection().state == "connected"

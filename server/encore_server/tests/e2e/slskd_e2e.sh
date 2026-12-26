@@ -66,6 +66,10 @@ mkdir -p "$D/music/Library/Vol. 2" "$D/music/Library/Mr.Smith" "$D/music/Library
 head -c 4096 /dev/urandom >"$D/music/Library/Vol. 2/three.flac"
 head -c 4096 /dev/urandom >"$D/music/Library/Mr.Smith/four.m4a"
 echo private >"$D/music/Library/U.S.A/diary"
+# an old library's folder name that is not UTF-8 (Latin-1): it cannot be named to slskd, so it is left out and nothing else stops
+latin="$D/music/Library/Caf$(printf '\351')"
+mkdir -p "$latin"
+head -c 4096 /dev/urandom >"$latin/old.flac"
 # a large library: every one of its folders is named to slskd
 for i in $(seq 1 2000); do
     mkdir -p "$D/music/Library/Many/Artist $i"
