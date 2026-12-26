@@ -7,8 +7,10 @@ the choice, and the server's worker follows it): the file holds the Soulseek pas
 
 from __future__ import annotations
 
+import contextlib
 import json
 import os
+import re
 import tempfile
 import time
 from dataclasses import dataclass
@@ -29,14 +31,32 @@ UPLOAD_SLOTS = 2
 UPLOAD_KIB_S = 500
 #: How often slskd looks at the shared folders again, in minutes (the least it takes). Encore also asks it to after adding a song.
 RESCAN_MIN = 60
-#: Files that are never music: pictures, documents, programs, videos. A rule on the END of a name, never "audio files only": slskd applies these to folder
-#: names too, and such a rule would leave whole folders out.
-NOT_MUSIC = (
-    r"(?i)\.(jpe?g|png|gif|webp|bmp|tiff?|heic|avif|pdf|docx?|xlsx?|pptx?|od[tsp]|rtf|txt|md|nfo|log|cue|m3u8?|pls|sfv|lrc|json|xml|yml|yaml|ini|db|html?"
-    r"|url|lnk|torrent|zip|rar|7z|tar|gz|iso|exe|msi|apk|dmg|bat|cmd|sh|py|js|mp4|mkv|avi|mov|wmv|webm|srt|sub|ass)$"
+#: The endings of a music file, and the only files ever offered. A list of what may go out, never of what may not: a person's folder holds anything (bank
+#: statements, password files, keys, mail), and nobody can list all of it.
+MUSIC_ENDINGS = (
+    "aac",
+    "aif",
+    "aifc",
+    "aiff",
+    "alac",
+    "ape",
+    "dff",
+    "dsf",
+    "flac",
+    "m4a",
+    "mp2",
+    "mp3",
+    "mpc",
+    "oga",
+    "ogg",
+    "opus",
+    "tta",
+    "wav",
+    "wma",
+    "wv",
 )
-#: Never shared, whatever is shared: hidden files and folders, the half-made copies of `deliver.py`, and what is not music.
-NEVER_SHARED = (r"[\\/]\.", r"\.encore-lossless-", NOT_MUSIC)
+#: Never offered even with a music ending: hidden files and folders, and the half-made copies of `deliver.py`.
+NEVER_SHARED = (r"[\\/]\.", r"\.encore-lossless-")
 #: What slskd writes when its sign-in ends for good, and what says it is in again.
 _REFUSED, _ELSEWHERE, _SIGNED_IN = "invalid username or password", "another client logged in", "Logged in to the Soulseek server"
 _LOG_TAIL = 200_000
@@ -53,10 +73,61 @@ class Config:
     web_password: str
     #: folders as slskd sees them; empty shares nothing
     shares: tuple[str, ...] = ()
+    #: every folder below them (`folders_below`)
+    folders: tuple[str, ...] = ()
     #: `host:port` of the Soulseek server, only for tests; empty is slskd's own default
     server: str = ""
     #: counted up to start slskd again with the same choices ("Reconnect")
     start: int = 0
+
+
+def folders_below(music_dir: Path, shares: tuple[str, ...]) -> tuple[str, ...]:
+    """The shared folders and every folder below them, as slskd sees them (the music folder is `/music` there). Hidden ones and links are left out, as slskd
+    leaves them out."""
+    found: set[str] = set()
+    for share in shares:
+        found.add(share)
+        root = music_dir.joinpath(*share.removeprefix("/music").strip("/").split("/"))
+        for folder, names, _ in os.walk(root):
+            names[:] = [n for n in names if not n.startswith(".") and not os.path.islink(os.path.join(folder, n))]
+            below = Path(folder).relative_to(root).as_posix()
+            here = share if below == "." else f"{share}/{below}"
+            found.update(f"{here}/{n}" for n in names)
+    return tuple(sorted(found))
+
+
+def _tree(paths: tuple[str, ...]) -> str:
+    """A regular expression that matches exactly [paths], sharing what they begin with (a library has thousands of folders)."""
+    root: dict[str, dict] = {}
+    wanted: set[tuple[str, ...]] = set()
+    for path in paths:
+        parts = tuple(path.strip("/").split("/"))
+        wanted.add(parts)
+        node = root
+        for part in parts:
+            node = node.setdefault(part, {})
+
+    def below(node: dict[str, dict], done: tuple[str, ...]) -> str:
+        choices = []
+        for name, children in sorted(node.items()):
+            here = (*done, name)
+            more = ""
+            if children:
+                more = "(?:/" + below(children, here) + ")" + ("?" if here in wanted else "")
+            choices.append(re.escape(name) + more)
+        return "(?:" + "|".join(choices) + ")" if choices else "(?!)"
+
+    return "/" + below(root, ()) if root else "(?!)"
+
+
+def only_music(folders: tuple[str, ...]) -> str:
+    """One slskd share filter that hides everything which is neither a music file (by its ending) nor one of [folders].
+
+    slskd tries each filter, without case, on folder paths and file paths alike, and a filter cannot tell which it has: by its name alone a folder such as
+    `Vol. 2` looks like any file. So the folders are named. A folder or a file that appears later is hidden until the settings are written again."""
+    endings = "|".join(MUSIC_ENDINGS)
+    end = r"(?![\s\S])"  # the very end of the path, in a form both .NET and Python read alike
+    return rf"^(?!(?-i:{_tree(folders)}){end})(?![\s\S]*\.(?:{endings}){end})"
 
 
 def render(config: Config) -> str:
@@ -65,7 +136,7 @@ def render(config: Config) -> str:
     if config.server:
         host, _, port = config.server.rpartition(":")
         soulseek.update({"address": host, "port": int(port)})
-    shares: dict[str, object] = {"directories": list(config.shares), "filters": list(NEVER_SHARED)}
+    shares: dict[str, object] = {"directories": list(config.shares), "filters": [*NEVER_SHARED, only_music(config.folders)]}
     if config.shares:
         shares["cache"] = {"retention": RESCAN_MIN}
     else:
@@ -107,17 +178,18 @@ class Folder:
             return False
         return (time.time() if now is None else now) - written < ALIVE_S
 
-    def write(self, config: Config) -> None:
-        """Puts the settings in place, whole or not at all; the same settings again change nothing (a change starts slskd again)."""
+    def write(self, config: Config) -> bool:
+        """Puts the settings in place, whole or not at all; the same settings again change nothing. True when other settings were there before: slskd starts
+        again."""
         text = render(config)
         for folder in (self.downloads, self.path / "incomplete"):
             folder.mkdir(exist_ok=True)
         target = self.path / CONFIG_NAME
-        try:
-            if target.read_text(encoding="utf-8") == text:
-                return
-        except OSError:
-            pass
+        before = None
+        with contextlib.suppress(OSError):
+            before = target.read_text(encoding="utf-8")
+        if before == text:
+            return False
         handle, temporary = tempfile.mkstemp(prefix=".encore-slskd-", dir=self.path)  # made for this user alone (0600)
         try:
             with os.fdopen(handle, "w", encoding="utf-8", newline="\n") as out:
@@ -125,6 +197,7 @@ class Folder:
             os.replace(temporary, target)
         finally:
             Path(temporary).unlink(missing_ok=True)
+        return before is not None
 
     def remove(self) -> None:
         (self.path / CONFIG_NAME).unlink(missing_ok=True)

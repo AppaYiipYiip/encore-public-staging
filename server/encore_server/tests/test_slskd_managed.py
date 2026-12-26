@@ -205,8 +205,9 @@ def test_each_of_the_four_answers_shares_exactly_what_it_says(
 
 
 def test_pictures_and_documents_are_never_shared_and_folders_are_never_left_out() -> None:
-    blocked = [re.compile(rule) for rule in managed.NEVER_SHARED]
-    hidden = lambda path: any(rule.search(path) for rule in blocked)  # noqa: E731
+    folders = ("/music", "/music/a", "/music/a/.hidden", "/music/2020 Live", "/music/The .Wave")
+    rules = [re.compile(rule, re.IGNORECASE) for rule in (*managed.NEVER_SHARED, managed.only_music(folders))]
+    hidden = lambda path: any(rule.search(path) for rule in rules)  # noqa: E731
     for never in (
         "/music/a/cover.JPG",
         "/music/a/notes.txt",
@@ -215,7 +216,7 @@ def test_pictures_and_documents_are_never_shared_and_folders_are_never_left_out(
         "/music/a/.encore-lossless-1.flac",
     ):
         assert hidden(never), never
-    for music in ("/music/a/song.flac", "/music/a/song.mp3", "/music/2020 Live/song.ogg", "/music/The .Wave/x.opus"):
+    for music in ("/music/a/song.flac", "/music/a/song.mp3", "/music/2020 Live/song.ogg", "/music/The .Wave", "/music/2020 Live"):
         assert not hidden(music), music
 
 
@@ -495,3 +496,111 @@ def test_only_the_word_ban_is_a_ban(own: Own, message: str, stops: bool) -> None
     own.messages = [{"timestamp": "2026-12-26T10:00:00Z", "message": message}]
     own.watch()
     assert own.config_is_there() is not stops
+
+
+# ---------------------------------------------------------------------------------------------------------------------- what a share really offers
+
+NOT_FOR_STRANGERS = [
+    "bank.csv",
+    "passwords.kdbx",
+    "id.pem",
+    "server.key",
+    "mail.eml",
+    "book.pages",
+    "novel.epub",
+    "old.bak",
+    "contacts.sqlite",
+    "clip.m4v",
+    "photo.jfif",
+    "passwords",
+    "README",
+    ".env",
+    "song.flac.txt",
+    "cover.jpg",
+    "notes.txt",
+    ".encore-lossless-1.flac",
+]
+MUSIC = ["one.flac", "two.MP3", "three.m4a", "four.ogg", "five.Opus"]
+FOLDERS = ["Album", "Vol. 2", "Mr.Smith", "U.S.A", "Live (2001) [vinyl] + more", "backup.old/Inner"]
+
+
+def offered(config: dict[str, Any], music: Path) -> set[str]:
+    """What slskd would offer of [music], filtering as its source does (0.26.2 `ShareScanner`): every filter is tried, without case, on each folder's full
+    path (a folder that matches is left out, its own folders are tried for themselves) and on each file's full path."""
+    rules = [re.compile(rule, re.IGNORECASE) for rule in config["shares"]["filters"]]
+    hidden = lambda path: any(rule.search(path) for rule in rules)  # noqa: E731
+    found: set[str] = set()
+    for share in config["shares"]["directories"]:
+        root = music / share.removeprefix("/music").strip("/")
+        for folder, _, files in os.walk(root):
+            inside = "/music/" + Path(folder).relative_to(music).as_posix() if Path(folder) != music else "/music"
+            if Path(folder) != root and hidden(inside):
+                continue
+            found |= {f"{inside}/{name}" for name in files if not hidden(f"{inside}/{name}")}
+    return found
+
+
+@pytest.mark.parametrize("share", ["library", "folder"])
+def test_only_music_is_offered_whatever_else_lies_in_the_folder(own: Own, share: str) -> None:
+    music = own.rig.music / "Mine"
+    for folder in FOLDERS:
+        (music / folder).mkdir(parents=True, exist_ok=True)
+        for name in MUSIC + NOT_FOR_STRANGERS:
+            (music / folder / name).write_bytes(b"x")
+    for name in NOT_FOR_STRANGERS:
+        (music / name).write_bytes(b"x")
+    own.setup(share=share, folder="Mine" if share == "folder" else None)
+    got = offered(own.written(), own.rig.music)
+    got = {path for path in got if path.startswith("/music/Mine/")}
+    assert got == {f"/music/Mine/{folder}/{name}" for folder in FOLDERS for name in MUSIC}
+
+
+def test_a_folder_added_later_joins_within_the_hour_and_never_offers_more_than_music(own: Own) -> None:
+    own.setup(share="library")
+    (own.rig.music / "Later").mkdir()
+    for name in ("new.flac", "secret"):
+        (own.rig.music / "Later" / name).write_bytes(b"x")
+    assert offered(own.written(), own.rig.music).isdisjoint({"/music/Later/secret"})
+    own.rig.clock.now += 3601
+    own.service.reconcile()
+    assert "/music/Later/new.flac" in offered(own.written(), own.rig.music)
+    assert "/music/Later/secret" not in offered(own.written(), own.rig.music)
+
+
+# ---------------------------------------------------------------------------------------------------------------------- what survives
+
+
+@pytest.mark.parametrize("again", [{}, {"name": "Another Name", "password": "x"}], ids=["the same account", "another account"])
+def test_turning_it_off_and_on_does_not_end_the_pause_for_a_ban(own: Own, again: dict[str, str]) -> None:
+    own.setup()
+    own.messages = [{"timestamp": "2026-12-26T10:00:00Z", "message": "You are banned for 30 minutes"}]
+    own.watch()
+    ops_addon.set_state(own.rig.db, lambda _: "off", "lossless", "off", by="p")
+    own.setup(**again)
+    assert own.service.connection().state == "paused" and not own.config_is_there()
+
+
+def test_an_outage_is_not_taken_for_a_sign_in_nobody_answers(own: Own) -> None:
+    own.setup()
+    own.signed_in, own.found = False, False  # the internet is gone: the name cannot be looked up
+    for _ in range(20):
+        own.watch(after=30)
+    own.found = True
+    own.watch(after=20)
+    assert own.config_is_there() and own.service.connection().state == "starting", "the minutes without a lookup do not count"
+    own.watch(after=200)
+    assert own.service.connection().state == "paused", "and three minutes of no answer still do"
+
+
+def test_signed_in_elsewhere_is_remembered_over_a_restart(own: Own) -> None:
+    own.setup()
+    own.signed_in, own.watching = False, False
+    own.log("[ERR] Disconnected from the Soulseek server: another client logged in using the same username")
+    own.watch()
+    assert not own.config_is_there(), "slskd is left stopped, so nothing signs in again and throws the other program off"
+    restarted = own.make()
+    restarted.reconcile()
+    own.log("[INF] Attempting to connect to the Soulseek server...")  # whatever the log says by then
+    assert not own.config_is_there() and restarted.connection().state == "elsewhere"
+    restarted.reconnect(by="p")
+    assert own.config_is_there()

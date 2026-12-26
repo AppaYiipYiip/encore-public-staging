@@ -61,7 +61,7 @@ def options() -> dict[str, Any]:
     return answer.json()
 
 
-def wait_shared(files: int, seconds: float = 90) -> None:
+def wait_shared(files: int, seconds: float = 180) -> None:
     """slskd has looked through what it shares and counts exactly [files] files."""
     deadline = time.monotonic() + seconds
     seen: object = None
@@ -146,7 +146,8 @@ def main(step: str) -> None:
     elif step == "shares":
         wait_shared(0)
         # each answer, and the files slskd then offers: the pictures and text files beside the songs are never among them
-        for share, folder, files in (("downloads", None, 0), ("folder", "Own", 1), ("library", None, 4), ("nothing", None, 0)):
+        # the whole library: one, two, mine, kept, three, four and the 2000 of the large library
+        for share, folder, files in (("downloads", None, 0), ("folder", "Own", 1), ("library", None, 2006), ("nothing", None, 0)):
             answer = encore("POST", "/admin/soulseek/share", {"share": share, "folder": folder})
             check(f"share={share} is accepted ({answer.status_code} {answer.text[:200]})", answer.status_code == 200)
             time.sleep(6)  # the program is started again with the new settings
@@ -167,6 +168,12 @@ def main(step: str) -> None:
         setup("nothing", "kick-me", "a-password")
         wait_state("elsewhere")
         dump()
+        deadline = time.monotonic() + 40
+        while CONFIG.exists() and time.monotonic() < deadline:
+            time.sleep(2)
+        check("the settings are taken away, so the program stops", not CONFIG.exists())
+    elif step == "reconnect":
+        check("it still says why", status()["connection"]["state"] == "elsewhere")
         check("Reconnect starts it again", encore("POST", "/admin/soulseek/reconnect").status_code == 200)
         wait_state("connected")
     elif step == "off":

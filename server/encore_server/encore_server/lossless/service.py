@@ -46,7 +46,7 @@ from ..textnorm import fold, mentions_version, title_key, words
 from .album_tags import album_tags
 from .deliver import PART_PREFIX, LibraryProblem, add_to_library
 from .folders import holds_more_than_downloads
-from .managed import ADDRESS, Config, Folder
+from .managed import ADDRESS, RESCAN_MIN, Config, Folder, folders_below
 from .slskd import Busy, NotAllowed, Slskd, SlskdProblem, Unreachable, clean_address, clean_key
 from .slskd import Refused as KeyRefused
 from .sound import fingerprint, same_sound
@@ -74,6 +74,9 @@ RUN_PAUSE = "lossless.run.pause"  # {"until": ms, "why": "ban" | "silent"}: slsk
 RUN_SIGNED = "lossless.run.signed"  # the name that has signed in at least once
 RUN_TRIES = "lossless.run.tries"  # names tried in place of a taken one
 RUN_BAN = "lossless.run.ban"  # the time of the last ban message acted on
+RUN_ELSEWHERE = (
+    "lossless.run.elsewhere"  # "1": the account signed in somewhere else; slskd stays stopped until the Host says Reconnect
+)
 RUN_KEYS = (RUN_NAME, RUN_PASSWORD, RUN_MADE, RUN_SHARE, RUN_FOLDER, RUN_KEY, RUN_WEB_USER, RUN_WEB_PASSWORD, RUN_STARTS)
 SEARCHES = "lossless.searches"  # when searches were made, and for what (their digest)
 ACTIVITY = (
@@ -348,6 +351,8 @@ class Lossless:
         self._resolves = resolves
         self._spectrum = spectrum_
         self._watched = 0.0
+        #: the folders below what is shared: (what, when looked, the list)
+        self._folders: tuple[tuple[str, ...], float, tuple[str, ...]] | None = None
         #: since when a sign-in has been tried without an answer
         self._trying_since: float | None = None
         self._writing = threading.Lock()
@@ -479,6 +484,7 @@ class Lossless:
             raise ApiError("validation", "Enter the password of that Soulseek account.")
         settings = HostSettings(self._db)
         stored = settings.get_many(*RUN_KEYS, RUN_KEPT_NAME, RUN_KEPT_PASSWORD)
+        pause = self._pause()
         if isinstance(name, str) and isinstance(password, str):
             account = {RUN_NAME: name, RUN_PASSWORD: password, RUN_MADE: "0"}
         elif stored.get(RUN_MADE) == "1" and stored.get(RUN_NAME) and stored.get(RUN_PASSWORD):
@@ -493,7 +499,10 @@ class Lossless:
             RUN_WEB_PASSWORD: secrets.token_urlsafe(24),
         }
         account.update({key: value for key, value in made_once.items() if not stored.get(key)})
-        account.update({RUN_SHARE: chosen, RUN_FOLDER: folder_, RUN_TRIES: "0", RUN_PAUSE: ""})
+        account.update({RUN_SHARE: chosen, RUN_FOLDER: folder_, RUN_TRIES: "0", RUN_ELSEWHERE: ""})
+        # off and on is no way round a pause: a ban stands whatever the account, and an unanswered sign-in for the same one
+        if pause is None or (pause != "ban" and account.get(RUN_NAME, stored.get(RUN_NAME)) != stored.get(RUN_NAME)):
+            account[RUN_PAUSE] = ""
         was_running = self.mode() == RUNS
         settings.put_many(account, by)
         ops_addon.set_state(self._db, lambda _: OFF, ADDON.id, RUNS, by=by, risk_text_version=risk_version)
@@ -561,7 +570,7 @@ class Lossless:
         pause = self._pause()
         if pause is not None:
             raise ApiError("conflict", PAUSED[pause])
-        HostSettings(self._db).put(RUN_TRIES, "0", by)
+        HostSettings(self._db).put_many({RUN_TRIES: "0", RUN_ELSEWHERE: ""}, by)
         self._restart(by)
         self.reconcile()
 
@@ -590,6 +599,9 @@ class Lossless:
                     (state, json.dumps(detail), self._now(), row["ref"]),
                 )
 
+    def _elsewhere(self) -> bool:
+        return HostSettings(self._db).get(RUN_ELSEWHERE) == "1"
+
     def _pause(self) -> str | None:
         """Why slskd is being left stopped right now (`ban` or `silent`), or `None`."""
         try:
@@ -611,7 +623,7 @@ class Lossless:
             return
         self._watched = now
         client = self._client()
-        if client is None or self._pause() is not None or not self._own.program_is_there(now):
+        if client is None or self._pause() is not None or self._elsewhere() or not self._own.program_is_there(now):
             self._trying_since = None
             return
         settings = HostSettings(self._db)
@@ -633,14 +645,40 @@ class Lossless:
                 settings.put(RUN_SIGNED, stored.get(RUN_NAME, ""), "server")
         elif status.gave_up:
             self._trying_since = None
-            if self._own.sign_in_end() == "refused" and _may_try_another(stored):
+            ended = self._own.sign_in_end()
+            if ended == "elsewhere":
+                # remembered, and slskd stopped: a restart would otherwise sign in again and throw the other program off
+                settings.put(RUN_ELSEWHERE, "1", "server")
+                self.reconcile()
+            elif ended == "refused" and _may_try_another(stored):
                 settings.put_many({**_made_account(), RUN_TRIES: str(int(stored.get(RUN_TRIES) or "0") + 1)}, "server")
                 self._requeue()
                 self.reconcile()
+        elif not self._resolves(self._server_override or SOULSEEK_HOST):
+            self._trying_since = None  # no internet, or Soulseek blocked: not a sign-in that goes unanswered
         elif self._trying_since is None:
             self._trying_since = now
-        elif now - self._trying_since >= NO_ANSWER_S and self._resolves(self._server_override or SOULSEEK_HOST):
+        elif now - self._trying_since >= NO_ANSWER_S:
             self._pause_now("silent")
+
+    def _folders_of(self, shares: tuple[str, ...]) -> tuple[str, ...]:
+        """The folders that may be seen. Looked for again when what is shared changes, and once an hour (a new folder joins then), but never under a search or a
+        download: a new list starts slskd again."""
+        now = self._clock()
+        if self._folders is not None and self._folders[0] == shares:
+            _, looked, found = self._folders
+            if now - looked < RESCAN_MIN * 60 or self._in_hand():
+                return found
+        found = folders_below(self._music, shares)
+        self._folders = (shares, now, found)
+        return found
+
+    def _in_hand(self) -> bool:
+        with self._db.read() as conn:
+            return (
+                conn.execute("SELECT 1 FROM lossless_want WHERE state IN ('searching', 'downloading') LIMIT 1").fetchone()
+                is not None
+            )
 
     def reconcile(self) -> None:
         """Makes slskd's settings file say what the Host chose: there while "runs" is on and accepted and no pause is asked for, gone otherwise. Only the server
@@ -651,23 +689,27 @@ class Lossless:
             try:
                 stored = HostSettings(self._db).get_many(*RUN_KEYS)
                 ready = all(stored.get(key) for key in (RUN_NAME, RUN_PASSWORD, RUN_KEY))
-                if self.mode() == RUNS and self.accepted() and ready and self._pause() is None:
+                if self.mode() == RUNS and self.accepted() and ready and self._pause() is None and not self._elsewhere():
                     share = stored.get(RUN_SHARE, "nothing")
                     if share == "downloads":
                         with contextlib.suppress(OSError):  # a library that cannot be written is said on the page
                             (self._music / KEPT_FOLDER / FROM_SOULSEEK).mkdir(parents=True, exist_ok=True)
-                    self._own.write(
+                    shares = share_dirs(share, stored.get(RUN_FOLDER, ""))
+                    changed = self._own.write(
                         Config(
                             username=stored[RUN_NAME],
                             password=stored[RUN_PASSWORD],
                             api_key=stored[RUN_KEY],
                             web_user=stored.get(RUN_WEB_USER, "") or secrets.token_urlsafe(12),
                             web_password=stored.get(RUN_WEB_PASSWORD, "") or secrets.token_urlsafe(24),
-                            shares=share_dirs(share, stored.get(RUN_FOLDER, "")),
+                            shares=shares,
+                            folders=self._folders_of(shares),
                             server=self._server_override,
                             start=int(stored.get(RUN_STARTS) or "0"),
                         )
                     )
+                    if changed:
+                        self._requeue()  # slskd starts again: what it was doing is asked again
                 else:
                     self._own.remove()
                 self._complained = False
@@ -689,6 +731,8 @@ class Lossless:
                 return Check(False, PROGRAM_MISSING, "missing")
         elif not self.accepted():
             return Check(False, ACCEPT_FIRST, "accept")
+        if mode == RUNS and self._elsewhere():
+            return Check(False, ELSEWHERE, "elsewhere")
         if mode == RUNS and (pause := self._pause()) is not None:
             return Check(False, PAUSED[pause], "paused")
         client = self._client()

@@ -60,6 +60,17 @@ head -c 4096 /dev/urandom >"$D/music/Library/Album/notes.txt"
 head -c 4096 /dev/urandom >"$D/music/Own/mine.flac"
 # a song Encore kept from elsewhere: "only the songs from Soulseek" must not offer it
 head -c 4096 /dev/urandom >"$D/music/Encore/Kept/kept.flac"
+# What must never be offered, whatever its ending or without one, beside folders whose names only look as if they had one
+for name in bank.csv passwords.kdbx server.key README contacts.sqlite; do echo private >"$D/music/Library/Album/$name"; done
+mkdir -p "$D/music/Library/Vol. 2" "$D/music/Library/Mr.Smith" "$D/music/Library/U.S.A"
+head -c 4096 /dev/urandom >"$D/music/Library/Vol. 2/three.flac"
+head -c 4096 /dev/urandom >"$D/music/Library/Mr.Smith/four.m4a"
+echo private >"$D/music/Library/U.S.A/diary"
+# a large library: every one of its folders is named to slskd
+for i in $(seq 1 2000); do
+    mkdir -p "$D/music/Library/Many/Artist $i"
+    echo sound >"$D/music/Library/Many/Artist $i/track.ogg"
+done
 chmod -R a+rX "$D"
 cp "$SERVER/deploy/compose.yaml" "$D/compose.yaml"
 cat >"$D/.env" <<EOF
@@ -134,6 +145,14 @@ probe shares
 step "a name that is refused, and an account signed in elsewhere"
 probe refused
 probe kicked
+signed_in_before="$(dc logs soulseek 2>/dev/null | grep -c 'sign-in: kick-me')"
+dc restart encore-server slskd >/dev/null
+wait_for "the server answers again" 120 dc exec -T encore-server python -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:4533/encore/api/v1/info', timeout=3)"
+sleep 25
+no_program || fail "a restart started the program again, which would throw the other one off"
+[ "$(dc logs soulseek 2>/dev/null | grep -c 'sign-in: kick-me')" = "$signed_in_before" ] || fail "it signed in again after a restart"
+ok "signed in elsewhere is remembered over a restart"
+probe reconnect
 
 step "one switch stops it"
 probe off
