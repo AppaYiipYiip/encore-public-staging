@@ -26,6 +26,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from encore_server import refs
+from encore_server.addons.lossless import ACCEPT_LABEL, ADDON
 from encore_server.api import create_app
 from encore_server.config import Settings
 from encore_server.db import Database
@@ -43,6 +44,8 @@ HOME = {"X-Forwarded-For": "192.168.1.20"}
 STRANGER = {"X-Forwarded-For": "203.0.113.9"}
 PROXY = ("10.0.0.2", 50000)
 ADDRESS = "http://slskd.invalid:5030"
+#: what a page sends with the button "I have read this and I take responsibility"
+YES = {"riskTextVersion": ADDON.risk_text_version}
 
 TITLE, ARTIST, ALBUM, LENGTH_S = "Paper Lanterns", "The Quiet Rivers", "Night Ferry", 215
 REMOTE = "@@ab\\Music\\The Quiet Rivers\\Night Ferry\\03 - The Quiet Rivers - Paper Lanterns.flac"
@@ -119,7 +122,7 @@ class Rig:
         self.service = self.make()
         self.ref = self.add_song(TITLE, ARTIST, "nd-old-1")
         if connect:
-            self.service.connect(ADDRESS, KEY, by="command")
+            self.service.connect(ADDRESS, KEY, by="command", risk_version=ADDON.risk_text_version)
         if on:
             HostSettings(self.db).put(addon_key("lossless"), "yours", "command")
 
@@ -190,7 +193,7 @@ def test_one_song_is_found_downloaded_checked_added_and_becomes_the_songs_file(r
     rig.service.want(rig.ref, by="pn_owner")
     done = rig.run()
     assert done["state"] == "done", done
-    placed = rig.music / "Encore" / ARTIST / ALBUM / f"03 - {TITLE}.flac"
+    placed = rig.music / "Encore" / "From Soulseek" / ARTIST / ALBUM / f"03 - {TITLE}.flac"
     assert rig.library_flacs() == [placed]
     assert rig.checked and rig.checked[0].parent == placed.parent and rig.checked[0].name.startswith(".")
     assert (rig.downloads / "Night Ferry").iterdir(), "slskd's own file is left where it is"
@@ -199,7 +202,10 @@ def test_one_song_is_found_downloaded_checked_added_and_becomes_the_songs_file(r
         rows = {r["source"]: r for r in conn.execute("SELECT * FROM song_file WHERE ref = ?", (rig.ref,))}
     assert ref["file"]["navidromeSongId"] == "nd-new-1" and ref["file"]["codec"] == "flac", "phones are given the lossless file"
     assert rows["quality"]["preferred"] == 1 and rows["library"]["preferred"] == 0
-    assert rows["quality"]["path"] == f"Encore/{ARTIST}/{ALBUM}/03 - {TITLE}.flac" and rows["quality"]["path_real"] == 1
+    assert (
+        rows["quality"]["path"] == f"Encore/From Soulseek/{ARTIST}/{ALBUM}/03 - {TITLE}.flac"
+        and rows["quality"]["path_real"] == 1
+    )
     assert rows["library"]["navidrome_song_id"] == "nd-old-1", "the old file is still in the library, untouched"
     assert rig.slskd.deleted_searches, "the search Encore made is taken away again"
     assert rig.slskd.cancelled == []
@@ -284,7 +290,7 @@ def test_asking_twice_starts_one_download_and_a_restart_carries_on(rig: Rig) -> 
 
 
 def test_an_existing_file_is_never_replaced_the_copy_gets_another_name(rig: Rig) -> None:
-    there = rig.music / "Encore" / ARTIST / ALBUM / f"03 - {TITLE}.flac"
+    there = rig.music / "Encore" / "From Soulseek" / ARTIST / ALBUM / f"03 - {TITLE}.flac"
     there.parent.mkdir(parents=True)
     there.write_bytes(b"the person's own file")
     rig.slskd.shares("peer-one", REMOTE, flac_bytes())
@@ -326,7 +332,7 @@ def test_a_disk_without_hard_links_still_never_replaces(tmp_path: Path, monkeypa
 
 
 def test_a_half_copy_left_by_a_hard_stop_is_removed_and_nothing_else(rig: Rig) -> None:
-    folder = rig.music / "Encore" / ARTIST / ALBUM
+    folder = rig.music / "Encore" / "From Soulseek" / ARTIST / ALBUM
     folder.mkdir(parents=True)
     leftover = folder / ".encore-lossless-0123456789abcdef.flac"
     leftover.write_bytes(b"half")
@@ -398,7 +404,7 @@ def test_nobody_has_it_and_a_busy_slskd_is_waited_for(rig: Rig) -> None:
     assert rig.run(3)["state"] == "queued" and "busy" in rig.request()["words"]
     rig.slskd.busy = False
     done = rig.run()
-    assert done["state"] == "failed" and done["words"].startswith("Nobody on Soulseek")
+    assert done["state"] == "failed" and done["words"].startswith("Nobody online has this")
 
 
 def test_a_key_that_may_only_read_fails_at_once_and_says_what_to_change(rig: Rig) -> None:
@@ -541,14 +547,15 @@ def test_the_names_a_stranger_sends_never_decide_where_the_copy_goes(rig: Rig) -
     rig.slskd.shares("peer-one", "..\\..\\..\\The Quiet Rivers\\..\\Paper Lanterns.flac", flac_bytes())
     rig.service.want(rig.ref, by="pn_owner")
     assert rig.run()["state"] == "done"
-    assert rig.library_flacs() == [rig.music / "Encore" / ARTIST / ALBUM / f"03 - {TITLE}.flac"]
+    assert rig.library_flacs() == [rig.music / "Encore" / "From Soulseek" / ARTIST / ALBUM / f"03 - {TITLE}.flac"]
 
 
 def test_a_folder_of_the_song_that_leads_out_of_the_music_folder_is_refused(rig: Rig, tmp_path: Path) -> None:
     outside = tmp_path / "outside"
     outside.mkdir()
+    (rig.music / "Encore" / "From Soulseek").mkdir()
     try:
-        (rig.music / "Encore" / ARTIST).symlink_to(outside, target_is_directory=True)
+        (rig.music / "Encore" / "From Soulseek" / ARTIST).symlink_to(outside, target_is_directory=True)
     except OSError:
         pytest.skip("this computer cannot make links")
     rig.slskd.shares("peer-one", REMOTE, flac_bytes())
@@ -702,7 +709,9 @@ def web(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[tuple[TestC
 
 ROUTES: list[tuple[str, str, dict[str, Any] | None]] = [
     ("GET", "/admin/soulseek", None),
-    ("POST", "/admin/soulseek/connect", {"address": ADDRESS, "key": KEY}),
+    ("POST", "/admin/soulseek/connect", {"address": ADDRESS, "key": KEY, **YES}),
+    ("POST", "/admin/soulseek/setup", {"share": "nothing", **YES}),
+    ("GET", "/admin/soulseek/account", None),
     ("GET", "/admin/soulseek/songs?q=a", None),
     ("POST", "/admin/soulseek/get", {"ref": "sr_x"}),
 ]
@@ -730,7 +739,7 @@ def test_the_key_is_in_no_answer_log_or_add_on_list(
     owner = token(client, "marwa")
     caplog.set_level(logging.DEBUG, logger="encore_server")
     said = [
-        client.post(f"{V1}/admin/soulseek/connect", json={"address": ADDRESS, "key": KEY}, headers=owner).text,
+        client.post(f"{V1}/admin/soulseek/connect", json={"address": ADDRESS, "key": KEY, **YES}, headers=owner).text,
         client.get(f"{V1}/admin/soulseek", headers=owner).text,
         client.get(f"{V1}/admin/addons", headers=owner).text,
         caplog.text,
@@ -749,13 +758,18 @@ def test_it_cannot_be_switched_on_before_it_is_connected_and_the_warning_accepte
     client, _, _ = web
     owner = token(client, "marwa")
     route = f"{V1}/admin/addons/lossless"
-    early = client.put(route, json={"state": "yours", "riskTextVersion": 1}, headers=owner)
+    early = client.put(route, json={"state": "yours", **YES}, headers=owner)
     assert early.status_code == 409 and "Connect your slskd first" in early.json()["error"]["message"]
-    client.post(f"{V1}/admin/soulseek/connect", json={"address": ADDRESS, "key": KEY}, headers=owner)
+    connect = f"{V1}/admin/soulseek/connect"
+    unaccepted = client.post(connect, json={"address": ADDRESS, "key": KEY}, headers=owner)
+    assert unaccepted.status_code == 400 and unaccepted.json()["error"]["details"]["acceptLabel"] == ACCEPT_LABEL
+    assert HostSettings(client.app.state.services.db).get(ADDRESS_KEY) is None, "nothing is saved without the yes"  # type: ignore[attr-defined]
+    assert client.post(connect, json={"address": ADDRESS, "key": KEY, **YES}, headers=owner).status_code == 200
+    assert client.put(route, json={"state": "off"}, headers=owner).status_code == 200
     unread = client.put(route, json={"state": "yours"}, headers=owner)
-    assert unread.status_code == 400 and unread.json()["error"]["details"]["riskText"].startswith("This asks the Soulseek")
+    assert unread.status_code == 400 and unread.json()["error"]["details"]["riskText"].startswith("Soulseek is a network")
     assert client.get(f"{V1}/admin/soulseek", headers=owner).json()["on"] is False
-    on = client.put(route, json={"state": "yours", "riskTextVersion": 1}, headers=owner)
+    on = client.put(route, json={"state": "yours", **YES}, headers=owner)
     assert on.status_code == 200 and on.json()["addon"]["restartNeeded"] is False and on.json()["addon"]["running"] == "yours"
     assert client.get(f"{V1}/admin/soulseek", headers=owner).json()["on"] is True
     assert client.put(route, json={"state": "off"}, headers=owner).status_code == 200
@@ -772,15 +786,18 @@ def test_the_command_does_the_same_as_the_page(tmp_path: Path, monkeypatch: pyte
         return code, out.getvalue(), err.getvalue()
 
     with TestClient(app, client=PROXY):
-        assert run("on", "--risk-version", "1")[0] == 1, "not connected yet"
-        code, out, _ = run("connect", ADDRESS, stdin=KEY + "\n")
+        version = str(ADDON.risk_text_version)
+        assert run("on", "--risk-version", version)[0] == 1, "not connected yet"
+        code, _, err = run("connect", ADDRESS, stdin=KEY + "\n")
+        assert code == 1 and "accept it first" in err
+        code, out, _ = run("connect", ADDRESS, "--risk-version", version, stdin=KEY + "\n")
         assert code == 0 and "Connected" in out
         assert HostSettings(app.state.services.db).get(ADDRESS_KEY) == ADDRESS
         code, out, _ = run("warning")
-        assert out.splitlines()[0] == "version=1" and "Soulseek network" in out
+        assert out.splitlines()[:3] == [f"version={version}", "accepted=1", f"label={ACCEPT_LABEL}"] and "18 or older" in out
         code, _, err = run("on")
         assert code == 1 and "Read the warning" in err
-        assert run("on", "--risk-version", "1")[0] == 0
+        assert run("on", "--risk-version", version)[0] == 0
         assert "Higher-quality songs: on" in run("status")[1]
         code, out, _ = run("find", "nothing")
         assert code == 0 and "No song" in out
@@ -888,3 +905,40 @@ def test_a_short_wrong_stretch_is_not_hidden_by_the_songs_average() -> None:
     whole, worst = sound.difference(own, other)
     assert whole <= sound.MAX_DIFFERENCE and worst > sound.MAX_WINDOW_DIFFERENCE, (whole, worst)
     assert sound.same_sound(own, list(own)) and not sound.same_sound(own, other)
+
+
+def test_a_slskd_that_is_not_signed_in_keeps_the_people_and_counts_no_refusal(rig: Rig) -> None:
+    """After a restart or a sign-in elsewhere slskd cannot ask anybody. That is nobody's refusal: the request waits, and goes on once it is signed in."""
+    rig.slskd.shares("peer-one", REMOTE, flac_bytes())
+    rig.slskd.shares("peer-two", REMOTE, flac_bytes())
+    rig.service.want(rig.ref, by="pn_owner")
+    rig.service.step()  # the search is made
+    rig.slskd.logged_in = False
+    done = rig.run(4)
+    assert done["state"] == "downloading" and "not signed in" in done["words"], done
+    assert rig.service.activity()["refusals"] == 0 and rig.slskd.transfers == {}, "nobody was asked"
+    rig.clock.now += 20 * 60  # longer than a person is waited for: the wait was not theirs
+    assert rig.run(1)["state"] == "downloading"
+    rig.slskd.logged_in = True
+    done = rig.run(6)
+    assert done["state"] == "done", done
+    assert rig.service.activity()["refusals"] == 0
+
+
+def test_a_person_who_cannot_be_asked_is_not_a_refusal(rig: Rig) -> None:
+    """Gone offline, or slskd would not take the request: the next person is asked, and nothing is said about sharing."""
+    rig.slskd.shares("peer-one", REMOTE, flac_bytes())
+    rig.slskd.refuse.add("peer-one")
+    rig.service.want(rig.ref, by="pn_owner")
+    done = rig.run(8)
+    assert done["state"] == "failed" and "would not send this" not in done["words"] and not done["changeShare"], done
+    assert rig.service.activity()["refusals"] == 0
+
+
+def test_a_person_who_says_no_is_counted(rig: Rig) -> None:
+    rig.slskd.shares("peer-one", REMOTE, flac_bytes())
+    rig.slskd.rejects.add("peer-one")
+    rig.service.want(rig.ref, by="pn_owner")
+    done = rig.run(8)
+    assert done["state"] == "failed" and done["words"].startswith("1 person would not send this.")
+    assert rig.service.activity()["refusals"] == 1

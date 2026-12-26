@@ -36,6 +36,8 @@ class HostStatus:
     away_address: str | None
     away_key_expires_at: int | None
     backup_key_made_at: int | None
+    #: whether the computer makes a backup every night; None: it has not said
+    nightly_backup: bool | None = None
 
     def fresh(self, now: int) -> bool:
         return 0 <= now - self.written_at <= FRESH_FOR_MS
@@ -81,4 +83,5 @@ def read(data_dir: Path) -> HostStatus | None:
         else None,
         away_key_expires_at=_ms(away.get("keyExpiresAt")),
         backup_key_made_at=_ms(key.get("madeAt")),
+        nightly_backup=raw["nightlyBackup"] if isinstance(raw.get("nightlyBackup"), bool) else None,
     )

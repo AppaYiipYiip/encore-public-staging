@@ -16,6 +16,13 @@ export function el(tag, attributes = {}, ...children) {
 
 // The few pictures the pages use: 24 by 24, drawn with a line, in the colour of the text around them.
 const ICONS = {
+  play: ["circle:12:12:9", "M10 8.5l6 3.5-6 3.5z"],
+  share: ["circle:6:12:3", "circle:18:6:3", "circle:18:18:3", "M8.7 10.6l6.6-3.2", "M8.7 13.4l6.6 3.2"],
+  image: ["M4 5h16v14H4z", "circle:9:10:1.6", "M4 17l5-5 4 4 3-3 4 4"],
+  disc: ["circle:12:12:9", "circle:12:12:2.5"],
+  lyrics: ["M4 6h16", "M4 11h11", "M4 16h14", "M4 21h8"],
+  sparkle: ["M12 3l2 6 6 2-6 2-2 6-2-6-6-2 6-2z", "M19 4v4", "M21 6h-4"],
+  window: ["M3 5h18v14H3z", "M3 9h18", "M6 7h.5"],
   people: ["circle:12:8:4", "M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"],
   "user-plus": ["circle:10:8:4", "M2 21c0-4.4 3.4-7 8-7", "M18 8v6", "M15 11h6"],
   key: ["circle:8:15:4", "M11 12l9-9", "M16 7l3 3", "M14 9l2 2"],

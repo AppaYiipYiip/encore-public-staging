@@ -15,6 +15,23 @@ STATES = (RUNS, YOURS, OFF)
 
 
 @dataclass(frozen=True)
+class Card:
+    """How an add-on is offered as a card someone switches on or off (first run, the admin page, the terminal's question list). An add-on that the Host switches and
+    that needs another (`needs`) is shown under it, and only while that one is on."""
+
+    name: str
+    #: one line under the name
+    line: str
+    #: a picture of `web/dom.js`
+    icon: str
+    #: 1: where songs come from; 2: how the server is used
+    page: int
+    order: int
+    #: folded away "for people who run servers"
+    folded: bool = False
+
+
+@dataclass(frozen=True)
 class AddOn:
     #: kebab-case, never reused
     id: str
@@ -41,8 +58,14 @@ class AddOn:
     feature: str | None = None
     #: the server reads the stored choice each time it needs it: a change applies at once, with no restart
     live: bool = False
-    #: why it cannot be switched on yet (a sentence), or None: asked with the database, so that the page and the command say the same
-    ready: Callable[[Database], str | None] | None = None
+    #: why it cannot be switched to a state yet (a sentence), or None: asked with the database and that state, so that the page and the command say the same
+    ready: Callable[[Database, str], str | None] | None = None
+    #: the Host's yes to this version of the risk text is recorded (who, when, which), and the add-on does nothing until the present version is the accepted one
+    needs_acceptance: bool = False
+    #: None: never offered as a card (the music server is a basic choice, not a card)
+    card: Card | None = None
+    #: why this server cannot do it at all (a sentence), or None: then the card says it instead of offering a switch
+    cannot: Callable[[], str | None] | None = None
 
 
 def switch(setting: str) -> Callable[[Settings], str]:

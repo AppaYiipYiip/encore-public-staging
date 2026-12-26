@@ -111,6 +111,9 @@ class Settings:
     #: how the server can refuse a download folder that holds the music or the system (`lossless/folders.py`).
     slskd_downloads_host: str = ""
     music_host: str = ""
+    #: The folder shared with Encore's own slskd (docs/35 "Runs"), set in the image; a test may name another Soulseek server (`host:port`) for slskd.
+    slskd_dir: Path | None = None
+    slskd_server: str = ""
     #: The administrator the installer made in the music server, for scans and looking songs up. Nobody else's login.
     navidrome_admin_user: str = ""
     navidrome_admin_password: str = ""
@@ -159,6 +162,8 @@ class Settings:
             slskd_downloads=Path(e["ENCORE_SLSKD_DOWNLOADS"].strip()) if e.get("ENCORE_SLSKD_DOWNLOADS", "").strip() else None,
             slskd_downloads_host=e.get("ENCORE_SLSKD_DOWNLOADS_HOST", "").strip(),
             music_host=e.get("ENCORE_MUSIC_HOST", "").strip(),
+            slskd_dir=Path(e["ENCORE_SLSKD_DIR"].strip()) if e.get("ENCORE_SLSKD_DIR", "").strip() else None,
+            slskd_server=e.get("ENCORE_SLSKD_SERVER", "").strip(),
             music_web_page=e.get("ENCORE_MUSIC_WEB_PAGE", "0").strip().lower() in ("1", "true", "yes"),
             album_pass=e.get("ENCORE_ALBUM_PASS", "1").strip().lower() not in ("0", "false", "no"),
             keep=e.get("ENCORE_KEEP", "1").strip().lower() not in ("0", "false", "no"),

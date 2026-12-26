@@ -81,6 +81,10 @@ fi
 cat "$WORK/install.out"
 ok "install.sh finished"
 expect "the server answers" "$(status_of "$API/info")" 200
+# the Soulseek program is installed and does nothing until the owner accepts its warning (docs/35); never switched on in this run
+for _ in $(seq 1 30); do [ "$(docker compose --project-directory "$DIR" exec -T slskd cat /app/encore-alive 2>/dev/null)" = idle ] && break; sleep 2; done
+expect "the Soulseek program waits" "$(docker compose --project-directory "$DIR" exec -T slskd cat /app/encore-alive)" idle
+expect "and publishes no port" "$(docker inspect "$(docker compose --project-directory "$DIR" ps -q slskd)" --format '{{range $p, $b := .NetworkSettings.Ports}}{{if $b}}{{$p}} {{end}}{{end}}')" ""
 expect "the name reaches the server whole" "$(curl -s "$API/info" | jq -r .name)" "$NAME"
 
 step "the music server's first-account address is closed to everybody (the takeover the review found)"

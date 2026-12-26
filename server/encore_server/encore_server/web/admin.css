@@ -41,6 +41,12 @@ input[type="text"], input[type="password"], select {
 input[type="text"]:hover, input[type="password"]:hover, select:hover { border-color: var(--on-bg-faint); }
 input[type="text"]:focus, input[type="password"]:focus, select:focus { border-color: var(--accent); }
 input[type="checkbox"] { width: 1.25rem; height: 1.25rem; accent-color: var(--accent); flex: none; margin: 0; }
+input[type="radio"] { width: 1.25rem; height: 1.25rem; accent-color: var(--accent); flex: none; margin: 0.125rem 0 0; }
+fieldset.choices { border: 0; padding: 0; margin: 1rem 0 0; min-width: 0; }
+fieldset.choices legend { font-weight: 600; padding: 0; margin-bottom: 0.25rem; }
+label.choice { display: flex; gap: 0.75rem; align-items: flex-start; font-weight: 400; margin: 0.5rem 0 0; }
+label.choice .tx { display: flex; flex-direction: column; }
+label.choice .sm { color: var(--on-bg-muted); font-size: 0.875rem; }
 label { display: block; font-weight: 600; margin: 1rem 0 0.375rem; }
 .hint { color: var(--on-bg-muted); font-size: 0.875rem; margin: 0.375rem 0 0; }
 .check { font-weight: 400; display: flex; align-items: center; gap: 0.625rem; margin: 0.75rem 0; min-height: 2.75rem; }
@@ -253,9 +259,9 @@ dialog.sheet .row.end { margin-top: 1.5rem; }
 /* ---- the phone and the upright tablet: the rail becomes a bar at the top ---- */
 @media (max-width: 56rem) {
   .adm { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr; }
-  .arail { position: static; height: auto; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0.25rem; padding: 0.75rem 0.5rem 0.5rem; border-right: 0; border-bottom: 1px solid var(--outline); }
-  .brand-x { grid-column: 1 / span 3; grid-row: 1; padding: 0 0.5rem; font-size: 1.25rem; }
-  .navi.out { grid-column: 4 / span 2; grid-row: 1; justify-content: flex-end; flex-direction: row; min-height: 2.75rem; }
+  .arail { position: static; height: auto; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.25rem; padding: 0.75rem 0.5rem 0.5rem; border-right: 0; border-bottom: 1px solid var(--outline); }
+  .brand-x { grid-column: 1 / span 2; grid-row: 1; padding: 0 0.5rem; font-size: 1.25rem; }
+  .navi.out { grid-column: 3; grid-row: 1; justify-content: flex-end; flex-direction: row; min-height: 2.75rem; }
   .navi { flex-direction: column; justify-content: center; gap: 0.25rem; padding: 0.5rem 0.125rem; font-size: 0.8125rem; line-height: 1.2; text-align: center; border-radius: 0.75rem; }
   .navi.out { font-size: 0.8125rem; padding: 0 0.5rem; }
   .sp, .srv { display: none; }
@@ -272,6 +278,79 @@ dialog.sheet .row.end { margin-top: 1.5rem; }
   .ahead .acts button { width: 100%; }
 }
 @media (max-width: 56rem) and (min-width: 40rem) { .navi { flex-direction: row; gap: 0.5rem; font-size: 0.9375rem; min-height: 2.75rem; } }
+
+/* ---- the add-on cards: after the first account, and the Features page ---- */
+.wizard { width: 100%; max-width: 54rem; margin: 0 auto; container-type: inline-size; }
+.wizard.solo { padding: 1.5rem clamp(1rem, 4vw, 2rem) 3rem; }
+.wizard.solo .brand-x { padding: 0 0 1.5rem; }
+.cardflow h1 { margin-bottom: 0.5rem; }
+.cardflow > .lead { margin-bottom: 1.5rem; }
+.steps { display: flex; gap: 0.5rem; list-style: none; padding: 0; margin: 0 0 1.25rem; font-size: 0.8125rem; font-weight: 600; color: var(--on-bg-muted); }
+.steps li { flex: 1 1 0; border-top: 0.25rem solid var(--outline); padding-top: 0.375rem; }
+.steps li.done { border-color: color-mix(in srgb, var(--accent) 45%, transparent); }
+.steps li.now { border-color: var(--accent); color: var(--on-bg); }
+.cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; align-items: start; }
+/* four cards side by side rather than three and one alone */
+@container (min-width: 46rem) { .cards:has(> .cell:nth-child(4):last-child) { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.cell { display: flex; flex-direction: column; gap: 0.625rem; min-width: 0; }
+.under { margin-left: 1rem; padding-left: 0.75rem; border-left: 2px solid var(--outline); }
+button.pcard, div.pcard {
+  width: 100%; border-radius: 1rem; border: 1px solid var(--outline); background: var(--surface); padding: 1rem; display: flex; flex-direction: column;
+  align-items: center; justify-content: flex-start; gap: 0.5rem; text-align: center; font-weight: 400; line-height: 1.35; overflow-wrap: anywhere;
+}
+/* square at the usual width; longer words make a card taller, never cut */
+button.pcard, div.pcard { min-height: 16rem; }
+button.pcard.child { min-height: 0; }
+button.pcard:hover { background: var(--surface-high); }
+.pcard.on { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 8%, var(--surface)); }
+button.pcard.on:hover { background: color-mix(in srgb, var(--accent) 13%, var(--surface)); }
+div.pcard.set-there { border-style: dashed; }
+.pic { width: 3.25rem; height: 3.25rem; border-radius: 0.875rem; display: grid; place-items: center; background: var(--surface-high); color: var(--on-bg-muted); flex: none; }
+.pic .ic { width: 1.75rem; height: 1.75rem; }
+.pcard.on .pic { background: color-mix(in srgb, var(--accent) 18%, transparent); color: var(--accent); }
+.child .pic { width: 2.25rem; height: 2.25rem; }
+.child .pic .ic { width: 1.25rem; height: 1.25rem; }
+.pc-name { font-weight: 700; font-size: 1rem; }
+.pc-line { color: var(--on-bg-muted); font-size: 0.8125rem; }
+.pc-read { font-size: 0.75rem; font-weight: 700; color: var(--warning); border: 1px solid color-mix(in srgb, var(--warning) 55%, transparent); border-radius: var(--radius-pill); padding: 0.0625rem 0.625rem; }
+.pc-state { font-weight: 700; }
+.pc-foot { display: flex; align-items: center; gap: 0.5rem; margin-top: auto; font-weight: 700; font-size: 0.875rem; }
+.knob { width: 2.5rem; height: 1.5rem; border-radius: var(--radius-pill); background: var(--surface-high); border: 1px solid var(--outline); position: relative; transition: background var(--motion-quick); }
+.knob::after { content: ""; position: absolute; top: 0.1875rem; left: 0.1875rem; width: 1rem; height: 1rem; border-radius: 50%; background: var(--on-bg-muted); transition: left var(--motion-quick); }
+.on .knob { background: var(--accent); border-color: var(--accent); }
+.on .knob::after { left: 1.1875rem; background: var(--on-accent); }
+.pcard .fold { margin: 0; width: 100%; }
+.pcard .fold summary { justify-content: center; min-height: 2.5rem; font-size: 0.875rem; }
+.pcard .fold p { font-size: 0.8125rem; }
+.pcard .fold p.keybox { font-size: 0.8125rem; }
+.cardflow > .fold { margin-top: 1.25rem; }
+.cardflow > .fold .cards { margin-top: 0.5rem; }
+.wfoot { display: flex; align-items: center; gap: 0.75rem; margin-top: 2rem; padding-top: 1rem; border-top: 1px solid var(--outline); }
+.wfoot button { min-height: 3rem; }
+.wfoot button.primary { min-width: 9rem; }
+button.quiet { border-color: transparent; color: var(--on-bg-muted); }
+.sum { padding: 0.25rem 1.25rem; }
+.sum-row { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 0.875rem 0; border-top: 1px solid var(--outline); }
+.sum-row:first-child { border-top: 0; }
+.sum-row button { flex: none; white-space: nowrap; }
+dialog.sheet .risktext { white-space: pre-line; }
+/* a card that is on without anybody's yes: its warning stands under it */
+.pc-unread-wrap { display: flex; flex-direction: column; gap: 0.5rem; min-width: 0; }
+.pc-unread { border: 1px solid color-mix(in srgb, var(--warning) 55%, transparent); border-radius: 0.75rem; padding: 0.75rem 1rem; font-size: 0.875rem; }
+.pc-unread p { margin: 0 0 0.75rem; white-space: pre-line; }
+dialog.sheet .share-title { margin: 1rem 0 0; }
+dialog.sheet input[type="radio"] { width: 1.25rem; height: 1.25rem; accent-color: var(--accent); flex: none; margin: 0; }
+dialog.sheet .row.end { flex-wrap: wrap; }
+@media (max-width: 40rem) {
+  .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.625rem; }
+  button.pcard, div.pcard { padding: 0.75rem 0.5rem; }
+  button.pcard, div.pcard { min-height: 13rem; }
+  button.pcard.child { min-height: 0; }
+  .under { margin-left: 0.375rem; padding-left: 0.5rem; }
+  .wfoot { flex-wrap: wrap; }
+  .wfoot button { padding: 0 1rem; }
+  .wfoot button.primary { min-width: 7rem; }
+}
 
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
 @media print { .stage, .login > :not(h1):not(.keybox):not(p.muted) { display: none; } .gate { display: block; } }

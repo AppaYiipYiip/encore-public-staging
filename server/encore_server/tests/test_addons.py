@@ -168,7 +168,7 @@ def test_the_owner_lists_every_add_on_with_its_state_and_what_it_needs(rig: Test
     assert album["needs"] == ["catalogue"] and album["riskText"] and album["riskTextVersion"] == 1 and album["planned"] is None
     assert found["federation"]["planned"] == "P4-09" and found["away"]["hostManaged"]
     assert found["federation"]["default"] == "off", "friends on other servers are opt-in (D-69)"
-    assert found["lossless"]["state"] == "off" and found["lossless"]["riskText"].startswith("This asks the Soulseek network")
+    assert found["lossless"]["state"] == "off" and found["lossless"]["riskText"].startswith("Soulseek is a network")
     assert "password" not in json.dumps(found).lower() and "key" not in set(found["youtube"])
 
 
@@ -215,8 +215,8 @@ def test_what_cannot_be_chosen_is_refused_in_a_sentence_and_nothing_is_stored(ri
     cases = [
         (("nothing", {"state": "off"}), 404, "no such add-on"),
         (("federation", {"state": "runs"}), 409, "not built yet (P4-09)"),
-        (("lossless", {"state": "runs", "riskTextVersion": 1}), 400, "can be: yours, off"),
-        (("lossless", {"state": "yours", "riskTextVersion": 1}), 409, "Connect your slskd first"),
+        (("lossless", {"state": "runs", "riskTextVersion": 2}), 409, "Set it up first"),
+        (("lossless", {"state": "yours", "riskTextVersion": 2}), 409, "Connect your slskd first"),
         (("away", {"state": "runs"}), 409, "encore funnel"),
         (("youtube", {"state": "yours"}), 400, "can be: runs, off"),
         (("youtube", {"state": 7}), 400, "can be"),

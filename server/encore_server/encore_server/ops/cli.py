@@ -3,9 +3,14 @@ container, so the Host's terminal and (where there is one) the admin page run th
 
     python -m encore_server op addon list [--json]
     python -m encore_server op addon set ID STATE [--risk-version N] [--json]
+    python -m encore_server op addon cards                          the question list of `encore addon choose`, one card a line, its fields split by \x1f
+    python -m encore_server op addon choose [--on ID]... [--off ID]... [--risk ID:N]...     several switches at once; prints `restart` when the server must restart
     python -m encore_server op soulseek status|warning|off|find WORDS|get REF
-    python -m encore_server op soulseek connect ADDRESS            slskd's key on standard input (an empty line keeps the saved one); never on the command line
-    python -m encore_server op soulseek on --risk-version N
+    python -m encore_server op soulseek connect ADDRESS [--risk-version N]
+                                                                   slskd's key on standard input (an empty line keeps the saved one); never on the command line
+    python -m encore_server op soulseek on [--risk-version N]      N: the warning the person accepted (`encore soulseek` asks them to type it)
+    python -m encore_server op soulseek setup --share nothing|downloads|folder|library [--folder F] [--name N] --risk-version N
+                                                                   Encore runs slskd itself; a name's password on standard input
     python -m encore_server op reset-password NAME --info          what the command must ask: owner-with-key | owner | member
     python -m encore_server op reset-password NAME                 {"password": "...", "recoveryKey": "..."} on standard input; never on the command line
     python -m encore_server op recovery-key [NAME]                 a new recovery key for an owner
@@ -20,11 +25,12 @@ from __future__ import annotations
 import json
 import sqlite3
 import sys
+import time
 from collections.abc import Sequence
 from typing import Any, TextIO
 
 from ..addons import AddOn
-from ..addons.lossless import ADDON
+from ..addons.lossless import ACCEPT_LABEL, ADDON
 from ..config import Settings
 from ..db import Database
 from ..errors import ApiError
@@ -38,10 +44,13 @@ from ..peer_visibility import RECENT_OBSERVATION_MS, summarize
 from . import addon as ops_addon
 from . import reset as ops_reset
 
+#: How long `op soulseek setup` waits for the program's sign of life.
+SETUP_WAIT_S = 45
+
 USAGE = (
     "usage: op addon list [--json] | op addon set ID STATE [--risk-version N] [--json]"
     " | op reset-password NAME [--info] | op recovery-key [NAME] | op library --check | op seen --check"
-    " | op soulseek status|warning|on|off|connect ADDRESS|find WORDS|get REF"
+    " | op soulseek status|warning|on|off|connect ADDRESS|setup --share S [--folder F] [--name N]|find WORDS|get REF"
 )
 
 
@@ -54,7 +63,7 @@ def line(item: dict[str, Any]) -> str:
     else:
         note = ""
     wait = " (waits for a restart)" if item["restartNeeded"] else ""
-    return f"{item['id']:<16} {item['state']:<6} {item['title']}{note}{wait}"
+    return f"{item['id']:<16} {item['state'] or '?':<6} {item['title']}{note}{wait}"
 
 
 def command(
@@ -136,28 +145,36 @@ def _soulseek(argv: Sequence[str], db: Database, settings: Settings, stdin: Text
         data_dir=settings.data_dir,
         host_downloads=settings.slskd_downloads_host,
         host_music=settings.music_host,
+        slskd_dir=settings.slskd_dir,
     )
     what, rest = (argv[0], list(argv[1:])) if argv else ("status", [])
+    # the version of the warning the person accepted, when the command carries it (`encore` asks for the typed sentence or the accept flag first)
+    version = None
+    if len(rest) >= 2 and rest[-2] == "--risk-version" and rest[-1].isdigit():
+        version, rest = int(rest[-1]), rest[:-2]
     if what == "warning" and not rest:
         print(f"version={ADDON.risk_text_version}", file=out)
+        print(f"accepted={1 if service.accepted() else 0}", file=out)
+        print(f"label={ACCEPT_LABEL}", file=out)
         print(ADDON.risk_text, file=out)
         return 0
     if what == "connect" and len(rest) == 1:
-        service.connect(rest[0], stdin.readline().strip(), by="command")
+        service.connect(rest[0], stdin.readline().strip(), by="command", risk_version=version)
         check = service.connection()
         print(f"Saved. {check.words}", file=out)
         return 0
-    if (what == "on" and rest[:1] in ([], ["--risk-version"])) or (what == "off" and not rest):
-        version = int(rest[1]) if len(rest) == 2 and rest[1].isdigit() else None
+    if what in ("on", "off") and not rest:
 
         def running_of(addon: AddOn) -> str:
             return addon.running(settings)
 
         ops_addon.set_state(
-            db, running_of, "lossless", "yours" if what == "on" else "off", by="command", risk_text_version=version
+            db, running_of, "lossless", service.on_door() if what == "on" else "off", by="command", risk_text_version=version
         )
         print("Higher-quality songs is on." if what == "on" else "Higher-quality songs is off.", file=out)
         return 0
+    if what == "setup":
+        return _soulseek_setup(rest, version, service, stdin, out, err)
     if what == "find" and rest:
         found = service.find_songs(" ".join(rest))
         for item in found:
@@ -176,16 +193,51 @@ def _soulseek(argv: Sequence[str], db: Database, settings: Settings, stdin: Text
     if what == "status" and not rest:
         status = service.status()
         print(f"Higher-quality songs: {'on' if status['on'] else 'off'}", file=out)
-        print(f"slskd: {status['address'] or 'not set'}  ({status['connection']['words']})", file=out)
+        where = "run by Encore" if status["mode"] == "runs" else status["address"] or "not set"
+        print(f"slskd: {where}  ({status['connection']['words']})", file=out)
         print(status["downloads"]["words"], file=out)
         print(status["library"]["words"], file=out)
         counts = status["counts"]
         print(f"Your library: {counts['lossless']} lossless, {counts['other']} not, {counts['unknown']} unknown", file=out)
+        seen = status["activity"]
+        print(
+            f"Soulseek so far: {seen['searches']} searches, {seen['found']} found, {seen['refusals']} refusals, {seen['waits']} waits,"
+            f" {seen['bans']} ban messages (one search every {seen['searchEveryS']} s)",
+            file=out,
+        )
         for item in status["requests"][:10]:
             print(f"  {item['artist']} - {item['title']}: {item['words']}", file=out)
         return 0
     print(USAGE, file=err)
     return 2
+
+
+def _soulseek_setup(argv: Sequence[str], version: int | None, service: Lossless, stdin: TextIO, out: TextIO, err: TextIO) -> int:
+    """`op soulseek setup --share S [--folder F] [--name N]`: Encore runs slskd itself. A name's password comes on standard input, never on the command line.
+    This stores the choices; the running server writes slskd's settings (only it may)."""
+    options = dict(zip(argv[0::2], argv[1::2], strict=False))
+    if len(argv) % 2 or set(options) - {"--share", "--folder", "--name"} or "--share" not in options:
+        print(USAGE, file=err)
+        return 2
+    name = options.get("--name")
+    password = stdin.readline().rstrip("\r\n") if name is not None else None
+    # an install that has just started: the program's sign of life takes a few seconds
+    deadline = time.monotonic() + SETUP_WAIT_S
+    while not service.program_is_there() and time.monotonic() < deadline:
+        time.sleep(2)
+    service.setup(
+        risk_version=version,
+        name=name,
+        password=password,
+        share=options["--share"],
+        folder=options.get("--folder"),
+        by="command",
+        apply=False,
+    )
+    print("Set up. Encore connects to Soulseek within a few seconds; see how it goes with:  encore soulseek", file=out)
+    if options["--share"] == "nothing":
+        print("You are sharing nothing.", file=out)
+    return 0
 
 
 def _library(argv: Sequence[str], db: Database, out: TextIO) -> int:
@@ -235,8 +287,57 @@ def _recovery_key(argv: Sequence[str], db: Database, out: TextIO) -> int:
     return 0
 
 
+def _card_lines(found: list[dict[str, Any]]) -> list[str]:
+    """What the terminal asks, in the order of the pages: id, kind (switch | computer | soulseek), state (on | off | unknown), what it needs, the risk text's version and
+    words (empty: none), the name and the line."""
+    offered = [i for i in found if i["card"] and (i["id"] != "lossless" or "runs" in i["states"])]
+    off = {i["id"] for i in found if i["state"] == "off"}
+    lines = []
+    for item in sorted(offered, key=lambda i: (i["card"]["page"], i["card"]["order"])):
+        kind = (
+            "soulseek"
+            if item["id"] == "lossless"
+            else "computer"
+            if item["hostManaged"]
+            else "cannot"
+            if item["cannot"]
+            else "switch"
+        )
+        # one with a warning nobody accepted, whose need is off, does nothing: asked as off, so that Enter never starts it when the need is switched on
+        idle = item["riskText"] and not item["riskAccepted"] and off.intersection(item["needs"])
+        state = "unknown" if item["state"] is None else "off" if item["state"] == "off" or idle else "on"
+        words = " ".join((item["riskText"] or "").split())
+        fields = (
+            item["id"],
+            kind,
+            state,
+            ",".join(item["needs"]),
+            item["riskTextVersion"] or "",
+            words,
+            item["card"]["name"],
+            item["cannot"] or item["card"]["line"],
+            # on, with a warning nobody accepted: the terminal shows it before asking to keep it
+            "1" if kind == "switch" and state == "on" and item["riskText"] and not item["riskAccepted"] else "",
+        )
+        lines.append("\x1f".join(str(f) for f in fields))
+    return lines
+
+
+def _choices(words: Sequence[str]) -> tuple[dict[str, str], dict[str, int]]:
+    states: dict[str, str] = {}
+    versions: dict[str, int] = {}
+    for flag, value in zip(words[::2], words[1::2], strict=False):
+        if flag in ("--on", "--off"):
+            states[value] = "runs" if flag == "--on" else "off"
+        elif flag == "--risk":
+            addon_id, _, version = value.partition(":")
+            if version.isdigit():
+                versions[addon_id] = int(version)
+    return states, versions
+
+
 def _addon(argv: Sequence[str], db: Database, settings: Settings, as_json: bool, out: TextIO, err: TextIO) -> int:
-    if len(argv) < 2 or argv[1] not in ("list", "set"):
+    if len(argv) < 2 or argv[1] not in ("list", "set", "cards", "choose"):
         print(USAGE, file=err)
         return 2
     store = HostSettings(db)
@@ -250,8 +351,24 @@ def _addon(argv: Sequence[str], db: Database, settings: Settings, as_json: bool,
         return boot.get(addon.id) or addon.running(settings)
 
     try:
+        if argv[1] == "cards":
+            for card_line in _card_lines(ops_addon.list_addons(db, running_of, settings.data_dir)):
+                print(card_line, file=out)
+            return 0
+        if argv[1] == "choose":
+            states, versions = _choices(argv[2:])
+            held = ops_addon.choose(db, running_of, states, by="command", risk_text_versions=versions)
+            found = ops_addon.list_addons(db, running_of, settings.data_dir)
+            for item in found:
+                if item["id"] in states:
+                    print(line(item), file=out)
+            for addon in held:
+                print(f"{addon.title} stays off until you have read its warning: sudo encore addon choose", file=out)
+            if any(i["restartNeeded"] for i in found):
+                print("restart", file=out)
+            return 0
         if argv[1] == "list":
-            found = ops_addon.list_addons(db, running_of)
+            found = ops_addon.list_addons(db, running_of, settings.data_dir)
             print(json.dumps({"items": found}) if as_json else "\n".join(line(i) for i in found), file=out)
             return 0
         if len(argv) < 4:

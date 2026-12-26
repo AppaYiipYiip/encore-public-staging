@@ -33,7 +33,12 @@ def test_the_server_is_started_with_uvicorns_own_access_log_off(tmp_path: Path, 
     from encore_server.__main__ import main
 
     started: dict[str, Any] = {}
-    monkeypatch.setattr("encore_server.__main__.uvicorn.run", lambda app, **kwargs: started.update(kwargs))
+
+    def run(server):  # type: ignore[no-untyped-def]
+        started.update(vars(server.config))
+        server.started = True
+
+    monkeypatch.setattr("encore_server.__main__._Server.run", run)
     monkeypatch.setattr("encore_server.__main__.create_app", lambda *args, **kwargs: object())
     monkeypatch.setattr("encore_server.__main__.configure_logging", lambda level: None)
     monkeypatch.setattr(
@@ -46,7 +51,7 @@ def test_the_server_is_started_with_uvicorns_own_access_log_off(tmp_path: Path, 
     # uvicorn's own logging set-up (and a log_level) would put `uvicorn.error` back to INFO, where its websocket
     # protocol writes the caller's address: `configure_logging` is the one place that decides which loggers are quiet.
     assert started.get("log_config") is None
-    assert "log_level" not in started
+    assert started.get("log_level") is None
 
 
 def test_a_secret_in_the_address_or_a_header_reaches_no_log_line_of_the_real_app(
