@@ -17,6 +17,8 @@ P5-06 and this table corrected.
 | yt-dlp | Unlicense (public domain) | inside the server image | none (credit anyway) |
 | ytmusicapi | MIT | inside the server image | notice |
 | Deno | MIT | inside the server image (yt-dlp's JavaScript challenges) | notice |
+| yt-dlp-ejs (the challenge scripts; holds meriyah and astring) | Unlicense; ISC; MIT | inside the server image, or fetched by yt-dlp after a self-update | notice |
+| brotli, certifi, pycryptodomex, requests, urllib3, websockets (yt-dlp's recommended companions) | MIT; MPL-2.0; BSD-2/public domain; Apache-2.0; MIT; BSD-3 | inside the server image | notice |
 | FFmpeg | LGPL-2.1+ or GPL depending on the build (*verify the build used*) | inside the server image (remux, loudness, transcoding) | notice + source offer for the exact build |
 | mutagen (tags) | GPL-2.0-or-later | server | compatible with GPL-3.0 |
 | FastAPI / Starlette / uvicorn | MIT / BSD-3 / BSD-3 | server | notice |

@@ -97,6 +97,23 @@ class NavidromeClient:
             return None
         return body if isinstance(body, dict) and body.get("status") == "ok" else None
 
+    def ask(self, method: str, params: dict[str, str]) -> dict[str, Any] | None:
+        """The whole `subsonic-response` of a read, "failed" ones included when they are about the thing asked (not found, empty); None when the music server
+        did not answer or refused **this server's** login (40 to 44, 50)."""
+        try:
+            response = self._client.get(f"{self._base}/rest/{method}.view", params=self._query(f="json", **params))
+            body = response.json().get("subsonic-response", {})
+        except (httpx.HTTPError, ValueError) as error:
+            log.info("the music server did not answer %s: %s", method, type(error).__name__)
+            return None
+        if not isinstance(body, dict):
+            return None
+        if body.get("status") == "ok":
+            return body
+        error_of = body.get("error")
+        code = error_of.get("code") if isinstance(error_of, dict) else None
+        return None if code is None or code in (40, 41, 42, 43, 44, 50) else body
+
     # ------------------------------------------------------------------ what a phone is given (docs/tasks P2-20)
 
     def open_stream(

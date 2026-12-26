@@ -109,7 +109,6 @@ def test_without_switches_off_with_what_needs_it_and_restarts_once(server: Path)
         "catalogue": "off",
         "lyrics": "off",
         "album-pass": "off",
-        "recommendations": "off",
     }
     assert log.count("restarted") == 1
 
@@ -126,13 +125,13 @@ def test_with_a_risk_and_nobody_to_ask_leaves_it_off_and_says_the_command(server
 
 
 def test_the_questions_keep_on_enter_and_a_risk_is_never_taken_by_enter(server: Path) -> None:
-    # youtube kept, Soulseek left off, pictures off (real albums and suggestions are then not asked), lyrics kept, the web page: yes to the switch, Enter at the
+    # youtube kept, Soulseek left off, pictures off (real albums is then not asked), lyrics and suggestions kept, the web page: yes to the switch, Enter at the
     # warning
-    code, out, log = choose(server, answers="\n\nn\n\ny\n\n")
+    code, out, log = choose(server, answers="\n\nn\n\n\ny\n\n")
     assert code == 0, out
-    assert "Real albums" not in out and "Suggestions" not in out
-    assert chosen(server) == {"catalogue": "off", "album-pass": "off", "recommendations": "off"}
-    code, out, log = choose(server, answers="\n\n\n\ny\nyes\n")
+    assert "Real albums" not in out and "Suggestions" in out
+    assert chosen(server) == {"catalogue": "off", "album-pass": "off"}
+    code, out, log = choose(server, answers="\n\n\n\n\ny\nyes\n")
     assert chosen(server)["music-web-page"] == "runs", out
 
 

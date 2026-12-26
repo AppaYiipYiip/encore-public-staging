@@ -65,32 +65,56 @@ class DownloadCardPresenter {
   /// card is gone.
   final Map<String, CardResult> _results = {};
 
-  /// The last result posted for each job, by its [CardResult.signature]: a download the back-off tried again, and that ended the same
-  /// way, is no news and must not post its card again (PB-43). Kept when the person dismisses the card (the same failure must not bring
-  /// it back), dropped once the job is gone (downloading the same list again is a new story).
-  final Map<String, String> _reported = {};
+  /// What was told of each job ([CardResult.mark]), kept in [_memory] between runs: the app started again, a download the back-off tried
+  /// again, or a swiped card tells nothing twice (PB-43). A download's entry is dropped when the download is removed (downloading the same list
+  /// again is a new story).
+  Map<String, String>? _told;
+
+  /// Whose downloads the looks are about ([update]'s `account`), and whether that changed and the new account's list has not been read yet.
+  String _account = '';
+  bool _switching = false;
+
+  /// What [_told] and [_results] are kept under: two accounts of one phone have the same key for Liked Songs.
+  String _entry(String account, String key) =>
+      account.isEmpty ? key : '$account\n$key';
 
   /// Whether the result card was really posted: only one that was can be "still on screen".
   bool _resultPosted = false;
 
   /// Looks at the jobs again. Completes when what this look asked for has been handed to the notification manager (a card held back to keep the
   /// pace completes later, by itself).
+  ///
+  /// [pinned] is every download the phone holds, by job key, or `null` while that list has not been read. Only it says that a download was
+  /// removed: a job missing from one look proves nothing (a list that is loading again).
+  ///
+  /// [account] names whose downloads these are: what was told is remembered for each account by itself.
   Future<void> update({
     required List<CardJob> jobs,
     required bool foreground,
+    Set<String>? pinned,
+    String account = '',
   }) {
     if (_disposed) return _queue;
+    if (account != _account) {
+      _account = account;
+      _switching = true;
+      // Nothing of one account's jobs "ended" in the other's.
+      _jobs = const [];
+    }
+    if (pinned != null) _switching = false;
     final results = resultsBetween(_jobs, jobs, _words);
-    // A job that is gone has no story left to keep quiet about: the same list downloaded again starts its own.
-    final live = {for (final j in jobs) j.key};
-    _reported.removeWhere((key, _) => !live.contains(key));
     final left = foreground != _foreground;
-    _jobs = jobs;
+    // While the new account's list is being read, the jobs may still be the old one's.
+    _jobs = _switching ? const [] : jobs;
     // The bar follows every look, the app in front or not: a job that ends while the app is left is still part of the card when it comes back.
     _bar.apply(jobs);
     _foreground = foreground;
+    if (pinned != null) {
+      _enqueue(() => _forgetRemoved(account, pinned));
+      _enqueue(() => _settle(account, jobs));
+    }
     if (results.isNotEmpty) {
-      _enqueue(() => _postResults(results));
+      _enqueue(() => _postResults(account, results));
     }
     // Leaving the app (or coming back) is posted at once and not paced: the process can be killed any moment, and the card that stays then must be
     // the dated one.
@@ -194,33 +218,84 @@ class DownloadCardPresenter {
 
   // --------------------------------------------------------------------------------------------------------------------- result cards
 
+  Future<Map<String, String>> _ledger() async =>
+      _told ??= {...?await _memory?.readTold()};
+
+  /// An import's entry stays: it is no download, and an import's id is never used again.
+  Future<void> _forgetRemoved(String account, Set<String> pinned) async {
+    final told = await _ledger();
+    final kept = {for (final key in pinned) _entry(account, key)};
+    bool mine(String entry) => account.isEmpty
+        ? !entry.contains('\n')
+        : entry.startsWith('$account\n');
+    final gone = [
+      for (final e in told.entries)
+        if (mine(e.key) &&
+            !kept.contains(e.key) &&
+            CardResult.isDownloadMark(e.value))
+          e.key
+    ];
+    if (gone.isEmpty) return;
+    gone.forEach(told.remove);
+    await _memory?.writeTold(told);
+  }
+
+  /// How the downloads stand now lowers what was told of them, result card or not: songs that came while the app was closed are not
+  /// "told of as failed" for ever, or their next failure would be silent.
+  Future<void> _settle(String account, List<CardJob> jobs) async {
+    final told = await _ledger();
+    var changed = false;
+    for (final job in jobs) {
+      final entry = _entry(account, job.key);
+      final mark = told[entry];
+      if (mark == null || job.kind != CardJobKind.download) continue;
+      final lowered = CardResult.settledMark(mark, job);
+      if (lowered == mark) continue;
+      lowered == null ? told.remove(entry) : told[entry] = lowered;
+      changed = true;
+    }
+    if (changed) await _memory?.writeTold(told);
+  }
+
   /// One card for the results of this look (and any the card on screen already names). A card that was dismissed is not brought back:
   /// its results are gone with it, and the new one starts from the new results. A card still on screen after the app was killed and
   /// started again is added to as well: what it names is kept in [_memory], so the new result never replaces it silently.
-  Future<void> _postResults(List<CardResult> results) async {
+  Future<void> _postResults(String account, List<CardResult> results) async {
     if (_disposed) return;
+    final told = await _ledger();
     final shown = await _sink.isShown(kResultCardId);
     if (!shown) {
-      if (_resultPosted) {
-        _results.clear();
-        _resultPosted = false;
-        await _memory?.clear();
-      }
+      // Swiped away, whether this run posted it or only took it back after a restart: its results go with it.
+      _results.clear();
+      _resultPosted = false;
+      await _memory?.clear();
     } else if (!_resultPosted) {
       // The card is there but this run did not post it (the app was restarted): take back what it names.
       _results.addAll(await _memory?.read() ?? const {});
-      for (final result in _results.values) {
-        _reported[result.key] = result.signature;
+      // A card from before the app remembered what it told.
+      for (final kept in _results.entries) {
+        told.putIfAbsent(kept.key, () => kept.value.mark);
       }
     }
     final news = [
       for (final result in results)
-        if (_reported[result.key] != result.signature) result
+        if (!result.knownBy(told[_entry(account, result.key)])) result
     ];
+    // Fewer songs missing than were told of: the lower number is what a later failure is counted from.
+    var fewer = false;
+    for (final result in results) {
+      if (result.kind == CardResultKind.downloadPartly &&
+          result.knownBy(told[_entry(account, result.key)]) &&
+          told[_entry(account, result.key)] != result.mark) {
+        told[_entry(account, result.key)] = result.mark;
+        fewer = true;
+      }
+    }
+    if (fewer) await _memory?.writeTold(told);
     if (news.isEmpty) return;
     for (final result in news) {
       // The same job is the same entry: it is never counted twice.
-      _results[result.key] = result;
+      _results[_entry(account, result.key)] = result;
     }
     if (!await _sink.canPost()) return;
     final named = _results.values.toList();
@@ -239,9 +314,10 @@ class DownloadCardPresenter {
     ));
     _resultPosted = true;
     for (final result in news) {
-      _reported[result.key] = result.signature;
+      told[_entry(account, result.key)] = result.mark;
     }
     await _memory?.write(_results);
+    await _memory?.writeTold(told);
   }
 
   void _enqueue(Future<void> Function() step) {

@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -252,7 +253,7 @@ class _TrackMenu extends ConsumerWidget {
                 enabled: false,
                 onTap: _noop,
               )
-            else
+            else if (!kIsWeb) // a browser keeps nothing for offline
               _Action(
                 icon: Icons.arrow_circle_down_outlined,
                 label: 'Download',

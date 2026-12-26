@@ -14,6 +14,7 @@ import '../data/auth/credential_store.dart';
 import '../data/auth/server_setup_service.dart';
 import '../data/db/app_database.dart';
 import '../data/db/profile_in_use.dart';
+import '../data/encore/encore_device.dart';
 import '../data/repos/library_repository.dart';
 import '../data/sync/server_identity.dart';
 import '../data/sync/sync_scheduler.dart';
@@ -111,18 +112,31 @@ final libraryRepositoryProvider = Provider<LibraryRepository?>((ref) {
 final sessionProvider = FutureProvider<ServerSession?>((ref) async {
   final server = await ref.watch(_sessionServerProvider.future);
   if (server == null) return null;
-  final password =
-      await ref.watch(credentialStoreProvider).readPassword(server.id);
-  if (password == null || password.isEmpty) return null;
+  final tokenOnly = ref.watch(tokenOnlyProvider);
+  final store = ref.watch(credentialStoreProvider);
+  final String? password;
+  if (tokenOnly) {
+    // No password is kept: there is a session when there is a device key.
+    final key = await store.readSecret(EncoreDevice.secretKey(server.id));
+    password = key == null ? null : '';
+  } else {
+    final kept = await store.readPassword(server.id);
+    password = kept == null || kept.isEmpty ? null : kept;
+  }
+  if (password == null) return null;
 
   final session = await ServerSession.create(
     db: ref.watch(databaseProvider),
     server: server,
     password: password,
+    tokenOnly: tokenOnly,
     clock: ref.watch(clockProvider),
     credentialStore: ref.watch(credentialStoreProvider),
   );
   ref.onDispose(() => unawaited(session.dispose()));
+  // In a browser the address takes longer to prove itself (the signature is checked in JavaScript), and what is asked before that is
+  // lost: the picture ticket, the device sign-in, the saved playback.
+  if (kIsWeb) await session.whenAddressKnown();
   return session;
 });
 
@@ -150,8 +164,26 @@ final serverSetupServiceProvider = Provider<ServerSetupService>((ref) {
     db: ref.watch(databaseProvider),
     credentials: ref.watch(credentialStoreProvider),
     clock: ref.watch(clockProvider),
+    tokenOnly: ref.watch(tokenOnlyProvider),
   );
 });
+
+/// Whether this platform keeps only its device key, never the password (a browser, docs/36 section 2).
+final tokenOnlyProvider = Provider<bool>((ref) => kIsWeb);
+
+/// The tab's sign-ins (set by the browser's start-up); null where a sign-in does not end with a tab.
+final tabSignInProvider = Provider<TabSignIn?>((ref) => null);
+
+/// Counts the times this tab's sign-in was taken away, so the router looks again.
+final tabSignInEpochProvider =
+    NotifierProvider<TabSignInEpoch, int>(TabSignInEpoch.new);
+
+class TabSignInEpoch extends Notifier<int> {
+  @override
+  int build() => 0;
+
+  void changed() => state++;
+}
 
 /// Sync state for Settings / Library header. Never drives a banner.
 final syncStatusProvider = StreamProvider<SyncStatus>((ref) async* {
@@ -277,7 +309,7 @@ class CoverArtResolver {
   ({Uri url, String cacheKey, bool ready}) resolve(String coverArtId, int px) {
     final size = budget.fetchSize(px);
     final real = coverArtId.startsWith('https://')
-        ? Uri.parse(coverArtId)
+        ? outside(coverArtId, size: size)
         : session?.coverArtUrl(coverArtId, size: size);
     // Not an address anybody is asked: it only has to be well formed, and the cache is looked in by key.
     final url = real ??
@@ -292,6 +324,11 @@ class CoverArtResolver {
       ready: real != null,
     );
   }
+
+  /// Where a picture that lives outside is loaded from: its own address on a phone; in a browser through the server, whose page loads
+  /// nothing from anywhere else (`null` until it can be).
+  Uri? outside(String url, {int? size}) =>
+      kIsWeb ? session?.covers.urlForOutside(url, size: size) : Uri.parse(url);
 
   /// The cache key of the *other* size of the cover [resolve] would fetch: what stands in for it when it is not cached.
   String alternateKey(String coverArtId, int px) => CoverSize.key(

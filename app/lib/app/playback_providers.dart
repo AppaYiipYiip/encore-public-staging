@@ -2,10 +2,12 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:drift/drift.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:meta/meta.dart';
 
 import '../core/clock.dart';
+import '../core/cover_sizes.dart';
 import '../core/logger.dart';
 import '../data/db/app_database.dart';
 import '../data/encore/encore_writer.dart';
@@ -106,7 +108,11 @@ final playbackEngineProvider = FutureProvider<PlaybackEngine?>((ref) async {
     // The lock screen asks for the small picture too while Data saver is in force.
     smallOnly: () => ref.read(dataSaverInForceProvider),
   );
-  handler.setBrowser(browser, coverArt: art.resolve);
+  // A browser's media controls take an address, not a file, and the picture's address carries no login (the cover ticket).
+  final Future<Uri?> Function(String) mediaArt = kIsWeb
+      ? (id) async => session()?.coverArtUrl(id, size: CoverSize.large)
+      : art.resolve;
+  handler.setBrowser(browser, coverArt: mediaArt);
 
   final downloads = DownloadsRepository(db, serverId, clock: clock);
   final resolver = DefaultSourceResolver(
@@ -246,7 +252,7 @@ final playbackEngineProvider = FutureProvider<PlaybackEngine?>((ref) async {
   handler.attach(
     engine,
     browser: browser,
-    coverArt: art.resolve,
+    coverArt: mediaArt,
   );
 
   ref.onDispose(handler.detach);

@@ -52,10 +52,12 @@ from ..migration import SubsonicUser
 from ..music_names import music_account_locked, person_of_music_user
 from ..navidrome import NavidromeClient
 from ..notifications import Notifications
+from ..rec_worker import SuggestionWorker
 from ..scanner import LibraryLinker
 from ..scheduler import Scheduler
 from ..sources.youtube.source import YoutubeSource
 from ..sources.youtube.updater import Tools
+from ..video_repair import VideoRepair
 
 log = logging.getLogger("encore_server.api")
 
@@ -91,6 +93,8 @@ KEEP_FEATURES = ["keep", "keep-ask", "import-kept"]
 CATALOGUE_FEATURES = ["catalogue"]
 #: What a server with the catalogue and the add-on `recommendations` on adds: `GET recs/radio` (song radio).
 RADIO_FEATURES = ["radio"]
+#: What a server with the add-on `recommendations` on adds, with or without the catalogue: `GET recs/home`, `recs/pool` and `recs/feedback`.
+RECS_FEATURES = ["recs"]
 #: What a server whose Host has the add-on `lyrics` on adds: `GET refs/{sr}/lyrics` (REQ-PLR-15). Off, the app shows only the lyrics a
 #: song's own file carries and never asks an outside lyrics service itself on an Encore server.
 LYRICS_FEATURES = ["lyrics"]
@@ -126,6 +130,7 @@ class Services:
     keep_watch: KeepWatch | None = None
     #: Tells a person's devices when a song of an import is stored (`import.progress`, N-43); `None` when this server does not keep songs.
     import_watch: ImportWatch | None = None
+    video_repair: VideoRepair | None = None
     #: Finds pictures for the artists the music server has none for (N-15); one of the background errands, `None` when there is no music-server account.
     artist_finder: ArtistFinder | None = None
     #: The one photo per artist the server settles, keeps and sends to the phones; `None` when there is no music-server account.
@@ -136,6 +141,8 @@ class Services:
     lossless: Lossless | None = None
     #: Lyrics of a song, from one outside source asked once for everybody (REQ-PLR-15); `None` when the Host has the add-on off.
     lyrics: LyricsService | None = None
+    #: Makes the "Made for you" shelves (rec_worker.py); `None` when the Host has the add-on off.
+    suggestions: SuggestionWorker | None = None
     #: Makes the music server's account for the owner of a server that is being set up in the browser (`setup.run_setup`; a test puts its own).
     make_owner_account: Callable[[Settings, dict[str, Any]], Any] | None = None
     #: The helper (docs/36 section 3): what the admin pages ask of the computer; `None` when this install has none.

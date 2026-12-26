@@ -205,7 +205,7 @@ def test_the_liked_songs_and_a_playlist_in_one_request_and_a_big_playlist_across
     assert (big["id"], big["total"], big["ready"]) == (playlist, 450, 1), "only the liked one was ever queued"
     assert sum(buckets(big)) == 450 and big["failed"] == 449
     assert (liked["kind"], liked["total"], liked["ready"]) == ("liked", 1, 1)
-    assert len(big["failures"]) == 20, "a failure is named for the first twenty; `failed` counts them all"
+    assert len(big["failures"]) == 100, "a failure is named for the first hundred; `failed` counts them all"
 
 
 # ------------------------------------------------------------------------------------------------ failures

@@ -1,5 +1,6 @@
 import 'package:meta/meta.dart';
 
+import '../../core/safe_int.dart';
 import '../../domain/lyrics.dart';
 import '../api/opensubsonic/json_read.dart';
 
@@ -205,7 +206,8 @@ class EncorePlaybackState {
     final repeat = readString(json['repeat']);
     return EncorePlaybackState(
       ref: readString(json['ref']),
-      positionMs: (readInt(json['positionMs']) ?? 0).clamp(0, 1 << 53).toInt(),
+      positionMs:
+          (readInt(json['positionMs']) ?? 0).clamp(0, maxSafeInt).toInt(),
       queue: [
         for (final value in (json['queue'] as List? ?? const []))
           if (readString(value) case final id?) id,
@@ -221,9 +223,9 @@ class EncorePlaybackState {
       activeDevice: readString(json['activeDevice']),
       activeDeviceName: readString(json['activeDeviceName']),
       activeSince:
-          (readInt(json['activeSince']) ?? 0).clamp(0, 1 << 53).toInt(),
-      rev: (readInt(json['rev']) ?? 0).clamp(0, 1 << 53).toInt(),
-      updatedAt: (readInt(json['updatedAt']) ?? 0).clamp(0, 1 << 53).toInt(),
+          (readInt(json['activeSince']) ?? 0).clamp(0, maxSafeInt).toInt(),
+      rev: (readInt(json['rev']) ?? 0).clamp(0, maxSafeInt).toInt(),
+      updatedAt: (readInt(json['updatedAt']) ?? 0).clamp(0, maxSafeInt).toInt(),
       serverTime: readInt(json['serverTime']),
     );
   }
@@ -1223,6 +1225,8 @@ class KeepFailure {
     required this.artist,
     required this.reason,
     required this.retry,
+    this.short,
+    this.detail,
   });
 
   factory KeepFailure.fromJson(Map<String, dynamic> json) => KeepFailure(
@@ -1231,6 +1235,8 @@ class KeepFailure {
         artist: readString(json['artist']) ?? '',
         reason: readString(json['reason']) ?? '',
         retry: readBool(json['retry']),
+        short: readString(json['short']),
+        detail: readString(json['detail']),
       );
 
   final String ref;
@@ -1238,6 +1244,13 @@ class KeepFailure {
   final String artist;
   final String reason;
   final bool retry;
+
+  /// The cause in a few words, and the whole sentence that only the server's owner is sent. A server from before has neither.
+  final String? short;
+  final String? detail;
+
+  /// What a list of many songs says about this one.
+  String get words => (short ?? '').isEmpty ? reason : short!;
 }
 
 /// How far the server is with the songs of ONE download. Every song is in exactly one of [ready], [keeping], [queued] and [failed], so they add up to

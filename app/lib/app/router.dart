@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../core/logger.dart';
+import '../data/auth/credential_store.dart';
 import '../data/catalogue/catalogue_models.dart';
 import '../data/db/app_database.dart' show ServerRow;
 import '../domain/invite_link.dart';
@@ -152,7 +153,19 @@ String? redirectFor({
   required AsyncValue<ServerRow?> server,
   required String location,
   required bool hasInviteLink,
+
+  /// A browser's sign-ins (docs/36 section 2); null where a sign-in does not end with a tab.
+  TabSignIn? tab,
 }) {
+  // A tab without a key for the profile it shows opens the sign-in page and nothing else: not a page, not Back, not a typed address.
+  // While the profile is still being read it is enough that the tab holds no key at all, so nothing of a library flashes.
+  if (tab != null) {
+    final shown = server.value;
+    final locked =
+        shown != null ? !tab.has(shown.id) : server.isLoading && !tab.has(null);
+    if (locked) return location == '/sign-in-again' ? null : '/sign-in-again';
+    if (shown != null && location == '/sign-in-again') return '/home';
+  }
   // Still reading the (local) database: stay put for a few milliseconds. Not answering is the same: wait, never conclude.
   if (server.isLoading) return null;
   if (server.hasError && server.value == null) {
@@ -184,6 +197,7 @@ final routerProvider = Provider<GoRouter>((ref) {
   final refresh = ValueNotifier<int>(0);
   ref.onDispose(refresh.dispose);
   ref.listen(activeServerProvider, (_, __) => refresh.value++);
+  ref.listen(tabSignInEpochProvider, (_, __) => refresh.value++);
 
   final router = GoRouter(
     initialLocation: '/home',
@@ -194,6 +208,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       server: ref.read(activeServerProvider),
       location: state.matchedLocation,
       hasInviteLink: state.extra is InviteLink,
+      tab: ref.read(tabSignInProvider),
     ),
     routes: [
       _fullScreen(
