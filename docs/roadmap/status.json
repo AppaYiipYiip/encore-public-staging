@@ -471,5 +471,11 @@
   "evidence": "PR #352: Storage page and limits on the server; server tests/test_storage.py; page looked at against a stand-in API under the real CSP; not walked, no real library, the installer question and an encore command are not built",
   "at": "2026-12-26T16:38:57Z",
   "by": "Claude (Sonnet 5.6)"
+ },
+ "N-02": {
+  "state": "built",
+  "evidence": "a playlist's menu on the phone saves a CSV file; server and app tests pass; M3U and JSON not built, nothing in the browser; not walked",
+  "at": "2026-12-26T20:37:19Z",
+  "by": "Claude"
  }
 }

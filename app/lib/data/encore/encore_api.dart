@@ -780,6 +780,15 @@ class EncoreApi {
       guard(() async => _send('PUT', '/playlists/$playlistId/order',
           body: {'entryIds': entryIds}));
 
+  /// A playlist as a CSV file, written by the server.
+  Future<Result<String>> exportPlaylist(String playlistId) => guard(() async {
+        final response = await _dio.getUri<String>(
+          _uri('/playlists/${Uri.encodeComponent(playlistId)}/export'),
+          options: Options(responseType: ResponseType.plain),
+        );
+        return response.data ?? '';
+      });
+
   // ------------------------------------------------------------------ moving over
 
   /// Asks the server to bring this person's stars and playlists over from the music server, as them (the sign-in rides in the body).

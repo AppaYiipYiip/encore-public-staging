@@ -120,6 +120,19 @@ void main() {
     });
   });
 
+  test('playlist export asks the Encore server for the file', () async {
+    final canned = _Canned(200, 'title\r\n');
+    final result = await EncoreApi(
+      dio: Dio()..httpClientAdapter = canned,
+      baseUrl: () => Uri.parse('http://home.test:4540'),
+      auth: () => {'u': 'tester', 't': 'tok', 's': 'salt'},
+    ).exportPlaylist('pl_00000000000000000000000000');
+
+    expect(result.getOrThrow(), 'title\r\n');
+    expect(canned.asked.single.uri.path,
+        '/encore/api/v1/playlists/pl_00000000000000000000000000/export');
+  });
+
   group(
       'a Wi-Fi sign-in page answering instead of the server (field test 2026-10-31)',
       () {
