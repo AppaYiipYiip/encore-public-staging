@@ -36,6 +36,7 @@ GET /encore/api/v1/refs/{ref_id}/stream-url stream_url routes.keep
 GET /encore/api/v1/covers/pass cover_pass routes.keep
 GET /encore/api/v1/covers/{cover_id}/url cover_url routes.keep
 GET /encore/api/v1/library/changes library_changes routes.library
+GET /encore/api/v1/artist-photos artist_photos routes.library
 GET /encore/api/v1/library/files library_files routes.library
 PUT /encore/api/v1/likes/{ref_id} like routes.library
 DELETE /encore/api/v1/likes/{ref_id} unlike routes.library
@@ -77,6 +78,7 @@ GET /encore/api/v1/recs/radio radio routes.recs
 GET /encore/api/v1/admin/session admin_session routes.admin_site
 GET /encore/api/v1/admin/start admin_start routes.admin_site
 GET /encore/api/v1/admin/addons list_addons routes.admin_addons
+POST /encore/api/v1/admin/addons/choose choose_addons routes.admin_addons
 PUT /encore/api/v1/admin/addons/{addon_id} put_addon routes.admin_addons
 GET /encore/api/v1/admin/health health routes.admin_health
 GET /encore/api/v1/admin/helper helper_state routes.admin_helper

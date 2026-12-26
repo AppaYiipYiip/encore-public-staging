@@ -22,6 +22,7 @@ from .. import (
 )
 from ..accounts import Accounts, Attempt, Limiter, LoginGuard
 from ..artist_finder import ArtistFinder
+from ..artist_photos import ArtistPhotos
 from ..auth import (
     DEVICE_STATE,
     Principal,
@@ -81,6 +82,8 @@ FEATURES = [
     #: (docs/17 "A playlist's comment"). An app that does not find it shows no description field.
     "playlist-edit",
 ]
+#: What a server with a music-server account adds: `GET artist-photos`, the photo it settled for each artist.
+ARTIST_PHOTO_FEATURES = ["artist-photos"]
 #: What a server that keeps songs adds: `keep` (the song-by-song calls and `keep/progress`, `keep/watch`, `keep/retry`), `keep-ask` (`POST keep/ask`, a
 #: whole download asked for at once) and `import-kept` (`import.progress` is pushed when a song of an import is STORED too, not only when one is matched: a phone that finds
 #: the word may stop asking `GET imports` every few seconds, N-43). An app that finds a feature missing does without it; it never tries a route to find out (docs/17 "Versions").
@@ -127,6 +130,8 @@ class Services:
     video_repair: VideoRepair | None = None
     #: Finds pictures for the artists the music server has none for (N-15); one of the background errands, `None` when there is no music-server account.
     artist_finder: ArtistFinder | None = None
+    #: The one photo per artist the server settles, keeps and sends to the phones; `None` when there is no music-server account.
+    artist_photos: ArtistPhotos | None = None
     #: What the phones' search, artist and album pages are answered from (P2-12): the one gate to the catalogue, its cache and its shapes.
     catalogue: Catalogue | None = None
     #: Higher-quality songs from the Host's own slskd (P4-04); the add-on says whether it is on.

@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from .model import OFF, RUNS, YOURS, AddOn, switch  # noqa: F401
+from .model import OFF, RUNS, YOURS, AddOn, Card, switch  # noqa: F401
 
 ADDON = AddOn(
     id="recommendations",
@@ -14,4 +14,5 @@ ADDON = AddOn(
     needs=("catalogue",),
     setting="recommendations",
     feature="radio",
+    card=Card(name="Suggestions", line="Start a radio from any song.", icon="sparkle", page=2, order=3),
 )

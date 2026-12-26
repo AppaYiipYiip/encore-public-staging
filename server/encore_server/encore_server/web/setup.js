@@ -2,6 +2,7 @@
 // the admin pages signed in. The setup code is in the address it was opened by: it is read once, taken out of the address bar at once, and kept only in this script's memory.
 import { Problem, api, keepSession } from "/encore/web/api.js";
 import { gate, mark } from "/encore/web/brand.js";
+import { renderCards } from "/encore/web/cards.js";
 import { el, fold } from "/encore/web/dom.js";
 
 const app = document.getElementById("app");
@@ -32,6 +33,15 @@ function closed() {
       ),
     ),
   );
+}
+
+// After the account and its recovery key: what the server should do, as cards (REQ-INS-15). It is here once; later it is the Features page.
+function choose() {
+  history.replaceState(null, "", "/encore/setup");
+  const box = el("div", {});
+  show(el("main", { class: "wizard solo" }, el("p", { class: "brand-x" }, mark(), el("span", {}, "Encore")), box));
+  window.scrollTo(0, 0);
+  renderCards(box, { onDone: () => window.location.replace("/encore/admin#/home") });
 }
 
 function askForCode(message) {
@@ -76,7 +86,10 @@ function recoveryKeyPage(username, key) {
     else window.addEventListener("beforeunload", leaving);
   });
   print.addEventListener("click", () => window.print());
-  go.addEventListener("click", () => window.location.replace("/encore/admin#/home"));
+  go.addEventListener("click", () => {
+    window.removeEventListener("beforeunload", leaving);
+    choose();
+  });
   show(
     gate(
       el(
@@ -147,7 +160,7 @@ function ownerForm(serverName) {
       password.value = again.value = "";
       code = "";
       if (answer.recoveryKey) recoveryKeyPage(body.username, answer.recoveryKey);
-      else window.location.replace("/encore/admin#/home");
+      else choose();
     } catch (error) {
       problem.textContent = error instanceof Problem ? error.message : "Your account could not be made. Try again.";
       if (error instanceof Problem && error.status === 404) closed();
