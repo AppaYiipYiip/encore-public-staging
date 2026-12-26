@@ -76,13 +76,17 @@ def put_addon(
     body: dict[str, Any] = Depends(json_body),
 ) -> JSONResponse:
     require_owner(p)
+    svc = services(request)
     item = ops_addon.set_state(
-        services(request).db,
+        svc.db,
         running_by(request),
         addon_id,
         body.get("state"),
         by=p.person_id,
         risk_text_version=body.get("riskTextVersion"),
+        address=body.get("address"),
+        path=body.get("path"),
+        data_dir=svc.settings.data_dir,
     )
     log.info("add-on %s chosen as %s by %s", addon_id, item["state"], p.person_id)
     return _ok({"addon": item})

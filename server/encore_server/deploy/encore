@@ -196,6 +196,13 @@ funnel_address() {
 }
 
 BACKUP_DIR="$(env_value ENCORE_BACKUP_DIR)"; BACKUP_DIR="${BACKUP_DIR:-$DIR/backups}"
+# A folder chosen on the setup cards ("use your own") is written by the server into its data folder. An explicit ENCORE_BACKUP_DIR still wins.
+if [ -z "$(env_value ENCORE_BACKUP_DIR)" ] && [ -f "$DIR/data/backup-place" ]; then
+    chosen_place="$(tr -d '\r\n' <"$DIR/data/backup-place")"
+    case "$chosen_place" in
+        /*) [ "$chosen_place" != / ] && BACKUP_DIR="$chosen_place" ;;
+    esac
+fi
 KEEP_BACKUPS=7
 # The backups a web page asked for live in a pool of their own (docs/36 section 3): the newest 3, at most one in ten minutes, and never in the folder of the nightly and the terminal's, so that no
 # number of requests can rotate a good backup out.
@@ -1297,7 +1304,7 @@ ensure_backup_key() {
     public="$(printf '%s\n' "$pair" | sed -n 's/^public=//p' | head -1)"
     secret="$(printf '%s\n' "$pair" | sed -n 's/^secret=//p' | head -1)"
     pair=""
-    [ -n "$public" ] && [ -n "$secret" ] || die "A backup key could not be made."
+    if [ -z "$public" ] || [ -z "$secret" ]; then die "A backup key could not be made."; fi
     printf '# The key that locks Encore backups, made %s. Its secret half is NOT kept on this computer.\n%s\n' "$(date -u +%F)" "$public" >"$BACKUP_PUB"
     chmod 644 "$BACKUP_PUB"
     say ""
@@ -1593,6 +1600,7 @@ addon_choose() {
             if [ "$ask" = 1 ] || [ -n "$want" ]; then
                 choose_say_card "$name ($state)" "$line"
                 if [ "$id" = away ]; then note "Switched on the computer:  sudo encore funnel on  (or off)"; else note "Switched on the computer:  sudo encore autobackup on  (or off)"; fi
+                if [ "$id" = away ]; then note "Or use an address you already have:  sudo encore addon away yours --address URL"; else note "Or use a folder you already have:  sudo encore addon backups yours --path FOLDER"; fi
             fi
             continue
         fi
@@ -1843,7 +1851,7 @@ helper_job() {
     local at
     at="$(date +%s)"
     HELPER_SEQ=$((HELPER_SEQ + 1))
-    mkdir -p "$HELPER_JOBS" 2>/dev/null && chmod 700 "$HELPER_JOBS" 2>/dev/null || true
+    if mkdir -p "$HELPER_JOBS" 2>/dev/null; then chmod 700 "$HELPER_JOBS" 2>/dev/null || true; fi
     printf '{"at":%s,"action":"%s","result":"%s"}\n' "$at" "$1" "$2" >"$HELPER_JOBS/$at-$$-$HELPER_SEQ-$1.json" 2>/dev/null || true
     logger -t encore-helper -- "$1 $2" 2>/dev/null || true
     # the newest 2000 change records are kept
