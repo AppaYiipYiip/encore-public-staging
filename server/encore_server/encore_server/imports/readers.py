@@ -361,7 +361,9 @@ def read_playlist(
             data = ytdlp(f"https://www.youtube.com/playlist?list={ident}")
         except Exception as error:  # noqa: BLE001
             text = str(error).lower()
-            if any(w in text for w in ("does not exist", "private", "unavailable", "not available", "no such")):
+            # Whole phrases: "unavailable" and "not available" also stand in failures that pass ("503: Service Unavailable"), and a
+            # playlist called gone is never asked for again (`video_repair`).
+            if any(w in text for w in ("does not exist", "playlist is private", "private playlist", "is unviewable")):
                 raise PlaylistError(
                     "not_found", "That playlist is private or does not exist. It must be public (or unlisted) to be read."
                 ) from error
