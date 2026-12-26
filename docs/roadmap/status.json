@@ -471,5 +471,11 @@
   "evidence": "PR #352: Storage page and limits on the server; server tests/test_storage.py; page looked at against a stand-in API under the real CSP; not walked, no real library, the installer question and an encore command are not built",
   "at": "2026-12-26T16:38:57Z",
   "by": "Claude (Sonnet 5.6)"
+ },
+ "N-05": {
+  "state": "built",
+  "evidence": "PR #350: encore music-backup, admin button, copy-only rules tested; not tried with a real disk",
+  "at": "2026-12-26T17:28:41Z",
+  "by": "Claude"
  }
 }
