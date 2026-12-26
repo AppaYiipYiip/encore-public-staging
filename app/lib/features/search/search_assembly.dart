@@ -19,6 +19,9 @@ class SongHit extends SearchHit {
   const SongHit.catalogue(CatalogueTrack this.catalogue, super.score)
       : local = null;
 
+  /// "Reported as AI": only on what the person does not have. A library row is never labelled from a name that matches.
+  AiReport? get ai => catalogue?.ai;
+
   final TrackRow? local;
   final CatalogueTrack? catalogue;
 
@@ -52,12 +55,15 @@ class ArtistHit extends SearchHit {
   bool get owned => local != null || libraryId != null;
 
   String get name => local?.name ?? catalogue!.name;
+  AiReport? get ai => owned ? null : catalogue?.ai;
 }
 
 class AlbumHit extends SearchHit {
   const AlbumHit.local(AlbumRow this.local, super.score) : catalogue = null;
   const AlbumHit.catalogue(CatalogueAlbum this.catalogue, super.score)
       : local = null;
+
+  AiReport? get ai => catalogue?.ai;
 
   final AlbumRow? local;
   final CatalogueAlbum? catalogue;
@@ -105,6 +111,8 @@ AssembledSearch assembleSearch(
   String query, {
   required SearchResults local,
   CatalogueResults? catalogue,
+  // "No AI music": what only the catalogue has from a reported artist is left out. The person's own never is.
+  bool hideReported = false,
 }) {
   // The artists a LIBRARY song may be "by" when its title begins with their name (P1-07, 15 Nov: "LANDMVRKS - CONCERT 4K ..." saved under the
   // uploading channel): the library's own, and the catalogue's only when the person has them or they are well known. A namesake with a handful of
@@ -130,6 +138,7 @@ AssembledSearch assembleSearch(
   }
   for (final t in catalogue?.tracks ?? const <CatalogueTrack>[]) {
     if (ownedSongs.contains(matchKey(t.artistName, t.title))) continue;
+    if (hideReported && t.ai != null) continue;
     final score = songMatch(query, artist: t.artistName, title: t.title);
     songs.add(Ranked(SongHit.catalogue(t, score), score, owned: false));
   }
@@ -147,6 +156,7 @@ AssembledSearch assembleSearch(
   }
   for (final a in catalogue?.artists ?? const <CatalogueArtist>[]) {
     final libraryId = catalogue!.ownedArtists[a.id];
+    if (hideReported && a.ai != null && libraryId == null) continue;
     final row = libraryId == null ? null : localById[libraryId];
     if (row != null) merged.add(row.id);
     // The catalogue lists collaborations and tribute acts with no releases next to the real artist: they come after it.
@@ -177,6 +187,7 @@ AssembledSearch assembleSearch(
   }
   for (final a in catalogue?.albums ?? const <CatalogueAlbum>[]) {
     if (ownedAlbums.contains(matchKey(a.artistName, a.title))) continue;
+    if (hideReported && a.ai != null) continue;
     final score = albumMatch(query, title: a.title, artist: a.artistName);
     albums.add(Ranked(AlbumHit.catalogue(a, score), score, owned: false));
   }

@@ -999,11 +999,15 @@ def test_a_merged_ref_is_found_by_the_ids_it_had(db: Database) -> None:
         c.execute("UPDATE song_ref SET isrc = NULL, deezer_id = NULL, ytm_video_id = NULL WHERE id = ?", (S1,))
         by = [
             refs.find(c, refs.parse_item({"title": "Another Song", "artists": ["Dee Roy"], **ids}))
-            for ids in ({"isrc": "GBAAA0000005"}, {"deezerId": "55"}, {"videoId": "VIDEOBYIDS1"})
+            for ids in ({"isrc": "GBAAA0000005"}, {"videoId": "VIDEOBYIDS1"})
         ]
 
+        # a catalogue number counts only with the names the ref has
+        number = refs.find(c, refs.parse_item({"title": "By Ids", "artists": ["Ana Vale"], "deezerId": "55"}))
+        assert number is not None and number["id"] == S1
+
     # an id of the deleted ref is stronger evidence than the name: the survivor, not the live ref the name matches
-    assert [row["id"] for row in by if row is not None] == [S1, S1, S1]
+    assert [row["id"] for row in by if row is not None] == [S1, S1]
 
 
 def test_a_survivor_that_is_merged_in_turn_takes_the_old_tombstones_with_it(seeded: Database) -> None:
