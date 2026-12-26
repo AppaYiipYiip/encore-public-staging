@@ -111,6 +111,7 @@ from .sources.youtube.updater import Tools, create_tools
 from .stopping import LIFESPAN_STOP_S, MIN_JOIN_S
 from .tombstone_purge import TombstonePurge
 from .verdicts import RefVerdicts
+from .video_repair import VideoRepair
 
 log = logging.getLogger("encore_server.api")
 
@@ -334,6 +335,11 @@ def create_app(
     )
     lossless_worker = LosslessWorker(lossless)
 
+    video_repair = (
+        VideoRepair(database, scheduler, imports.read_link, youtube.resting_for if youtube is not None else lambda: 0.0)
+        if scheduler is not None and scheduler.handles("keep")
+        else None
+    )
     tombstone_purge = TombstonePurge(database)
     audio_keys = AudioKeys(database, settings.music_dir)
     real_paths = RealPaths(database, settings.music_dir, music_admin)
@@ -346,6 +352,9 @@ def create_app(
             *((album_pass.run_once,) if album_pass is not None else ()),
             finder.run_once,
             *((artist_finder.run_once,) if artist_finder is not None else ()),
+            *(
+                (video_repair.run_once,) if video_repair is not None else ()
+            ),  # before the tombstone purge, which removes the saved videos of old imports
             real_paths.run_once,  # N-53: the real place of every library file (the music server's Subsonic path is built from the tags), BEFORE the audio keys, which need it
             audio_keys.run_once,  # N-38: the audio-only key of the files the keeper did not make (the library's own), so a tag rewrite never makes a phone download a song again
             tombstone_purge.run_once,  # N-31: old tombstones and old import lists go, so that the janitor below finds their songs unpointed
@@ -440,6 +449,7 @@ def create_app(
         music=client,
         keep_watch=keep_watch,
         import_watch=import_watch,
+        video_repair=video_repair,
         stream_key=stream_key,
         own_network=netaddr.read_own_network(),
         artist_finder=artist_finder,

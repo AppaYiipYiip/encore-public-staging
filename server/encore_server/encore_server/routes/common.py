@@ -55,6 +55,7 @@ from ..scanner import LibraryLinker
 from ..scheduler import Scheduler
 from ..sources.youtube.source import YoutubeSource
 from ..sources.youtube.updater import Tools
+from ..video_repair import VideoRepair
 
 log = logging.getLogger("encore_server.api")
 
@@ -123,6 +124,7 @@ class Services:
     keep_watch: KeepWatch | None = None
     #: Tells a person's devices when a song of an import is stored (`import.progress`, N-43); `None` when this server does not keep songs.
     import_watch: ImportWatch | None = None
+    video_repair: VideoRepair | None = None
     #: Finds pictures for the artists the music server has none for (N-15); one of the background errands, `None` when there is no music-server account.
     artist_finder: ArtistFinder | None = None
     #: What the phones' search, artist and album pages are answered from (P2-12): the one gate to the catalogue, its cache and its shapes.

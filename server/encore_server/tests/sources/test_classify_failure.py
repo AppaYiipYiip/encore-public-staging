@@ -18,7 +18,10 @@ CASES = [
     ("blocked", "ERROR: Unable to download API page: HTTP Error 429: Too Many Requests"),
     # Passing failures: asked again.
     ("download_failed", "ERROR: [youtube] x: Unable to download API page: HTTP Error 503: Service Unavailable"),
-    ("download_failed", "ERROR: [youtube] x: Requested format is not available. Use --list-formats for a list of available formats"),
+    (
+        "download_failed",
+        "ERROR: [youtube] x: Requested format is not available. Use --list-formats for a list of available formats",
+    ),
     ("download_failed", "ERROR: [youtube] x: This live event will begin in a few moments."),
     ("download_failed", "ERROR: [youtube] x: Premieres in 3 hours"),
     ("download_failed", "ERROR: [youtube] x: This live stream recording is not available."),
@@ -34,7 +37,10 @@ CASES = [
     ("unavailable", "ERROR: [youtube] x: The uploader has not made this video available in your country"),
     ("unavailable", "ERROR: [youtube] x: This video is not available from your location due to geo restriction"),
     ("unavailable", "ERROR: [youtube] x: This video is no longer available due to a copyright claim"),
-    ("unavailable", "ERROR: [youtube] x: This video is no longer available because the YouTube account associated with this video has been terminated."),
+    (
+        "unavailable",
+        "ERROR: [youtube] x: This video is no longer available because the YouTube account associated with this video has been terminated.",
+    ),
     ("unavailable", "ERROR: [youtube] x: This video has been removed for violating YouTube's Terms of Service"),
 ]
 
