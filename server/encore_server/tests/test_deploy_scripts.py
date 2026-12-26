@@ -628,10 +628,10 @@ def test_without_a_person_nothing_is_turned_on_or_connected_without_the_accept_f
 def test_setup_without_a_person_shares_nothing_and_never_puts_the_password_on_a_command_line(tmp_path: Path) -> None:
     code, said, asked, _ = soulseek_command(tmp_path, "setup", "--accept-responsibility")
     assert code == 0, said
-    assert asked[-1] == "python -m encore_server op soulseek setup --share nothing --risk-version 2"
+    assert asked[-1] == "encore_server op soulseek setup --share nothing --risk-version 2"
     code, said, asked, fed = soulseek_command(
         tmp_path, "setup", "--name", "Their Name", "--share", "downloads", "--accept-responsibility", stdin="s3cret pass\n"
     )
     assert code == 0, said
-    assert asked[-1] == "python -m encore_server op soulseek setup --share downloads --name Their Name --risk-version 2"
+    assert asked[-1] == "encore_server op soulseek setup --share downloads --name Their Name --risk-version 2"
     assert "s3cret pass" in fed and not any("s3cret" in line for line in asked)
