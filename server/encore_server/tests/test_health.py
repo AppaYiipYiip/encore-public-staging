@@ -108,6 +108,15 @@ def test_when_everything_works_it_says_so_and_every_row_says_something() -> None
     assert all(r["state"] == "ok" for r in answer["rows"] if r["id"] != "seen-address")
 
 
+def test_an_update_that_was_undone_reaches_home_from_the_computers_file(tmp_path: Path) -> None:
+    (tmp_path / host_status.HOST_STATUS_FILE).write_text(
+        json.dumps({"writtenAt": NOW, "updateUndoneAt": NOW - 3600_000}), encoding="utf-8"
+    )
+    answer = build(facts(host=host_status.read(tmp_path)))
+    assert row(answer, "update")["state"] == "warn"
+    assert "update" in [need["id"] for need in answer["needsYou"]]
+
+
 def test_a_music_server_that_does_not_answer_needs_the_host_and_comes_first() -> None:
     answer = build(facts(music_answers=False))
     assert answer["summary"] == {"state": "needs", "words": "One thing needs you.", "checkedAt": NOW}

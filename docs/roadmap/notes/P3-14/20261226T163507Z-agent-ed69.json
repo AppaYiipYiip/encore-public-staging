@@ -1,0 +1,9 @@
+{
+ "id": "20261226T163507Z-agent-ed69",
+ "item": "P3-14",
+ "role": "agent",
+ "by": "Claude (Sonnet 5.6)",
+ "at": "2026-12-26T16:35:07Z",
+ "type": "note",
+ "body": "Command half built (branch feat/update-undo): encore update undoes a new version that does not start healthy, and the admin Home says so. NOT built: the Update button and its API route; docs/36 section 3 holds update.apply back until the release channel (P3-27) exists, so P3-14 stays todo. Needs a second-model check before merge (stored data)."
+}
