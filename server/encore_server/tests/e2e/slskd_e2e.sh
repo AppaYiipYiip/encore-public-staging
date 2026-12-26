@@ -1,4 +1,6 @@
 #!/usr/bin/env bash
+# The single-quoted commands below are expanded by the shell inside the container, on purpose.
+# shellcheck disable=SC2016
 # Encore's own slskd against the REAL slskd image (docs/35 "Runs"), with NO route to Soulseek or anywhere else.
 #
 # The install's own compose file, unchanged, plus a file for this run alone: the network is `internal` (no way out), the Soulseek server is `fake_soulseek.py`
