@@ -358,6 +358,94 @@ void main() {
       },
     );
 
+    testWidgets(
+      'bulk remove takes the selected entry even if another device inserts a song first',
+      (tester) async {
+        final app = await pump(tester);
+        // A B C D, each with its own entry id, including two copies of one song.
+        await (app.db.delete(app.db.playlistEntries)
+              ..where((e) => e.playlistId.equals('pl2')))
+            .go();
+        await app.db.batch((b) {
+          b.insertAll(app.db.playlistEntries, [
+            PlaylistEntriesCompanion.insert(
+              serverId: app.serverId,
+              playlistId: 'pl2',
+              position: 0,
+              trackId: 'al1-t1',
+              entryId: const Value('pe_a'),
+            ),
+            PlaylistEntriesCompanion.insert(
+              serverId: app.serverId,
+              playlistId: 'pl2',
+              position: 1,
+              trackId: 'al2-t3',
+              entryId: const Value('pe_b'),
+            ),
+            PlaylistEntriesCompanion.insert(
+              serverId: app.serverId,
+              playlistId: 'pl2',
+              position: 2,
+              trackId: 'al2-t4',
+              entryId: const Value('pe_c'),
+            ),
+            PlaylistEntriesCompanion.insert(
+              serverId: app.serverId,
+              playlistId: 'pl2',
+              position: 3,
+              trackId: 'al1-t1',
+              entryId: const Value('pe_d'),
+            ),
+          ]);
+        });
+        await (app.db.update(app.db.playlists)
+              ..where((p) => p.id.equals('pl2')))
+            .write(const PlaylistsCompanion(songCount: Value(4)));
+        await open(tester, '/home/playlist/pl2');
+
+        expect(await entries(app.db, 'pl2'), [
+          'al1-t1',
+          'al2-t3',
+          'al2-t4',
+          'al1-t1',
+        ]);
+        await tester.longPress(find.byType(TrackTile).at(2));
+        await settle(tester);
+        expect(find.text('1 selected'), findsOneWidget);
+
+        // Live sync rewrites the list: X at the front, C is now at position 3.
+        await app.db.customUpdate(
+          'UPDATE playlist_entries SET position = -position - 1 WHERE playlist_id = ?1',
+          variables: [Variable<String>('pl2')],
+          updates: {app.db.playlistEntries},
+        );
+        await app.db.customUpdate(
+          'UPDATE playlist_entries SET position = -position WHERE playlist_id = ?1 AND position < 0',
+          variables: [Variable<String>('pl2')],
+          updates: {app.db.playlistEntries},
+        );
+        await app.db.into(app.db.playlistEntries).insert(
+              PlaylistEntriesCompanion.insert(
+                serverId: app.serverId,
+                playlistId: 'pl2',
+                position: 0,
+                trackId: 'al3-t1',
+                entryId: const Value('pe_x'),
+              ),
+            );
+        await tester.tap(find.byTooltip('Remove from playlist'));
+        await settle(tester);
+
+        expect(await entries(app.db, 'pl2'), [
+          'al3-t1',
+          'al1-t1',
+          'al2-t3',
+          'al1-t1',
+        ]);
+        await closeApp(tester, app.db);
+      },
+    );
+
     testWidgets('remove from this playlist', (tester) async {
       final app = await pump(tester);
       await open(tester, '/home/playlist/pl2');

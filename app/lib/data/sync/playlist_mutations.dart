@@ -18,6 +18,10 @@ abstract interface class PlaylistEditor {
   /// Removes the entry at [position] (0-based, as shown on the page).
   Future<bool> removeAt(String playlistId, int position);
 
+  /// Removes the entry whose id is [entryId]. `false` (nothing changed) when
+  /// that entry is already gone, or the playlist cannot be edited.
+  Future<bool> removeByEntryId(String playlistId, String entryId);
+
   Future<bool> rename(String playlistId, String name);
 
   /// Changes the fields it names: [name] and, where the server has a description,
@@ -200,6 +204,18 @@ class PlaylistMutations implements PlaylistEditor {
     });
     if (removed) _onQueued?.call();
     return removed;
+  }
+
+  @override
+  Future<bool> removeByEntryId(String playlistId, String entryId) async {
+    final entry = await (_db.select(_db.playlistEntries)
+          ..where((e) =>
+              e.serverId.equals(serverId) &
+              e.playlistId.equals(playlistId) &
+              e.entryId.equals(entryId)))
+        .getSingleOrNull();
+    if (entry == null) return false;
+    return removeAt(playlistId, entry.position);
   }
 
   // ------------------------------------------------------------------ rename

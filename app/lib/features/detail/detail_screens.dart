@@ -141,6 +141,7 @@ class _TrackList extends ConsumerStatefulWidget {
     this.showAlbum = false,
     this.editablePlaylist,
     this.positions,
+    this.entryIds,
     this.only,
   });
 
@@ -157,8 +158,11 @@ class _TrackList extends ConsumerStatefulWidget {
 
   /// The playlist this list shows, when the user may remove entries from it;
   /// [positions] are the entries' positions, parallel to [tracks].
+  /// [entryIds] are those entries' ids, also parallel to [tracks]; a bulk
+  /// remove uses them so a rewrite of the list cannot take a different song.
   final PlaylistRow? editablePlaylist;
   final List<int>? positions;
+  final List<String?>? entryIds;
 
   @override
   ConsumerState<_TrackList> createState() => _TrackListState();
@@ -166,6 +170,10 @@ class _TrackList extends ConsumerStatefulWidget {
 
 class _TrackListState extends ConsumerState<_TrackList> {
   final Set<int> _selected = {};
+
+  /// Entry ids captured when each row was selected, so a later rewrite of the
+  /// list still removes the songs the person picked.
+  final Map<int, String> _selectedEntryIds = {};
   bool _working = false;
 
   // The selection is by place in the list: when the list changes under it (a sync, another device), a place may hold another song, so nothing
@@ -176,6 +184,7 @@ class _TrackListState extends ConsumerState<_TrackList> {
     if (!listEquals([for (final t in old.tracks) t.id],
         [for (final t in widget.tracks) t.id])) {
       _selected.clear();
+      _selectedEntryIds.clear();
     }
   }
 
@@ -186,12 +195,24 @@ class _TrackListState extends ConsumerState<_TrackList> {
 
   void _toggle(int index) {
     setState(() {
-      if (!_selected.add(index)) _selected.remove(index);
+      if (!_selected.add(index)) {
+        _selected.remove(index);
+        _selectedEntryIds.remove(index);
+      } else {
+        final ids = widget.entryIds;
+        final id = ids != null && index < ids.length ? ids[index] : null;
+        if (id != null) _selectedEntryIds[index] = id;
+      }
     });
   }
 
   void _clear() {
-    if (mounted) setState(_selected.clear);
+    if (mounted) {
+      setState(() {
+        _selected.clear();
+        _selectedEntryIds.clear();
+      });
+    }
   }
 
   Future<void> _addToPlaylist() async {
@@ -259,16 +280,29 @@ class _TrackListState extends ConsumerState<_TrackList> {
     final playlist = widget.editablePlaylist;
     final positions = widget.positions;
     if (_working || playlist == null || positions == null) return;
-    final selectedPositions = _selected.toList()
+    final selected = _selected.toList();
+    final capturedIds = [
+      for (final i in selected)
+        if (_selectedEntryIds[i] != null) _selectedEntryIds[i]!,
+    ];
+    final selectedPositions = selected
       ..sort((a, b) => positions[b].compareTo(positions[a]));
     setState(() => _working = true);
     try {
       final session = await ref.read(sessionProvider.future);
       if (session == null) return;
       var removed = 0;
-      for (final i in selectedPositions) {
-        if (await session.playlists.removeAt(playlist.id, positions[i])) {
-          removed++;
+      if (capturedIds.length == selected.length) {
+        for (final entryId in capturedIds) {
+          if (await session.playlists.removeByEntryId(playlist.id, entryId)) {
+            removed++;
+          }
+        }
+      } else {
+        for (final i in selectedPositions) {
+          if (await session.playlists.removeAt(playlist.id, positions[i])) {
+            removed++;
+          }
         }
       }
       if (mounted) {
@@ -277,7 +311,7 @@ class _TrackListState extends ConsumerState<_TrackList> {
           ..showSnackBar(
             SnackBar(
               content: Text(
-                removed == selectedPositions.length
+                removed == selected.length
                     ? 'Removed ${plural(removed, 'song')} from "${playlist.name}"'
                     : 'Could not remove every song.',
               ),
@@ -793,6 +827,7 @@ class _PlaylistScreenState extends ConsumerState<PlaylistScreen> {
             showAlbum: true,
             editablePlaylist: editable,
             positions: [for (final e in entries) e.position],
+            entryIds: [for (final e in entries) e.entryId],
           ),
       ],
     );
@@ -803,7 +838,7 @@ class _PlaylistScreenState extends ConsumerState<PlaylistScreen> {
   /// shown, not what plays), by the entry's place and not by the song, so a song that is in the playlist twice plays from the right one.
   Widget _findingPage(
     PlaylistRow playlist,
-    List<({int position, TrackRow track})> entries,
+    List<({int position, TrackRow track, String? entryId})> entries,
     PlaylistRow? editable,
   ) {
     final query = _finder.query;
@@ -835,6 +870,7 @@ class _PlaylistScreenState extends ConsumerState<PlaylistScreen> {
         showAlbum: true,
         editablePlaylist: editable,
         positions: [for (final e in entries) e.position],
+        entryIds: [for (final e in entries) e.entryId],
         only: shown,
       ),
     );
