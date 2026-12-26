@@ -35,6 +35,41 @@ function row(item) {
   );
 }
 
+// The music files and the move: both go into one folder picked at the computer (a page never says where), and both run on after the answer.
+function musicCards(music, move, start) {
+  const picked = music.picked;
+  const button = (label, id, path) => {
+    const b = el("button", { type: "button", id }, label);
+    b.disabled = music.running;
+    b.addEventListener("click", () => start(b, path));
+    return b;
+  };
+  const pick = () => fold("What to type on the computer", el("p", { class: "keybox addr" }, music.how));
+  const last = music.running
+    ? "A copy is running now. Look again later."
+    : music.last
+      ? `${music.last.ok ? "Last copy" : "The last copy did not finish"}, ${ago(music.last.at)}: ${music.last.message}`
+      : "No copy yet.";
+  return [
+    el(
+      "div",
+      { class: "card" },
+      el("h2", {}, "Your music files"),
+      el("p", { class: "muted" }, "Copies new and changed files to another place. Nothing is ever deleted there."),
+      el("p", { class: "muted" }, picked ? `Goes to the place you picked. ${last}` : "First pick where the copy goes, once, on the computer."),
+      picked ? button("Back up my music", "copy-music", "/admin/backups/music") : pick(),
+    ),
+    el(
+      "div",
+      { class: "card" },
+      el("h2", {}, "Moving to another computer"),
+      el("p", { class: "muted" }, "Puts your music and a fresh locked backup into that place. Install Encore on the new computer, then restore there."),
+      picked ? button("Pack for a move", "pack-move", "/admin/backups/move") : null,
+      fold("What to type on the new computer", el("p", { class: "keybox addr" }, move.restore)),
+    ),
+  ];
+}
+
 export async function renderBackups(main) {
   const head = el(
     "div",
@@ -46,7 +81,7 @@ export async function renderBackups(main) {
       el(
         "p",
         { class: "lead" },
-        "A copy of your accounts, playlists and likes. Encore normally makes one by itself every night. Your music is not in it.",
+        "A copy of your accounts, playlists and likes. Encore normally makes one by itself every night. Your music is copied separately, below.",
       ),
     ),
   );
@@ -84,6 +119,7 @@ export async function renderBackups(main) {
             : el("div", { class: "card" }, el("p", { class: "muted" }, "There is no backup yet. Back up now makes the first.")),
         );
       }
+      if (answer.installed) nodes.push(...musicCards(answer.music, answer.move, start));
       body.replaceChildren(...nodes);
       about.replaceChildren(
         el(
@@ -104,6 +140,19 @@ export async function renderBackups(main) {
     } catch (error) {
       problem.textContent = error instanceof Problem ? error.message : "The backups did not load. Try again.";
     }
+  }
+
+  async function start(button, path) {
+    button.disabled = true;
+    problem.textContent = "";
+    try {
+      const done = await api("POST", path);
+      status.textContent = done.done || "Started.";
+    } catch (error) {
+      status.textContent = "";
+      problem.textContent = error instanceof Problem ? error.message : "That did not start. Try again.";
+    }
+    await load();
   }
 
   make.addEventListener("click", async () => {

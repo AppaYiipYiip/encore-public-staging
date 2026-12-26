@@ -110,6 +110,30 @@ void main() {
     expect(request.tracks, isNotEmpty);
   });
 
+  test('voice search: a typo in an accented artist plays their songs',
+      () async {
+    final serverId =
+        await (db.select(db.servers)).getSingle().then((s) => s.id);
+    await db.into(db.artists).insert(ArtistsCompanion.insert(
+          serverId: serverId,
+          id: 'ar-synthetic',
+          name: 'Café Nova',
+          albumCount: const Value(1),
+        ));
+    await db.into(db.tracks).insert(TracksCompanion.insert(
+          serverId: serverId,
+          id: 'synthetic-song',
+          title: 'Paper Satellites',
+          artistId: const Value('ar-synthetic'),
+          artist: const Value('Café Nova'),
+        ));
+
+    final request = await browser.search('cafe nvoa');
+    expect(request, isNotNull);
+    expect(request!.sourceId, 'artist:ar-synthetic');
+    expect(request.tracks.single.title, 'Paper Satellites');
+  });
+
   test('voice search: a song title plays the matches', () async {
     final request = await browser.search('Echoes');
     expect(request!.tracks.first.title, startsWith('Echoes'));

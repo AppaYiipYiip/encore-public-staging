@@ -5,6 +5,8 @@ import '../data/db/search_dao.dart';
 import '../data/repos/downloads_repository.dart';
 import '../data/repos/library_repository.dart';
 import '../domain/album_names.dart';
+import '../domain/artist_typo.dart';
+import '../domain/search_rank.dart' show searchKey;
 
 /// One entry of the browse tree shown by Android Auto / media browsers.
 @immutable
@@ -93,6 +95,7 @@ class DbLibraryBrowser implements LibraryBrowser {
   final int _serverId;
   final LibraryRepository _library;
   final DownloadsRepository _downloads;
+  ArtistTypoIndex<ArtistRow>? _typoIndex;
 
   /// Android Auto renders long lists poorly (and the binder limits payloads),
   /// so every level is capped.
@@ -269,21 +272,23 @@ class DbLibraryBrowser implements LibraryBrowser {
     final q = query.trim();
     if (q.isEmpty) return null;
     final dao = SearchDao(_db);
+    final artists = await dao.artists(_serverId, q, limit: 8).get();
+    final exactArtist = artists.where((a) => searchKey(a.name) == searchKey(q));
+    if (exactArtist.isNotEmpty) return _playArtist(exactArtist.first);
+
+    // Android Auto and voice search use the same local artist typo rule as
+    // Search. Only ask for the full artist list when the prefix index found no
+    // answer, so an ordinary query remains a single indexed lookup.
+    if (artists.isEmpty) {
+      final allArtists = await _library.watchArtists().first;
+      _typoIndex = ArtistTypoIndex<ArtistRow>(allArtists,
+          nameOf: (a) => a.name, fold: searchKey, reusing: _typoIndex);
+      final guessed = _typoIndex!.find(q, limit: 1);
+      if (guessed.isNotEmpty) return _playArtist(guessed.first);
+    }
+
     final tracks = await dao.tracks(_serverId, q, limit: 30).get();
     if (tracks.isNotEmpty) {
-      // "Play <song>" -> the best match; "Play <artist>" -> that artist's
-      // songs, so check artists first when the query names one exactly.
-      final artists = await dao.artists(_serverId, q, limit: 1).get();
-      if (artists.isNotEmpty &&
-          artists.first.name.toLowerCase() == q.toLowerCase()) {
-        final all = await _library.artistTracks(artists.first.id);
-        if (all.isNotEmpty) {
-          return PlayRequest(
-              tracks: all,
-              sourceName: artists.first.name,
-              sourceId: BrowseIds.artist(artists.first.id));
-        }
-      }
       return PlayRequest(
           tracks: tracks, sourceName: 'Search: $q', sourceId: 'search:$q');
     }
@@ -291,16 +296,18 @@ class DbLibraryBrowser implements LibraryBrowser {
     if (albums.isNotEmpty) {
       return resolvePlay(BrowseIds.album(albums.first.id));
     }
-    final artists = await dao.artists(_serverId, q, limit: 1).get();
     if (artists.isNotEmpty) {
-      final all = await _library.artistTracks(artists.first.id);
-      if (all.isNotEmpty) {
-        return PlayRequest(
-            tracks: all,
-            sourceName: artists.first.name,
-            sourceId: BrowseIds.artist(artists.first.id));
-      }
+      return _playArtist(artists.first);
     }
     return null;
+  }
+
+  Future<PlayRequest?> _playArtist(ArtistRow artist) async {
+    final tracks = await _library.artistTracks(artist.id);
+    if (tracks.isEmpty) return null;
+    return PlayRequest(
+        tracks: tracks,
+        sourceName: artist.name,
+        sourceId: BrowseIds.artist(artist.id));
   }
 }

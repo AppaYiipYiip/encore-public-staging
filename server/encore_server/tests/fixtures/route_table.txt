@@ -93,6 +93,8 @@ GET /encore/api/v1/admin/health health routes.admin_health
 GET /encore/api/v1/admin/helper helper_state routes.admin_helper
 GET /encore/api/v1/admin/backups list_backups routes.admin_helper
 POST /encore/api/v1/admin/backups make_backup routes.admin_helper
+POST /encore/api/v1/admin/backups/music copy_music routes.admin_helper
+POST /encore/api/v1/admin/backups/move pack_for_a_move routes.admin_helper
 GET /encore/api/v1/admin/away away routes.admin_helper
 POST /encore/api/v1/admin/away/on away_on routes.admin_helper
 POST /encore/api/v1/admin/away/off away_off routes.admin_helper
