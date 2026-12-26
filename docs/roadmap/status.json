@@ -1,4 +1,10 @@
 {
+ "N-33": {
+  "state": "built",
+  "evidence": "Play/Shuffle of an unheld artist runs every release; held artists have Play all releases; one test of the list; blocked left out; not walked",
+  "at": "2026-12-26T20:42:26Z",
+  "by": "Claude"
+ },
  "P0-01": {
   "state": "walked",
   "evidence": "README State: P0 done; gitleaks runs in CI"

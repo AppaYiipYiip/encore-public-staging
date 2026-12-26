@@ -10,6 +10,7 @@ import '../../core/perf.dart';
 import '../../data/catalogue/catalogue_models.dart';
 import '../../data/repos/downloads_repository.dart';
 import '../../design/tokens.dart';
+import '../../domain/blocked_artists.dart';
 import '../ai/ai_label.dart';
 import '../common/away_words.dart';
 import '../common/cover_art.dart';
@@ -27,7 +28,9 @@ import '../instant/release_save.dart';
 import '../instant/song_marks.dart';
 import '../instant/tap_play.dart';
 import '../providers.dart';
-import '../requests/request_providers.dart' show catalogueOfferedProvider;
+import '../recs/recs_providers.dart' show blockedArtistsProvider;
+import '../requests/request_providers.dart'
+    show catalogueClientProvider, catalogueOfferedProvider;
 import '../requests/request_ui.dart';
 import 'adding_music_help.dart';
 import 'artist_sections.dart';
@@ -570,21 +573,16 @@ class CatalogueArtistScreen extends ConsumerWidget {
           ShufflePlayButtons(
             isPlaying: isPlaying,
             shuffleOn: isCurrent && (snapshot?.shuffle ?? false),
-            onShuffle: topList.isEmpty
+            onShuffle: topList.isEmpty && !encore
                 ? null
-                : () => unawaited(tapPlayRun(ref, topList,
-                    startIndex: 0,
-                    sourceName: artist.name,
-                    sourceId: sourceId,
-                    shuffle: true)),
-            onPlay: topList.isEmpty
+                : () => unawaited(playAllOfArtist(ref, artistId, artist.name,
+                    sourceId: sourceId, shuffle: true, fallback: topList)),
+            onPlay: topList.isEmpty && !encore
                 ? null
                 : () => isCurrent
                     ? facade.togglePlayPause()
-                    : unawaited(tapPlayRun(ref, topList,
-                        startIndex: 0,
-                        sourceName: artist.name,
-                        sourceId: sourceId)),
+                    : unawaited(playAllOfArtist(ref, artistId, artist.name,
+                        sourceId: sourceId, fallback: topList)),
           ),
         ],
       ),
@@ -610,4 +608,38 @@ class CatalogueArtistScreen extends ConsumerWidget {
       ],
     );
   }
+}
+
+/// One tap plays every song of the artist, held or not (N-33). Without the whole list it plays [fallback], the popular songs. Blocked artists'
+/// songs are left out of both.
+Future<void> playAllOfArtist(
+  WidgetRef ref,
+  String artistId,
+  String artistName, {
+  required String sourceId,
+  bool shuffle = false,
+  List<CatalogueTrack> fallback = const [],
+}) async {
+  final messenger = ScaffoldMessenger.maybeOf(ref.context);
+  final client = ref.read(catalogueClientProvider);
+  final blocked = ref.read(blockedArtistsProvider).keys.toSet();
+  messenger?.showSnackBar(const SnackBar(
+      content: Text('Getting all the songs...'),
+      duration: Duration(seconds: 2)));
+  final all = await catalogueArtistTracks(client, artistId, artistName);
+  if (!ref.context.mounted) return;
+  final run = [
+    for (final t in all.isEmpty ? fallback : all)
+      if (!byBlockedArtist(blocked, artist: t.artistName, artistsJson: null)) t,
+  ];
+  if (run.isEmpty) {
+    messenger?.showSnackBar(
+        const SnackBar(content: Text('There is nothing here that can play.')));
+    return;
+  }
+  await tapPlayRun(ref, run,
+      startIndex: 0,
+      sourceName: artistName,
+      sourceId: sourceId,
+      shuffle: shuffle);
 }
