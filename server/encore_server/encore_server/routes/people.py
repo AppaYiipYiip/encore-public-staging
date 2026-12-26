@@ -110,10 +110,14 @@ def join(request: Request, body: dict[str, Any] = Depends(json_body)) -> JSONRes
     limiter_of(request).refuse(f"join-address:{client_address(request)}", 10, 60)
     name = body.get("deviceName") if isinstance(body.get("deviceName"), str) else "Phone"
     version = body.get("appVersion") if isinstance(body.get("appVersion"), str) else None
+    asked_kind = body.get("deviceKind")
+    kind = asked_kind if isinstance(asked_kind, str) else "phone"
     code = str(body.get("code", ""))
     accounts = accounts_of(request)
     try:
-        made = accounts.join(code, body.get("username"), body.get("password"), body.get("displayName"), str(name), version)
+        made = accounts.join(
+            code, body.get("username"), body.get("password"), body.get("displayName"), str(name), version, device_kind=kind
+        )
     except ApiError as error:
         # The answer to a join can be lost on the way (B15): the account was made and the invitation used. The same name asking again within a
         # few minutes is a sign-in, which still needs the password; anything else, and a wrong password, is the same answer as any dead code.
@@ -274,6 +278,75 @@ def join_page(code: str, request: Request, key: str | None = Query(None, alias="
         android=join_pages.on_android(request.headers.get("user-agent")),
     )
     return HTMLResponse(page, headers=join_pages.VALID_HEADERS)
+
+
+def _join_live(request: Request, code: str) -> dict[str, Any] | None:
+    accounts = services(request).accounts
+    if accounts is None or not join_pages.CODE_SHAPE.match(code):
+        return None
+    try:
+        return accounts.check_invite(code)
+    except ApiError:
+        return None
+
+
+def _join_dead() -> Response:
+    return HTMLResponse(join_pages.DEAD_PAGE, status_code=404, headers=join_pages.HEADERS)
+
+
+def _join_form(
+    request: Request, code: str, key: str | None, problem: str | None = None, username: str = "", status: int = 200
+) -> Response:
+    invite = _join_live(request, code)
+    if invite is None:
+        return _join_dead()
+    svc = services(request)
+    origin = join_pages.public_origin(request.headers.get("host"), request.headers.get("x-forwarded-proto"), request.url.scheme)
+    page = join_pages.valid_page(
+        server_name=svc.settings.server_name,
+        invited_by=invite.get("invitedBy"),
+        code=code,
+        origin=origin,
+        key=key,
+        expires_at_ms=invite.get("expiresAt"),
+        app_url=svc.settings.app_url,
+        android=join_pages.on_android(request.headers.get("user-agent")),
+        problem=problem,
+        username=username,
+    )
+    return HTMLResponse(page, status_code=status, headers=join_pages.VALID_HEADERS)
+
+
+def _join_from_form(code: str, request: Request, username: str, password: str, again: str, key: str | None) -> Response:
+    try:
+        limiter_of(request).refuse(f"join-address:{client_address(request)}", 10, 60)
+        if _join_live(request, code) is None:
+            return _join_dead()
+        if password != again:
+            return _join_form(request, code, key, "The two passwords are not the same. Type them again.", username, 400)
+        made = accounts_of(request).join(code, username, password, username, "Browser", None, device_kind="web")
+    except ApiError as error:
+        if error.code == "not_found" or _join_live(request, code) is None:
+            return _join_dead()
+        return _join_form(request, code, key, error.message, username, error.status)
+    play = bool(request.app.state.web_app.built())
+    page = join_pages.done_page(
+        server_name=services(request).settings.server_name,
+        username=str(made["person"]["username"]),
+        token=str(made["deviceToken"]),
+        device_id=str(made["device"]["id"]),
+        play=play,
+    )
+    return HTMLResponse(page, headers=join_pages.DONE_HEADERS)
+
+
+async def join_page_send(code: str, request: Request, key: str | None = Query(None, alias="id")) -> Response:
+    """The invitation page's own form: the same join as `POST auth/join`, under the same limit, answered as a page. A browser device is made."""
+    body = await request.body()
+    text = body.decode("utf-8", "replace") if len(body) <= 8192 else ""
+    fields = parse_qs(text, keep_blank_values=True)
+    username, password, again = (fields.get(name, [""])[0] for name in ("username", "password", "again"))
+    return await run_in_threadpool(_join_from_form, code, request, username, password, again, key)
 
 
 def _reset_live(request: Request, code: str) -> bool:

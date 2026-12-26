@@ -56,7 +56,9 @@ class _ServiceInviteState extends ConsumerState<ServiceInviteDialog> {
       final api = await ref.read(peopleApiProvider.future);
       // Only an owner is shown the choice (so it stays a guest for everybody
       // else), and the service ignores it from anybody who is not one.
-      final result = await api?.createInvite(role: _role);
+      final encore = ref.read(encorePeopleApiProvider).value != null;
+      final result =
+          await api?.createInvite(role: encore ? PersonRole.guest : _role);
       if (!mounted) return;
       setState(() {
         _made = result?.valueOrNull;
@@ -124,33 +126,34 @@ class _ServiceInviteState extends ConsumerState<ServiceInviteDialog> {
               'Each link works once.',
               style: context.text.bodyMedium,
             ),
-            if (owner && made == null) ...[
+            if (owner && made == null && encore) ...[
+              const SizedBox(height: Space.md),
+              Text(
+                'They join as a listener. Looking after this server is given afterwards, never by the invitation.',
+                style: context.text.bodySmall?.copyWith(color: c.onBgMuted),
+              ),
+            ],
+            if (owner && made == null && !encore) ...[
               const SizedBox(height: Space.md),
               Text('They will be', style: context.text.titleSmall),
               const SizedBox(height: Space.xs),
               SegmentedButton<PersonRole>(
                 showSelectedIcon: false,
-                segments: [
-                  const ButtonSegment(
+                segments: const [
+                  ButtonSegment(
                       value: PersonRole.guest, label: Text('A guest')),
-                  if (encore)
-                    const ButtonSegment(
-                        value: PersonRole.owner, label: Text('Another owner'))
-                  else
-                    const ButtonSegment(
-                        value: PersonRole.inviter,
-                        label: Text('Someone who can invite')),
+                  ButtonSegment(
+                      value: PersonRole.inviter,
+                      label: Text('Someone who can invite')),
                 ],
                 selected: {_role},
                 onSelectionChanged: (s) => setState(() => _role = s.single),
               ),
               const SizedBox(height: Space.xs),
               Text(
-                _role == PersonRole.owner
-                    ? 'They can invite people and look after this server.'
-                    : _role == PersonRole.inviter
-                        ? 'They can bring their own friends in as guests.'
-                        : 'They listen. They cannot invite anyone.',
+                _role == PersonRole.inviter
+                    ? 'They can bring their own friends in as guests.'
+                    : 'They listen. They cannot invite anyone.',
                 style: context.text.bodySmall?.copyWith(color: c.onBgMuted),
               ),
             ],

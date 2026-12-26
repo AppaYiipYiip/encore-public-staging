@@ -32,14 +32,15 @@ function problemText(error) {
 
 function invitationSheet(onMade) {
   const note = el("input", { type: "text", id: "invite-for", maxlength: "80", placeholder: "Sara", autocomplete: "off" });
-  const role = el(
-    "select",
-    { id: "invite-role", "aria-label": "What they can do" },
-    el("option", { value: "member" }, "A member: listens, has their own library"),
-    el("option", { value: "owner" }, "Another owner: looks after this server too"),
-  );
   const problem = el("p", { class: "error", role: "alert" });
-  const body = el("div", {}, el("label", { for: "invite-for" }, "Who is it for?"), note, el("label", { for: "invite-role" }, "They are"), role, problem);
+  const body = el(
+    "div",
+    {},
+    el("label", { for: "invite-for" }, "Who is it for?"),
+    note,
+    el("p", { class: "faint" }, "They join as a listener. Looking after this server is given afterwards, never by the invitation."),
+    problem,
+  );
   const dialog = sheet("Invite someone", body, [
     { label: "Cancel" },
     {
@@ -48,7 +49,7 @@ function invitationSheet(onMade) {
       run: async () => {
         problem.textContent = "";
         try {
-          const made = (await api("POST", "/invites", { role: role.value, note: note.value.trim() || null })).invite;
+          const made = (await api("POST", "/invites", { note: note.value.trim() || null })).invite;
           const { base, serverId } = await invitationBase();
           const link = `${base}/encore/join/${made.code}` + (serverId ? `?id=${encodeURIComponent(serverId)}` : "");
           const who = made.note ? " for " + made.note : "";

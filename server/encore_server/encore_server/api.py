@@ -538,6 +538,7 @@ def create_app(
     app.add_api_route("/encore/picture", media_routes.picture, methods=["GET", "HEAD"])
     # Before the music server's catch-all below: an invitation link must never reach it (D-39).
     app.add_api_route("/encore/join/{code}", people_routes.join_page, methods=["GET", "HEAD"], include_in_schema=False)
+    app.add_api_route("/encore/join/{code}", people_routes.join_page_send, methods=["POST"], include_in_schema=False)
     # A password link (AC-6): public too, since the person is often away, and the same page for every code.
     app.add_api_route("/encore/reset/{code}", people_routes.reset_link_page, methods=["GET", "HEAD"], include_in_schema=False)
     app.add_api_route("/encore/reset/{code}", people_routes.reset_link_send, methods=["POST"], include_in_schema=False)
