@@ -19,19 +19,36 @@ void main() {
 
   const target = DownloadTarget.pin(PinTargetType.playlist, 'pl_1');
 
-  KeepFailure failure(String title, String reason, {bool retry = true}) =>
+  KeepFailure failure(String title, String reason,
+          {bool retry = true, String? short, String? detail}) =>
       KeepFailure(
           ref: 'sr_$title',
           title: title,
           artist: 'Artist',
           reason: reason,
-          retry: retry);
+          retry: retry,
+          short: short,
+          detail: detail);
+
+  List<KeepFailure> lost(int count) => [
+        for (var i = 0; i < count; i++)
+          failure('Song $i', 'Not found.',
+              retry: false, short: 'Not found on YouTube')
+      ];
+
+  DownloadLine stuck(int failed, {bool canRetry = false}) =>
+      DownloadLine('3 of 20 on this phone · $failed songs did not come',
+          failed: failed, canRetry: canRetry, twoStages: true, stuck: true);
+
+  Future<void> seeWhy(WidgetTester tester) async {
+    await tester.tap(find.text('See why'));
+    await tester.pumpAndSettle();
+  }
 
   Future<List<DownloadTarget>> show(
     WidgetTester tester, {
     DownloadLine? line,
     List<KeepFailure> failures = const [],
-    bool showNames = false,
     double textScale = 1,
     DownloadTarget download = target,
   }) async {
@@ -53,8 +70,7 @@ void main() {
         home: Scaffold(
           body: Padding(
             padding: const EdgeInsets.all(16),
-            child: DownloadStatus(
-                target: download, showNames: showNames, name: 'Mix'),
+            child: DownloadStatus(target: download, name: 'Mix'),
           ),
         ),
       ),
@@ -121,78 +137,55 @@ void main() {
   });
 
   testWidgets(
-      'the songs that did not come are named with their reason, three under the row',
+      'songs that did not come are one short line and See why: no names on the page, no Retry when nothing can change',
       (tester) async {
-    await show(
-      tester,
-      showNames: true,
-      line: const DownloadLine('5 songs did not come',
-          failed: 5, canRetry: true, twoStages: true),
-      failures: [
-        failure('Nude', 'YouTube is resting.'),
-        failure('Reckoner', 'YouTube is resting.'),
-        failure('Weird Fishes', 'Not found.', retry: false),
-        failure('Airbag', 'Not found.', retry: false),
-        failure('Lucky', 'Not found.', retry: false),
-      ],
-    );
+    await show(tester, line: stuck(14), failures: lost(14));
 
-    expect(find.text('Nude: YouTube is resting.'), findsOneWidget);
-    expect(find.text('Weird Fishes: Not found.'), findsOneWidget);
-    expect(find.text('Airbag: Not found.'), findsNothing);
-    expect(find.text('and 2 more'), findsOneWidget);
-    final press = find.ancestor(
-        of: find.text('and 2 more'), matching: find.byType(TextButton));
+    expect(find.text('14 songs could not be downloaded'), findsOneWidget);
+    expect(find.textContaining('Song '), findsNothing);
+    expect(find.textContaining('Not found'), findsNothing);
+    expect(find.textContaining('more'), findsNothing);
+    expect(find.text('Retry'), findsNothing);
+    final press = find.widgetWithText(TextButton, 'See why');
     expect(tester.getSize(press).height, greaterThanOrEqualTo(48));
   });
 
   testWidgets(
-      'and N more opens the download sheet with every failed song named',
+      'See why names every song with a few words, and offers no new try when nothing can change',
       (tester) async {
-    final failures = [
-      for (var i = 0; i < 25; i++)
-        failure('Song $i', 'Not found.', retry: false)
-    ];
-    await show(
-      tester,
-      showNames: true,
-      line: const DownloadLine('25 songs did not come',
-          failed: 25, canRetry: false, twoStages: true),
-      failures: failures,
-    );
+    await show(tester, line: stuck(25), failures: lost(25));
 
-    // Three are named under the row, the rest counted.
-    expect(find.text('Song 2: Not found.'), findsOneWidget);
-    expect(find.text('Song 3: Not found.'), findsNothing);
-    expect(find.text('and 22 more'), findsOneWidget);
+    await seeWhy(tester);
 
-    await tester.tap(find.text('and 22 more'));
-    await tester.pumpAndSettle();
+    expect(find.text('Song 0: Not found on YouTube'), findsOneWidget);
+    expect(find.text('Song 24: Not found on YouTube'), findsOneWidget);
+    expect(find.text('Try again now'), findsNothing);
+  });
 
-    // The download's own sheet, with every failed song named and its reason.
-    expect(find.text('Song 24: Not found.'), findsOneWidget);
-    expect(find.text('Song 0: Not found.'), findsWidgets);
+  testWidgets(
+      'the server\'s owner also reads the whole reason, and a server from before is read by its sentence',
+      (tester) async {
+    await show(tester, line: stuck(2), failures: [
+      failure('Paper Lantern', 'The only copy needs an age check.',
+          short: 'Needs an age check',
+          detail: 'The only copy needs an age check.'),
+      failure('Tin Harbour', 'Not found.'),
+    ]);
+
+    await seeWhy(tester);
+
+    expect(find.text('Paper Lantern: Needs an age check'), findsOneWidget);
+    expect(find.text('The only copy needs an age check.'), findsOneWidget);
+    expect(find.text('Tin Harbour: Not found.'), findsOneWidget);
   });
 
   testWidgets(
       'more failed than the server names: the sheet names all it got and counts the others',
       (tester) async {
-    final failures = [
-      for (var i = 0; i < 20; i++)
-        failure('Song $i', 'Not found.', retry: false)
-    ];
-    await show(
-      tester,
-      showNames: true,
-      line: const DownloadLine('27 songs did not come',
-          failed: 27, canRetry: false, twoStages: true),
-      failures: failures,
-    );
+    await show(tester, line: stuck(27), failures: lost(20));
 
-    await tester.tap(find.text('and 24 more'));
-    await tester.pumpAndSettle();
+    await seeWhy(tester);
 
-    expect(find.text('Song 19: Not found.'), findsOneWidget);
     expect(find.text('and 7 more'), findsOneWidget);
     expect(
         find.ancestor(
@@ -201,65 +194,82 @@ void main() {
         reason: 'it counts, it is not a press');
   });
 
-  testWidgets(
-      'a failed song with no title is named by its reason alone, in the row and in the sheet',
+  testWidgets('a failed song with no title is named by its reason alone',
       (tester) async {
-    final failures = [
-      for (var i = 0; i < 21; i++) failure('', 'Not found.', retry: false)
-    ];
-    await show(
-      tester,
-      showNames: true,
-      line: const DownloadLine('21 songs did not come',
-          failed: 21, canRetry: false, twoStages: true),
-      failures: failures,
-    );
+    await show(tester,
+        line: stuck(1), failures: [failure('', 'Not found.', retry: false)]);
 
-    expect(find.text(': Not found.'), findsNothing,
-        reason: 'no bare colon is drawn for a song with no title');
-    expect(find.text('Not found.'), findsNWidgets(3));
+    await seeWhy(tester);
 
-    await tester.tap(find.text('and 18 more'));
-    await tester.pumpAndSettle();
-
-    expect(find.text('Not found.'), findsNWidgets(24),
-        reason:
-            'the three named under the row and all twenty-one in the sheet');
+    expect(find.text('Not found.'), findsOneWidget);
+    expect(find.text(': Not found.'), findsNothing);
   });
 
   testWidgets(
-      'the sheet opened from the row offers Try again now and retries the download',
+      'the sheet offers Try again now when asking can help, and retries the download',
       (tester) async {
-    final retried = await show(
-      tester,
-      showNames: true,
-      line: const DownloadLine('21 songs did not come',
-          failed: 21, canRetry: true, twoStages: true),
-      failures: [
-        for (var i = 0; i < 21; i++) failure('Song $i', 'YouTube is resting.')
-      ],
-    );
+    final retried =
+        await show(tester, line: stuck(21, canRetry: true), failures: lost(21));
 
-    await tester.tap(find.text('and 18 more'));
-    await tester.pumpAndSettle();
+    await seeWhy(tester);
+    await tester.ensureVisible(find.text('Try again now'));
     await tester.tap(find.text('Try again now'));
     await tester.pumpAndSettle();
 
     expect(retried, [target]);
   });
 
+  testWidgets(
+      'no Try again now where the phone says "needs attention" but nothing can change',
+      (tester) async {
+    await tester.pumpWidget(MaterialApp(
+      theme: buildEncoreTheme(EncoreColors.dark(), brightness: Brightness.dark),
+      home: Builder(
+          builder: (context) => TextButton(
+              onPressed: () => showDownloadSheet(context,
+                  name: 'Mix',
+                  state: const PinState(
+                      pinned: true, total: 20, done: 3, failed: 2),
+                  line: stuck(2),
+                  failures: lost(2)),
+              child: const Text('open'))),
+    ));
+    await tester.tap(find.text('open'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Song 0: Not found on YouTube'), findsOneWidget);
+    expect(find.text('Try again now'), findsNothing);
+  });
+
+  testWidgets(
+      'with a hundred failed songs the buttons are still there without scrolling',
+      (tester) async {
+    tester.view.physicalSize = const Size(360, 740);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await show(tester, line: stuck(100, canRetry: true), failures: lost(100));
+
+    await seeWhy(tester);
+
+    for (final button in [
+      'Try again now',
+      'Remove download',
+      'Keep downloaded'
+    ]) {
+      expect(find.text(button).hitTestable(), findsOneWidget, reason: button);
+    }
+    // And every song can still be reached.
+    await tester.scrollUntilVisible(find.textContaining('Song 99:'), 400,
+        scrollable: find.descendant(
+            of: find.byKey(const Key('failed-songs')),
+            matching: find.byType(Scrollable)));
+  });
+
   testWidgets('Keep downloaded closes the sheet and changes nothing',
       (tester) async {
-    await show(
-      tester,
-      showNames: true,
-      line: const DownloadLine('21 songs did not come',
-          failed: 21, canRetry: false, twoStages: true),
-      failures: [for (var i = 0; i < 21; i++) failure('Song $i', 'Not found.')],
-    );
+    await show(tester, line: stuck(21), failures: lost(21));
 
-    await tester.tap(find.text('and 18 more'));
-    await tester.pumpAndSettle();
+    await seeWhy(tester);
     await tester.ensureVisible(find.text('Keep downloaded'));
     await tester.tap(find.text('Keep downloaded'));
     await tester.pumpAndSettle();
@@ -267,61 +277,39 @@ void main() {
     expect(find.text('Keep downloaded'), findsNothing);
   });
 
-  testWidgets('no press promises more when the sheet would name nothing',
-      (tester) async {
-    await show(
-      tester,
-      showNames: true,
-      line: const DownloadLine('5 songs did not come',
-          failed: 5, canRetry: true, twoStages: true),
-      failures: const [],
-    );
+  testWidgets('no See why when the sheet would name nothing', (tester) async {
+    await show(tester, line: stuck(5, canRetry: true));
 
-    expect(find.text('and 5 more'), findsNothing,
-        reason: 'the sheet would name nothing: no press promises it');
+    expect(find.text('5 songs could not be downloaded'), findsOneWidget);
+    expect(find.text('See why'), findsNothing);
   });
 
   testWidgets('a release row offers no Remove it could not do', (tester) async {
     await show(
       tester,
       download: DownloadTarget.release('cat:1', const ['sr_a', 'sr_b']),
-      showNames: true,
-      line: const DownloadLine('21 songs did not come',
-          failed: 21, canRetry: false, twoStages: true),
-      failures: [for (var i = 0; i < 21; i++) failure('Song $i', 'Not found.')],
+      line: stuck(21),
+      failures: lost(21),
     );
 
-    await tester.tap(find.text('and 18 more'));
-    await tester.pumpAndSettle();
+    await seeWhy(tester);
 
     expect(find.text('Remove download'), findsNothing,
         reason: 'a row that can do nothing is not offered');
   });
 
-  testWidgets('no names and no Retry while the phone waits for a connection',
+  testWidgets('no See why and no Retry while the phone waits for a connection',
       (tester) async {
     await show(
       tester,
-      showNames: true,
       line: const DownloadLine(
           '3 of 6 on this phone · waiting for a connection',
           twoStages: true),
       failures: [failure('Nude', 'YouTube is resting.')],
     );
 
-    expect(find.text('Nude: YouTube is resting.'), findsNothing);
+    expect(find.text('See why'), findsNothing);
     expect(find.text('Retry'), findsNothing);
-  });
-
-  testWidgets('without names a header stays to its line', (tester) async {
-    await show(
-      tester,
-      line: const DownloadLine('1 song did not come',
-          failed: 1, canRetry: true, twoStages: true),
-      failures: [failure('Nude', 'YouTube is resting.')],
-    );
-
-    expect(find.text('Nude: YouTube is resting.'), findsNothing);
   });
 
   testWidgets(
@@ -338,7 +326,7 @@ void main() {
           twoStages: true),
     );
 
-    expect(find.text('12 songs did not come'), findsOneWidget);
+    expect(find.text('12 songs could not be downloaded'), findsOneWidget);
     expect(find.text('Retry'), findsOneWidget);
   });
 
@@ -350,8 +338,9 @@ void main() {
       line: const DownloadLine('4 of 10 on this phone · 5 ready on your server',
           failed: 1, canRetry: true, twoStages: true),
     );
-    expect(find.text('1 song did not come'), findsOneWidget);
+    expect(find.text('1 song could not be downloaded'), findsOneWidget);
 
+    await tester.pumpWidget(const SizedBox()); // a scope keeps what it built
     await show(
       tester,
       line: const DownloadLine('1 song did not come',
@@ -374,7 +363,6 @@ void main() {
     await show(
       tester,
       textScale: 2,
-      showNames: true,
       line: const DownloadLine(
           '12 of 217 on this phone · your server is resting until 21:40',
           failed: 4,

@@ -1,6 +1,6 @@
 # 20 — Recommendations: a profile per person (design for P4-01)
 
-> **In short.** How a profile per person makes Home suggestions: the signals and their weights, where candidates come from, the rows and their ranking, the cost, the privacy and how to know it is good. **Built: song radio only (section 7).** The rest is not built in this server (P4-01, P4-20).
+> **In short.** How a profile per person makes Home suggestions: the signals and their weights, where candidates come from, the rows and their ranking, the cost, the privacy and how to know it is good. **Built in this server: song radio (section 7) and the "Made for you" shelves (section 8).** Smart Shuffle in the app and its screens are not built.
 
 Owner: "each one has his own … recommendation system profile tailored to him". Constraints: runs on a Raspberry Pi class machine, no
 machine-learning service, no listening data leaves the server, works for a person with 5 plays and for one with 50,000, and every
@@ -67,6 +67,20 @@ that artist (not who); caching shared by the whole server blurs it further. Writ
 
 "Start radio" in a song's menu (`GET recs/radio`, `17`; `recs.py`). **The source is the catalogue's own artist radio** (Deezer `/artist/{id}/radio`, the ready-made engine of P4-20 for this one feature): one request gives a mix of the artist and artists like it, where the plan of section 2 (related artists, then each one's top songs) costs a request per artist. Later pages take the radio of each related artist. The server adds songs it already has by the artists of a page (every third place), keeps at most three songs of an artist and none twice in a row, and leaves out what it knows it cannot get. Nothing about the person leaves the server: only an artist's name or a catalogue id is asked.
 
-**It uses nothing of the listening profile** (sections 1 to 3): no taste, no "Not for me", no freshness. Those, and the rows of section 3, belong to later slices of P4-01; an earlier, separate service built them (`server/legacy/encore-recs`: Made for you, Because you play, Deeper cuts, new releases, the smart-shuffle pool, hide and unhide) and is the place to port them from. The choice of source for them is still open (P4-20).
+**It uses nothing of the listening profile** (sections 1 to 3), except that it leaves out what the person said no to or blocks.
 
 Not done: a radio does not go on by itself after the app is restarted or the music moves to another device (the songs already queued still play); none in a Jam.
+
+## 8. "Made for you": what is built, and where it differs from sections 1 to 6
+
+The contract is `17` "Made for you"; the code is `taste.py`, `shelves.py`, `rec_worker.py` and `rec_feedback.py`, ported from the earlier service (`server/legacy/encore-recs`). **The source is Deezer only**, through the server's one gate (artist radio, best songs, releases): no new outside service. Without the catalogue the shelves come from the library alone.
+
+| Sections 1 to 6 | Built |
+|---|---|
+| Weights | As section 1, with these readings: a short play counts against an artist only when it was offered (context `recs:` or `radio:`); a saved release counts once; a playlist counts once for each artist in it; a follow counts when the artist photos have a name for the followed artist; "Not for me" on a song takes the song away and is no weight against its artist |
+| Two time scales | Both are computed; an artist's score is their sum |
+| Genres, adventurousness, first-run picks | Not built: the database holds no genres |
+| Candidates | Related artists come from the radio of each favourite artist, not `/related`; no country charts (a person with nothing yet is offered songs of the server's own folder) |
+| Rows | As section 3; all are remade together (20 hours, or 20 new plays). No bell entry for a new release |
+| "Not in your library yet" | Not built: with YouTube off a song the server does not have is not shown |
+| How we know it is good (6) | Not measured |

@@ -44,7 +44,6 @@ void main() {
     WidgetTester tester, {
     DownloadLine? line,
     List<KeepFailure> failures = const [],
-    bool showNames = false,
     double textScale = 1,
   }) async {
     final stopped = <DownloadTarget>[];
@@ -71,8 +70,7 @@ void main() {
         home: Scaffold(
           body: Padding(
             padding: const EdgeInsets.all(16),
-            child: DownloadStatus(
-                target: target, showNames: showNames, name: 'Mix'),
+            child: DownloadStatus(target: target, name: 'Mix'),
           ),
         ),
       ),
@@ -140,7 +138,6 @@ void main() {
             canRetry: false,
             twoStages: true,
             stopped: true),
-        showNames: true,
         failures: [
           KeepFailure(
               ref: 'a',
@@ -161,8 +158,9 @@ void main() {
     expect(find.text('Resume'), findsOneWidget);
     expect(find.text('Stop'), findsNothing);
     expect(find.text('Retry'), findsNothing);
-    expect(find.text('Nude: YouTube is resting.'), findsOneWidget,
-        reason: 'the songs that did not come are still named under the line');
+    expect(find.text('See why'), findsOneWidget,
+        reason: 'the songs that did not come can still be looked at');
+    expect(find.text('Nude: YouTube is resting.'), findsNothing);
     expect(find.bySemanticsLabel('Resume the download'), findsOneWidget);
 
     await tester.tap(find.text('Resume'));

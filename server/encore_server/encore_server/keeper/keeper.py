@@ -29,6 +29,7 @@ from ..scheduler import GiveUp, Retry, WorkItem
 from ..sources.youtube.errors import DownloadError
 from ..sources.youtube.source import Wanted, wanted_from_ref
 from ..textnorm import is_unknown_artist
+from ..video_lookup import playlist_video_was_gone, saved_video
 from .covers import fetch_cover, write_folder_picture
 from .placement import AUDIO_SUFFIXES, Placement, find_existing, free_gb, inside, place_file, plan_for_ref
 from .process import Runner, run_command
@@ -94,6 +95,8 @@ GIVE_UP = {
     "too_big": "the file is bigger than the limit for keeping",
     # Not a source code: the keeper's own (F-B12). The file it downloaded is not the song's length: another recording.
     "wrong_length": "the file found is not this song: its length is far from the song's",
+    # The keeper's own too: the playlist's entry had no video when it was read (removed or private by then), and the search found no other.
+    "gone_in_playlist": "the playlist's own video is gone and no other upload was found",
 }
 
 #: How far the downloaded file's own length may be from the song's before it is given up as another recording (F-B12, audit B-86): the ref
@@ -277,6 +280,7 @@ class Keeper:
         s.root.mkdir(parents=True, exist_ok=True)
         if free_gb(s.root) < s.min_free_gb:
             raise Retry(f"{LOW_DISK_BEFORE}{s.min_free_gb:g}{LOW_DISK_AFTER}", after_s=1800)
+        ref = self._with_saved_video(ref)
         stem = self._work / f"keep-{item.id}"
         downloaded = self._download(ref, stem)
         try:
@@ -285,11 +289,27 @@ class Keeper:
             for leftover in stem.parent.glob(stem.name + ".*"):
                 leftover.unlink(missing_ok=True)
 
+    def _with_saved_video(self, ref: dict[str, Any]) -> dict[str, Any]:
+        """A song without a video takes the one its import saved (`video_repair`), so that it is never searched by name while the playlist's own video
+        is known. When another song owns that video it is not stored here, but this song is still fetched from it."""
+        if ref.get("videoId"):
+            return ref
+        with self._db.tx() as conn:
+            video = saved_video(conn, ref["id"])
+            if video is None:
+                return ref
+            refs.remember_video(conn, ref["id"], video)
+        return {**ref, "videoId": video}
+
     def _download(self, ref: dict[str, Any], stem: Path) -> Path:
         self._work.mkdir(parents=True, exist_ok=True)
         try:
             return self._source.download(wanted_from_ref(ref), stem, max_bytes=self._settings.max_file_mb * 1024 * 1024)
         except DownloadError as error:
+            if error.code == "not_found" and not ref.get("videoId"):
+                with self._db.read() as conn:
+                    if playlist_video_was_gone(conn, ref["id"]):
+                        raise GiveUp(GIVE_UP["gone_in_playlist"]) from error
             if error.code in GIVE_UP:
                 raise GiveUp(GIVE_UP[error.code]) from error
             if error.code in _REST:

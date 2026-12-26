@@ -767,6 +767,6 @@ class _PinStatus extends StatelessWidget {
             ? null
             : DownloadTarget.pin(type, entry.pin.targetId);
     if (target == null) return const SizedBox.shrink();
-    return DownloadStatus(target: target, name: entry.title, showNames: true);
+    return DownloadStatus(target: target, name: entry.title);
   }
 }

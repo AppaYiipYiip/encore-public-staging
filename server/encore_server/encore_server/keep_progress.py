@@ -29,7 +29,7 @@ from .scheduler import Scheduler
 #: How many groups one request may ask about (a phone pins a few dozen at most).
 MAX_GROUPS = 50
 #: How many failed songs are named per group; `failed` always counts all of them.
-MAX_NAMED = 20
+MAX_NAMED = 100
 #: How many songs one release may name (when it is saved, and as a hint here).
 MAX_RELEASE_SONGS = 500
 KINDS = ("playlist", "release", "liked")
@@ -140,7 +140,7 @@ def _named(conn: sqlite3.Connection, ref_ids: list[str]) -> dict[str, tuple[str,
 
 def _judge(
     db: Database, scheduler: Scheduler, person: str, *, host: bool, groups: list[Group]
-) -> tuple[list[tuple[Group, list[str]]], dict[str, tuple[str, str | None, bool]], dict[str, dict[str, object]]]:
+) -> tuple[list[tuple[Group, list[str]]], dict[str, tuple[str, str | None, bool, str | None]], dict[str, dict[str, object]]]:
     """The groups the person has, with their songs, the verdict on every one of those songs (ref -> (bucket, reason, retry)) and the newest queue item of
     each song that has one."""
     with db.read() as conn:
@@ -173,7 +173,7 @@ def askable_refs(db: Database, scheduler: Scheduler, person: str, groups: list[G
     every = dict.fromkeys(ref_id for _, ref_ids in found for ref_id in ref_ids)
 
     def waits(ref_id: str) -> bool:
-        bucket, _, retry = verdict[ref_id]
+        bucket, _, retry, _ = verdict[ref_id]
         item = items.get(ref_id)
         return bucket == "queued" or (bucket == "failed" and retry and (item is None or item["state"] != "failed"))
 
@@ -190,7 +190,7 @@ def progress(db: Database, scheduler: Scheduler, person: str, *, host: bool, gro
             failed: list[str] = []
             retryable = 0
             for ref_id in ref_ids:
-                bucket, _, retry = verdict[ref_id]
+                bucket, _, retry, _ = verdict[ref_id]
                 buckets[bucket] += 1
                 if bucket == "failed":
                     failed.append(ref_id)
@@ -203,6 +203,9 @@ def progress(db: Database, scheduler: Scheduler, person: str, *, host: bool, gro
                     "artist": names.get(ref_id, ("", ""))[1],
                     "reason": verdict[ref_id][1],
                     "retry": verdict[ref_id][2],
+                    "short": verdict[ref_id][3],
+                    # The whole sentence, for the Host alone (a member's `reason` says no more than `short`).
+                    "detail": verdict[ref_id][1] if host else None,
                 }
                 for ref_id in failed[:MAX_NAMED]
             ]
@@ -219,21 +222,21 @@ def progress(db: Database, scheduler: Scheduler, person: str, *, host: bool, gro
     return out
 
 
-def _verdict(is_linked: bool, item: dict[str, object] | None, *, host: bool) -> tuple[str, str | None, bool]:
+def _verdict(is_linked: bool, item: dict[str, object] | None, *, host: bool) -> tuple[str, str | None, bool, str | None]:
     """One song: which bucket, and for `failed` the sentence and whether trying again can help. Kept in step with `api._keep_state`:
     kept is ready, keeping is keeping, queued is queued, failed is failed, and `none` (finished without a file, cancelled, never tried) is failed for a
     wanted song. `test_the_buckets_agree_with_the_state_of_one_song_asked_alone_in_all_seven_situations` walks every situation through both."""
     if is_linked:
-        return ("ready", None, False)
+        return ("ready", None, False, None)
     state = item["state"] if item is not None else None
     if state == "running":
-        return ("keeping", None, False)
+        return ("keeping", None, False, None)
     if state == "queued":
-        return ("queued", None, False)
+        return ("queued", None, False, None)
     if state == "failed":
         failure = describe_failure(str(item["error"]) if item is not None and item["error"] else None, host=host)
-        return ("failed", failure.reason, failure.retry)
+        return ("failed", failure.reason, failure.retry, failure.short)
     # No item that is waiting or running and no file. Done means it was kept once and the file is gone; nothing at all (or a cancelled one)
     # means it was never fetched. Either way the song is wanted and the server does not have it: that is a failure to name, with a Retry.
     failure = file_lost() if state == "done" else not_fetched()
-    return ("failed", failure.reason, failure.retry)
+    return ("failed", failure.reason, failure.retry, failure.short)

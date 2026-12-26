@@ -7,12 +7,17 @@ from .model import OFF, RUNS, YOURS, AddOn, Card, switch  # noqa: F401
 ADDON = AddOn(
     id="recommendations",
     title="Suggestions",
-    summary="Song radio: from any song, play on with songs like it. Made for you and Smart Shuffle come later.",
+    summary="Made for you: mixes and shelves from each person's own plays and likes. And song radio: play on with songs like any song.",
     states=(RUNS, OFF),
     default=RUNS,
     running=switch("recommendations"),
-    needs=("catalogue",),
     setting="recommendations",
     feature="radio",
-    card=Card(name="Suggestions", line="Start a radio from any song.", icon="sparkle", page=2, order=3),
+    card=Card(
+        name="Suggestions",
+        line="Mixes from each person's listening. Radio also needs Pictures and search.",
+        icon="sparkle",
+        page=2,
+        order=3,
+    ),
 )
