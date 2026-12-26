@@ -4,6 +4,7 @@ import '../../app/navigation.dart';
 import '../../data/catalogue/catalogue_models.dart';
 import '../../data/encore/encore_models.dart' show EncoreUnavailable;
 import '../../design/tokens.dart';
+import '../ai/ai_label.dart';
 import '../common/cover_art.dart';
 import '../common/format.dart';
 import '../common/playability.dart' show kNotAvailableWords;
@@ -40,10 +41,10 @@ class ReleaseTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final album = release.album;
     final c = context.colors;
-    final subtitle = [
+    final subtitle = aiFirst(album.ai, [
       if (album.year != null) '${album.year}',
       recordTypeLabel(album.recordType) ?? 'Album',
-    ].join(' • ');
+    ]).join(' • ');
     return Semantics(
       button: true,
       label: '${album.title}, $subtitle'
@@ -143,11 +144,11 @@ class CatalogueTrackTile extends StatelessWidget {
             ? (status!.message ?? 'Could not get it')
             : mark != null
                 ? kNotAvailableWords
-                : [
+                : aiFirst(track.ai, [
                     track.artistName,
                     if (showCover && track.albumTitle != null)
                       track.albumTitle!,
-                  ].join(' • ');
+                  ]).join(' • ');
     final Widget? trailingStatus = working
         ? SizedBox.square(
             dimension: 18,
@@ -192,6 +193,7 @@ class CatalogueTrackTile extends StatelessWidget {
     return Semantics(
       button: true,
       label: '${track.title}, ${track.artistName}, play'
+          '${track.ai == null ? '' : ', $kReportedAsAi'}'
           '${working ? ', ${status!.label}' : ''}'
           '${mark == null ? '' : ', $kNotAvailableWords'}',
       excludeSemantics: true,
