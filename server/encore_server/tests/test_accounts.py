@@ -143,7 +143,7 @@ def test_the_code_is_the_same_typed_in_any_case_with_or_without_dashes(rig: Rig)
 
 
 def test_an_invitation_never_makes_an_owner(rig: Rig) -> None:
-    """An invitation never grants admin: asking for an owner still makes a member."""
+    """AC-3: an invitation never grants admin: asking for an owner still makes a member."""
     made = rig.invite(role="owner")
     assert made["role"] == "member"
 

@@ -69,6 +69,7 @@ def test_the_invitation_page_makes_the_account_and_lands_the_person_signed_in(ri
 
 
 def test_an_invitation_never_makes_an_owner(rig: Rig) -> None:
+    """AC-3: an invitation never grants admin."""
     made = rig.invite(role="owner")
     assert made["role"] == "member"
 
