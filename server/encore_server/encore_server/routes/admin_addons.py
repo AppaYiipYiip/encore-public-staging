@@ -60,7 +60,7 @@ def choose_addons(
     restart = getattr(request.app.state, "restart", None)
     restarting = restart is not None and any(i["restartNeeded"] for i in listing["items"])
     answer = _ok({**listing, "restarting": restarting})
-    if restarting:
+    if restart is not None and restarting:
         answer.background = BackgroundTask(restart)  # after the answer is sent
     return answer
 

@@ -5,15 +5,18 @@ from __future__ import annotations
 
 import logging
 import os
+import sqlite3
 import sys
 from types import FrameType
 
 import uvicorn
 
 from . import textnorm
+from .addons import RUNS
 from .api import create_app
 from .config import Settings
-from .db import MigrationFailed
+from .db import Database, MigrationFailed
+from .host_settings import HostSettings, addon_key
 from .request_id import RequestIdFilter
 from .routes.live import LARGEST_FRAME
 from .sources.youtube.tools import ToolStore, activate
@@ -84,6 +87,16 @@ def _serve(app: object, settings: Settings) -> bool:
     return server.restart and not server.stopped_from_outside
 
 
+def _youtube_was_chosen(settings: Settings) -> bool:
+    """YouTube switched on by the Host although `.env` says off. Read here because the updater's copy must be on the path before anything imports yt_dlp."""
+    if not settings.db_path.exists():
+        return False
+    try:
+        return HostSettings(Database(settings.db_path)).get(addon_key("youtube")) == RUNS
+    except sqlite3.Error:
+        return False  # a database from before the table
+
+
 def main(argv: list[str] | None = None) -> None:
     args = sys.argv[1:] if argv is None else argv
     # Only NO word runs the server. A word this program does not know (`--help`, `restore`, a typo) used to fall through to it: typed in the
@@ -115,8 +128,8 @@ def main(argv: list[str] | None = None) -> None:
     settings = Settings.from_env()
     configure_logging(settings.log_level)
     # A newer yt-dlp the server fetched and checked earlier (docs/11 ADR-R39) must be first on the import path before anything imports yt_dlp.
-    # not asked whether YouTube is on: the Host's stored choice is only read later (`create_app`), and an unused copy on the path does nothing
-    active = activate(ToolStore(settings.data_dir / "tools" / "yt-dlp")) if settings.auto_tools else None
+    wanted = settings.auto_tools and (settings.youtube or _youtube_was_chosen(settings))
+    active = activate(ToolStore(settings.data_dir / "tools" / "yt-dlp")) if wanted else None
     try:
         app = create_app(settings, tools_active=active)
     except MigrationFailed as refusal:

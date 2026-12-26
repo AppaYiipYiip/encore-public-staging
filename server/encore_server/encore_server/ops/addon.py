@@ -45,7 +45,14 @@ def _card(addon: AddOn) -> dict[str, Any] | None:
     card = addon.card
     if card is None or addon.planned:
         return None
-    return {"name": card.name, "line": card.line, "icon": card.icon, "page": card.page, "order": card.order, "folded": card.folded}
+    return {
+        "name": card.name,
+        "line": card.line,
+        "icon": card.icon,
+        "page": card.page,
+        "order": card.order,
+        "folded": card.folded,
+    }
 
 
 def list_addons(db: Database, running_of: Running, data_dir: Path | None = None) -> list[dict[str, Any]]:

@@ -13,5 +13,11 @@ ADDON = AddOn(
     running=switch("catalogue"),
     setting="catalogue",
     feature="catalogue",
-    card=Card(name='Pictures and search', line='Artist and album pages, pictures, and search beyond your own files.', icon='image', page=1, order=3),
+    card=Card(
+        name="Pictures and search",
+        line="Artist and album pages, pictures, and search beyond your own files.",
+        icon="image",
+        page=1,
+        order=3,
+    ),
 )

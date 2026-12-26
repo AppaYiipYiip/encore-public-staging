@@ -20,6 +20,7 @@ MUSIC_DIR=/srv/music
 SERVER_NAME=""
 OWNER=""
 YES=0
+CHOOSE_ARGS=()
 LOG=/var/log/encore-install.log
 OWNER_PASSWORD="${ENCORE_OWNER_PASSWORD:-}"
 # The free space a disk must have before anything is kept: the keeper's own floor (`KeepSettings.min_free_gb`, `ENCORE_MIN_FREE_GB`), one number, checked below on the disk
@@ -59,6 +60,9 @@ Usage: sudo bash install.sh [options]
   --dir PATH             where Encore keeps its files (default /opt/encore)
   --image NAME           the server image (default ghcr.io/appayiipyiip/encore-server)
   --tag TAG              the image version (default main)
+  --with NAMES           switch these on (youtube, catalogue, lyrics, ... comma separated; a wrong name lists them)
+  --without NAMES        switch these off
+  --accept-responsibility with --with soulseek and nobody to ask: you accept the Soulseek warning
 
 Without --owner, the account is made on a page you open afterwards (the link and a setup code are shown at the end). With --owner, the password is asked for, or read from a file (--owner-password-file), or from ENCORE_OWNER_PASSWORD. For a private image, sign in to
 GitHub first with  gh auth login --scopes read:packages  (the installer finds that login even under sudo), or give a token that may read
@@ -79,6 +83,9 @@ while [ $# -gt 0 ]; do
         --dir) DIR="${2:?--dir needs a path}"; DIR_GIVEN=1; shift ;;
         --image) IMAGE="${2:?--image needs a name}"; shift ;;
         --tag) TAG="${2:?--tag needs a version}"; shift ;;
+        --with) CHOOSE_ARGS+=(--with "${2:?--with needs a name}"); shift ;;
+        --without) CHOOSE_ARGS+=(--without "${2:?--without needs a name}"); shift ;;
+        --accept-responsibility) CHOOSE_ARGS+=(--accept-responsibility) ;;
         --help | -h) usage; exit 0 ;;
         *) printf 'Unknown option: %s\n\n' "$1" >&2; usage >&2; exit 2 ;;
     esac
@@ -630,6 +637,23 @@ if [ "$(env_value ENCORE_AUTOBACKUP)" != 0 ]; then
         ok "A backup is made every night (the newest 7 are kept)"
     else
         note "The nightly backup could not be switched on; run  encore backup  yourself from time to time. See the log."
+    fi
+fi
+
+# What Encore does (the cards of the browser, REQ-INS-15). --with and --without are applied on every run. Otherwise only a first install at a terminal is asked: whoever makes the
+# account in the browser is shown the cards there, so here it is an offer that Enter declines. A choice that fails is a note: Encore is installed and runs.
+choose_features() { ENCORE_DIR="$DIR" /usr/local/bin/encore addon choose "$@" || note "That choice was not made. Run  $ENCORE_CALL addon choose  to try again."; }
+if [ "${#CHOOSE_ARGS[@]}" -gt 0 ]; then
+    choose_features "${CHOOSE_ARGS[@]}"
+elif [ "$FRESH" = 1 ] && [ "$YES" != 1 ] && [ -n "$TTY" ]; then
+    if [ "$NEED_OWNER" = 1 ]; then
+        say ""
+        say "  What should Encore do? Press Enter to keep each answer as it is."
+        choose_features
+    else
+        say ""
+        answer="$(ask 'You choose what Encore does in the browser, after your account. Choose it here instead? (y/N)' n)"
+        case "$answer" in [Yy]*) choose_features ;; esac
     fi
 fi
 

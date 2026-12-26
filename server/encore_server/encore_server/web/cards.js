@@ -7,7 +7,6 @@ import { el, fold, icon, sheet } from "/encore/web/dom.js";
 const TITLES = ["Where your songs come from", "How you and your people use it"];
 const RESTART_WAIT_MS = 120000;
 export const SOULSEEK = "lossless";
-export const ACCEPT_WORDS = "I have read this and I take responsibility";
 
 // The card is offered when the server offers it, and Soulseek only where Encore can run it itself.
 const offered = (item) => item.card !== null && (item.id !== SOULSEEK || item.states.includes("runs"));
@@ -19,7 +18,6 @@ export async function renderCards(root, { onDone, openPage = null, doneLabel = "
   let listing;
   const draft = new Map(); // id -> wants it on
   const accepted = new Map(); // id -> version of the risk text that was accepted
-  let soulseek = null; // what the Soulseek sheet collected, sent when the choices are applied
   let step = 0; // 0, 1: the two pages; 2: check; 3: applying
   let stopped = false;
 
@@ -30,13 +28,12 @@ export async function renderCards(root, { onDone, openPage = null, doneLabel = "
   const parentsOn = (item) => item.needs.every((id) => byId(id) && wants(byId(id)));
   // A card that needs another is shown only while that one is on.
   const visible = (item) => offered(item) && parentsOn(item);
-  const onPage = (page) => items().filter((i) => offered(i) && i.card.page === page).sort((a, b) => a.card.order - b.card.order);
+  const cardsOn = (page) => items().filter((i) => offered(i) && i.card.page === page).sort((a, b) => a.card.order - b.card.order);
 
   function set(item, on) {
     draft.set(item.id, on);
     if (!on) {
       accepted.delete(item.id);
-      if (item.id === SOULSEEK) soulseek = null;
       // what needs this one goes with it
       for (const other of items()) if (other.needs.includes(item.id) && wants(other)) set(other, false);
     }
@@ -47,7 +44,7 @@ export async function renderCards(root, { onDone, openPage = null, doneLabel = "
       set(item, false);
       draw();
     } else if (item.id === SOULSEEK) {
-      askSoulseek(item);
+      askSoulseek();
     } else if (item.riskText) {
       askRisk(item);
     } else {
@@ -72,44 +69,22 @@ export async function renderCards(root, { onDone, openPage = null, doneLabel = "
     ]);
   }
 
-  function askSoulseek(item) {
-    const name = el("input", { type: "text", id: "slsk-name", autocomplete: "off", autocapitalize: "none", spellcheck: "false", maxlength: "64" });
-    const password = el("input", { type: "password", id: "slsk-password", autocomplete: "new-password", maxlength: "128" });
-    const nothing = el("input", { type: "radio", name: "slsk-share", id: "slsk-nothing", checked: true });
-    const library = el("input", { type: "radio", name: "slsk-share", id: "slsk-library" });
-    const problem = el("p", { class: "error", role: "alert" });
-    const body = el(
-      "div",
-      {},
-      el("p", { class: "risktext" }, item.riskText),
-      el("label", { for: "slsk-name" }, "Soulseek name (optional)"),
-      name,
-      el("label", { for: "slsk-password" }, "Soulseek password (optional)"),
-      password,
-      el("p", { class: "hint" }, "Leave both empty and Encore makes an account for this server."),
-      el("p", { class: "nm share-title" }, "What this server shares with others"),
-      el("label", { class: "check", for: "slsk-nothing" }, nothing, " Share nothing"),
-      el("label", { class: "check", for: "slsk-library" }, library, " Share my whole library, read-only"),
-      problem,
-    );
-    sheet(item.card.name, body, [
-      { label: "Cancel" },
-      {
-        label: ACCEPT_WORDS,
-        kind: "primary",
-        run: () => {
-          const who = name.value.trim();
-          if (Boolean(who) !== Boolean(password.value)) {
-            problem.textContent = "Give both the name and the password, or neither.";
-            return false;
-          }
-          soulseek = { riskTextVersion: item.riskTextVersion, share: library.checked ? "library" : "nothing" };
-          if (who) Object.assign(soulseek, { name: who, password: password.value });
-          set(item, true);
+  // Soulseek's warning and questions are built once, in soulseek_ask.js (it shows the server's own words and turns it on itself). It comes with the add-on's "runs"
+  // state, so it is only asked for where that card is shown.
+  async function askSoulseek() {
+    try {
+      const sheets = await import("/encore/web/soulseek_ask.js");
+      sheets.askSoulseek({
+        onDone: async () => {
+          listing = await api("GET", "/admin/addons");
+          draft.delete(SOULSEEK);
           draw();
         },
-      },
-    ]);
+        onCancel: draw,
+      });
+    } catch {
+      root.append(el("p", { class: "error", role: "alert" }, "That did not open. Reload the page and try again."));
+    }
   }
 
   // What a card that is switched on the computer says: how it stands, and the one thing to do.
@@ -191,10 +166,9 @@ export async function renderCards(root, { onDone, openPage = null, doneLabel = "
 
   function skip() {
     // leaves this page's answers as the server has them: it is not a "no"
-    for (const item of onPage(step + 1)) {
+    for (const item of cardsOn(step + 1)) {
       draft.delete(item.id);
       accepted.delete(item.id);
-      if (item.id === SOULSEEK) soulseek = null;
     }
     go(step + 1);
   }
@@ -209,7 +183,7 @@ export async function renderCards(root, { onDone, openPage = null, doneLabel = "
   }
 
   function page(number) {
-    const list = onPage(number);
+    const list = cardsOn(number);
     const plain = list.filter((i) => !i.card.folded);
     const folded = list.filter((i) => i.card.folded && visible(i));
     return [
@@ -240,15 +214,14 @@ export async function renderCards(root, { onDone, openPage = null, doneLabel = "
 
   function check() {
     const rows = [1, 2].flatMap((number) =>
-      onPage(number)
+      cardsOn(number)
         .filter(visible)
         .map((item) => {
           const words = elsewhere(item) ? standing(item).words : wants(item) ? "On" : "Off";
-          const extra = item.id === SOULSEEK && soulseek ? (soulseek.share === "library" ? ", sharing your library" : ", sharing nothing") : "";
           return el(
             "div",
             { class: "sum-row", "data-sum": item.id },
-            el("div", { class: "tx" }, el("span", { class: "nm" }, item.card.name), el("span", { class: "sm" }, words + extra)),
+            el("div", { class: "tx" }, el("span", { class: "nm" }, item.card.name), el("span", { class: "sm" }, words)),
             button("Change", "small", () => go(number - 1)),
           );
         }),
@@ -296,12 +269,7 @@ export async function renderCards(root, { onDone, openPage = null, doneLabel = "
     problem.textContent = "";
     try {
       const soulseekItem = byId(SOULSEEK);
-      if (soulseek) {
-        await api("POST", "/admin/soulseek/setup", soulseek);
-        soulseek = null;
-      } else if (soulseekItem && offered(soulseekItem) && draft.get(SOULSEEK) === false && isOn(soulseekItem)) {
-        await api("PUT", "/admin/addons/" + SOULSEEK, { state: "off" });
-      }
+      if (soulseekItem && draft.get(SOULSEEK) === false && isOn(soulseekItem)) await api("PUT", "/admin/addons/" + SOULSEEK, { state: "off" });
       const { states, versions } = changes();
       const answer = await api("POST", "/admin/addons/choose", { states, riskTextVersions: versions });
       if (answer.restarting) {

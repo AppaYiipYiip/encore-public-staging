@@ -17,5 +17,12 @@ ADDON = AddOn(
         "Where your computer hides who is visiting (Docker on Windows or a Mac, some network storage boxes, a router that forwards a port to it), the server cannot "
         "tell a visitor in your house from one on the internet, and keeps the page shut even with this on. Turn it on only if you use that web page."
     ),
-    card=Card(name="The music server's own web page", line='For devices on your home network.', icon='window', page=2, order=4, folded=True),
+    card=Card(
+        name="The music server's own web page",
+        line="For devices on your home network.",
+        icon="window",
+        page=2,
+        order=4,
+        folded=True,
+    ),
 )

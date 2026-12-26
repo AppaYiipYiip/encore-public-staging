@@ -3,6 +3,8 @@ container, so the Host's terminal and (where there is one) the admin page run th
 
     python -m encore_server op addon list [--json]
     python -m encore_server op addon set ID STATE [--risk-version N] [--json]
+    python -m encore_server op addon cards                          the question list of `encore addon choose`, one card a line, its fields split by \x1f
+    python -m encore_server op addon choose [--on ID]... [--off ID]... [--risk ID:N]...     several switches at once; prints `restart` when the server must restart
     python -m encore_server op soulseek status|warning|off|find WORDS|get REF
     python -m encore_server op soulseek connect ADDRESS            slskd's key on standard input (an empty line keeps the saved one); never on the command line
     python -m encore_server op soulseek on --risk-version N
@@ -235,8 +237,44 @@ def _recovery_key(argv: Sequence[str], db: Database, out: TextIO) -> int:
     return 0
 
 
+def _card_lines(found: list[dict[str, Any]]) -> list[str]:
+    """What the terminal asks, in the order of the pages: id, kind (switch | computer | soulseek), state (on | off | unknown), what it needs, the risk text's version and
+    words (empty: none), the name and the line."""
+    offered = [i for i in found if i["card"] and (i["id"] != "lossless" or "runs" in i["states"])]
+    lines = []
+    for item in sorted(offered, key=lambda i: (i["card"]["page"], i["card"]["order"])):
+        kind = "soulseek" if item["id"] == "lossless" else "computer" if item["hostManaged"] else "switch"
+        state = "unknown" if item["state"] is None else "off" if item["state"] == "off" else "on"
+        words = " ".join((item["riskText"] or "").split())
+        fields = (
+            item["id"],
+            kind,
+            state,
+            ",".join(item["needs"]),
+            item["riskTextVersion"] or "",
+            words,
+            item["card"]["name"],
+            item["card"]["line"],
+        )
+        lines.append("\x1f".join(str(f) for f in fields))
+    return lines
+
+
+def _choices(words: Sequence[str]) -> tuple[dict[str, str], dict[str, int]]:
+    states: dict[str, str] = {}
+    versions: dict[str, int] = {}
+    for flag, value in zip(words[::2], words[1::2], strict=False):
+        if flag in ("--on", "--off"):
+            states[value] = "runs" if flag == "--on" else "off"
+        elif flag == "--risk":
+            addon_id, _, version = value.partition(":")
+            if version.isdigit():
+                versions[addon_id] = int(version)
+    return states, versions
+
+
 def _addon(argv: Sequence[str], db: Database, settings: Settings, as_json: bool, out: TextIO, err: TextIO) -> int:
-    if len(argv) < 2 or argv[1] not in ("list", "set"):
+    if len(argv) < 2 or argv[1] not in ("list", "set", "cards", "choose"):
         print(USAGE, file=err)
         return 2
     store = HostSettings(db)
@@ -250,6 +288,20 @@ def _addon(argv: Sequence[str], db: Database, settings: Settings, as_json: bool,
         return boot.get(addon.id) or addon.running(settings)
 
     try:
+        if argv[1] == "cards":
+            for card_line in _card_lines(ops_addon.list_addons(db, running_of, settings.data_dir)):
+                print(card_line, file=out)
+            return 0
+        if argv[1] == "choose":
+            states, versions = _choices(argv[2:])
+            ops_addon.choose(db, running_of, states, by="command", risk_text_versions=versions)
+            found = ops_addon.list_addons(db, running_of, settings.data_dir)
+            for item in found:
+                if item["id"] in states:
+                    print(line(item), file=out)
+            if any(i["restartNeeded"] for i in found):
+                print("restart", file=out)
+            return 0
         if argv[1] == "list":
             found = ops_addon.list_addons(db, running_of, settings.data_dir)
             print(json.dumps({"items": found}) if as_json else "\n".join(line(i) for i in found), file=out)

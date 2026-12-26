@@ -14,5 +14,5 @@ ADDON = AddOn(
     needs=("catalogue",),
     setting="recommendations",
     feature="radio",
-    card=Card(name='Suggestions', line='Start a radio from any song.', icon='sparkle', page=2, order=3),
+    card=Card(name="Suggestions", line="Start a radio from any song.", icon="sparkle", page=2, order=3),
 )

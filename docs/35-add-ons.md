@@ -18,7 +18,7 @@ Rules that hold for every add-on:
 2. **Off is safe and everything works with it off**: the app follows capabilities (`GET info` `features`), so a feature whose add-on is off is not drawn, not greyed with an error. The one exception is the *planned* add-on (not built yet): the admin shows a grey "later" line, neither hidden nor faked (D-19).
 3. **"Yours" never changes what it points to** beyond what its text says ("Encore adds songs it keeps to one folder it owns; everything else stays read-only", ADR-R25). Removing Encore (`encore uninstall`) leaves it exactly as it was.
 4. **Two doors, one operation** (D-61): every change of state is a button AND a command (`encore addon <id> on|off|yours --address ...`), and both call the same function (`36` §1).
-5. **A change that needs a restart says so, and offers the button** ("Restart Encore to apply: it takes about 10 seconds"); a change that can apply live does, and says "applied".
+5. **A change that needs a restart says so, and the cards restart the server by themselves** (`POST admin/addons/choose`; the server starts over in place) ("Restart Encore to apply: it takes about 10 seconds"); a change that can apply live does, and says "applied".
 
 ## 2. The add-ons, with their defaults
 
@@ -66,6 +66,8 @@ An add-on that cannot be written in these fields is a sign the model is wrong, a
 * **Order of truth:** the Host's stored choice, else the environment variable, else the manifest's default. `.env` stays what it is today: the install's secrets and its bootstrap (the music folder, the port, the music server's address), not choices. A Host who edits `.env` by hand still gets what they wrote **until** they use the page for that setting once; the page then says "this was set in `.env`; saving here overrides it", because silently overriding a file somebody edited would be a trap.
 * **Secrets** (an address's key, a music server's account) are written once, shown as "set" with the day they were set, replaced but never read back, and left out of `GET`, logs and notifications. In a backup they are only inside an encrypted archive (P3-30).
 * **The permanent-data rule:** a setting that makes a permanent change on the Host's disk (`album-pass`) says so in its risk text and is off-able at any time; turning it off stops new stamps and removes none.
+
+**The cards** (REQ-INS-15, 16): every add-on that is offered has a `card` (name, one line, icon, page 1 or 2, order, folded) in its manifest; one that `needs` another is drawn under it and only while it is on. The same list is the first run's two pages, the admin page "Features", and `encore addon choose [--with NAMES] [--without NAMES]` (also `install.sh --with/--without`). Planned add-ons and the music server have no card; `lossless` is offered only where Encore can run Soulseek itself (`runs`). A host-managed one (away, backups) shows its state and the command, never a switch.
 
 ## 5. The pages and states P3-22 must change (the drawn pages that these rules touch)
 

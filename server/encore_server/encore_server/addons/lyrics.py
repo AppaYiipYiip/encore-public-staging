@@ -13,5 +13,11 @@ ADDON = AddOn(
     running=switch("lyrics"),
     setting="lyrics",
     feature="lyrics",
-    card=Card(name='Lyrics from the internet', line="Words that follow the song. A song's own lyrics always show.", icon='lyrics', page=1, order=5),
+    card=Card(
+        name="Lyrics from the internet",
+        line="Words that follow the song. A song's own lyrics always show.",
+        icon="lyrics",
+        page=1,
+        order=5,
+    ),
 )

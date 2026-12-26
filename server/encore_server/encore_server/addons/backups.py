@@ -12,5 +12,7 @@ ADDON = AddOn(
     default=RUNS,
     running=lambda settings: RUNS,
     host_managed="Changed on the computer with encore autobackup, until the helper of the admin pages exists (P3-25).",
-    card=Card(name='Backups', line='A locked copy of accounts, playlists and likes, every night.', icon='backup', page=2, order=2),
+    card=Card(
+        name="Backups", line="A locked copy of accounts, playlists and likes, every night.", icon="backup", page=2, order=2
+    ),
 )

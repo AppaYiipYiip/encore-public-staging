@@ -340,6 +340,8 @@ def test_the_first_run_page_makes_the_owner_and_lands_signed_in(fresh_server: Se
         browser.js("document.getElementById('saved').click();")
         assert browser.js("document.querySelector('button.primary').disabled") is False
         browser.js("document.querySelector('button.primary').click();")
+        # what the server should do, as cards: two pages and a page to check
+        first_run_cards(browser, server)
         # signed in on Home: the address for the app, how to add music, no invented download and nothing about one
         browser.wait("document.querySelector('#connect') && document.querySelector('.hrow')")
         assert browser.text(".amain h1") == "Home"
@@ -362,6 +364,39 @@ def test_the_first_run_page_makes_the_owner_and_lands_signed_in(fresh_server: Se
         browser.go(f"{server.base}/encore/setup")
         browser.wait("document.querySelector('.amain') || document.getElementById('user')")
         assert browser.js("location.pathname") == "/encore/admin"
+
+
+def first_run_cards(browser: Browser, server: Server) -> None:
+    browser.wait("document.querySelector('.pcard')")
+    assert "Where your songs come from" in browser.text("h1") and "Real albums" in browser.text(".cards")
+    assert "Songs from Soulseek" not in browser.text(".cards"), "offered only where Encore can run it"
+    # what needs a card that is switched off goes with it
+    browser.click("[data-addon=catalogue]")
+    assert browser.js("document.querySelector('[data-addon=album-pass]')") is None
+    browser.click("[data-addon=lyrics]")
+    for width in (390, 1280):
+        browser.call("Emulation.setDeviceMetricsOverride", width=width, height=800, deviceScaleFactor=1, mobile=width < 500)
+        assert browser.js("document.documentElement.scrollWidth <= window.innerWidth") is True
+    browser.call("Emulation.clearDeviceMetricsOverride")
+    browser.click(".wfoot button", "Continue")
+    browser.wait("document.querySelector('[data-addon=backups]')")
+    assert browser.js("document.querySelector('[data-addon=backups]').getAttribute('role')") is None, "not a switch"
+    # a tap alone never turns a risk on
+    browser.js("document.querySelector('details').open = true")
+    browser.click("[data-addon=music-web-page]")
+    browser.wait("document.querySelector('dialog')")
+    browser.click("dialog button", "Cancel")
+    assert browser.js("document.querySelector('[data-addon=music-web-page]').getAttribute('aria-checked')") == "false"
+    browser.click(".wfoot button", "Continue")
+    browser.wait("document.querySelector('.sum')")
+    assert "Lyrics from the internet" in browser.text(".sum") and "restarts" in browser.text("#restart-note")
+    browser.click(".wfoot button", "Continue")
+    # this test server cannot restart itself: it says what to type, and the choice is stored
+    browser.wait("document.querySelector('.keybox.addr') && document.body.innerText.includes('sudo encore restart')")
+    token = browser.js("sessionStorage.getItem('encore.admin.token')")
+    states = {i["id"]: i["state"] for i in server.api("GET", "/admin/addons", token=token)["items"]}
+    assert (states["catalogue"], states["album-pass"], states["lyrics"], states["music-web-page"]) == ("off",) * 4
+    browser.click(".wfoot button", "Continue")
 
 
 # ---------------------------------------------------------------------------------------------------------------------- Backups and Away from home (slice 6b)

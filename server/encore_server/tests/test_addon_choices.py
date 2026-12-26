@@ -168,6 +168,9 @@ entry.main([])
 """
 
 
+@pytest.mark.skipif(
+    sys.platform == "win32", reason="Windows ends the process and starts another for an exec; the server runs on Linux"
+)
 def test_a_real_server_starts_over_by_itself_and_does_what_was_chosen(tmp_path: Path) -> None:
     with socket.socket() as probe:
         probe.bind(("127.0.0.1", 0))

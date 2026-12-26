@@ -204,7 +204,7 @@ def run_main(monkeypatch: pytest.MonkeyPatch, tmp_path: Path, **env: str) -> lis
     monkeypatch.setattr(
         entry, "create_app", lambda s, tools_active=None: calls.append(("create_app", tools_active is sentinel)) or "app"
     )
-    monkeypatch.setattr(entry.uvicorn, "run", lambda app, **kw: calls.append(("run", app)))
+    monkeypatch.setattr(entry, "_serve", lambda app, settings: calls.append(("run", app)))
 
     entry.main([])
     return calls

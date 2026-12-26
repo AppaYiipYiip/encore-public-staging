@@ -57,6 +57,7 @@ def test_the_server_is_run_with_a_stop_that_ends_inside_dockers_grace(monkeypatc
     fixed at their source (tests/test_graceful_stop.py); this is the bound for whatever else could hold a stop."""
     seen: dict[str, Any] = {}
     settings = entry.Settings(data_dir=tmp_path, youtube=False, auto_tools=False)
+
     def run(server: Any) -> None:
         seen.update(vars(server.config))
         server.started = True
