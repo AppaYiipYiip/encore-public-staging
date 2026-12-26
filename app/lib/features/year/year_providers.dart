@@ -68,7 +68,9 @@ final playHistoryProvider =
     final own = await session.library.ownPlays();
     return [
       for (final p in own)
-        Listen(p.trackId, DateTime.fromMillisecondsSinceEpoch(p.playedAtMs)),
+        Listen(p.trackId, DateTime.fromMillisecondsSinceEpoch(p.playedAtMs),
+            heard:
+                p.listenedMs > 0 ? Duration(milliseconds: p.listenedMs) : null),
     ];
   }
   throw failure;

@@ -124,7 +124,7 @@ abstract final class Nav {
   static void catalogueGenre(BuildContext c, int id, String name) =>
       c.push('/${_branch(c)}/catalogue/genre/$id', extra: name);
 
-  static void yearInMusic(BuildContext c) => c.push('/${_branch(c)}/year');
+  static void yearInMusic(BuildContext c) => c.push('/year');
 
   static void downloaded(BuildContext c) => c.push('/${_branch(c)}/downloaded');
 
