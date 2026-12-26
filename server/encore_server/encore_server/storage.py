@@ -70,6 +70,8 @@ class Limits:
     max_kept_bytes: int | None
     max_song_mb: int
     max_song_minutes: int
+    #: The Host stored a biggest song. A lossless file is many times a fetched song, so the default above does not apply to it.
+    song_chosen: bool = False
 
 
 def read_limits(db: Database, settings: Settings) -> Limits:
@@ -87,6 +89,7 @@ def read_limits(db: Database, settings: Settings) -> Limits:
         max_kept_bytes=int(gb * 1_000_000_000) if gb > 0 else None,
         max_song_mb=int(number(SONG_MB_KEY, settings.max_file_mb)),
         max_song_minutes=int(number(SONG_MINUTES_KEY, settings.max_song_minutes)),
+        song_chosen=SONG_MB_KEY in stored,
     )
 
 

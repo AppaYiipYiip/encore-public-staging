@@ -113,10 +113,14 @@ def put_storage(
 def _try_again(svc: Services, before: Limits, after: Limits) -> None:
     """A raised limit must help the songs already held back by it: those waiting for room are tried now, those refused for their size are asked again (at
     the scheduler's own pace)."""
+    roomier = after.max_kept_bytes is None or (before.max_kept_bytes is not None and after.max_kept_bytes > before.max_kept_bytes)
+    bigger = after.max_song_mb > before.max_song_mb or (before.song_chosen and not after.song_chosen)
+    if svc.lossless is not None and (roomier or bigger):
+        svc.lossless.retry_refused()
     scheduler = svc.scheduler
     if scheduler is None or not scheduler.handles("keep"):
         return
-    if after.max_kept_bytes is None or (before.max_kept_bytes is not None and after.max_kept_bytes > before.max_kept_bytes):
+    if roomier:
         with svc.db.tx() as conn:
             now = now_ms()  # the reason goes too: the server is not full any more, and a song that still does not fit says so again when it is tried
             conn.execute(

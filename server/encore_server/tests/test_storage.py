@@ -147,7 +147,7 @@ def test_a_raised_limit_asks_again_for_the_songs_it_had_refused(rig_keep: Rig, d
     scheduler.submit("keep", ref, None)
     with db.tx() as conn:
         conn.execute("UPDATE work_item SET state = 'failed', error = ?", (GIVE_UP["too_big"],))
-    services = SimpleNamespace(db=db, scheduler=scheduler)
+    services = SimpleNamespace(db=db, scheduler=scheduler, lossless=None)
     _try_again(services, Limits(None, 250, 150), Limits(None, 400, 150))  # type: ignore[arg-type]
     state = scheduler.state_of("keep", ref)
     assert state is not None and state["state"] == "queued"

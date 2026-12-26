@@ -121,6 +121,9 @@ PAUSED = {
 NOT_WRITTEN = (
     "The Soulseek program's settings could not be written on this computer, so it is stopped. The server's log says why."
 )
+TOO_BIG = "This file is bigger than the biggest song this server keeps. The limit is on the Storage page."
+NO_ROOM = "The storage limit you set for Encore is reached. It can be raised on the Storage page."
+ONLY_TOO_BIG = "Only copies bigger than the biggest song this server keeps were found. The limit is on the Storage page."
 NOBODY = "Nobody online has this right now. Soulseek also hides some artists. You can ask again later."
 
 NO_OWN_COPY = "Encore could not read your own copy of this song, so a new one could not be compared with it. Nothing was added."
@@ -171,7 +174,9 @@ def _word_set(text: str) -> set[str]:
     return set(words(fold(text)))
 
 
-def candidates(answers: list[dict[str, Any]], ref: dict[str, Any], limit: int = MAX_CANDIDATES) -> list[dict[str, Any]]:
+def candidates(
+    answers: list[dict[str, Any]], ref: dict[str, Any], limit: int = MAX_CANDIDATES, max_bytes: int = MAX_BYTES
+) -> list[dict[str, Any]]:
     """Who to ask, best first: a `.flac` whose name carries the song and the artist, of about the right length, from a person with a free slot and a short queue.
     This only chooses what to download: what arrives is checked again, from its own bytes (`verify.py`)."""
     title_words = set(title_key(ref["title"]).split())
@@ -189,7 +194,7 @@ def candidates(answers: list[dict[str, Any]], ref: dict[str, Any], limit: int = 
             if not isinstance(file, dict) or file.get("isLocked"):
                 continue
             filename, size = file.get("filename"), file.get("size")
-            if not isinstance(filename, str) or len(filename) > 1000 or not isinstance(size, int) or not 0 < size <= MAX_BYTES:
+            if not isinstance(filename, str) or len(filename) > 1000 or not isinstance(size, int) or not 0 < size <= max_bytes:
                 continue
             parts = _name_parts(filename)
             if not parts or not parts[-1].lower().endswith(".flac"):
@@ -993,10 +998,32 @@ class Lossless:
         if self._limits is None:
             return
         limits = self._limits()
-        if size > limits.max_song_mb * 1024 * 1024:
-            raise LibraryProblem("This file is bigger than the biggest song this server keeps. The limit is on the Storage page.")
+        if size > self._biggest():
+            raise LibraryProblem(TOO_BIG)
         if limits.max_kept_bytes is not None and folder_bytes(self._music / KEPT_FOLDER) + size > limits.max_kept_bytes:
-            raise LibraryProblem("The storage limit you set for Encore is reached. It can be raised on the Storage page.")
+            raise LibraryProblem(NO_ROOM)
+
+    def _biggest(self) -> int:
+        """The biggest file that is added: the Host's biggest song where they stored one, never over what a copy may be at all."""
+        limits = self._limits() if self._limits is not None else None
+        return min(MAX_BYTES, limits.max_song_mb * 1024 * 1024) if limits is not None and limits.song_chosen else MAX_BYTES
+
+    def retry_refused(self) -> None:
+        """Asks again for the songs a limit refused (the Host raised one)."""
+        with self._db.read() as conn:
+            rows = conn.execute(
+                "SELECT ref, requested_by FROM lossless_want WHERE state = 'failed' AND words IN (?, ?, ?)",
+                (TOO_BIG, NO_ROOM, ONLY_TOO_BIG),
+            ).fetchall()
+        for row in rows:
+            with contextlib.suppress(ApiError):  # switched off, or the song has its copy by now
+                self.want(row["ref"], by=row["requested_by"])
+                with (
+                    self._db.tx() as conn
+                ):  # searched just before it was refused, perhaps: it then waits its turn instead of failing
+                    conn.execute(
+                        "UPDATE lossless_want SET detail = ? WHERE ref = ? AND state = 'queued'", ('{"retry": true}', row["ref"])
+                    )
 
     def sweep(self) -> None:
         """Removes the hidden half copies a stop in the middle left anywhere in Encore's folder (when the worker starts, so nothing is being made)."""
@@ -1116,10 +1143,10 @@ class Lossless:
             ref = refs.get_ref(conn, row["ref"])
         text = " ".join([*words(fold(ref["artists"][0])), *title_key(ref["title"]).split()])
         pace = self._pace(text, again=bool(detail.get("again")))
-        if pace == "repeat":
+        if pace == "repeat" and not detail.get("retry"):
             self._set(row["ref"], "failed", "This song was searched for a moment ago. Ask again in 10 minutes.", detail)
             return
-        if pace == "wait":
+        if pace in ("wait", "repeat"):
             self._count("waits", detail)
             self._set(
                 row["ref"],
@@ -1204,14 +1231,16 @@ class Lossless:
             return
         with self._db.read() as conn:
             ref = refs.get_ref(conn, row["ref"])
-        found = candidates(client.search_answers(detail["search"]), ref)
+        answers = client.search_answers(detail["search"])
+        found = candidates(answers, ref, max_bytes=self._biggest())
+        too_big = not found and bool(candidates(answers, ref))
         client.forget_search(detail["search"])
         detail.update({"search": None, "queue": found})
         if not found:
             self._set(
                 row["ref"],
                 "failed",
-                NOBODY,
+                ONLY_TOO_BIG if too_big else NOBODY,
                 detail,
             )
             return

@@ -67,7 +67,7 @@ export function renderStorage(main) {
     el("p", { class: "hint" }, "Leave it empty for no limit. It never counts or touches your own music."),
     el("label", { for: "song-mb" }, "Biggest single song to keep (MB)"),
     megabytes,
-    el("p", { class: "hint" }, "About 72 MB is one hour of a song at the usual quality."),
+    el("p", { class: "hint" }, "About 72 MB is one hour of a song at the usual quality. Lossless copies may be up to 700 MB until you change this."),
     el("label", { for: "song-minutes" }, "Longest single song to keep (minutes)"),
     minutes,
     el("p", { class: "hint" }, "A song over either of these still plays. Nothing already kept is ever removed."),
@@ -78,6 +78,7 @@ export function renderStorage(main) {
   main.replaceChildren(el("div", { class: "ahead" }, el("div", { class: "tx" }, el("h1", {}, "Storage"))), used, form);
 
   let filled = false;
+  let stored = null; // the limits as the server has them: a song limit that was not changed is not sent, so it does not count as the Host's choice
   let stopped = false;
   let timer = null;
 
@@ -93,6 +94,7 @@ export function renderStorage(main) {
     used.replaceChildren(...nodes);
 
     const limits = answer.limits;
+    stored = limits;
     const most = limits.storageGb === null ? null : limits.storageGb * 1e9;
     if (answer.keptBytes === null) kept.textContent = "";
     else if (most === null) kept.textContent = `Encore keeps ${size(answer.keptBytes)} of songs.`;
@@ -134,6 +136,8 @@ export function renderStorage(main) {
       if (Number.isNaN(body.storageGb) || Number.isNaN(body.maxSongMb) || Number.isNaN(body.maxSongMinutes)) {
         problem.textContent = "Write the limits as numbers.";
       } else {
+        if (stored && body.maxSongMb === stored.maxSongMb) delete body.maxSongMb;
+        if (stored && body.maxSongMinutes === stored.maxSongMinutes) delete body.maxSongMinutes;
         filled = false;
         show(await api("PUT", "/admin/storage", body));
         saved.textContent = "Saved.";
