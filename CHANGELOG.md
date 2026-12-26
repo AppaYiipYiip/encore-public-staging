@@ -6,6 +6,7 @@ User-visible changes, newest first. One line per change, in plain words.
 
 Everything below is built and tested but **not yet walked on a phone** (`docs/tasks/RELEASE-CANDIDATE.md`, the definition of pass); nothing here is released.
 
+* **Your server now carries the JavaScript engine that YouTube asks for**, so fetching songs no longer depends on the one way in that works without it. A song that needs an age check still says so. (Server; built, not walked.)
 * **Your server now makes suggestions for each person: mixes, "Because you play", new releases, songs to rediscover and deeper cuts, from that person's own plays and likes only.** Each song says why it is there. You can say "not for me" to a song or an artist, or block an artist, and undo it. With the catalogue off they are made from your own library. The phone screens for this come later: nothing new shows in the app yet. (Server; built, not walked.)
 * **A playlist with songs that did not download says so in one line.** "See why" lists them with a few words each; Retry is offered only when trying again can help. (Phone; built, not walked.)
 * **Songs of a YouTube playlist that did not download are tried again, from the playlist's own video.** Your server no longer calls a song removed or blocked when YouTube was only asking it to slow down, and it asks once more for the songs it had given up that way. Songs imported before 6 November that had lost their video get it back. (Server; built, not walked.)
