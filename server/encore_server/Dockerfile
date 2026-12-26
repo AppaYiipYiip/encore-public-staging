@@ -4,7 +4,8 @@ ENV PYTHONUNBUFFERED=1 \
     PYTHONDONTWRITEBYTECODE=1 \
     HOME=/data/home \
     ENCORE_DATA_DIR=/data \
-    ENCORE_MUSIC_DIR=/music
+    ENCORE_MUSIC_DIR=/music \
+    ENCORE_SLSKD_DIR=/slskd
 
 # ffmpeg: remuxing and tagging kept songs (the keeper); ca-certificates: HTTPS.
 RUN apt-get update \

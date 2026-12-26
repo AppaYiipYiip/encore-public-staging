@@ -213,9 +213,9 @@ def test_the_compose_file_hands_the_music_server_the_installs_own_key_and_an_emp
 
 def test_every_start_of_the_script_is_guarded_against_a_key_that_is_gone() -> None:
     """start and restart refuse (guard_password_key); update and restore have their own checks; the funnel's restart is skipped with a sentence."""
-    assert "start) guard_password_key; dc up -d" in SCRIPT and "restart) guard_password_key; dc restart" in SCRIPT
+    assert "start) guard_password_key; dc_up" in SCRIPT and "restart) guard_password_key; dc restart" in SCRIPT
     funnel = SCRIPT[SCRIPT.index("tell_server_away() {") : SCRIPT.index("cmd_funnel() {")]
-    assert "lost | different)" in funnel and funnel.index("lost | different)") < funnel.index("dc up -d")
+    assert "lost | different)" in funnel and funnel.index("lost | different)") < funnel.index("dc_up")
 
 
 def test_the_installer_makes_the_key_before_the_first_start_and_never_lets_it_reach_the_log() -> None:

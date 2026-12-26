@@ -135,7 +135,7 @@ class _ControllerJamLink implements JamLink {
   JamSession get _session => _ref.read(jamControllerProvider);
 
   @override
-  bool get inJam => _session.inJam;
+  bool get inJam => _session.live;
 
   @override
   bool get iSound => _session.iSound;

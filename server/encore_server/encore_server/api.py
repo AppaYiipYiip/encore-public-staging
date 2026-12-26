@@ -335,6 +335,8 @@ def create_app(
         data_dir=settings.data_dir,
         host_downloads=settings.slskd_downloads_host,
         host_music=settings.music_host,
+        slskd_dir=settings.slskd_dir,
+        slskd_server=settings.slskd_server,
     )
     lossless_worker = LosslessWorker(lossless)
 

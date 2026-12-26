@@ -421,5 +421,11 @@
   "evidence": "Resolved: the repository is public since 13 Nov 2026 and the checks run free on every pull request; all checks green on #265 (22 Dec 2026).",
   "at": "2026-12-22T11:20:07Z",
   "by": "Claude"
+ },
+ "P4-26": {
+  "state": "built",
+  "evidence": "Faces and mixing colours on the Jam page, join and leave shown, push-off, still with Remove animations: app/test/features/jam/jam_faces_test.dart (states one, two, many, join, leave, reduced motion, not ticking when unseen). Pictures rendered from the app, not walked on a phone.",
+  "at": "2026-12-25T19:53:36Z",
+  "by": "Claude"
  }
 }

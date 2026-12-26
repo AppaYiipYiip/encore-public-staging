@@ -1,16 +1,19 @@
 import 'dart:async';
 
 import 'package:encore/app/playing_elsewhere.dart';
+import 'package:encore/core/result.dart';
 import 'package:encore/data/db/app_database.dart';
 import 'package:encore/data/jam/jam_models.dart';
 import 'package:encore/data/jam/jam_server.dart';
 import 'package:encore/features/jam/jam_providers.dart';
 import 'package:encore/features/jam/jam_screen.dart';
+import 'package:encore/features/providers.dart' show playbackFacadeProvider;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../support/fake_jam_server.dart';
 import '../../support/test_app.dart';
@@ -32,7 +35,11 @@ class _Shows extends JamController {
   @override
   Future<void> start() async => did.add('start');
   @override
-  Future<void> join(String code) async => did.add('join $code');
+  Future<String?> join(String code) async {
+    did.add('join $code');
+    return null;
+  }
+
   @override
   Future<void> leave() async => did.add('leave');
   @override
@@ -60,6 +67,40 @@ class _Shows extends JamController {
       did.add('attach $plays');
 }
 
+/// A server on which the person has no Jam yet; starting gives an empty one.
+class _Fresh extends FakeJamServer {
+  final List<Result<JamAnswer>> joins = [];
+  bool refuses = false;
+
+  /// The Jam the server says the person is in already, if any.
+  JamSnapshot? mine;
+
+  @override
+  Future<Result<JamAnswer>> current() async {
+    calls.add('current');
+    return Result.ok(answerOf(mine));
+  }
+
+  @override
+  Future<Result<JamAnswer>> start(
+      {required bool plays,
+      required bool ready,
+      required JamCan can,
+      JamStart? start}) async {
+    calls.add('start plays=$plays');
+    return refuses
+        ? const Result.err(NetworkFailure('Cannot reach the server'))
+        : Result.ok(answerOf(snapshot(entries: const []), code: 'ABCDE-FGHJK'));
+  }
+
+  @override
+  Future<Result<JamAnswer>> join(String code,
+      {required bool plays, required bool ready, required JamCan can}) async {
+    calls.add('join $code plays=$plays');
+    return joins.removeAt(0);
+  }
+}
+
 class _Elsewhere extends PlayingElsewhereNotifier {
   _Elsewhere(this.take);
 
@@ -77,6 +118,8 @@ void main() {
   String? clipboard;
 
   setUp(() {
+    // A code one test kept must not be found by the next.
+    SharedPreferences.setMockInitialValues({});
     did = [];
     clipboard = null;
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
@@ -116,7 +159,7 @@ void main() {
     db = await open(tester, page: false);
     await tester.tap(find.text('Jam'));
     await settle(tester);
-    expect(find.text('Listen together'), findsOneWidget);
+    expect(find.text('Listen together'), findsNothing);
     await closeApp(tester, db);
   });
 
@@ -142,43 +185,198 @@ void main() {
     await closeApp(tester, app.db);
   });
 
-  testWidgets('asking the server again keeps the code being typed',
-      (tester) async {
-    var answer = Completer<JamServer?>()..complete(FakeJamServer());
-    final app = await pumpApp(tester, size: const Size(390, 1800), overrides: [
-      jamServerProvider.overrideWith((ref) => answer.future),
-    ]);
+  /// The page with the real controller over the app's own player (a fake engine), against a server that has no Jam for this person yet.
+  Future<({AppDatabase db, FakePlaybackFacade facade})> openJam(
+      WidgetTester tester, _Fresh server,
+      {Map<String, Object> kept = const {}}) async {
+    SharedPreferences.setMockInitialValues(kept);
+    final app = await pumpApp(tester,
+        size: const Size(390, 1800),
+        playing: samplePlaying(),
+        jamAware: true,
+        overrides: [
+          jamServerProvider.overrideWith((ref) async => server),
+          jamDeviceIdProvider.overrideWithValue(() => 'dv_me'),
+        ]);
     final element = tester.element(find.byType(Scaffold).first);
     unawaited(GoRouter.of(element).push<void>('/home/jam'));
     await settle(tester);
-    await tester.showKeyboard(find.byType(TextField));
-    await tester.enterText(find.byType(TextField), 'abcde');
+    return (db: app.db, facade: app.facade);
+  }
 
-    // The next question stays open: the network changed, say, and the server is slow.
-    answer = Completer<JamServer?>();
-    ProviderScope.containerOf(tester.element(find.byType(JamScreen)))
-        .invalidate(jamServerProvider);
-    await tester.pump();
-    await tester.pump();
+  testWidgets(
+      'tapping Jam shows your Jam and its code at once, and your music plays on',
+      (tester) async {
+    final server = _Fresh();
+    final app = await openJam(tester, server);
+    expect(find.text('ABCDE-FGHJK'), findsOneWidget);
+    expect(find.text('Jam \u00b7 1 listening'), findsOneWidget);
+    expect(find.text('Listen together'), findsNothing);
+    expect(find.widgetWithText(OutlinedButton, 'Join'), findsOneWidget);
+    expect(server.calls.where((c) => c.startsWith('start')), hasLength(1));
+    expect(app.facade.calls, isEmpty, reason: 'nothing that plays is touched');
 
-    final typed = tester.widget<EditableText>(find.byType(EditableText));
-    expect(typed.controller.text, 'abcde');
-    expect(typed.focusNode.hasFocus, isTrue);
-
-    answer.complete(FakeJamServer());
-    await settle(tester);
+    // The player's buttons still drive the person's own music.
+    final container =
+        ProviderScope.containerOf(tester.element(find.byType(JamScreen)));
+    await container.read(playbackFacadeProvider).togglePlayPause();
+    expect(app.facade.calls, ['toggle']);
+    expect(server.sent, isEmpty);
     await closeApp(tester, app.db);
   });
 
-  testWidgets('before a Jam: start one, or join with the whole code',
+  testWidgets('the code is still there after the app was closed',
       (tester) async {
-    final db = await open(tester);
-    await tester.tap(find.text('Start a Jam'));
-    await tester.enterText(find.byType(TextField), 'abcde-fghjk');
-    await tester.tap(find.text('Join'));
+    var app = await openJam(tester, _Fresh());
+    await closeApp(tester, app.db);
+    final kept =
+        (await SharedPreferences.getInstance()).getStringList('jam.code');
+    expect(kept, ['jm_1', 'ABCDE-FGHJK', '0']);
+
+    // Opened again: the server says which Jam, never its code.
+    final again = _Fresh()..mine = snapshot(entries: const []);
+    app = await openJam(tester, again, kept: {'jam.code': kept!});
+    expect(find.text('ABCDE-FGHJK'), findsOneWidget);
+    expect(again.sent, isEmpty, reason: 'a code given out keeps working');
+    await closeApp(tester, app.db);
+  });
+
+  const elsewhereWords =
+      'This phone does not have your Jam\'s code. It is on the device that made it.';
+
+  testWidgets('a code this phone does not have is never replaced by itself',
+      (tester) async {
+    final server = _Fresh()
+      ..mine = snapshot(entries: const [])
+      ..now = answerOf(snapshot(rev: 2, entries: const [], codeRev: 1),
+          code: 'NEWCD-NEWCD');
+    final app = await openJam(tester, server);
+    expect(server.sent, isEmpty);
+    expect(find.text(elsewhereWords), findsOneWidget);
+    expect(find.text('A new code stops the old one working.'), findsOneWidget);
+    await tester.tap(find.text('Make a new code'));
     await settle(tester);
-    expect(did, ['start', 'join abcde-fghjk']);
-    await closeApp(tester, db);
+    expect([for (final p in server.sent) p.command.op], ['newCode']);
+    expect(find.text('NEWCD-NEWCD'), findsOneWidget);
+    await closeApp(tester, app.db);
+  });
+
+  testWidgets('a kept code that was replaced elsewhere is not shown',
+      (tester) async {
+    final server = _Fresh()..mine = snapshot(entries: const [], codeRev: 1);
+    final app = await openJam(tester, server, kept: {
+      'jam.code': ['jm_1', 'ABCDE-FGHJK', '0']
+    });
+    expect(find.text('ABCDE-FGHJK'), findsNothing);
+    expect(find.text(elsewhereWords), findsOneWidget);
+    await closeApp(tester, app.db);
+  });
+
+  testWidgets('an unused Jam made on your other device opens here too',
+      (tester) async {
+    final here = snapshot(
+        rev: 2,
+        entries: const [],
+        devices: [device('pn_me', 'dv_other'), device('pn_me', 'dv_me')]);
+    final server = _Fresh()
+      ..mine =
+          snapshot(entries: const [], devices: [device('pn_me', 'dv_other')])
+      ..now = answerOf(here);
+    final app = await openJam(tester, server);
+    expect(find.text('This phone is not in your Jam yet'), findsNothing);
+    expect(find.text(elsewhereWords), findsOneWidget);
+    expect(server.calls, contains('attach jm_1 plays=true'));
+    expect(server.sent, isEmpty, reason: 'the code given out keeps working');
+    await closeApp(tester, app.db);
+  });
+
+  testWidgets('a Jam that went away under the page is not said to have failed',
+      (tester) async {
+    final server = _Fresh();
+    final app = await openJam(tester, server);
+    // Given up for a friend's code on another device, or ended there: the server has none for this person now.
+    await ProviderScope.containerOf(tester.element(find.byType(JamScreen)))
+        .read(jamControllerProvider.notifier)
+        .refresh();
+    await settle(tester);
+    expect(find.text('Your Jam did not start.'), findsNothing);
+    expect(find.text('You are not in a Jam.'), findsOneWidget);
+    await tester.tap(find.text('Start a new one'));
+    await settle(tester);
+    expect(find.text('ABCDE-FGHJK'), findsOneWidget);
+    await closeApp(tester, app.db);
+  });
+
+  testWidgets('ending your own Jam goes Home and starts no other',
+      (tester) async {
+    final server = _Fresh();
+    final app = await openJam(tester, server);
+    await tester.tap(find.text('End Jam for everybody'));
+    await settle(tester);
+    await tester.tap(find.text('End Jam'));
+    await settle(tester);
+    expect(find.byType(JamScreen), findsNothing);
+    expect(server.calls.where((c) => c.startsWith('start')), hasLength(1));
+    await closeApp(tester, app.db);
+  });
+
+  Future<void> typeCode(WidgetTester tester, String code) async {
+    await tester.tap(find.widgetWithText(OutlinedButton, 'Join'));
+    await settle(tester);
+    await tester.enterText(find.byType(TextField), code);
+    await tester.tap(find.widgetWithText(FilledButton, 'Join'));
+    await settle(tester);
+  }
+
+  testWidgets('a wrong code is said, and your own Jam stays', (tester) async {
+    final server = _Fresh()
+      ..joins.add(const Result.err(NotFoundFailure('No Jam has that code.')));
+    final app = await openJam(tester, server);
+    await typeCode(tester, 'zzzzz-zzzzz');
+    expect(find.text('No Jam has that code.'), findsWidgets);
+    expect(find.byType(AlertDialog), findsOneWidget);
+    expect(find.text('ABCDE-FGHJK', skipOffstage: false), findsOneWidget);
+    expect(server.calls.where((c) => c.startsWith('leave')), isEmpty);
+    await closeApp(tester, app.db);
+  });
+
+  testWidgets('a friend\'s code leaves your own empty Jam and joins theirs',
+      (tester) async {
+    final theirs = snapshot(
+        id: 'jm_2',
+        devices: [device('pn_nina', 'dv_n'), device('pn_me', 'dv_me')]);
+    final server = _Fresh()
+      ..joins.add(const Result.err(ServerFailure(
+          'You are already in a Jam. Leave it first.',
+          code: 'conflict')))
+      ..joins.add(Result.ok(answerOf(theirs)))
+      // What the server says to anything asked afterwards (the speaker reports that it has no audio for the made-up song).
+      ..now = answerOf(theirs);
+    final app = await openJam(tester, server);
+    await typeCode(tester, 'abcde-fghjk');
+    expect(
+        server.calls.where((c) => RegExp('^(start|join|leave)').hasMatch(c)), [
+      'start plays=true',
+      'join abcde-fghjk plays=true',
+      'leave jm_1',
+      'join abcde-fghjk plays=true',
+    ]);
+    expect(find.byType(AlertDialog), findsNothing);
+    expect(find.text('Hosted by Nina'), findsOneWidget);
+    await closeApp(tester, app.db);
+  });
+
+  testWidgets('a Jam that cannot start says so, and still offers Join',
+      (tester) async {
+    final server = _Fresh()..refuses = true;
+    final app = await openJam(tester, server);
+    expect(find.text('Your Jam did not start.'), findsOneWidget);
+    expect(find.widgetWithText(OutlinedButton, 'Join'), findsOneWidget);
+    server.refuses = false;
+    await tester.tap(find.text('Try again'));
+    await settle(tester);
+    expect(find.text('ABCDE-FGHJK'), findsOneWidget);
+    await closeApp(tester, app.db);
   });
 
   testWidgets('hosting: the code, who listens, this phone\'s part, and ending',
@@ -212,12 +410,26 @@ void main() {
 
   testWidgets('an empty Jam has no song: the page says so and offers adding',
       (tester) async {
-    final db = await open(tester, session: inJam(snapshot(entries: const [])));
+    var db = await open(tester, session: inJam(snapshot(entries: const [])));
     expect(find.text('Nothing playing yet'), findsOneWidget);
-    expect(find.text('Add songs, or play any song: it plays in the Jam.'),
-        findsOneWidget);
+    // Alone, a song played elsewhere is the person's own: the card must not say it goes into the Jam.
+    expect(
+        find.text('Add songs: the first one starts at once.'), findsOneWidget);
+    expect(find.textContaining('play any song'), findsNothing);
+    expect(find.textContaining('tap Jam, then Join'), findsNothing,
+        reason: 'no code is shown here');
     expect(find.text('Add songs'), findsOneWidget);
     expect(find.text('Song 1'), findsNothing);
+    await closeApp(tester, db);
+
+    final company = snapshot(
+        entries: const [],
+        devices: [device('pn_me', 'dv_me'), device('pn_nina', 'dv_n')]);
+    db = await open(tester, session: inJam(company, code: 'ABCDE-FGHJK'));
+    expect(find.text('Add songs, or play any song: it plays in the Jam.'),
+        findsOneWidget);
+    expect(find.text('Friends open Encore, tap Jam, then Join, and type it.'),
+        findsOneWidget);
     await closeApp(tester, db);
   });
 

@@ -22,9 +22,12 @@ log = logging.getLogger("encore_server.lossless")
 
 #: "Is it there" is asked while a page waits (the admin page gives up after 10 s), so it gets far less time than a request for a file.
 STATUS_TIMEOUT_S = 3.0
+ENQUEUE_TIMEOUT_S = 30.0
 #: An answer bigger than this is not slskd's.
 _MAX_ANSWER = 8_000_000
 _KEY = re.compile(r"[\x21-\x7e]{8,255}")
+#: Whole words only: "bandwidth" or "abandoned" must not stop slskd for half an hour.
+_BAN = re.compile(r"\bban(ned)?\b", re.IGNORECASE)
 _ADDRESS = re.compile(r"https?://(?:\[[0-9A-Fa-f:]+\]|[A-Za-z0-9._-]+)(?::[0-9]{1,5})?(?:/[A-Za-z0-9._~-]+)*")
 
 
@@ -51,6 +54,8 @@ class Busy(SlskdProblem):
 @dataclass(frozen=True)
 class Status:
     signed_in: bool
+    #: it is not signed in and is not going to try again: Soulseek turned the name down, or somebody else signed in with it
+    gave_up: bool = False
 
 
 def clean_address(text: object) -> str | None:
@@ -121,7 +126,36 @@ class Slskd:
         server = data.get("server") if isinstance(data, dict) else None
         if code != 200 or not isinstance(server, dict):
             raise SlskdProblem("Something answers at that address, but it is not slskd. Check the address.")
-        return Status(signed_in=bool(server.get("isLoggedIn")))
+        # slskd stops trying after a sign-in that was turned down ("connection watchdog" off), and keeps trying when the server cannot be reached. It also has
+        # the watchdog off before its first try, while it looks through the shared folders.
+        watchdog, shares = data.get("connectionWatchdog"), data.get("shares")
+        gave_up = (
+            not server.get("isLoggedIn")
+            and not server.get("isConnected")
+            and not server.get("isTransitioning")
+            and isinstance(watchdog, dict)
+            and watchdog.get("isEnabled") is False
+            and not (isinstance(shares, dict) and (shares.get("scanning") or shares.get("scanPending")))
+        )
+        return Status(signed_in=bool(server.get("isLoggedIn")), gave_up=gave_up)
+
+    def rescan(self) -> None:
+        """Looks at the shared folders again, so that a song just added is offered. Not waited for."""
+        self._call("PUT", "/shares")
+
+    def banned_since(self, seen: str) -> str | None:
+        """The time of the newest message from Soulseek's own `server` that speaks of a ban, when it is newer than [seen]; else `None`."""
+        code, data = self._call("GET", "/conversations/server/messages")
+        if code != 200 or not isinstance(data, list):
+            return None
+        times = [
+            str(message.get("timestamp"))
+            for message in data
+            if isinstance(message, dict)
+            and _BAN.search(str(message.get("message", "")))
+            and str(message.get("timestamp", "")) > seen
+        ]
+        return max(times, default=None)
 
     # ------------------------------------------------------------------ one search
 
@@ -156,9 +190,9 @@ class Slskd:
     def enqueue(self, username: str, filename: str, size: int) -> bool:
         """Asks for one file. `True`: this request made a new download. `False`: the same file was already on its way (the Host's own, which Encore
         watches and never cancels). slskd answers 201 even when it took nothing, so what it lists as failed is read."""
-        code, data = self._call(
-            "POST", f"/transfers/downloads/{quote(username, safe='')}", [{"filename": filename, "size": size}]
-        )
+        # slskd reaches the other person before it answers, which takes longer than its other answers
+        path = f"/transfers/downloads/{quote(username, safe='')}"
+        code, data = self._call("POST", path, [{"filename": filename, "size": size}], timeout=ENQUEUE_TIMEOUT_S)
         if code not in (200, 201):
             raise SlskdProblem("That person could not be asked for the file (they may have gone offline).")
         if isinstance(data, dict) and data.get("failed"):

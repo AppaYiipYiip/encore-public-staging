@@ -187,7 +187,8 @@ class JamSpeaker {
 
   Future<void> _apply(JamSession session) async {
     final jam = session.jam;
-    if (!session.inJam || jam == null) {
+    // A Jam with no song and nobody else in it leaves the player alone.
+    if (!session.live || jam == null) {
       if (_attached) await _release();
       return;
     }

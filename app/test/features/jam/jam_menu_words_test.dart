@@ -17,13 +17,19 @@ import '../../support/test_app.dart';
 
 /// The Jam as it comes and goes under a running app.
 class _Jam extends JamController {
-  _Jam({required this.startsIn});
+  _Jam({required this.startsIn, this.alone = false});
 
   final bool startsIn;
+  final bool alone;
 
   @override
-  JamSession build() =>
-      startsIn ? inJam(snapshot(entries: const [])) : const JamSession();
+  JamSession build() => startsIn
+      // With a friend: an empty Jam of one's own changes nothing yet.
+      ? inJam(snapshot(entries: const [], devices: [
+          device('pn_me', 'dv_me'),
+          if (!alone) device('pn_nina', 'dv_n'),
+        ]))
+      : const JamSession();
 
   void show(JamSession next) => state = next;
 }
@@ -34,10 +40,12 @@ void main() {
   setUpAll(loadAppFonts);
 
   /// The app with a player that is (or is not) a Jam's. What the menus say comes from that one state.
-  Future<AppDatabase> open(WidgetTester tester, {required bool inJam}) async {
+  Future<AppDatabase> open(WidgetTester tester,
+      {required bool inJam, bool alone = false}) async {
     final app = await pumpApp(tester, size: const Size(390, 1800), overrides: [
       jamServerProvider.overrideWith((ref) async => FakeJamServer()),
-      jamControllerProvider.overrideWith(() => _Jam(startsIn: inJam)),
+      jamControllerProvider
+          .overrideWith(() => _Jam(startsIn: inJam, alone: alone)),
     ]);
     return app.db;
   }
@@ -47,6 +55,19 @@ void main() {
     GoRouter.of(element).go('/home/album/al3');
     await settle(tester);
   }
+
+  testWidgets('alone in an empty Jam, a song menu still says the own queue',
+      (tester) async {
+    final db = await open(tester, inJam: true, alone: true);
+    await openAlbum(tester);
+    await tester.tap(find.descendant(
+        of: find.byType(TrackTile).first,
+        matching: find.byIcon(Icons.more_vert_rounded)));
+    await settle(tester);
+    expect(find.text('Add to queue'), findsOneWidget);
+    expect(find.text('Play next in the Jam'), findsNothing);
+    await closeApp(tester, db);
+  });
 
   testWidgets('a song menu in a Jam says the Jam, and so does its answer',
       (tester) async {
@@ -118,7 +139,9 @@ void main() {
     }
 
     await menu('Add to queue', 'Add to Jam queue');
-    jam.show(inJam(snapshot(entries: const [])));
+    jam.show(inJam(snapshot(
+        entries: const [],
+        devices: [device('pn_me', 'dv_me'), device('pn_nina', 'dv_n')])));
     await settle(tester);
     await menu('Add to Jam queue', 'Add to queue');
     jam.show(const JamSession());
