@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:math' show Random;
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/providers.dart';
@@ -61,7 +62,10 @@ List<Uri> fetchServiceCandidates(Iterable<Uri> serverEndpoints, {Uri? saved}) {
         path: '$basePath/fetch',
       ));
     }
-    add(Uri(scheme: scheme, host: endpoint.host, port: kFetchPort));
+    // Not from a browser: its page may ask its own server only.
+    if (!kIsWeb) {
+      add(Uri(scheme: scheme, host: endpoint.host, port: kFetchPort));
+    }
   }
   return out;
 }

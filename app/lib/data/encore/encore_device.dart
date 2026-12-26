@@ -20,6 +20,7 @@ class EncoreDevice {
     required String password,
     this.name = phoneName,
     this.appVersion,
+    this.tokenOnly = false,
     DateTime Function()? now,
   })  : _now = now ?? DateTime.now,
         _api = api,
@@ -34,6 +35,9 @@ class EncoreDevice {
   /// What is kept there.
   static String encode(String token, String? id) =>
       jsonEncode({'token': token, 'id': id});
+
+  /// A browser: there is no password to sign in with again; the saved key is used or there is none.
+  final bool tokenOnly;
 
   final EncoreApi _api;
   final CredentialStore _store;
@@ -109,6 +113,7 @@ class EncoreDevice {
       if (_savedId != null) _api.deviceId = _savedId;
       return saved;
     }
+    if (tokenOnly) return null;
     final refused = _passwordRefusedAt;
     if (refused != null && _now().difference(refused) < retryRefusedAfter) {
       return null;

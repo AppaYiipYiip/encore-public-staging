@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter_cache_manager/flutter_cache_manager.dart'
     show HttpExceptionWithStatus;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -28,7 +29,8 @@ final coverRefusalProvider = Provider<void>((ref) {
 final coverPrefetcherProvider = Provider<CoverPrefetcher?>((ref) {
   final serverId = ref.watch(activeServerIdProvider).value;
   final session = ref.watch(sessionProvider).value;
-  if (serverId == null || session == null) return null;
+  // In a browser nothing is fetched ahead: a tab has no offline library, and the browser keeps what it has shown.
+  if (kIsWeb || serverId == null || session == null) return null;
   return CoverPrefetcher(
     serverId: serverId,
     isCached: (key) async =>

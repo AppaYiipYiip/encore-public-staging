@@ -1,6 +1,9 @@
 import 'dart:io';
 
 import 'package:cached_network_image/cached_network_image.dart';
+import 'package:cached_network_image_platform_interface/cached_network_image_platform_interface.dart'
+    show ImageRenderMethodForWeb;
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter_cache_manager/flutter_cache_manager.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -10,6 +13,8 @@ import '../../app/providers.dart';
 import '../../core/logger.dart';
 import '../../data/covers/cover_file_service.dart';
 import '../../data/covers/pinning_cache.dart';
+import '../../data/covers/platform_cover_cache.dart'
+    if (dart.library.js_interop) '../../data/covers/platform_cover_cache_web.dart';
 import '../../design/tokens.dart';
 import '../../domain/mosaic_layout.dart';
 import '../requests/request_providers.dart';
@@ -24,31 +29,8 @@ import '../requests/request_providers.dart';
 ///
 /// It is also the PINNED store ([PinningCacheManager], P1-10): the pictures the downloaded songs need are copied into the app's own directory,
 /// which neither the least-recently-used cleaning of this cache nor Android's "Clear cache" can take, and are found first by every reader.
-final PinningCacheManager coverCacheManager = PinningCacheManager(
-  Config(
-    'encoreCovers2',
-    stalePeriod: const Duration(days: 365),
-    maxNrOfCacheObjects: 8000,
-    fileService: coverFileService,
-  ),
-  pinned: CacheManager(
-    Config(
-      'encorePinnedCovers',
-      stalePeriod: const Duration(days: 3650),
-      maxNrOfCacheObjects: 100000,
-      repo: JsonCacheInfoRepository(databaseName: 'encorePinnedCovers'),
-      fileSystem: DirectoryFileSystem(_pinnedDirectory),
-    ),
-  ),
-  registry: FilePinRegistry(
-      () async => File('${(await _pinnedDirectory()).path}/pins.json')),
-);
-
-/// The app's own directory for pinned pictures (not the cache directory: the system may clear that one).
-Future<Directory> _pinnedDirectory() async {
-  final base = await getApplicationSupportDirectory();
-  return Directory('${base.path}/pinnedCovers');
-}
+final PinningCacheManager coverCacheManager =
+    platformCoverCacheManager(coverFileService);
 
 /// The file service of [coverCacheManager]; the signed-in session hooks its refused-ticket renewal into it (`coverRefusalProvider`).
 final CoverFileService coverFileService = CoverFileService();
@@ -166,6 +148,7 @@ class CoverArt extends ConsumerWidget {
               imageUrl: url,
               cacheKey: 'url:$url',
               cacheManager: coverCacheManager,
+              imageRenderMethodForWeb: ImageRenderMethodForWeb.HttpGet,
               fit: fit,
               memCacheWidth: CoverArtResolver.bucket(px),
               fadeInDuration: const Duration(milliseconds: 150),
@@ -176,12 +159,19 @@ class CoverArt extends ConsumerWidget {
             );
 
         final id = coverArtId;
-        final direct = imageUrl;
+        final wanted = imageUrl;
+        final direct = !kIsWeb || wanted == null || wanted.isEmpty
+            ? wanted
+            : resolver
+                ?.outside(wanted, size: CoverArtResolver.bucket(px))
+                ?.toString();
         final hasDirect = direct != null && direct.isNotEmpty;
         Widget library(Widget Function() fallback) {
           if (id == null || id.isEmpty || resolver == null) return fallback();
 
           final r = resolver.resolve(id, px);
+          // In a browser a placeholder address is not asked (the page's policy refuses it): the fallback until the ticket arrives.
+          if (kIsWeb && !r.ready) return fallback();
           return CachedNetworkImage(
             // The cache key stays the same when the cover ticket arrives or is renewed (a refused one is replaced); the key of the widget is the
             // address, which changes with the ticket, and says "ask again": a picture that was refused must not stay a letter for good.
@@ -189,6 +179,7 @@ class CoverArt extends ConsumerWidget {
             imageUrl: r.url.toString(),
             cacheKey: r.cacheKey,
             cacheManager: coverCacheManager,
+            imageRenderMethodForWeb: ImageRenderMethodForWeb.HttpGet,
             fit: fit,
             memCacheWidth: CoverArtResolver.bucket(px),
             fadeInDuration: const Duration(milliseconds: 150),
@@ -197,7 +188,7 @@ class CoverArt extends ConsumerWidget {
                 ColoredBox(color: context.colors.surfaceHigh),
             // Offline, a cover seen at the other size (a row, then the player) still shows: only then the gradient.
             // "There is no picture" is an answer, not an outage: the other size held from before may be the placeholder itself.
-            errorWidget: (_, __, error) => error is NoPictureException
+            errorWidget: (_, __, error) => kIsWeb || error is NoPictureException
                 ? fallback()
                 : _CachedOtherSize(
                     cacheKey: resolver.alternateKey(id, px),
@@ -294,12 +285,19 @@ class _CatalogueCover extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final url = ref.watch(coverFallbackProvider((artist, title))).value;
+    var url = ref.watch(coverFallbackProvider((artist, title))).value;
+    if (kIsWeb && url != null) {
+      url = ref
+          .watch(coverArtResolverProvider)
+          ?.outside(url, size: CoverArtResolver.bucket(px))
+          ?.toString();
+    }
     if (url == null) return placeholder;
     return CachedNetworkImage(
       imageUrl: url,
       cacheKey: 'url:$url',
       cacheManager: coverCacheManager,
+      imageRenderMethodForWeb: ImageRenderMethodForWeb.HttpGet,
       fit: fit,
       memCacheWidth: CoverArtResolver.bucket(px),
       fadeInDuration: const Duration(milliseconds: 150),

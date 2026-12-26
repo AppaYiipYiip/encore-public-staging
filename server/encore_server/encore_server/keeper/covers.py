@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import logging
 import os
+import time
 import urllib.parse
 import uuid
 from pathlib import Path
@@ -40,8 +41,10 @@ def cover_url_ok(url: str | None) -> bool:
     return parsed.scheme == "https" and any(host == h or host.endswith("." + h) for h in COVER_HOSTS)
 
 
-def fetch_cover(url: str | None, *, max_bytes: int = 6 * 1024 * 1024, timeout: float = 10.0) -> bytes | None:
-    """The image's bytes, or `None`."""
+def fetch_cover(
+    url: str | None, *, max_bytes: int = 6 * 1024 * 1024, timeout: float = 10.0, deadline_s: float = 30.0
+) -> bytes | None:
+    """The image's bytes, or `None`. [timeout] is httpx's, per read; [deadline_s] is for the whole picture, so a host that drips ends too."""
     if not cover_url_ok(url):
         return None
     assert url is not None
@@ -52,9 +55,10 @@ def fetch_cover(url: str | None, *, max_bytes: int = 6 * 1024 * 1024, timeout: f
             if response.status_code != 200:
                 return None
             data = b""
+            end = time.monotonic() + deadline_s
             for piece in response.iter_bytes():
                 data += piece
-                if len(data) > max_bytes:
+                if len(data) > max_bytes or time.monotonic() > end:
                     return None
     except httpx.HTTPError as error:
         log.info("no cover from %s: %s", urllib.parse.urlparse(url).hostname, type(error).__name__)

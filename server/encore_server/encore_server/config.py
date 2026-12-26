@@ -117,6 +117,8 @@ class Settings:
     #: The administrator the installer made in the music server, for scans and looking songs up. Nobody else's login.
     navidrome_admin_user: str = ""
     navidrome_admin_password: str = ""
+    #: The folder of the app built for the browser (P6-02, `ENCORE_WEB_APP_DIR`); `None`: the package's own `web_app/`. No build there: no browser app.
+    web_app_dir: Path | None = None
     min_free_gb: float = 10.0
     #: A song nobody saved is kept once it was played on this many different days.
     keep_after_play_days: int = 2
@@ -134,6 +136,7 @@ class Settings:
         return Settings(
             data_dir=Path(e.get("ENCORE_DATA_DIR", "/data")),
             music_dir=Path(e.get("ENCORE_MUSIC_DIR", "/music")),
+            web_app_dir=Path(e["ENCORE_WEB_APP_DIR"]) if e.get("ENCORE_WEB_APP_DIR", "").strip() else None,
             navidrome_url=e.get("ENCORE_NAVIDROME_URL", "http://navidrome:4533").rstrip("/"),
             host=e.get("ENCORE_HOST", "0.0.0.0"),  # noqa: S104
             port=int(e.get("ENCORE_PORT", "4533")),
