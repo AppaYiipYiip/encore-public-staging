@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import os
+import time
 from pathlib import Path
 
 import pytest
@@ -93,3 +95,25 @@ def test_packs_asked_for_by_a_page_never_touch_the_computers_own_backups_and_one
     assert packed.returncode != 0 and "could not copy: blocked.mp3" in packed.stdout
     assert sorted(install.backups.glob("encore-backup-*")) == before
     assert len(list((disk / "Backup").glob("encore-backup-*.age"))) == 1
+
+
+def test_a_move_restores_the_backup_made_last_by_its_name_not_by_the_files_time(tmp_path: Path) -> None:
+    public, secret = new_key()
+    old = Install(tmp_path, KEY_A, "old")
+    new = Install(tmp_path, KEY_B, "new")
+    disk, new_music = tmp_path / "disk", tmp_path / "music-new"
+    disk.mkdir()
+    new_music.mkdir()
+    old.lock_with(public)
+    new.put_setting("ENCORE_MUSIC_DIR", msys(new_music))
+    assert old.encore("move", "pack", msys(disk), "--without-music").returncode == 0
+    # an older pack whose file got a later time (copied again, or a clock that was wrong)
+    stale = disk / "Backup" / "encore-backup-20000101-000000.tar.gz.age"
+    stale.write_bytes(b"an older pack")
+    later = time.time() + 3600
+    os.utime(stale, (later, later))
+    key_file = tmp_path / "key.txt"
+    key_file.write_text(secret + "\n", encoding="utf-8")
+    moved = new.encore("move", "restore", msys(disk), "--yes", "--key-file", msys(key_file))
+    assert moved.returncode == 0, moved.stdout + moved.stderr
+    assert marker_of(new.root / "data" / "encore.db") == "encore-old"

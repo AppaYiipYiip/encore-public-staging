@@ -26,6 +26,7 @@ from typing import TextIO
 
 MARKER = ".encore-backup-place"
 PART = ".encore-copy.part"
+PROBE = ".encore-case-probe"
 #: FAT and exFAT (most USB disks) keep a file's time only to the nearest two seconds.
 SAME_TIME_S = 2.0
 NAMED = 20
@@ -67,7 +68,7 @@ def _files(source: Path, result: Result) -> Iterator[tuple[Path, os.stat_result]
             if os.path.islink(os.path.join(folder, name)):
                 result.links += 1
         for name in names:
-            if name in (PART, MARKER):
+            if name in (PART, MARKER, PROBE):
                 continue
             path = Path(folder, name)
             try:
@@ -97,6 +98,27 @@ def _folder(path: Path, owner: os.stat_result) -> None:
         _own(path, owner)
 
 
+def _folds_case(folder: Path) -> bool:
+    """Does the disk take `Song.mp3` and `song.mp3` for one file (exFAT, NTFS, FAT)? Asked of the disk itself."""
+    probe = folder / PROBE
+    probe.touch()
+    try:
+        return (folder / PROBE.upper()).exists()
+    finally:
+        probe.unlink()
+
+
+def _one_name(relative: Path) -> str:
+    """The name as such a disk compares it: letter by letter in capitals."""
+    return "".join(upper if len(upper := letter.upper()) == 1 else letter for letter in relative.as_posix())
+
+
+def _to_disk(path: Path) -> None:
+    """Waits until the file is on the disk itself; raises when the disk did not take it."""
+    with path.open("rb+") as handle:
+        os.fsync(handle.fileno())
+
+
 def _wanted(source: os.stat_result, target: Path, result: Result) -> bool:
     try:
         there = target.lstat()
@@ -123,15 +145,24 @@ def copy_tree(source: Path, target: Path, *, need_marker: bool = False) -> Resul
         )
     result = Result()
     todo: list[tuple[Path, Path, os.stat_result]] = []
-    for path, info in _files(source, result):
-        there = target / path.relative_to(source)
+    target.mkdir(parents=True, exist_ok=True)
+    owner = target.stat()
+    folds = _folds_case(target)
+    taken: set[str] = set()
+    # sorted, so that of two names the disk takes for one it is the same one that is copied on every run
+    for path, info in sorted(_files(source, result), key=lambda found: found[0].as_posix()):
+        relative = path.relative_to(source)
+        there = target / relative
+        if folds:
+            if _one_name(relative) in taken:
+                result.fail(str(relative))
+                continue
+            taken.add(_one_name(relative))
         try:
             if _wanted(info, there, result):
                 todo.append((path, there, info))
         except OSError:
             result.fail(str(path.relative_to(source)))
-    target.mkdir(parents=True, exist_ok=True)
-    owner = target.stat()
     needed = sum(info.st_size for _, _, info in todo)
     free = shutil.disk_usage(target).free
     if needed > free:
@@ -146,6 +177,7 @@ def copy_tree(source: Path, target: Path, *, need_marker: bool = False) -> Resul
             shutil.copyfile(path, part, follow_symlinks=False)
             _own(part, owner)
             os.utime(part, ns=(info.st_atime_ns, info.st_mtime_ns))
+            _to_disk(part)
             os.replace(part, there)
         except OSError as error:
             with contextlib.suppress(OSError):
@@ -159,6 +191,9 @@ def copy_tree(source: Path, target: Path, *, need_marker: bool = False) -> Resul
             continue
         result.copied += 1
         result.bytes += info.st_size
+    # the new names and folders too, before anybody is told the copy is there
+    if hasattr(os, "sync"):
+        os.sync()
     return result
 
 

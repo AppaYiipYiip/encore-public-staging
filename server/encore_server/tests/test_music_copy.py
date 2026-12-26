@@ -2,11 +2,13 @@
 
 from __future__ import annotations
 
+import errno
 import os
 from pathlib import Path
 
 import pytest
 
+from encore_server import music_copy
 from encore_server.music_copy import MARKER, PART, CopyError, copy_tree
 
 
@@ -58,3 +60,29 @@ def test_a_file_that_cannot_be_copied_is_named_and_the_rest_is_copied(tmp_path: 
     (target / "blocked.mp3").mkdir(parents=True)
     result = copy_tree(source, target)
     assert (result.copied, result.failed, result.names) == (1, 1, ["blocked.mp3"])
+
+
+def test_a_file_that_did_not_reach_the_disk_is_not_reported_as_copied(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    source, target = tmp_path / "music", tmp_path / "copy"
+    put(source / "song.mp3", "song", 1_000_000)
+
+    def refuse(_: int) -> None:
+        raise OSError(errno.EIO, "the disk did not take it")
+
+    monkeypatch.setattr(os, "fsync", refuse)
+    result = copy_tree(source, target)
+    assert (result.copied, result.failed) == (0, 1)
+    assert not (target / "song.mp3").exists() and not (target / PART).exists()
+
+
+def test_two_names_that_differ_only_in_capitals_do_not_overwrite_each_other(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The copy's disk (exFAT, NTFS, FAT) takes them for one file. The test machine's does not, so the disk's answer is made up here."""
+    source, target = tmp_path / "music", tmp_path / "copy"
+    put(source / "Song.mp3", "one song", 1_000_000)
+    put(source / "song.mp3", "another song", 1_000_000)
+    monkeypatch.setattr(music_copy, "_folds_case", lambda _: True, raising=False)
+    result = copy_tree(source, target)
+    assert (result.copied, result.failed, result.names) == (1, 1, ["song.mp3"])
+    assert (target / "Song.mp3").read_text(encoding="utf-8") == "one song"

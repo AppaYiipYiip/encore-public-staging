@@ -840,9 +840,9 @@ music_to_place() {
     MUSIC_SHORT="$(count_of failed)"
     if [ "$MUSIC_SHORT" != 0 ]; then
         say_failed "$said"
-        record_music failed "$MUSIC_SHORT file(s) could not be copied ($(copy_words))."
+        record_music failed "$MUSIC_SHORT file(s) could not be copied ($(copy_words)). Eject the disk before unplugging it."
     else
-        record_music ok "$(copy_words)"
+        record_music ok "$(copy_words). Eject the disk before unplugging it."
     fi
 }
 
@@ -861,8 +861,9 @@ cmd_music_backup() {
             music_lock
             say "  … Copying your music to $place/Music (the first time can take hours)"
             music_to_place "$place"
-            [ "$MUSIC_SHORT" = 0 ] || die "$MUSIC_SHORT file(s) could not be copied ($(copy_words)). A disk may refuse some characters in names."
+            [ "$MUSIC_SHORT" = 0 ] || die "$MUSIC_SHORT file(s) could not be copied ($(copy_words)). A disk may refuse some characters in names, or two names that differ only in capitals."
             ok "Your music is copied: $(copy_words)"
+            note "If that is a disk you unplug, eject it first."
             ;;
         status)
             say "  Place: $(env_value ENCORE_MUSIC_BACKUP_DIR | grep . || echo "not picked (sudo encore music-backup to FOLDER)")"
@@ -903,17 +904,25 @@ move_pack() {
     case "$archive" in *.age) ;; *) die "The backup was not locked, so it was not copied." ;; esac
     name="$(basename "$archive")"
     mkdir -p "$PLACE/Backup"
-    { cp -- "$archive" "$PLACE/Backup/$name.part" && mv -- "$PLACE/Backup/$name.part" "$PLACE/Backup/$name"; } || die "The backup could not be copied into $PLACE/Backup."
+    { cp -- "$archive" "$PLACE/Backup/$name.part" && sync "$PLACE/Backup/$name.part" && mv -- "$PLACE/Backup/$name.part" "$PLACE/Backup/$name" && sync -f "$PLACE/Backup/$name"; } \
+        || { record_music failed "The backup could not be written into the place you picked."; die "The backup could not be copied into $PLACE/Backup."; }
     if [ "$MUSIC_SHORT" != 0 ]; then
-        record_music failed "Packed, but $MUSIC_SHORT file(s) of music could not be copied."
-        die "Packed in $PLACE, but $MUSIC_SHORT file(s) of music could not be copied (named above): bring those to the new computer yourself."
+        record_music failed "Packed, but $MUSIC_SHORT file(s) of music could not be copied. Eject the disk before unplugging it."
+        die "Packed in $PLACE, but $MUSIC_SHORT file(s) of music could not be copied (named above): bring those to the new computer yourself. Eject the disk before unplugging it."
     fi
-    record_music ok "Packed for a move: the backup is in the folder$([ "$music" = 1 ] && printf ' and the music too')."
+    record_music ok "Packed for a move: the backup is in the folder$([ "$music" = 1 ] && printf ' and the music too'). Eject the disk before unplugging it."
     ok "Packed in $PLACE"
+    note "Eject the disk before you unplug it."
     note "On the new computer: install Encore, plug this in, then:  sudo encore move restore THE-FOLDER   (have your backup key ready)."
     note "What happens on this server from now on does not move. Stop it (sudo encore stop) before the new one is used."
 }
 
+# The files of a move are copies: their times say when they were copied, or what a wrong clock said. The name carries when the backup was made.
+newest_by_name() {
+    find "$1" -maxdepth 1 -name 'encore-backup-*.tar.gz.age' 2>/dev/null \
+        | sed -n 's/^\(.*encore-backup-\([0-9]\{8\}-[0-9]\{6\}\)\(-\([0-9]*\)\)\{0,1\}\.tar\.gz\.age\)$/\2 0\4 \1/p' \
+        | sort -k1,1r -k2,2nr | head -1 | cut -d' ' -f3- || true
+}
 move_restore() {
     local folder="" rest=() newest
     while [ $# -gt 0 ]; do
@@ -928,7 +937,7 @@ move_restore() {
     [ -n "$folder" ] || die "Say which folder:  encore move restore FOLDER"
     [ -d "$folder/Backup" ] || die "$folder holds no packed server (there is no Backup folder in it)."
     folder="$(realpath -e -- "$folder")"
-    newest="$(backups_in "$folder/Backup" | head -1)"
+    newest="$(newest_by_name "$folder/Backup")"
     [ -n "$newest" ] || die "There is no backup in $folder/Backup."
     music_lock
     MOVE_FROM="$folder" cmd_restore "$newest" ${rest[@]+"${rest[@]}"}
