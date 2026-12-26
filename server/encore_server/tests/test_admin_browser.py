@@ -761,17 +761,21 @@ def test_songs_from_soulseek_are_turned_on_by_tap_read_and_yes(own_server: tuple
         assert not config.exists()
 
 
-def test_skip_takes_back_the_whole_answer_also_what_it_hid_on_the_other_page(server: Server) -> None:
-    """Switching the pictures off and then skipping the page is not a "no" to anything: Suggestions, on the next page, must still be on."""
+def test_skip_takes_back_what_was_switched_on_that_page(server: Server) -> None:
+    """Switching the pictures off and then skipping the page is not a "no": they are still on, and so is Suggestions on the next page."""
     with Browser(EXECUTABLE) as browser:  # type: ignore[arg-type]
         sign_in_page(browser, server, "marwa", "pw-marwa")
         browser.wait("document.querySelector('.arail')")
         browser.click(".arail button", "Features")
         browser.wait("document.querySelector('[data-addon=catalogue]')")
         browser.click("[data-addon=catalogue]")
+        assert browser.js("document.querySelector('[data-addon=catalogue]').getAttribute('aria-checked')") == "false"
         browser.click(".wfoot button", "Skip")
         browser.wait("document.querySelector('[data-addon=backups]')")
         assert browser.js("document.querySelector('[data-addon=recommendations]').getAttribute('aria-checked')") == "true"
+        browser.click(".wfoot button", "Back")
+        browser.wait("document.querySelector('[data-addon=catalogue]')")
+        assert browser.js("document.querySelector('[data-addon=catalogue]').getAttribute('aria-checked')") == "true"
 
 
 def test_the_soulseek_card_asks_its_own_questions_and_switches_it_on_and_off(own_server: tuple[Server, Any, Path]) -> None:

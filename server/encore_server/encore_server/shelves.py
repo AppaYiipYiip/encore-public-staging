@@ -103,9 +103,6 @@ class Source:
                 return found
         return None
 
-    def artist_name(self, ident: str) -> str | None:
-        return self._ask(lambda: self._catalogue.pass_artist_name(ident, budget=self.budget, wait_s=REQUEST_WAIT_S), None)
-
     def radio(self, ident: str) -> list[dict[str, Any]]:
         return self._ask(lambda: self._catalogue.pass_radio(ident, budget=self.budget, wait_s=REQUEST_WAIT_S), [])
 
@@ -244,23 +241,9 @@ def build(
     """One person's shelves. [conn_of] opens a read (`Database.read`): no connection is held while the catalogue is asked."""
     rng = random.Random(f"{person}:{time.strftime('%Y-%m-%d', time.gmtime(now / 1000))}")
 
-    followed: dict[str, str] = {}
-    if source is not None:
-        with conn_of() as conn:
-            targets = [
-                row["target"]
-                for row in conn.execute(
-                    "SELECT target FROM library_item WHERE person = ? AND kind = 'follow_artist' ORDER BY at DESC", (person,)
-                )
-            ]
-        for target in [t for t in targets if t.isascii() and t.isdigit()][:MAX_SEEDS]:
-            name = source.artist_name(target)
-            if name:
-                followed[target] = name
-
     with conn_of() as conn:
         hidden = hidden_for(conn, person)
-        mine = taste.profile(conn, person, now, hidden, followed)
+        mine = taste.profile(conn, person, now, hidden)
         explicit_ok = recs.explicit_ok(conn, person)
         if mine.signal < MIN_SIGNAL:
             return Built(_starter(conn, person, hidden, explicit_ok, rng), mine.plays, source is None or not source.failed)
@@ -318,10 +301,28 @@ def build(
             for artist in seeds[:DEEPER_ARTISTS]:
                 if artist.key in idents:
                     top[artist.key] = source.top(idents[artist.key])
-            credit = {**{idents[a.key]: a.name for a in seeds if a.key in idents}, **followed}
+            credit = {idents[a.key]: a.name for a in seeds if a.key in idents}
+            # and the followed artists who are not among the favourites
+            others_followed = [mine.artists[k] for k in sorted(mine.followed - {a.key for a in seeds})]
+            for artist in others_followed[:MAX_SEEDS]:
+                ident = source.artist(artist.name)
+                if ident:
+                    credit[ident] = artist.name
             for ident, name in credit.items():
-                if not hidden.artist(name):
-                    releases.extend((name, album) for album in source.releases(ident, name))
+                releases.extend((name, album) for album in source.releases(ident, name))
+
+    #: the songs the catalogue calls explicit: the server's own unmarked copy of one is that song (the radio's rule)
+    explicit = sorted(
+        {
+            recs.song_key(t["artists"][0]["name"], t["title"])
+            for rows in [*radio.values(), *top.values()]
+            for t in rows
+            if t["explicit"] and t["artists"]
+        }
+    )
+    banned = set() if explicit_ok else set(explicit)
+    familiar = {key: [p for p in picks if p.key not in banned] for key, picks in familiar.items()}
+    owned = {key: [p for p in picks if p.key not in banned] for key, picks in owned.items()}
 
     #: who each seed's radio plays besides the seed
     related = {
@@ -336,7 +337,7 @@ def build(
         others = list(dict.fromkeys(name for names in related.values() for name in names))
         theirs_owned: dict[str, list[Pick]] = {}
         for pick in usable(conn, others):
-            if pick.key not in known:
+            if pick.key not in known and pick.key not in banned:
                 theirs_owned.setdefault(recs.artist_fold(pick.artist), []).append(pick)
         radio_songs = {key: _offerable(conn, rows, hidden, explicit_ok) for key, rows in radio.items()} if youtube else {}
         top_songs = {key: _offerable(conn, rows, hidden, explicit_ok) for key, rows in top.items()}
@@ -347,7 +348,7 @@ def build(
         out = []
         for track in rows:
             pick = _of_track(track)
-            if pick.key not in known:
+            if pick.key not in known and pick.key not in banned:
                 out.append(have.get(pick.key, pick))
         return out
 
@@ -370,7 +371,7 @@ def build(
     # ---- rediscover: claimed first, so that a mix does not take these songs away from the shelf that is about them
     rediscover = _Shelf(used, SHELF_SIZE, SHELF_PER_ARTIST)
     for song in sorted(faded, key=lambda s: (-(s.plays + (3 if s.liked_at else 0)), s.ref)):
-        if song.ref in can:
+        if song.ref in can and recs.song_key(song.artist, song.title) not in banned:
             months = (now - max(song.last_played, song.liked_at)) // (30 * taste.DAY_MS)
             why = f"You have not played it for {months} months" if song.last_played else f"You liked it {months} months ago"
             rediscover.take(Pick(tuple(song.artists), song.title, ref=song.ref, reason=why))
@@ -469,6 +470,7 @@ def build(
         "madeFrom": made_from,
         "shelves": shelves,
         "pool": [p.entry() for p in pool.picks],
+        "explicit": explicit,
     }
     return Built(body, mine.plays, source is None or not source.failed)
 
@@ -541,10 +543,19 @@ def _starter(conn: sqlite3.Connection, person: str, hidden: Hidden, explicit_ok:
 class _View:
     """Turns stored entries into what the app draws, leaving out what this person should not be shown NOW."""
 
-    def __init__(self, conn: sqlite3.Connection, person: str, entries: list[dict[str, Any]], *, youtube: bool) -> None:
+    def __init__(
+        self,
+        conn: sqlite3.Connection,
+        person: str,
+        entries: list[dict[str, Any]],
+        explicit: Sequence[str],
+        *,
+        youtube: bool,
+    ) -> None:
         self.conn = conn
         self.hidden = hidden_for(conn, person)
         self.explicit_ok = recs.explicit_ok(conn, person)
+        self.banned = set() if self.explicit_ok else set(explicit)
         stored = [e["ref"] for e in entries if "ref" in e]
         #: a song merged since the build answers as its survivor; one that is gone is left out
         self.now = refs.canonical_many(conn, stored)
@@ -566,10 +577,14 @@ class _View:
             ref = self.refs[ident]
             if self.hidden.song(ref["artists"], ref["title"]) or (ref["explicit"] and not self.explicit_ok) or ident in seen:
                 return None
+            if recs.song_key(ref["artists"][0] if ref["artists"] else "", ref["title"]) in self.banned:
+                return None
             seen.add(ident)
             return {"ref": ref, "reason": entry["reason"]}
         track = entry["track"]
         if track["id"] not in self.offered or f"t{track['id']}" in seen:
+            return None
+        if recs.song_key(track["artists"][0]["name"], track["title"]) in self.banned:
             return None
         seen.add(f"t{track['id']}")
         return {"track": {k: v for k, v in track.items() if k != "explicit"}, "reason": entry["reason"]}
@@ -598,7 +613,7 @@ def view(conn: sqlite3.Connection, person: str, body: dict[str, Any], *, youtube
         elif shelf["kind"] == "mixes":
             entries.extend(e for mix in shelf["items"] for e in mix["items"])
     seen: set[str] = set()
-    look = _View(conn, person, entries, youtube=youtube)
+    look = _View(conn, person, entries, body.get("explicit", []), youtube=youtube)
 
     def songs(stored: list[dict[str, Any]]) -> list[dict[str, Any]]:
         return [item for item in (look.item(e, seen) for e in stored) if item is not None]
@@ -627,6 +642,6 @@ def view(conn: sqlite3.Connection, person: str, body: dict[str, Any], *, youtube
 
 def view_pool(conn: sqlite3.Connection, person: str, body: dict[str, Any], *, youtube: bool) -> list[dict[str, Any]]:
     stored = body.get("pool", [])
-    look = _View(conn, person, stored, youtube=youtube)
+    look = _View(conn, person, stored, body.get("explicit", []), youtube=youtube)
     seen: set[str] = set()
     return [item for item in (look.item(e, seen) for e in stored) if item is not None]

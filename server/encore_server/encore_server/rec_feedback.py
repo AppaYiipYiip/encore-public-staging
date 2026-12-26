@@ -42,9 +42,14 @@ class Hidden:
 
 
 def hidden_for(conn: sqlite3.Connection, person: str) -> Hidden:
+    """The keys are made NOW from the stored names, never read from the `key` column (which only keeps an entry from being made twice): the way names
+    are folded changes between versions (`keyrepair`), and a block must not stop matching because of that."""
     hidden = Hidden()
-    for row in conn.execute("SELECT kind, key FROM rec_hidden WHERE person = ?", (person,)):
-        (hidden.songs if row["kind"] == "song" else hidden.artists).add(row["key"])
+    for row in conn.execute("SELECT kind, artist, title FROM rec_hidden WHERE person = ?", (person,)):
+        if row["kind"] == "song":
+            hidden.songs.add(recs.song_key(row["artist"], row["title"] or ""))
+        else:
+            hidden.artists.add(recs.artist_fold(row["artist"]))
     return hidden
 
 

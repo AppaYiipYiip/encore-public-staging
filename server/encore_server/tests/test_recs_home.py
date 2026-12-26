@@ -10,7 +10,7 @@ from __future__ import annotations
 import json
 import time
 from collections import Counter
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from pathlib import Path
 from typing import Any
 
@@ -24,6 +24,7 @@ from encore_server.catalogue import Cache, Catalogue
 from encore_server.config import Settings
 from encore_server.db import Database
 from encore_server.deezer import DeezerClient, Gate
+from encore_server.rec_worker import SuggestionWorker
 from tests.conftest import FakeVerifier, creds
 
 V1 = "/encore/api/v1"
@@ -62,6 +63,7 @@ class FakeDeezer:
     def __init__(self) -> None:
         self.requests: list[str] = []
         self.down = False
+        self.radio: Callable[[int], list[dict[str, Any]]] | None = None
 
     def __call__(self, request: httpx.Request) -> httpx.Response:
         path = request.url.path
@@ -78,7 +80,7 @@ class FakeDeezer:
             if len(parts) == 2:
                 return httpx.Response(200, json={"id": who, "name": ARTISTS[who]})
             if parts[2] == "radio":
-                return httpx.Response(200, json={"data": radio_of(who)})
+                return httpx.Response(200, json={"data": (self.radio or radio_of)(who)})
             if parts[2] == "top":
                 return httpx.Response(
                     200, json={"data": [row(who * 100 + 50 + n, who, f"{ARTISTS[who]} Best {n}") for n in range(8)]}
@@ -437,6 +439,101 @@ def test_a_first_pass_without_the_catalogue_gives_what_the_library_can_and_comes
     assert rig.worker.due() is None
     rig.ahead = HOUR + 1000
     assert rig.worker.due() == rig.person()
+
+
+def built(rig: Rig, person: str) -> bool:
+    with rig.db.read() as conn:
+        found = conn.execute("SELECT body FROM rec_build WHERE person = ?", (person,)).fetchone()
+    return found is not None and found["body"] is not None
+
+
+def soon(what: Callable[[], bool], seconds: float = 20.0) -> bool:
+    until = time.monotonic() + seconds
+    while time.monotonic() < until:
+        if what():
+            return True
+        time.sleep(0.02)
+    return what()
+
+
+def test_the_pass_runs_by_itself_and_a_first_look_wakes_it(rig: Rig) -> None:
+    rig.listener("marwa")
+    me = rig.person("marwa")
+    worker = SuggestionWorker(rig.db, rig.services.catalogue, youtube=True, pause_s=0.0, first_s=0.01, gap_s=0.01, idle_s=600.0)
+    worker.start()
+    try:
+        assert soon(lambda: built(rig, me)), "nobody called make()"
+        time.sleep(0.2)  # nobody is due: it sleeps for ten minutes now
+        other = rig.person("nina")
+        worker.wake()
+        assert soon(lambda: built(rig, other))
+    finally:
+        worker.stop()
+
+
+def test_a_stop_in_the_middle_of_a_pass_is_quick_and_saves_nothing(rig: Rig) -> None:
+    rig.listener()
+    person = rig.person()
+    worker = SuggestionWorker(rig.db, rig.services.catalogue, youtube=True, pause_s=600.0, first_s=0.01)
+    worker.start()
+    assert soon(lambda: bool(rig.upstream.requests)), "the pass has begun and is pausing after its first request"
+    began = time.monotonic()
+    worker.stop(timeout=10.0)
+    assert time.monotonic() - began < 3.0
+    assert not built(rig, person)
+
+
+def test_a_song_the_catalogue_calls_explicit_is_out_also_as_the_servers_unmarked_copy(rig: Rig) -> None:
+    def with_a_rough_one(who: int) -> list[dict[str, Any]]:
+        rows = radio_of(who)
+        return [row(901, 1, "Rough Cut", explicit=True), *rows] if who == 1 else rows
+
+    rig.upstream.radio = with_a_rough_one
+    for n in range(3):
+        rig.play(rig.add(f"Nora Shelf {n}", "Nora Vale"), times=3)
+    rig.play(rig.add("Rough Cut", "Nora Vale"), times=9)  # the server's copy is not marked
+    rig.build()
+
+    def shown() -> set[str]:
+        return {named(i)[1] for i in [*songs_of(rig.get("home")), *rig.get("pool")["items"]]}
+
+    assert "Rough Cut" in shown()
+    assert rig.client.patch(f"{V1}/me", params=creds("marwa"), json={"explicitOk": False}).status_code == 200
+    assert "Rough Cut" not in shown(), "at once, from the stored shelves"
+    rig.build()
+    assert "Rough Cut" not in shown(), "and by the next pass"
+
+
+def test_a_block_holds_whatever_the_stored_key_says(rig: Rig) -> None:
+    rig.listener()
+    rig.build()
+    rig.say_no({"kind": "block", "artist": "Nora Vale"})
+    one = named(next(i for i in songs_of(rig.get("home")) if "track" in i))
+    rig.say_no({"kind": "song", "artist": one[0], "title": one[1]})
+    with rig.db.tx() as conn:
+        conn.execute("UPDATE rec_hidden SET key = 'folded another way ' || id")
+    body = rig.get("home")
+    assert not [i for i in songs_of(body) if named(i)[0] == "Nora Vale"]
+    assert one not in [named(i) for i in songs_of(body)]
+
+
+def test_a_followed_artist_counts_by_the_name_that_goes_with_its_id(rig: Rig) -> None:
+    for n in range(3):
+        rig.play(rig.add(f"Nora Shelf {n}", "Nora Vale"), times=3)
+    person = rig.person()
+    with rig.db.tx() as conn:
+        # as the music server's stars come over: its own artist id, which the artist photos give a name
+        conn.execute(
+            "INSERT INTO library_item (person, kind, target, at) VALUES (?, 'follow_artist', 'nd-artist-7', ?)",
+            (person, int(time.time() * 1000)),
+        )
+        conn.execute(
+            "INSERT INTO artist_photo (artist_id, name, state, rules, tried_at)"
+            " VALUES ('nd-artist-7', 'Cedar Line', 'none', 't', 1)"
+        )
+    rig.build()
+    assert "/artist/5/radio" in rig.upstream.requests
+    assert "Cedar Line" in {r["album"]["artists"][0]["name"] for r in shelf(rig.get("home"), "new-releases")}
 
 
 def test_who_is_due_for_a_new_pass(rig: Rig) -> None:

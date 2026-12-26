@@ -900,21 +900,6 @@ class Catalogue:
         hits = [a for a in (map_artist(row) for row in rows) if a is not None and matches(a["name"])]
         return max(hits, key=lambda a: a["fans"] or 0)["id"] if hits else None
 
-    def pass_artist_name(self, artist_id: str, *, budget: Budget, wait_s: float) -> str | None:
-        """Who a catalogue artist id is (a followed artist is kept by id alone)."""
-        body = self._fetch(
-            "artist",
-            f"/artist/{artist_id}",
-            {},
-            trim_artist,
-            budget=budget,
-            charge=None,
-            priority="background",
-            deadline_s=wait_s,
-        )
-        artist = map_artist(body)
-        return artist["name"] if artist else None
-
     def pass_radio(self, artist_id: str, *, budget: Budget, wait_s: float) -> list[dict[str, Any]]:
         """The songs of an artist's radio (that artist and artists like it), each with its `explicit` flag."""
         return _flagged_tracks(

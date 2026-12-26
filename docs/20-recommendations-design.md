@@ -77,7 +77,7 @@ The contract is `17` "Made for you"; the code is `taste.py`, `shelves.py`, `rec_
 
 | Sections 1 to 6 | Built |
 |---|---|
-| Weights | As section 1, with these readings: a short play counts against an artist only when it was offered (context `recs:` or `radio:`); a saved release counts once; a playlist counts once for each artist in it; "Not for me" on a song takes the song away and is no weight against its artist |
+| Weights | As section 1, with these readings: a short play counts against an artist only when it was offered (context `recs:` or `radio:`); a saved release counts once; a playlist counts once for each artist in it; a follow counts when the artist photos have a name for the followed artist; "Not for me" on a song takes the song away and is no weight against its artist |
 | Two time scales | Both are computed; an artist's score is their sum |
 | Genres, adventurousness, first-run picks | Not built: the database holds no genres |
 | Candidates | Related artists come from the radio of each favourite artist, not `/related`; no country charts (a person with nothing yet is offered songs of the server's own folder) |

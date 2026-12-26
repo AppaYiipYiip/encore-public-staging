@@ -10,7 +10,6 @@ from __future__ import annotations
 import json
 import sqlite3
 from collections import Counter
-from collections.abc import Mapping
 from dataclasses import dataclass, field
 
 from . import recs
@@ -73,6 +72,8 @@ class Taste:
     signal: float = 0.0
     #: how often two artists (folded names) were heard in one sitting
     together: Counter[tuple[str, str]] = field(default_factory=Counter)
+    #: the folded names of the artists they follow
+    followed: set[str] = field(default_factory=set)
 
     def top(self, limit: int) -> list[Artist]:
         liked = [a for a in self.artists.values() if a.score > 0]
@@ -117,14 +118,7 @@ def _song(taste: Taste, row: sqlite3.Row) -> Song:
     return song
 
 
-def profile(
-    conn: sqlite3.Connection,
-    person: str,
-    now: int,
-    hidden: Hidden,
-    followed: Mapping[str, str] | None = None,
-) -> Taste:
-    """[followed] is `{catalogue artist id: name}` for the artists the person follows that somebody could name (the database holds only ids)."""
+def profile(conn: sqlite3.Connection, person: str, now: int, hidden: Hidden) -> Taste:
     taste = Taste()
     score = _Scorer(taste, hidden, now)
 
@@ -198,10 +192,15 @@ def profile(
             lists.add(once)
             score.add(song.artist, PLAYLIST, row["at"])
 
-    for row in conn.execute("SELECT target, at FROM library_item WHERE person = ? AND kind = 'follow_artist'", (person,)):
-        name = (followed or {}).get(row["target"])
-        if name:
-            score.add(name, FOLLOW, row["at"])
+    # A follow is kept by the music server's own artist id; the artist photos (migration 0035) hold the name that goes with it.
+    for row in conn.execute(
+        "SELECT a.name AS name, li.at AS at FROM library_item li JOIN artist_photo a ON a.artist_id = li.target"
+        " WHERE li.person = ? AND li.kind = 'follow_artist'",
+        (person,),
+    ):
+        key = score.add(row["name"], FOLLOW, row["at"])
+        if key:
+            taste.followed.add(key)
 
     score.spell()
     return taste
