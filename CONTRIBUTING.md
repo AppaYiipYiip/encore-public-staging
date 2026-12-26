@@ -1,38 +1,37 @@
 # Contributing to Encore
 
-Encore is a self-hosted music server and an Android app, licensed GPL-3.0-or-later; what you contribute is under that licence. People and
-AI coding agents follow the same rules.
+Encore is a young, pre-release (`0.1.0`) self-hosted music server and Android app, licensed GPL-3.0-or-later ([`LICENSE`](LICENSE)). What you contribute is under that licence. People and AI coding agents follow the same rules.
 
 ## Start here
 
-1. **Set up your computer:** [getting started](docs/guides/getting-started-for-developers.md), sections 3 and 4. A Windows computer with
-   nothing installed for this project is covered.
-2. **The rules:** [AGENTS.md](AGENTS.md) and [the engineering guide](docs/30-engineering-guide.md).
-3. **Pick something.** Faults in what is already built come before anything new ([the register](docs/tasks/AUDIT-BUILT-2026-11-05.md)).
-   Look at the open pull requests first, and ask before you start a feature or a redesign.
+1. **Set up your computer:** [`docs/guides/getting-started-for-developers.md`](docs/guides/getting-started-for-developers.md), sections 3 and 4 (covers a clean Windows setup; Linux/macOS contributors can run the CI commands in [`.github/workflows/`](.github/workflows) directly).
+2. **Read the rules:** [`AGENTS.md`](AGENTS.md) and [`docs/30-engineering-guide.md`](docs/30-engineering-guide.md).
+3. **Pick something:**
+   * Report bugs or share ideas with the [Bug report](.github/ISSUE_TEMPLATE/bug.yml) or [Feature request](.github/ISSUE_TEMPLATE/feature.yml) templates (maintainers mirror accepted items onto [`docs/roadmap/`](docs/roadmap)).
+   * Fix faults in what is already built ([`docs/tasks/AUDIT-BUILT-2026-11-05.md`](docs/tasks/AUDIT-BUILT-2026-11-05.md)) before proposing new features, and check open pull requests first so work does not collide.
 
 ## How a change goes
 
-* Work from your own fork. Maintainers merge; a contributor needs no write access.
-* Branch `task/<id>-<short-name>` and open a **draft pull request** at once, with the item or fault number in its title: that is how
-  others see it is taken.
-* Say what was wrong, how you proved it (a test that fails without your change), what you ran with its result, and what you did **not**
-  check. The word is "built, not walked" until somebody has used it on a phone or an emulator as a person would.
-* The online checks on a change from outside wait until a maintainer has read the whole change and approves them.
+* **Work from your own fork.** Maintainers merge; contributors do not need write access.
+* **Branch naming:** Use `task/<id>-<short-name>` for roadmap tasks or `docs/<short-name>` for documentation-only changes, and open a **draft pull request** early so others can see what is in progress.
+* **Run checks before pushing:**
+  * Docs changes: `python tools/check_docs.py --strict-rules map,links` (any new markdown file must be listed in [`docs/README.md`](docs/README.md)).
+  * Code changes: run `tools/check.ps1 -Quick` on Windows, or the lint/type/test commands in [`.github/workflows/app.yml`](.github/workflows/app.yml) and [`.github/workflows/server.yml`](.github/workflows/server.yml).
+* **Be honest about verification:** Say what was wrong, how you proved it (for bug fixes, a test that fails without your change), exactly what you ran with its result, and what you did **not** check. Use **"built, not walked"** until a change has been used as a person on a phone or emulator.
+* **Outside PRs:** Online CI checks on pull requests from forks wait until a maintainer reviews the diff and approves the run.
 
 ## Never
 
-* Commit passwords, keys, tokens, `.env` files, cookies, APK files or personal data. The repository is public: commit with your GitHub
-  no-reply address.
-* Touch anybody's real server. At most 10 YouTube look-ups per test run, spaced out.
+* Commit passwords, keys, tokens, `.env` files, cookies, APK/AAB files, or personal data. Commit with your GitHub `noreply` email address.
+* Touch anyone's real server. Keep live YouTube test look-ups small and spaced out (prefer fakes in automated tests), and never send bursts or scripted floods.
 * Weaken or skip a test to make it pass.
-* Change `.github/`, `tools/hooks/` or `SECURITY.md` without saying so plainly in the pull request.
+* Modify `.github/`, `tools/hooks/`, or [`SECURITY.md`](SECURITY.md) without calling it out plainly in the pull request.
 
-A security problem is not a pull request: see [SECURITY.md](SECURITY.md).
+Do **not** report security vulnerabilities in public issues or pull requests — see [`SECURITY.md`](SECURITY.md).
 
 ## With an AI coding agent
 
-Give it this:
+Give it this prompt:
 
 ```text
 Help me contribute to Encore: https://github.com/AppaYiipYiip/encore-public-staging
