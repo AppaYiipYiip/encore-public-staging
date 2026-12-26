@@ -202,7 +202,7 @@ def test_one_song_is_found_downloaded_checked_added_and_becomes_the_songs_file(r
         rows = {r["source"]: r for r in conn.execute("SELECT * FROM song_file WHERE ref = ?", (rig.ref,))}
     assert ref["file"]["navidromeSongId"] == "nd-new-1" and ref["file"]["codec"] == "flac", "phones are given the lossless file"
     assert rows["quality"]["preferred"] == 1 and rows["library"]["preferred"] == 0
-    assert rows["quality"]["path"] == f"Encore/{ARTIST}/{ALBUM}/03 - {TITLE}.flac" and rows["quality"]["path_real"] == 1
+    assert rows["quality"]["path"] == f"Encore/From Soulseek/{ARTIST}/{ALBUM}/03 - {TITLE}.flac" and rows["quality"]["path_real"] == 1
     assert rows["library"]["navidrome_song_id"] == "nd-old-1", "the old file is still in the library, untouched"
     assert rig.slskd.deleted_searches, "the search Encore made is taken away again"
     assert rig.slskd.cancelled == []
