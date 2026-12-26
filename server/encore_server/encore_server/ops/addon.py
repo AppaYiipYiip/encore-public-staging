@@ -57,8 +57,13 @@ def _card(addon: AddOn) -> dict[str, Any] | None:
 
 
 def list_addons(db: Database, running_of: Running, data_dir: Path | None = None) -> list[dict[str, Any]]:
-    chosen = HostSettings(db).addon_states()
+    settings = HostSettings(db)
+    chosen = settings.addon_states()
     found = [describe(a, running_of, chosen) for a in ADDONS]
+    for item in found:
+        if item["riskText"]:
+            # one that is on without this yes (from before it was asked for, or from `.env`) shows its warning where it is chosen
+            item["riskAccepted"] = settings.accepted_version(item["id"]) == item["riskTextVersion"]
     if data_dir is not None:
         _say_what_the_computer_says(found, data_dir)
     return found
@@ -156,10 +161,9 @@ def choose(
         assert addon is not None
         if state != OFF and before[addon_id] == OFF and addon.risk_text and versions.get(addon_id) != addon.risk_text_version:
             raise _read_first(addon)
-    for addon_id, state in states.items():
+    for addon_id, version in versions.items():  # also the yes for one that was on already
         addon = by_id(addon_id)
-        assert addon is not None
-        if state != OFF and addon.risk_text and versions.get(addon_id) == addon.risk_text_version:
+        if addon is not None and addon.risk_text and version == addon.risk_text_version and final[addon_id] != OFF:
             settings.accept(addon_id, addon.risk_text_version, by)
     if changes:
         settings.put_many({addon_key(k): v for k, v in changes.items()}, by)

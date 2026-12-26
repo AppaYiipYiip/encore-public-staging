@@ -1190,7 +1190,7 @@ choose_soulseek() {
 }
 
 addon_choose() {
-    local with="" without="" ask=1 nobody=0 cards id kind state needs version risk name line want answer
+    local with="" without="" ask=1 nobody=0 cards id kind state needs version risk name line unread want answer
     local -a args=()
     CHOOSE_SHARE="" CHOOSE_ACCEPT=0
     while [ $# -gt 0 ]; do
@@ -1227,7 +1227,7 @@ addon_choose() {
     done
 
     CHOOSE_OFF_NOW=" "
-    while IFS=$'\x1f' read -r id kind state needs version risk name line; do
+    while IFS=$'\x1f' read -r id kind state needs version risk name line unread; do
         [ -n "$id" ] || continue
         want=""
         if [ "$ask" = 0 ]; then
@@ -1256,7 +1256,16 @@ addon_choose() {
             # what needs something that is off is not offered
             if choose_off_by "$id" "$needs"; then CHOOSE_OFF_NOW+="$id "; continue; fi
             choose_say_card "$name" "$line"
-            if [ "$state" = on ]; then
+            if [ "$unread" = 1 ]; then
+                # on without anybody's yes: its warning first. Only the typed word is a yes; Enter leaves things as they are and records nothing
+                printf '\n%s\n\n' "$risk" | fold -s -w 78 | sed 's/^/    /'
+                answer="$(choose_read 'On. Keep it on? Type yes to accept this, n to turn it off, Enter to decide later:')"
+                case "$answer" in
+                    [Nn]*) want=off ;;
+                    yes) want=on; args+=(--risk "$id:$version") ;;
+                    *) want=on ;;
+                esac
+            elif [ "$state" = on ]; then
                 answer="$(choose_read 'On. Keep it on? [Y/n]:')"
                 case "$answer" in [Nn]*) want=off ;; *) want=on ;; esac
             else

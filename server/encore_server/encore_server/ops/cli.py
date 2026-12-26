@@ -316,6 +316,8 @@ def _card_lines(found: list[dict[str, Any]]) -> list[str]:
             words,
             item["card"]["name"],
             item["cannot"] or item["card"]["line"],
+            # on, with a warning nobody accepted: the terminal shows it before asking to keep it
+            "1" if kind == "switch" and state == "on" and item["riskText"] and not item["riskAccepted"] else "",
         )
         lines.append("\x1f".join(str(f) for f in fields))
     return lines

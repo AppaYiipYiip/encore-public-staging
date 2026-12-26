@@ -334,6 +334,10 @@ button.quiet { border-color: transparent; color: var(--on-bg-muted); }
 .sum-row:first-child { border-top: 0; }
 .sum-row button { flex: none; white-space: nowrap; }
 dialog.sheet .risktext { white-space: pre-line; }
+/* a card that is on without anybody's yes: its warning stands under it */
+.pc-unread-wrap { display: flex; flex-direction: column; gap: 0.5rem; min-width: 0; }
+.pc-unread { border: 1px solid color-mix(in srgb, var(--warning) 55%, transparent); border-radius: 0.75rem; padding: 0.75rem 1rem; font-size: 0.875rem; }
+.pc-unread p { margin: 0 0 0.75rem; white-space: pre-line; }
 dialog.sheet .share-title { margin: 1rem 0 0; }
 dialog.sheet input[type="radio"] { width: 1.25rem; height: 1.25rem; accent-color: var(--accent); flex: none; margin: 0; }
 dialog.sheet .row.end { flex-wrap: wrap; }

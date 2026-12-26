@@ -197,3 +197,20 @@ def test_soulseek_chosen_with_the_installers_flag_is_set_up_by_the_real_command(
     assert code == 0, out
     assert chosen(server)["lossless"] == "runs" and chosen(server)["lyrics"] == "runs", out
     assert "You are sharing nothing." in out
+
+
+def accepted(tmp_path: Path, addon_id: str) -> int | None:
+    from encore_server.db import Database
+
+    return HostSettings(Database(tmp_path / "data" / "encore.db")).accepted_version(addon_id)
+
+
+def test_real_albums_already_on_shows_its_warning_and_only_a_typed_yes_accepts_it(server: Path) -> None:
+    code, out, _ = choose(server, answers="\n\n\n\n\n\n\n")  # Enter at every question
+    assert code == 0, out
+    assert out.index("written into the file on your disk") > out.index("Real albums"), "the warning, under its name"
+    assert accepted(server, "album-pass") is None and "album-pass" not in chosen(server), "Enter changes and records nothing"
+    code, out, _ = choose(server, answers="\n\n\nyes\n\n\n\n")
+    assert code == 0 and accepted(server, "album-pass") == 1, out
+    code, out, _ = choose(server, answers="\n\n\n\n\n\n\n")
+    assert "written into the file on your disk" not in out, "once accepted, it is not shown again"

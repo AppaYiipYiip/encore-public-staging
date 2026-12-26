@@ -25,6 +25,7 @@ from encore_server import refs
 from encore_server.api import create_app
 from encore_server.config import Settings
 from encore_server.helper import HelperAnswer
+from encore_server.host_settings import HostSettings
 from tests.conftest import FakeVerifier
 from tests.devtools import Browser, find_browser
 from tests.slskd_fake import KEY, FakeSlskd
@@ -794,3 +795,26 @@ def test_the_soulseek_card_asks_its_own_questions_and_switches_it_on_and_off(own
         browser.click(".wfoot button", "Save")
         browser.wait("document.body.innerText.includes('Saved.')")
         assert lossless.mode() == "off"
+
+
+def test_real_albums_already_on_shows_its_warning_on_its_card(own_server: tuple[Server, Any, Path]) -> None:
+    server, lossless, _ = own_server
+    store = HostSettings(lossless._db)  # noqa: SLF001
+    with Browser(EXECUTABLE) as browser:  # type: ignore[arg-type]
+        sign_in_page(browser, server, "marwa", "pw-marwa")
+        browser.wait("document.querySelector('.arail')")
+        browser.click(".arail button", "Features")
+        browser.wait("document.querySelector('[data-addon=album-pass]')")
+        assert browser.js("document.querySelector('[data-addon=album-pass]').getAttribute('aria-checked')") == "true"
+        assert "written into the file on your disk" in browser.text("[data-unread=album-pass]")
+        assert store.accepted_version("album-pass") is None
+        browser.click("[data-unread=album-pass] button", "Keep it on")
+        assert browser.js("document.querySelector('[data-unread=album-pass]')") is None
+        browser.click(".wfoot button", "Continue")
+        browser.click(".wfoot button", "Continue")
+        browser.wait("document.querySelector('.sum')")
+        browser.click(".wfoot button", "Save")
+        browser.wait("document.body.innerText.includes('Saved.')")
+        assert store.accepted_version("album-pass") == 1
+        browser.wait("document.querySelector('[data-addon=album-pass]')")
+        assert browser.js("document.querySelector('[data-unread=album-pass]')") is None, "accepted: not shown again"

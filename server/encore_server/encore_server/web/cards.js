@@ -132,7 +132,35 @@ export async function renderCards(root, { onDone, openPage = null, doneLabel = "
       el("span", { class: "pc-foot" }, el("span", { class: "knob", "aria-hidden": "true" }), el("span", {}, on ? "On" : "Off")),
     );
     button.addEventListener("click", () => toggle(item));
-    return button;
+    // on without anybody's yes (from before it was asked for): its warning stands under it, with the yes and the way to switch it off
+    if (!on || !item.riskText || item.riskAccepted || accepted.has(item.id) || item.id === SOULSEEK) return button;
+    const answer = (label, kind, run) => {
+      const b = el("button", { type: "button", class: kind }, label);
+      b.addEventListener("click", run);
+      return b;
+    };
+    return el(
+      "div",
+      { class: "pc-unread-wrap" },
+      button,
+      el(
+        "div",
+        { class: "pc-unread", "data-unread": item.id },
+        el("p", { class: "risktext" }, item.riskText),
+        el(
+          "div",
+          { class: "row end" },
+          answer("Turn it off", "small", () => {
+            set(item, false);
+            draw();
+          }),
+          answer("Keep it on", "small primary", () => {
+            accepted.set(item.id, item.riskTextVersion);
+            draw();
+          }),
+        ),
+      ),
+    );
   }
 
   // One cell per card that stands alone, with what needs it under it.
@@ -209,9 +237,10 @@ export async function renderCards(root, { onDone, openPage = null, doneLabel = "
     const states = {};
     const versions = {};
     for (const item of items()) {
-      if (!draft.has(item.id) || elsewhere(item) || item.id === SOULSEEK || wants(item) === isOn(item) || !parentsOn(item)) continue;
-      states[item.id] = wants(item) ? "runs" : "off";
-      if (wants(item) && accepted.has(item.id)) versions[item.id] = accepted.get(item.id);
+      if (elsewhere(item) || item.id === SOULSEEK || !parentsOn(item)) continue;
+      // the yes goes with it, also for one that was on already
+      if (accepted.has(item.id) && wants(item)) versions[item.id] = accepted.get(item.id);
+      if (draft.has(item.id) && wants(item) !== isOn(item)) states[item.id] = wants(item) ? "runs" : "off";
     }
     return { states, versions };
   }
