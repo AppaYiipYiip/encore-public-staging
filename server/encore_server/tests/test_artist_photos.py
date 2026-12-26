@@ -4,17 +4,31 @@ from __future__ import annotations
 
 import io
 import threading
+import time
 from pathlib import Path
 from typing import Any
 
+import pytest
 from fastapi.testclient import TestClient
 from PIL import Image
 
 from encore_server.artist_photos import NONE_AFTER_MS, PAGE, WAITING_AFTER_MS, ArtistPhotos, ArtistPhotoWorker
 from encore_server.db import Database
 from encore_server.deezer import LookupUnavailable
+from encore_server.scanner import LibraryLinker
 from tests.conftest import creds
-from tests.test_artist_finder import OTHER, PICTURE, Clock, database, kept, track
+from tests.test_artist_finder import OTHER, PICTURE, Clock, database, track
+from tests.test_artist_finder import kept as _kept
+from tests.test_scanner import FakeLibrary, entry
+
+#: Seconds: the server's own file and the catalogue's recording in these tests, unless a test says otherwise.
+LENGTH = 200
+
+
+def kept(db: Database, music: Path, artist: str, title: str) -> None:
+    _kept(db, music, artist, title)
+    with db.tx() as conn:
+        conn.execute("UPDATE song_ref SET duration_ms = ? WHERE title = ?", (LENGTH * 1000, title))
 
 
 def jpeg(side: int = 1000) -> bytes:
@@ -34,6 +48,7 @@ class Music:
 def hit(title: str, artist: str, ident: int, picture: str = PICTURE) -> dict[str, Any]:
     found = track(title, artist, picture)
     found["artist"]["id"] = ident
+    found["duration"] = LENGTH
     return found
 
 
@@ -70,6 +85,83 @@ def test_an_artist_whose_songs_prove_one_catalogue_artist_gets_its_photo_with_no
 
     state, photo = told(the)["ar-1"]
     assert state == "photo" and photo is not None and photo.startswith("ap_")
+
+
+@pytest.mark.parametrize("length", [LENGTH + 60, None])
+def test_one_title_alone_with_another_length_does_not_prove_a_face(tmp_path: Path, length: int | None) -> None:
+    db = database(tmp_path)
+    kept(db, tmp_path / "music", "Nora Vale", "Harbour Lights")
+    kept(db, tmp_path / "music", "Nora Vale", "Paper Boats")  # the catalogue knows nothing of it
+    stranger = {**hit("Harbour Lights", "Nora Vale", 7), "duration": length}
+    the = photos(tmp_path, db, Music(("ar-1", "Nora Vale")), Search({"Harbour Lights": [stranger]}))
+
+    the.run_once()
+
+    assert told(the).get("ar-1", ("waiting", None)) == ("waiting", None)
+
+
+def test_two_songs_that_agree_prove_the_artist_whatever_their_lengths(tmp_path: Path) -> None:
+    db = database(tmp_path)
+    kept(db, tmp_path / "music", "Nora Vale", "Harbour Lights")
+    kept(db, tmp_path / "music", "Nora Vale", "Paper Boats")
+    search = Search(
+        {title: [{**hit(title, "Nora Vale", 7), "duration": LENGTH + 60}] for title in ("Harbour Lights", "Paper Boats")}
+    )
+    the = photos(tmp_path, db, Music(("ar-1", "Nora Vale")), search)
+
+    the.run_once()
+
+    assert told(the)["ar-1"][0] == "photo"
+
+
+def test_an_artist_listed_before_their_songs_are_linked_is_settled_as_soon_as_they_are(tmp_path: Path) -> None:
+    db = database(tmp_path)
+    search = Search({"Harbour Lights": [hit("Harbour Lights", "Nora Vale", 7)]})
+    the = photos(tmp_path, db, Music(("ar-1", "Nora Vale")), search)
+    worker = ArtistPhotoWorker(the, first_s=0, idle_s=3600)
+    worker.start()
+    try:
+        time.sleep(0.3)  # its first pass: no song yet
+        kept(db, tmp_path / "music", "Nora Vale", "Harbour Lights")
+        worker.wake()  # what the library link does when it has linked songs
+        for _ in range(100):
+            if told(the):
+                break
+            time.sleep(0.05)
+    finally:
+        worker.stop()
+
+    assert told(the)["ar-1"][0] == "photo"
+
+
+def test_the_library_link_says_when_it_has_linked_songs(tmp_path: Path) -> None:
+    said: list[str] = []
+    library = FakeLibrary([])
+    linker = LibraryLinker(database(tmp_path), library, after=lambda: said.append("linked"))
+
+    linker.link_now()
+    assert said == [], "a music server with no song has linked nothing"
+    library.songs_ = [entry(1, title="Harbour Lights", artist="Nora Vale")]
+    linker.link_now()
+
+    assert said == ["linked"]
+
+
+def test_a_name_that_breaks_the_look_up_does_not_hold_up_the_others(tmp_path: Path) -> None:
+    db = database(tmp_path)
+    kept(db, tmp_path / "music", "Nora Vale", "Harbour Lights")
+    kept(db, tmp_path / "music", "Oren Pike", "Paper Boats")
+
+    def search(artist: str, title: str) -> list[dict[str, Any]]:
+        if artist == "Nora Vale":
+            raise ValueError("an answer nobody can read")
+        return [hit("Paper Boats", "Oren Pike", 9)]
+
+    the = photos(tmp_path, db, Music(("ar-1", "Nora Vale"), ("ar-2", "Oren Pike")), search)  # type: ignore[arg-type]
+
+    the.run_once()
+
+    assert told(the)["ar-2"][0] == "photo"
 
 
 def test_two_artists_of_one_name_get_no_photo(tmp_path: Path) -> None:

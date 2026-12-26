@@ -26,6 +26,32 @@ void main() {
   });
 
   for (final route in ['/search', '/library/artist/ar3']) {
+    testWidgets(
+        '$route shows the phone\'s own picture while the photo is being looked up',
+        (tester) async {
+      final app =
+          await pumpApp(tester, size: const Size(390, 1800), overrides: [
+        catalogueClientProvider.overrideWithValue(_NeverAnswers()),
+      ]);
+      await (app.db.update(app.db.artists)..where((a) => a.id.equals('ar3')))
+          .write(const ArtistsCompanion(
+              name: Value('Nora Vale'), coverArt: Value('own-pic')));
+      GoRouter.of(tester.element(find.byType(Scaffold).first)).go(route);
+      await settle(tester);
+      if (route == '/search') {
+        await tester.enterText(find.byType(TextField).first, 'Nora Vale');
+      }
+      await tester.pump(const Duration(seconds: 1));
+      await settle(tester);
+
+      expect(
+          find.byWidgetPredicate(
+              (w) => w is CoverArt && w.coverArtId == 'own-pic' && w.circular),
+          findsWidgets);
+      await closeApp(tester, app.db);
+      await tester.pump(const Duration(minutes: 1));
+    });
+
     testWidgets('$route shows no letter while the photo is being looked up',
         (tester) async {
       final app =

@@ -367,6 +367,7 @@ def create_app(
             scan_status=lambda: client.scan_status(quiet=True),
             every_s=settings.scan_every_min * 60.0,
             before=errands,
+            after=artist_photo_worker.wake if artist_photo_worker is not None else None,
         )
         if client.configured and settings.scan_every_min > 0
         else None

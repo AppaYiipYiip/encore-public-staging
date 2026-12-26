@@ -3,8 +3,9 @@
 Before this the app looked an artist's photo up when its page or search row was opened: a catalogue search and then the picture from another
 site, so the artist's first letter stood there while it did.
 
-**Who the artist is** is proved by the artist's own songs, as for [artist_finder]: a catalogue recording of that song credited to that name.
-Unlike there, **every** song asked about has to agree: when the catalogue lists two artists of this very name for them, there is no telling
+**Who the artist is** is proved by the artist's own songs, as for [artist_finder]: a catalogue recording of that song credited to that name. A
+title and a name alone are a stranger's often enough, and a stored face stays: the recording has to be as long as the server's own file, or a
+second song has to agree. Unlike there, **every** song asked about has to agree: when the catalogue lists two artists of this very name for them, there is no telling
 which face is right, and the artist is settled with **no photo**. A credit that only starts with the name ("X & The Band") counts only when
 no song is credited to the name itself.
 
@@ -34,12 +35,12 @@ from typing import Any, Protocol
 from PIL import Image
 
 from .artist_basis import is_performer
-from .artist_finder import LEADER_SONGS, SONGS_PER_ARTIST, _is_picture, _key, _own_songs, pick_artist_picture
+from .artist_finder import LEADER_SONGS, SONGS_PER_ARTIST, _is_picture, _key, _own_songs, _same_length, pick_artist_picture
 from .db import Database
 from .deezer import LookupUnavailable, search_tracks
 from .ids import now_ms
 from .keeper.covers import fetch_cover
-from .textnorm import is_unknown_artist, title_key
+from .textnorm import artist_parts, is_unknown_artist, title_key
 
 log = logging.getLogger("encore_server.artist_photos")
 
@@ -71,19 +72,23 @@ class PhotoReport:
     unavailable: bool = False
 
 
-def _same_name_ids(hits: list[dict[str, Any]], artist: str, title: str) -> set[str]:
-    """The catalogue artists of exactly this name that the catalogue lists this song under: two of them are namesakes."""
+def _credited(hits: list[dict[str, Any]], artist: str, title: str, duration_ms: int | None) -> dict[str, tuple[bool, bool]]:
+    """The catalogue artists this song is listed under as [artist]: by id, whether the name is exactly this one (else it only starts the credit),
+    and whether a recording of theirs is as long as the server's own file."""
     want_title, want_artist = title_key(title), _key(artist)
-    found: set[str] = set()
+    found: dict[str, tuple[bool, bool]] = {}
     for hit in hits:
         credited = hit.get("artist")
-        if (
-            isinstance(credited, dict)
-            and title_key(str(hit.get("title", ""))) == want_title
-            and _key(str(credited.get("name", ""))) == want_artist
-            and credited.get("id")
-        ):
-            found.add(str(credited["id"]))
+        if not isinstance(credited, dict) or not credited.get("id") or title_key(str(hit.get("title", ""))) != want_title:
+            continue
+        name = str(credited.get("name", ""))
+        exact = _key(name) == want_artist
+        parts = artist_parts(name)
+        if not exact and not (parts and _key(parts[0]) == want_artist):
+            continue
+        ident = str(credited["id"])
+        was_exact, was_long = found.get(ident, (False, False))
+        found[ident] = (was_exact or exact, was_long or _same_length(hit, duration_ms))
     return found
 
 
@@ -127,19 +132,23 @@ class ArtistPhotos:
             report.unavailable = True
             return report
         due = self._due(listed)
-        for index, (artist_id, name) in enumerate(due):
-            if index >= limit or self.stop.is_set():
+        for artist_id, name in due:
+            if report.asked >= limit or self.stop.is_set():
                 report.more = True
                 break
             try:
-                self._settle(artist_id, name)
+                asked = self._settle(artist_id, name)
             except LookupUnavailable as error:
                 log.info("the catalogue could not be asked (%s); the artist photos wait", error)
                 self._failed.add(artist_id)  # nothing is written: what was due stays due
                 report.unavailable = True
                 break
+            except Exception:  # noqa: BLE001 - one name that breaks a look-up must not stand in front of all the others
+                log.exception("settling one artist's photo failed; it waits behind the others")
+                self._failed.add(artist_id)
+                continue
             self._failed.discard(artist_id)
-            report.asked += 1
+            report.asked += 1 if asked else 0
         return report
 
     def _due(self, listed: list[tuple[str, str]]) -> list[tuple[str, str]]:
@@ -167,12 +176,16 @@ class ArtistPhotos:
         due.sort(key=lambda item: (item[1] in self._failed, item[0]))
         return [(artist_id, name) for _, artist_id, name in due]
 
-    def _settle(self, artist_id: str, name: str) -> None:
+    def _settle(self, artist_id: str, name: str) -> bool:
+        """Settles one artist; `False` when there was nothing to ask about."""
         with self._db.read() as conn:
             rows = _own_songs(conn, name)
+            known = conn.execute("SELECT 1 FROM artist_photo WHERE artist_id = ?", (artist_id,)).fetchone() is not None
         if not rows:
-            self._remember(artist_id, name, "waiting")  # no song of theirs is known yet: nothing to prove it with
-            return
+            # No song of theirs is linked yet (a new server): nothing is written, so that they are asked about as soon as there is one.
+            if known:
+                self._remember(artist_id, name, "waiting")
+            return False
         songs: list[tuple[str, int | None]] = []
         seen: set[str] = set()
         for row in rows:
@@ -183,15 +196,15 @@ class ArtistPhotos:
                 songs.append((title, row["duration_ms"]))
         proof = self._prove(name, songs)
         if proof is None:
-            return  # the server is stopping: nothing half asked is written
+            return True  # the server is stopping: nothing half asked is written
         state, url = proof
         if url is None:
             self._remember(artist_id, name, state)
-            return
+            return True
         data = self._fetch(url)
         if data is None or not _is_picture(data):
             self._not_kept(artist_id, name)
-            return
+            return True
         photo_id = PREFIX + hashlib.sha256(data).hexdigest()[:24]
         try:
             self._folder.mkdir(parents=True, exist_ok=True)
@@ -201,8 +214,9 @@ class ArtistPhotos:
         except OSError as error:
             log.warning("an artist photo could not be written: %s", type(error).__name__)
             self._not_kept(artist_id, name)
-            return
+            return True
         self._remember(artist_id, name, "photo", photo_id)
+        return True
 
     def _not_kept(self, artist_id: str, name: str) -> None:
         """The proved picture could not be had. A photo the phones already have is not taken from them for that."""
@@ -216,6 +230,8 @@ class ArtistPhotos:
     def _prove(self, name: str, songs: list[tuple[str, int | None]]) -> tuple[str, str | None] | None:
         """What the songs say of [name]: `("photo", address)`, `("none", None)`, `("unproven", None)`, or `None` when told to stop."""
         named: set[str] = set()  # catalogue artists of exactly this name
+        agreeing: dict[str, int] = {}  # by catalogue artist: the songs listed under them
+        same_length: set[str] = set()  # those with a recording as long as the server's own file
         urls: dict[str, str] = {}  # by catalogue artist: those a song proves
         led: dict[str, int] = {}  # a group named after its leader needs [LEADER_SONGS] songs
         for index, (title, duration_ms) in enumerate(songs):
@@ -224,7 +240,12 @@ class ArtistPhotos:
             if self.stop.is_set():
                 return None
             hits = self._search(name, title)
-            named |= _same_name_ids(hits, name, title)
+            for ident, (exact, long) in _credited(hits, name, title, duration_ms).items():
+                agreeing[ident] = agreeing.get(ident, 0) + 1
+                if exact:
+                    named.add(ident)
+                if long:
+                    same_length.add(ident)
             found = pick_artist_picture(hits, artist=name, title=title, duration_ms=duration_ms)
             if found is None:
                 continue
@@ -233,11 +254,22 @@ class ArtistPhotos:
             else:
                 urls[found.source_id] = found.url
         self.stop.wait(self._pause)
+
+        def proven(ident: str) -> bool:
+            return ident in same_length or agreeing.get(ident, 0) >= 2
+
         if named:
             # The name itself is listed: only that artist's picture will do, and two of the name cannot be told apart.
-            url = urls.get(next(iter(named))) if len(named) == 1 else None
+            if len(named) > 1:
+                return "none", None
+            only = next(iter(named))
+            if not proven(only):
+                return "unproven", None
+            url = urls.get(only)
             return ("photo", url) if url else ("none", None)
-        proved = list(urls.values()) or [url for url, count in led.items() if count >= LEADER_SONGS]
+        proved = [url for ident, url in urls.items() if proven(ident)] or [
+            url for url, count in led.items() if count >= LEADER_SONGS
+        ]
         if len(proved) == 1:
             return "photo", proved[0]
         return ("none" if proved else "unproven"), None
@@ -308,13 +340,19 @@ class ArtistPhotoWorker:
         self._busy = busy_s
         self._idle = idle_s
         self._thread: threading.Thread | None = None
+        self._wake = threading.Event()
 
     def start(self) -> None:
         self._thread = threading.Thread(target=self._loop, name="artist-photos", daemon=True)
         self._thread.start()
 
+    def wake(self) -> None:
+        """Songs were linked: the artists that had none are asked about now."""
+        self._wake.set()
+
     def ask_to_stop(self) -> None:
         self._photos.stop.set()
+        self._wake.set()
 
     def stop(self, timeout: float = 5.0) -> None:
         """Ends the loop and waits for it: it asks the catalogue and writes the database, which are closed after."""
@@ -324,7 +362,11 @@ class ArtistPhotoWorker:
 
     def _loop(self) -> None:
         wait = self._first
-        while not self._photos.stop.wait(wait):
+        while True:
+            self._wake.wait(wait)
+            self._wake.clear()
+            if self._photos.stop.is_set():
+                return
             try:
                 report = self._photos.run_once()
             except Exception:  # noqa: BLE001 - a locked database is not the end of the worker
