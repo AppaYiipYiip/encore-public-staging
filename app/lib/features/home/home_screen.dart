@@ -27,6 +27,8 @@ import '../news/news_providers.dart';
 import '../people/friends_shelf.dart';
 import '../people/people_providers.dart';
 import '../providers.dart';
+import '../recs/recs_home.dart';
+import '../recs/recs_providers.dart';
 import '../settings/settings_controller.dart';
 
 /// Home (docs/06-ux-spec.md 4.1): greeting, quick access grid, shelves.
@@ -77,6 +79,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     // Friends who chose to share (needs the network; absent when the server
     // has no such service). Never blocks the rest of Home.
     final friends = ref.watch(friendsProvider).value ?? const [];
+    // "Made for you": there only on a server with the feature, and never waited for.
+    final recs = ref.watch(recsHomeProvider).value;
 
     // Home is this person's: other accounts' playlists never appear here, and
     // what everybody added to the shared server is kept apart from what comes
@@ -142,11 +146,16 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               const SliverToBoxAdapter(child: _PlaysOfflineShelf()),
             if (_chip == null) const SliverToBoxAdapter(child: _YearCard()),
             if (_chip == null) ...friendsShelf(context, friends),
+            if (_chip == null && recs != null) ...recsShelves(context, recs),
             if (showAlbums && recent.isNotEmpty)
               ..._shelf(context, 'Jump back in', recent.length,
                   (c, i) => _AlbumCard(album: recent[i])),
             if (showPlaylists && smart.isNotEmpty)
-              ..._shelf(context, 'Made for you', smart.length,
+              ..._shelf(
+                  context,
+                  // The server's own suggestions carry that name where it has them.
+                  recs == null ? 'Made for you' : 'Smart playlists',
+                  smart.length,
                   (c, i) => _PlaylistCard(playlist: smart[i])),
             if (showAlbums && fromMyArtists.isNotEmpty)
               ..._shelf(
