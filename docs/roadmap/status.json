@@ -489,5 +489,11 @@
   "evidence": "PR #339: cards from heard time; domain and screen tests pass; not walked on a phone",
   "at": "2026-12-26T18:09:35Z",
   "by": "agent"
+ },
+ "N-26": {
+  "state": "built",
+  "evidence": "PR: new imports drop with-Lyrics decorations; stored songs with no artist_basis are rewritten only when the title names the performer; likes playlists and history stay; cached no-lyrics dropped; undo table and database copy; tests with made-up names; not walked",
+  "at": "2026-12-26T21:24:42Z",
+  "by": "Grok 4.7"
  }
 }
