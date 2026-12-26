@@ -6,6 +6,7 @@ User-visible changes, newest first. One line per change, in plain words.
 
 Everything below is built and tested but **not yet walked on a phone** (`docs/tasks/RELEASE-CANDIDATE.md`, the definition of pass); nothing here is released.
 
+* **Your music can be copied to a second disk, and your server moved to another computer.** Pick the folder once on the computer (`sudo encore music-backup to FOLDER`), then copy with a button on the Backups page or `sudo encore music-backup`; nothing is ever deleted there and a newer file is left alone. For a move, `sudo encore move pack` (or the button) puts the music and a locked backup into that folder, and `sudo encore move restore FOLDER` on the new computer puts both back. (Server; built, not tried on two real computers.)
 * **Your server now marks artists reported as AI**, in search and on songs, with who says so, and each person can switch on "No AI music" to keep them out of radio and mixes. It starts with a short, checked list; no label does not mean a person made the music. The phone screens come later: nothing new shows in the app yet. (Server; built, not walked.)
 * **Pressing Next many times no longer asks for every song you pass.** The screen follows each press at once; only the song you stop on is loaded, about half a second after the last press. A single Next is as quick as before.
 * **Your server now carries the JavaScript engine that YouTube asks for**, so fetching songs no longer depends on the one way in that works without it. A song that needs an age check still says so. (Server; built, not walked.)

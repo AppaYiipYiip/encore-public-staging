@@ -90,6 +90,10 @@ encore logs                    what the server says (Ctrl-C to stop)
 encore update                  the newest version (a backup is made first)
 encore backup                  a copy of your accounts, playlists and likes, now (also made every night)
 encore restore FILE            put such a copy back (it asks for the backup key you saved; what is there now is set aside, not deleted); you type  restore  to confirm, or add --yes in a script, and --key-file FILE when no terminal can ask for the key
+encore music-backup to FOLDER  pick where a copy of your music goes (a second disk)
+encore music-backup            copy new and changed music there (nothing is ever deleted)
+encore move pack [FOLDER]      moving: your music and a locked backup, into that folder
+encore move restore FOLDER     on the new computer, after installing Encore there
 encore uninstall               remove Encore; your music and Encore's data stay
 encore uninstall --everything  remove Encore's data too (never your music); --yes in a script
 ```

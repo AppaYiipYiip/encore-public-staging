@@ -9,6 +9,7 @@ import pytest
 from encore_server.backup import new_key
 from tests.test_deploy_flow import KEY_A, KEY_B, Install, marker_of, msys
 from tests.test_deploy_scripts import BASH
+from tests.test_helper_session import TOKEN, Rig
 
 pytestmark = pytest.mark.skipif(BASH is None, reason="needs bash")
 
@@ -44,7 +45,9 @@ def test_a_packed_server_moves_with_its_music_and_its_own_settings_but_not_the_o
     assert new.setting("ENCORE_PORT") == "4600" and new.setting("ENCORE_MUSIC_DIR") == msys(new_music)
     assert new.setting("ENCORE_AWAY_URL") is None
     calls = new.calls()
-    assert calls.index("tool:music-copy") < next(i for i, c in enumerate(calls) if c.startswith("docker:compose") and c.endswith(" stop"))
+    assert calls.index("tool:--from") < next(
+        i for i, c in enumerate(calls) if c.startswith("docker:compose") and c.endswith(" stop")
+    )
 
 
 def test_a_server_whose_backups_are_not_locked_is_not_packed_and_a_place_inside_the_music_is_refused(tmp_path: Path) -> None:
@@ -58,3 +61,16 @@ def test_a_server_whose_backups_are_not_locked_is_not_packed_and_a_place_inside_
     assert list(disk.iterdir()) == []
     assert install.encore("music-backup", "to", msys(inside)).returncode != 0
     assert list(inside.iterdir()) == []
+
+
+def test_a_page_can_start_the_copy_only_into_the_place_picked_at_the_computer(tmp_path: Path) -> None:
+    rig = Rig(tmp_path)
+    music, disk = tmp_path / "music", tmp_path / "disk"
+    music.mkdir()
+    disk.mkdir()
+    rig.install.put_setting("ENCORE_MUSIC_DIR", msys(music))
+    assert "failed: " in rig.ask(f"{TOKEN} music.copy\n").stdout
+    assert rig.run_log.read_text(encoding="utf-8") == ""
+    assert rig.install.encore("music-backup", "to", msys(disk)).returncode == 0
+    assert "done: " in rig.ask(f"{TOKEN} music.copy\n").stdout
+    assert rig.run_log.read_text(encoding="utf-8").split()[-1] == "music-backup"

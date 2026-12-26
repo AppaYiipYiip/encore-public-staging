@@ -17,7 +17,9 @@ from pathlib import Path
 from .config import Settings
 
 #: The whole list (docs/36 section 3). Restore and update are not here on purpose.
-ACTIONS = frozenset({"status", "backup.make", "backup.list", "away.status", "away.on", "away.off", "restart", "music.copy", "move.pack"})
+ACTIONS = frozenset(
+    {"status", "backup.make", "backup.list", "away.status", "away.on", "away.off", "restart", "music.copy", "move.pack"}
+)
 MAX_ANSWER_BYTES = 64 * 1024
 #: A change may take longer than a read (a backup of a big library); each stays under the helper session's own limit of 300 seconds.
 TIMEOUTS = {"backup.make": 240.0}

@@ -13,6 +13,7 @@ library into that would fill the system disk.
 from __future__ import annotations
 
 import argparse
+import contextlib
 import errno
 import os
 import shutil
@@ -121,12 +122,12 @@ def copy_tree(source: Path, target: Path, *, need_marker: bool = False) -> Resul
             os.utime(part, ns=(info.st_atime_ns, info.st_mtime_ns))
             os.replace(part, there)
         except OSError as error:
-            try:
+            with contextlib.suppress(OSError):
                 part.unlink(missing_ok=True)
-            except OSError:
-                pass
             if error.errno == errno.ENOSPC:
-                raise CopyError("The disk for the copy is full. What was copied is kept; free some room and run it again.") from error
+                raise CopyError(
+                    "The disk for the copy is full. What was copied is kept; free some room and run it again."
+                ) from error
             result.failed += 1
             continue
         result.copied += 1

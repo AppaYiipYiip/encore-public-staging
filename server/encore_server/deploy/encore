@@ -820,7 +820,7 @@ copy_words() {
 music_to_place() {
     local place="$1" from said
     from="$(music_dir)"
-    [ -d "$from" ] || die "The music folder $from is not there."
+    [ -d "$from" ] || { record_music failed "The music folder $from is not there."; die "The music folder $from is not there."; }
     # the marker is in the place itself, so the whole place is mounted and Music/ is made inside it
     [ -f "$place/$PLACE_MARK" ] || die "The folder $place is not there (is the disk plugged in?)."
     mkdir -p "$place/Music"
@@ -881,12 +881,15 @@ move_pack() {
         ok "Music: $(copy_words)"
     fi
     # The databases last, so that what happened while the music was copied is in them.
-    said="$( (UPDATE_BACKUP_NAME=1 cmd_backup --quiet) 2>&1)" || die "$(helper_message "$said")"
+    # what the admin pages show is about the whole pack: not done until the backup is in the folder too
+    record_music failed "The music was copied, but the backup is not in the folder yet."
+    said="$( (UPDATE_BACKUP_NAME=1 cmd_backup --quiet) 2>&1)" || { record_music failed "No backup could be made: $(helper_message "$said")"; die "$(helper_message "$said")"; }
     archive="$(printf '%s\n' "$said" | sed -n 's/^archive=//p' | tail -1)"
     case "$archive" in *.age) ;; *) die "The backup was not locked, so it was not copied." ;; esac
     name="$(basename "$archive")"
     mkdir -p "$PLACE/Backup"
     { cp -- "$archive" "$PLACE/Backup/$name.part" && mv -- "$PLACE/Backup/$name.part" "$PLACE/Backup/$name"; } || die "The backup could not be copied into $PLACE/Backup."
+    record_music ok "Packed for a move: the backup is in the folder$([ "$music" = 1 ] && printf ' and the music too')."
     ok "Packed in $PLACE"
     note "On the new computer: install Encore, plug this in, then:  sudo encore move restore THE-FOLDER   (have your backup key ready)."
     note "What happens on this server from now on does not move. Stop it (sudo encore stop) before the new one is used."
