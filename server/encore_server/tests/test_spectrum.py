@@ -64,3 +64,7 @@ def test_one_bright_part_keeps_a_whole_song_from_being_called_lossy(full: list[i
 def test_silence_and_very_short_sound_are_not_judged() -> None:
     assert spectrum.verdict_of_samples([0] * spectrum.RATE * 4) == "unsure"
     assert spectrum.verdict_of_samples([1000] * 100) == "unsure"
+
+
+def test_a_recording_with_next_to_no_treble_is_not_judged() -> None:
+    assert spectrum.verdict_of_samples(made(lambda f: 1.0 if f < 3000 else 0.0)) == "unsure"

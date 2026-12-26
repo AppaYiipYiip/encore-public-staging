@@ -51,13 +51,15 @@ step "the image of this change"
 docker build -q -t "$IMAGE:ci" "$SERVER" >/dev/null
 
 step "the install's compose file, on a network with no way out"
-mkdir -p "$D/music/Library/Album" "$D/music/Own"
+mkdir -p "$D/music/Library/Album" "$D/music/Own" "$D/music/Encore/Kept"
 # Three kinds of file, to see what a share of each kind counts: music, a picture and a text file
 head -c 4096 /dev/urandom >"$D/music/Library/Album/one.flac"
 head -c 4096 /dev/urandom >"$D/music/Library/Album/two.mp3"
 head -c 4096 /dev/urandom >"$D/music/Library/Album/cover.jpg"
 head -c 4096 /dev/urandom >"$D/music/Library/Album/notes.txt"
 head -c 4096 /dev/urandom >"$D/music/Own/mine.flac"
+# a song Encore kept from elsewhere: "only the songs from Soulseek" must not offer it
+head -c 4096 /dev/urandom >"$D/music/Encore/Kept/kept.flac"
 chmod -R a+rX "$D"
 cp "$SERVER/deploy/compose.yaml" "$D/compose.yaml"
 cat >"$D/.env" <<EOF
@@ -125,6 +127,9 @@ in_slskd 'echo shared >/app/downloads/probe.txt'
 ok "Encore reads what slskd downloads"
 if in_slskd 'touch /music/x' 2>/dev/null; then fail "slskd can write the music folder"; fi
 ok "the music folder is read-only for slskd"
+
+step "each of the four sharing answers, and the true count of files"
+probe shares
 
 step "a name that is refused, and an account signed in elsewhere"
 probe refused

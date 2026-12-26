@@ -12,6 +12,7 @@ from pathlib import Path
 import pytest
 
 from encore_server import refs
+from encore_server.addons.lossless import ADDON
 from encore_server.host_settings import HostSettings, addon_key
 from encore_server.lossless.verify import Refused, Wanted, verify
 from encore_server.scanner import link_library
@@ -135,7 +136,7 @@ def test_a_lossless_copy_is_added_beside_the_original_and_the_music_server_lists
     slskd.shares("peer-one", f"m\\{artist}\\{TITLE}.flac", peer.read_bytes())
     lossless = rig.svc.lossless
     lossless._slskd, lossless._downloads = slskd.client, downloads  # noqa: SLF001 - the fake in slskd's place
-    lossless.connect("http://slskd.invalid:5030", KEY, by="command")
+    lossless.connect("http://slskd.invalid:5030", KEY, by="command", risk_version=ADDON.risk_text_version)
     HostSettings(rig.svc.db).put(addon_key("lossless"), "yours", "command")
 
     lossless.want(ref_id, by="command")
@@ -147,7 +148,7 @@ def test_a_lossless_copy_is_added_beside_the_original_and_the_music_server_lists
         scan_and_wait(rig.svc.music)
     assert state["state"] == "done", state
 
-    placed = [path for path in (MUSIC / "Encore").rglob("*.flac") if artist in str(path)]
+    placed = [path for path in (MUSIC / "Encore" / "From Soulseek").rglob("*.flac") if artist in str(path)]
     assert len(placed) == 1 and original.read_bytes() == before, "added beside, the original untouched"
     with rig.svc.db.read() as conn:
         ref = refs.get_ref(conn, ref_id)

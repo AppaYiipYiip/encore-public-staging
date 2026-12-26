@@ -51,6 +51,33 @@ def slskd(method: str, path: str, key: str | None = None, body: Any = None) -> h
     return httpx.request(method, SLSKD + path, json=body, headers=headers, timeout=20)
 
 
+def options() -> dict[str, Any]:
+    """slskd's settings as it runs them, asked with the web sign-in Encore made (only an administrator may, and Encore's key is not one)."""
+    web = config()["web"]["authentication"]
+    session = httpx.post(f"{SLSKD}/session", json={"username": web["username"], "password": web["password"]}, timeout=20)
+    session.raise_for_status()
+    answer = httpx.get(f"{SLSKD}/options", headers={"Authorization": f"Bearer {session.json()['token']}"}, timeout=20)
+    answer.raise_for_status()
+    return answer.json()
+
+
+def wait_shared(files: int, seconds: float = 90) -> None:
+    """slskd has looked through what it shares and counts exactly [files] files."""
+    deadline = time.monotonic() + seconds
+    seen: object = None
+    while time.monotonic() < deadline:
+        try:
+            seen = slskd("GET", "/application").json()["shares"]
+            if seen["ready"] and not seen["scanning"] and seen["files"] == files:
+                print(f"  ok: slskd shares {files} files")
+                return
+        except Exception as error:  # noqa: BLE001 - it is being started again
+            seen = type(error).__name__
+        time.sleep(2)
+    dump()
+    raise SystemExit(f"FAILED: never {files} shared files: {seen}")
+
+
 def wait_state(wanted: str, seconds: float = 90) -> dict[str, Any]:
     deadline = time.monotonic() + seconds
     last: dict[str, Any] = {}
@@ -109,12 +136,29 @@ def main(step: str) -> None:
         web = config()["web"]["authentication"]
         ours = httpx.post(f"{SLSKD}/session", json={"username": web["username"], "password": web["password"]}, timeout=20)
         check("the made web sign-in works", ours.status_code == 200)
-        options = slskd("GET", "/options").json()
-        check("nothing is shared", not options["shares"]["directories"])
-        check("two uploads at once", options["transfers"]["upload"]["slots"] == 2)
-        check("500 KiB/s in all", options["transfers"]["upload"]["speedLimit"] == 500)
-        check("the download folder", options["directories"]["downloads"] == "/app/downloads")
-        check("no look for a newer version", options["flags"]["noVersionCheck"] is True)
+        running = options()
+        check("nothing is shared", not running["shares"]["directories"])
+        check("two uploads at once", running["transfers"]["upload"]["slots"] == 2)
+        check("500 KiB/s in all", running["transfers"]["upload"]["speedLimit"] == 500)
+        check("the download folder", running["directories"]["downloads"] == "/app/downloads")
+        check("no look for a newer version", running["flags"]["noVersionCheck"] is True)
+        check("the key may not read the settings", slskd("GET", "/options").status_code == 403)
+    elif step == "shares":
+        wait_shared(0)
+        # each answer, and the files slskd then offers: the pictures and text files beside the songs are never among them
+        for share, folder, files in (("downloads", None, 0), ("folder", "Own", 1), ("library", None, 4), ("nothing", None, 0)):
+            answer = encore("POST", "/admin/soulseek/share", {"share": share, "folder": folder})
+            check(f"share={share} is accepted ({answer.status_code} {answer.text[:200]})", answer.status_code == 200)
+            time.sleep(6)  # the program is started again with the new settings
+            wait_shared(files)
+            expected = {
+                "downloads": ["/music/Encore/From Soulseek"],
+                "folder": ["/music/Own"],
+                "library": ["/music"],
+                "nothing": [],
+            }[share]
+            check(f"slskd shares exactly {expected}", options()["shares"]["directories"] == expected)
+        wait_state("connected")
     elif step == "refused":
         setup("nothing", "taken-name", "a-password")
         wait_state("refused")

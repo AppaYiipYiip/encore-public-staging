@@ -34,7 +34,7 @@ _HEAR_TO_HZ = 21_500.0
 #: A stretch quieter than this (root mean square of 16-bit samples) says nothing about what is cut away.
 _QUIET = 300.0
 #: How far under the middle frequencies (10 to 14 kHz) the sound above a ceiling must be to count as nothing.
-_NOTHING_DB, _EDGE_DB, _HEARD_DB = 45.0, 30.0, 30.0
+_NOTHING_DB, _EDGE_DB, _HEARD_DB, _DULL_DB = 45.0, 30.0, 30.0, 60.0
 
 _HANN = [0.5 - 0.5 * math.cos(2 * math.pi * n / (SIZE - 1)) for n in range(SIZE)]
 _TWIDDLES = [cmath.exp(-2j * math.pi * k / SIZE) for k in range(SIZE // 2)]
@@ -104,6 +104,8 @@ def verdict_of_samples(samples: Sequence[int]) -> str:
     reach = [_db(sorted(bands[b] for bands in loud)[int(len(loud) * 0.95)]) for b in range(len(loud[0]))]
     middle = sorted(reach[_band(10_000) : _band(14_000)])
     reference = middle[len(middle) // 2]
+    if reference < max(reach) - _DULL_DB:
+        return "unsure"  # next to nothing up there to begin with: no ceiling could be told apart
     heard = [b for b in range(_band(14_000), len(reach)) if reach[b] > reference - _HEARD_DB]
     if not heard:
         return "unsure"
