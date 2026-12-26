@@ -21,6 +21,10 @@ WORK="$(mktemp -d)"
 PASSWORD="correct horse battery"
 
 dump() {
+    docker version --format 'docker {{.Server.Version}}' 2>/dev/null || true
+    docker info --format 'storage {{.Driver}}' 2>/dev/null || true
+    echo "can the running program be kept under another name (the way back):"
+    docker tag "$(docker inspect --format '{{.Image}}' "$(docker compose --project-directory "$DIR" ps -q encore-server)" 2>/dev/null)" "$IMAGE:diagnosis" 2>&1 && echo yes || true
     tail -n 40 /var/log/encore-install.log 2>/dev/null || true
     docker ps -a 2>/dev/null || true
     [ ! -f "$DIR/compose.yaml" ] || docker compose --project-directory "$DIR" logs --tail 40 2>/dev/null || true
@@ -39,9 +43,13 @@ signs_in() {
         -d "$(jq -nc --arg p "$PASSWORD" '{username:"riley",password:$p,deviceName:"ci",deviceKind:"phone"}')" | jq -e '.person.role == "owner"' >/dev/null
 }
 dc() { docker compose --project-directory "$DIR" "$@"; }
-publish() { # publish SERVER_FOLDER: its image becomes what the tag names
+publish() { # publish SERVER_FOLDER: its image is what the registry holds under the tag
+    local before
+    before="$(docker image inspect --format '{{.Id}}' "$IMAGE:$TAG" 2>/dev/null || true)"
     docker build -q -t "$IMAGE:$TAG" "$1" >/dev/null
     docker push -q "$IMAGE:$TAG" >/dev/null
+    # as on a Host's computer: the new version is out there, and here the tag still names what was installed, until the update pulls it
+    [ -z "$before" ] || docker tag "$before" "$IMAGE:$TAG"
 }
 broken() { # a copy of this change whose Soulseek program is an image that does not exist
     rm -rf "$WORK/broken"
