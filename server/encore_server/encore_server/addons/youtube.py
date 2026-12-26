@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from .model import OFF, RUNS, YOURS, AddOn, switch  # noqa: F401
+from .model import OFF, RUNS, YOURS, AddOn, Card, switch  # noqa: F401
 
 ADDON = AddOn(
     id="youtube",
@@ -12,4 +12,5 @@ ADDON = AddOn(
     default=RUNS,
     running=switch("youtube"),
     setting="youtube",
+    card=Card(name='Songs from YouTube', line="Plays songs you don't have, and keeps the ones somebody saves.", icon='play', page=1, order=1),
 )

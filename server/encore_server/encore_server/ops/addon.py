@@ -2,9 +2,11 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
+from pathlib import Path
 from typing import Any
 
+from .. import host_status
 from ..addons import ADDONS, OFF, RUNS, AddOn, by_id
 from ..db import Database
 from ..errors import ApiError
@@ -35,12 +37,85 @@ def describe(addon: AddOn, running_of: Running, chosen: dict[str, str]) -> dict[
         "needs": list(addon.needs),
         "riskText": addon.risk_text,
         "riskTextVersion": addon.risk_text_version if addon.risk_text else None,
+        "card": _card(addon),
     }
 
 
-def list_addons(db: Database, running_of: Running) -> list[dict[str, Any]]:
+def _card(addon: AddOn) -> dict[str, Any] | None:
+    card = addon.card
+    if card is None or addon.planned:
+        return None
+    return {"name": card.name, "line": card.line, "icon": card.icon, "page": card.page, "order": card.order, "folded": card.folded}
+
+
+def list_addons(db: Database, running_of: Running, data_dir: Path | None = None) -> list[dict[str, Any]]:
     chosen = HostSettings(db).addon_states()
-    return [describe(a, running_of, chosen) for a in ADDONS]
+    found = [describe(a, running_of, chosen) for a in ADDONS]
+    if data_dir is not None:
+        _say_what_the_computer_says(found, data_dir)
+    return found
+
+
+def _say_what_the_computer_says(found: list[dict[str, Any]], data_dir: Path) -> None:
+    """The nightly backup is switched on the computer, out of this server's sight: what the computer last wrote is the only truth. None: it has not said."""
+    status = host_status.read(data_dir)
+    nightly = status.nightly_backup if status is not None else None
+    for item in found:
+        if item["id"] == "backups":
+            item["state"] = item["running"] = None if nightly is None else (RUNS if nightly else OFF)
+
+
+def choose(
+    db: Database,
+    running_of: Running,
+    states: Mapping[str, object],
+    *,
+    by: str,
+    risk_text_versions: Mapping[str, object] | None = None,
+) -> None:
+    """Several switches at once (the cards): the final combination is checked, then all of it is stored or none. What needs an add-on that ends up off is switched off
+    with it. Only the add-ons the server reads when it starts are chosen here: a live one and a host-managed one have their own doors."""
+    versions = risk_text_versions or {}
+    chosen = HostSettings(db).addon_states()
+    final = {a.id: describe(a, running_of, chosen)["state"] for a in ADDONS}
+    for addon_id, state in states.items():
+        addon = by_id(addon_id)
+        if addon is None:
+            raise ApiError("not_found", "There is no such add-on.")
+        if addon.setting is None or addon.planned or addon.host_managed:
+            raise ApiError("conflict", f"{addon.title} is not switched here.")
+        if not isinstance(state, str) or state not in addon.states:
+            raise ApiError("validation", f"{addon.title} can be: {', '.join(addon.states)}.")
+    before = dict(final)
+    final.update({k: str(v) for k, v in states.items()})
+    changes = {k: str(v) for k, v in states.items()}
+    moved = True
+    while moved:
+        moved = False
+        for addon in ADDONS:
+            off = [need for need in addon.needs if final[need] == OFF]
+            if not off or final[addon.id] == OFF:
+                continue
+            if states.get(addon.id) == RUNS and before[addon.id] == OFF:
+                needed = by_id(off[0])
+                raise ApiError(
+                    "conflict",
+                    f"Turn on “{needed.title if needed else off[0]}” first: {addon.title} needs it.",
+                    details={"needs": off[0]},
+                )
+            final[addon.id] = changes[addon.id] = OFF
+            moved = True
+    for addon_id, state in changes.items():
+        addon = by_id(addon_id)
+        assert addon is not None
+        if state != OFF and before[addon_id] == OFF and addon.risk_text and versions.get(addon_id) != addon.risk_text_version:
+            raise ApiError(
+                "validation",
+                f"Read the warning for “{addon.title}” before switching it on.",
+                details={"riskText": addon.risk_text, "riskTextVersion": addon.risk_text_version, "addon": addon_id},
+            )
+    if changes:
+        HostSettings(db).put_many({addon_key(k): v for k, v in changes.items()}, by)
 
 
 def set_state(
@@ -86,4 +161,4 @@ def set_state(
     return describe(addon, running_of, chosen)
 
 
-__all__ = ["RUNS", "describe", "list_addons", "set_state"]
+__all__ = ["RUNS", "choose", "describe", "list_addons", "set_state"]

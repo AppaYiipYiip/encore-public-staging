@@ -17,7 +17,7 @@ def _nothing_may_start(monkeypatch: pytest.MonkeyPatch) -> None:
     def boom(*args: Any, **kwargs: Any) -> None:
         raise AssertionError("the server was started")
 
-    monkeypatch.setattr(entry.uvicorn, "run", boom)
+    monkeypatch.setattr(entry, "_serve", boom)
     monkeypatch.setattr(entry, "create_app", boom)
     monkeypatch.setattr(entry.Settings, "from_env", boom)
 
@@ -57,7 +57,11 @@ def test_the_server_is_run_with_a_stop_that_ends_inside_dockers_grace(monkeypatc
     fixed at their source (tests/test_graceful_stop.py); this is the bound for whatever else could hold a stop."""
     seen: dict[str, Any] = {}
     settings = entry.Settings(data_dir=tmp_path, youtube=False, auto_tools=False)
-    monkeypatch.setattr(entry.uvicorn, "run", lambda app, **kwargs: seen.update(kwargs))
+    def run(server: Any) -> None:
+        seen.update(vars(server.config))
+        server.started = True
+
+    monkeypatch.setattr(entry._Server, "run", run)
     monkeypatch.setattr(entry, "create_app", lambda settings, **kwargs: object())
     monkeypatch.setattr(entry.Settings, "from_env", staticmethod(lambda: settings))
 
@@ -65,3 +69,20 @@ def test_the_server_is_run_with_a_stop_that_ends_inside_dockers_grace(monkeypatc
 
     assert 0 < seen["timeout_graceful_shutdown"] < 10
     assert seen["ws_max_size"] <= 64 * 1024, "what a device sends on the live channel is tiny"
+
+
+@pytest.mark.parametrize(("outside", "again"), [(False, True), (True, False)])
+def test_a_server_starts_over_only_when_it_asked_and_nobody_stopped_it(
+    monkeypatch: pytest.MonkeyPatch, outside: bool, again: bool
+) -> None:
+    """A `docker stop` that arrives while the server is starting over must stop it, not be answered with a new start."""
+
+    def run(server: Any) -> None:
+        server.started = True
+        server.ask_restart()
+        if outside:
+            server.handle_exit(15, None)
+
+    monkeypatch.setattr(entry._Server, "run", run)
+
+    assert entry._serve(object(), entry.Settings(youtube=False)) is again

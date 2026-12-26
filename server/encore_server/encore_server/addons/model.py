@@ -15,6 +15,23 @@ STATES = (RUNS, YOURS, OFF)
 
 
 @dataclass(frozen=True)
+class Card:
+    """How an add-on is offered as a card someone switches on or off (first run, the admin page, the terminal's question list). An add-on that the Host switches and
+    that needs another (`needs`) is shown under it, and only while that one is on."""
+
+    name: str
+    #: one line under the name
+    line: str
+    #: a picture of `web/dom.js`
+    icon: str
+    #: 1: where songs come from; 2: how the server is used
+    page: int
+    order: int
+    #: folded away "for people who run servers"
+    folded: bool = False
+
+
+@dataclass(frozen=True)
 class AddOn:
     #: kebab-case, never reused
     id: str
@@ -43,6 +60,8 @@ class AddOn:
     live: bool = False
     #: why it cannot be switched on yet (a sentence), or None: asked with the database, so that the page and the command say the same
     ready: Callable[[Database], str | None] | None = None
+    #: None: never offered as a card (the music server is a basic choice, not a card)
+    card: Card | None = None
 
 
 def switch(setting: str) -> Callable[[Settings], str]:

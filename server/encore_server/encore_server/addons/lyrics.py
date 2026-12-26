@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from .model import OFF, RUNS, AddOn, switch  # noqa: F401
+from .model import OFF, RUNS, AddOn, Card, switch  # noqa: F401
 
 ADDON = AddOn(
     id="lyrics",
@@ -13,4 +13,5 @@ ADDON = AddOn(
     running=switch("lyrics"),
     setting="lyrics",
     feature="lyrics",
+    card=Card(name='Lyrics from the internet', line="Words that follow the song. A song's own lyrics always show.", icon='lyrics', page=1, order=5),
 )

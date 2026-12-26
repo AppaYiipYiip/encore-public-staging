@@ -251,7 +251,7 @@ def _addon(argv: Sequence[str], db: Database, settings: Settings, as_json: bool,
 
     try:
         if argv[1] == "list":
-            found = ops_addon.list_addons(db, running_of)
+            found = ops_addon.list_addons(db, running_of, settings.data_dir)
             print(json.dumps({"items": found}) if as_json else "\n".join(line(i) for i in found), file=out)
             return 0
         if len(argv) < 4:

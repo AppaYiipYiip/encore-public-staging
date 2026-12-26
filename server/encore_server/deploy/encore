@@ -1081,7 +1081,7 @@ tidy_setup_code() {
 # cannot know when the last backup was made, when the away address's key ends or whether the backup key was made. It holds no secret and no path outside the install, and the
 # server reads it as untrusted input (host_status.py): an old or odd file says "this computer has not told Encore yet", never "all good".
 write_host_status() {
-    local out="$DIR/data/host-status.json" tmp now backup at="" bytes="" locked=false address key="" made="" expiry
+    local out="$DIR/data/host-status.json" nightly tmp now backup at="" bytes="" locked=false address key="" made="" expiry
     [ -d "$DIR/data" ] || return 0
     now="$(date +%s)000"
     backup="$(newest_backup)"
@@ -1098,6 +1098,8 @@ write_host_status() {
         if [ -n "$expiry" ] && key="$(date -d "$expiry" +%s 2>/dev/null)"; then key="${key}000"; else key=""; fi
     fi
     if [ -s "$BACKUP_PUB" ]; then made="$(stat -c %Y "$BACKUP_PUB")000"; fi
+    # the nightly backup, as `encore autobackup` last left it (nothing when it was never set: nobody can say)
+    case "$(env_value ENCORE_AUTOBACKUP)" in 1) nightly=true ;; 0) nightly=false ;; *) nightly="" ;; esac
     # the temporary file is made in the install's own (root-only) folder and renamed into data/: a folder the container can write is never where root creates or chmods a file
     tmp="$(mktemp "$DIR/.host-status-XXXXXX")" || return 0
     {
@@ -1105,6 +1107,7 @@ write_host_status() {
         if [ -n "$at" ]; then printf ',"lastBackup":{"at":%s,"bytes":%s,"locked":%s}' "$at" "$bytes" "$locked"; fi
         if [ -n "$address" ]; then printf ',"away":{"address":"%s"%s}' "$address" "${key:+,\"keyExpiresAt\":$key}"; fi
         if [ -n "$made" ]; then printf ',"backupKey":{"madeAt":%s}' "$made"; fi
+        if [ -n "$nightly" ]; then printf ',"nightlyBackup":%s' "$nightly"; fi
         printf '}\n'
     } >"$tmp"
     if chmod 644 "$tmp" && mv -f -- "$tmp" "$out"; then :; else rm -f -- "$tmp"; fi
@@ -1507,6 +1510,7 @@ unit_env() {
 
 remember_autobackup() {
     set_env ENCORE_AUTOBACKUP "$1"
+    write_host_status || true
 }
 
 cmd_autobackup() {

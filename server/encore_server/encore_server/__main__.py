@@ -4,7 +4,9 @@
 from __future__ import annotations
 
 import logging
+import os
 import sys
+from types import FrameType
 
 import uvicorn
 
@@ -40,6 +42,48 @@ USAGE = """usage: python -m encore_server [command]
 """
 
 
+class _Server(uvicorn.Server):
+    """A server that can be asked to start over (the add-on cards: what was chosen is read when the server starts). A real stop (`docker stop`, Ctrl-C) always wins."""
+
+    restart = False
+    stopped_from_outside = False
+
+    def ask_restart(self) -> None:
+        self.restart = True
+        self.should_exit = True
+
+    def handle_exit(self, sig: int, frame: FrameType | None) -> None:
+        self.stopped_from_outside = True
+        super().handle_exit(sig, frame)
+
+
+def _serve(app: object, settings: Settings) -> bool:
+    """Runs until stopped. True: the server is to start again in this same process."""
+    config = uvicorn.Config(
+        app,  # type: ignore[arg-type]
+        host=settings.host,
+        port=settings.port,
+        access_log=False,
+        # No logging set-up of its own: uvicorn's would put `uvicorn.error` back to INFO (where the live channel's handshake writes the
+        # caller's address). `configure_logging` above already set the format and which loggers are quiet.
+        log_config=None,
+        ws_max_size=LARGEST_FRAME,  # what a device sends on the live channel is tiny; uvicorn would take 16 MB
+        # `docker stop` (so `encore update` and `encore stop`) kills the container ten seconds after SIGTERM. Uvicorn waits for every running request
+        # on a stop and, with no limit of its own, was killed in the middle of its shutdown (exit code 137, AUDIT B-129). The live connections end at
+        # once now (api.live); this is the bound for whatever else holds a stop, such as a long stream. The whole stop is bounded by stopping.py:
+        # this grace + the lifespan's one shared budget, worst case 8.8 s of Docker's 10.
+        timeout_graceful_shutdown=int(UVICORN_GRACE_S),
+    )
+    server = _Server(config)
+    state = getattr(app, "state", None)
+    if state is not None:
+        state.restart = server.ask_restart
+    server.run()
+    if not server.started:
+        raise SystemExit(3)  # as `uvicorn.run` does: the start failed
+    return server.restart and not server.stopped_from_outside
+
+
 def main(argv: list[str] | None = None) -> None:
     args = sys.argv[1:] if argv is None else argv
     # Only NO word runs the server. A word this program does not know (`--help`, `restore`, a typo) used to fall through to it: typed in the
@@ -71,28 +115,17 @@ def main(argv: list[str] | None = None) -> None:
     settings = Settings.from_env()
     configure_logging(settings.log_level)
     # A newer yt-dlp the server fetched and checked earlier (docs/11 ADR-R39) must be first on the import path before anything imports yt_dlp.
-    active = activate(ToolStore(settings.data_dir / "tools" / "yt-dlp")) if settings.auto_tools and settings.youtube else None
+    # not asked whether YouTube is on: the Host's stored choice is only read later (`create_app`), and an unused copy on the path does nothing
+    active = activate(ToolStore(settings.data_dir / "tools" / "yt-dlp")) if settings.auto_tools else None
     try:
         app = create_app(settings, tools_active=active)
     except MigrationFailed as refusal:
         # A server that must not start on its data says why in one sentence (what `encore logs` shows), not in a stack trace.
         sys.stderr.write(f"encore_server: {refusal}\n")
         raise SystemExit(1) from None
-    uvicorn.run(
-        app,
-        host=settings.host,
-        port=settings.port,
-        access_log=False,
-        # No logging set-up of its own: uvicorn's would put `uvicorn.error` back to INFO (where the live channel's handshake writes the
-        # caller's address). `configure_logging` above already set the format and which loggers are quiet.
-        log_config=None,
-        ws_max_size=LARGEST_FRAME,  # what a device sends on the live channel is tiny; uvicorn would take 16 MB
-        # `docker stop` (so `encore update` and `encore stop`) kills the container ten seconds after SIGTERM. Uvicorn waits for every running request
-        # on a stop and, with no limit of its own, was killed in the middle of its shutdown (exit code 137, AUDIT B-129). The live connections end at
-        # once now (api.live); this is the bound for whatever else holds a stop, such as a long stream. The whole stop is bounded by stopping.py:
-        # this grace + the lifespan's one shared budget, worst case 8.8 s of Docker's 10.
-        timeout_graceful_shutdown=int(UVICORN_GRACE_S),
-    )
+    if _serve(app, settings):
+        logging.getLogger("encore_server").info("Starting again, to read what was chosen")
+        os.execv(sys.executable, [sys.executable, "-m", "encore_server"])  # noqa: S606 - this very program
 
 
 if __name__ == "__main__":
