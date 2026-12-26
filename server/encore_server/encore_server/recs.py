@@ -126,7 +126,7 @@ def page(
         owned, catalogue_songs = _without_explicit(conn, owned, catalogue_songs)
     if hidden is not None:  # what the person said no to, and what they block (rec_feedback.py)
         owned = [r for r in owned if not hidden.song(r["artists"], r["title"], r["id"])]
-        catalogue_songs = [c for c in catalogue_songs if not hidden.song([a["name"] for a in c["artists"]], c["title"])]
+        catalogue_songs = [c for c in catalogue_songs if not hidden.track(c)]
     catalogue_songs = [{k: v for k, v in c.items() if k != "explicit"} for c in catalogue_songs]
     (rng or random.Random()).shuffle(owned)
 

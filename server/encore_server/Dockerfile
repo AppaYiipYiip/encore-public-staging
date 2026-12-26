@@ -26,7 +26,8 @@ COPY encore_server /app/encore_server
 # The installer's files travel inside the image, so what an installation runs always matches the version that was downloaded.
 COPY deploy /app/deploy
 # The server itself (its dependencies are already there): the package with its migrations.
-RUN pip install --no-cache-dir --no-deps .
+RUN pip install --no-cache-dir --no-deps . \
+ && cd / && python -c "from encore_server import ai_artists as a; assert a.listed().artists, 'the list of AI artists is not in the image'"
 
 # One unprivileged user; the data folder and the music folder are mounted in.
 # The entrypoint starts as root, makes /data writable for that user (a folder Docker created is root's), then drops to it.

@@ -16,7 +16,7 @@ from ..auth import (
     Principal,
 )
 from ..errors import ApiError
-from .common import API_PREFIX, _ok, get_principal, json_body, services
+from .common import API_PREFIX, _ok, flagged, get_principal, json_body, services
 
 log = logging.getLogger("encore_server.api")
 
@@ -34,7 +34,8 @@ def resolve_refs(
     if not isinstance(items, list) or not items or len(items) > 500:
         raise ApiError("validation", "Send between 1 and 500 songs.")
     with services(request).db.tx() as conn:
-        return _ok({"items": [refs.resolve(conn, item) for item in items]})
+        found = [refs.resolve(conn, item) for item in items]
+    return _ok(flagged(request, p, {"items": found}))
 
 
 @router.post("/refs/prepare")
@@ -72,7 +73,8 @@ def lookup_refs(
     with services(request).db.read() as conn:
         canonical = refs.canonical_many(conn, ids)
         survivors = dict.fromkeys(canonical[item] for item in ids)
-        return _ok({"items": [refs.get_ref(conn, ref_id) for ref_id in survivors if refs.ref_exists(conn, ref_id)]})
+        found = [refs.get_ref(conn, ref_id) for ref_id in survivors if refs.ref_exists(conn, ref_id)]
+    return _ok(flagged(request, p, {"items": found}))
 
 
 #: How many songs one `POST refs/unavailable` may ask about (a page of results, an album, an artist's popular songs).
@@ -102,4 +104,5 @@ def unavailable_refs(
 @router.get("/refs/{ref_id}")
 def get_ref(ref_id: str, request: Request, p: Principal = Depends(get_principal)) -> JSONResponse:
     with services(request).db.read() as conn:
-        return _ok(refs.get_ref(conn, ref_id))
+        found = refs.get_ref(conn, ref_id)
+    return _ok(flagged(request, p, found))

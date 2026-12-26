@@ -118,6 +118,10 @@ NOT_POINTERS: dict[tuple[str, str], str] = {
     ): "The id of a ref that no longer exists: the tombstone clients fold the old id through; never deleted by the janitor.",
     ("song_file", "navidrome_song_id"): "The music server's own song id for the file, not a song ref.",
     (
+        "catalogue_song_artist",
+        "deezer_song_id",
+    ): "The catalogue's number of a song, not a song ref: it says whose that catalogue song is, whether or not anything here still is it.",
+    (
         "rec_hidden",
         "ref",
     ): "A 'not for me' on a song whose artist is not known. What could offer the song (a file, a play, a like) keeps the ref; with none of those the no has nothing left to hide.",

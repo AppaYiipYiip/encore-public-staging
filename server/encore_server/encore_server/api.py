@@ -32,6 +32,7 @@ from . import (
     textnorm,
 )
 from .accounts import Accounts, Limiter
+from .ai_artists import SongArtistWorker
 from .album_pass import AlbumFinder, KeepAsker
 from .artist_finder import ArtistFinder, ArtistLookup
 from .artist_photos import ArtistPhotos, ArtistPhotoWorker
@@ -77,6 +78,7 @@ from .routes import admin_health as admin_health_routes
 from .routes import admin_helper as admin_helper_routes
 from .routes import admin_site as admin_site_routes
 from .routes import admin_soulseek as admin_soulseek_routes
+from .routes import ai as ai_routes
 from .routes import catalogue as catalogue_routes
 from .routes import imports as imports_routes
 from .routes import info as info_routes
@@ -271,6 +273,8 @@ def create_app(
     lyrics_service = LyricsService(database, lyrics_client) if settings.lyrics else None
     # "Made for you" (shelves.py): a pass of its own makes each person's shelves, so that opening Home never waits on the catalogue.
     suggestions = SuggestionWorker(database, catalogue, youtube=youtube is not None) if settings.recommendations else None
+    # Which artist each held song with a catalogue number is by, for the songs' "reported as AI" (ai_artists.py).
+    song_artists = SongArtistWorker(database, catalogue)
     # The ONE gate to the catalogue: every look-up of this server that has no client of its own (the cover finder, the artist finder, the keeper's cover and its album question)
     # goes through it, and so do the routes. Taken away again when the server stops (a test makes many apps in one process). Made BEFORE the keeper, which asks through it.
     deezer.install(catalogue.client)
@@ -409,6 +413,7 @@ def create_app(
             lossless_worker.start()
             if suggestions is not None:
                 suggestions.start()
+            song_artists.start()
             if artist_photo_worker is not None:
                 artist_photo_worker.start()
         # The Host's sign of life in the log: uvicorn's own start and stop lines are kept out with its handshake lines, which name the caller (__main__).
@@ -428,6 +433,7 @@ def create_app(
                 artist_photo_worker.ask_to_stop()  # waited for below, with the others that ask the catalogue
             if suggestions is not None:
                 suggestions.ask_to_stop()  # likewise
+            song_artists.ask_to_stop()  # likewise
             jam_watch.stop(timeout=room())
             if import_watch is not None:
                 import_watch.stop(timeout=room())
@@ -444,6 +450,7 @@ def create_app(
                 artist_photo_worker.stop(timeout=max(0.0, deadline - time.monotonic()))
             if suggestions is not None:
                 suggestions.stop(timeout=max(0.0, deadline - time.monotonic()))  # likewise only what is left
+            song_artists.stop(timeout=max(0.0, deadline - time.monotonic()))  # likewise only what is left
             # After the threads that ask the catalogue (the errands, the keeper, the artist photos) have stopped, not before: a look-up in flight would find its client closed.
             if deezer.installed() is catalogue.client:
                 deezer.install(None)
@@ -504,6 +511,7 @@ def create_app(
         jam_routes,
         catalogue_routes,
         recs_routes,
+        ai_routes,
         admin_site_routes,
         admin_addons_routes,
         admin_health_routes,

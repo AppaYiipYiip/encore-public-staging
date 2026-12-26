@@ -16,6 +16,7 @@ P5-06 and this table corrected.
 | Navidrome | GPL-3.0 | separate container, unmodified, talked to over HTTP | name it and link its source in the docs; no linking, so no effect on Encore's licence |
 | yt-dlp | Unlicense (public domain) | inside the server image | none (credit anyway) |
 | ytmusicapi | MIT | inside the server image | notice |
+| Soul Over AI (list of artists reported as AI) | CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/) | changed, inside the server image (`data/ai_artists.json`) | credit, the licence link and "changed": in the file, `THIRD_PARTY_NOTICES.md` and `GET ai/artists` for the app to show |
 | Deno | MIT | inside the server image (yt-dlp's JavaScript challenges) | notice |
 | FFmpeg | LGPL-2.1+ or GPL depending on the build (*verify the build used*) | inside the server image (remux, loudness, transcoding) | notice + source offer for the exact build |
 | mutagen (tags) | GPL-2.0-or-later | server | compatible with GPL-3.0 |

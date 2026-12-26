@@ -16,7 +16,7 @@ from ..auth import (
 from ..catalogue import KINDS, Catalogue
 from ..deezer import LookupUnavailable, NotInCatalogue
 from ..errors import ApiError
-from .common import API_PREFIX, _ok, get_principal, limiter_of, services
+from .common import API_PREFIX, _ok, flagged, get_principal, limiter_of, services
 
 log = logging.getLogger("encore_server.api")
 
@@ -93,7 +93,9 @@ def catalogue_search(
     if not named or named - set(KINDS):
         raise ApiError("validation", "types are artists, albums and tracks, separated by commas.")
     wanted = tuple(kind for kind in KINDS if kind in named)
-    return _catalogue_call(catalogue, lambda: catalogue.search(text, wanted, limit, charge=_catalogue_charge(request, p)))
+    return _catalogue_call(
+        catalogue, lambda: flagged(request, p, catalogue.search(text, wanted, limit, charge=_catalogue_charge(request, p)))
+    )
 
 
 @router.get("/catalogue/artists/{artist_id}")
@@ -106,14 +108,16 @@ def catalogue_artist(
     if asked - set(ARTIST_PARTS):
         raise ApiError("validation", "parts are popular and releases, separated by commas.")
     chosen = tuple(part for part in ARTIST_PARTS if part in asked)
-    return _catalogue_call(catalogue, lambda: catalogue.artist_page(ident, chosen, charge=_catalogue_charge(request, p)))
+    return _catalogue_call(
+        catalogue, lambda: flagged(request, p, catalogue.artist_page(ident, chosen, charge=_catalogue_charge(request, p)))
+    )
 
 
 @router.get("/catalogue/albums/{album_id}")
 def catalogue_album(album_id: str, request: Request, p: Principal = Depends(get_principal)) -> JSONResponse:
     catalogue = _catalogue_of(request)
     ident = _catalogue_id(album_id)
-    return _catalogue_call(catalogue, lambda: catalogue.album(ident, charge=_catalogue_charge(request, p)))
+    return _catalogue_call(catalogue, lambda: flagged(request, p, catalogue.album(ident, charge=_catalogue_charge(request, p))))
 
 
 @router.get("/catalogue/genres")
@@ -125,4 +129,4 @@ def catalogue_genres(request: Request, p: Principal = Depends(get_principal)) ->
 def catalogue_genre(genre_id: str, request: Request, p: Principal = Depends(get_principal)) -> JSONResponse:
     catalogue = _catalogue_of(request)
     ident = _catalogue_id(genre_id)
-    return _catalogue_call(catalogue, lambda: catalogue.genre(ident, charge=_catalogue_charge(request, p)))
+    return _catalogue_call(catalogue, lambda: flagged(request, p, catalogue.genre(ident, charge=_catalogue_charge(request, p))))
