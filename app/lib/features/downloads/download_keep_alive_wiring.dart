@@ -3,7 +3,11 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../app/app_in_front.dart';
 import '../../app/download_keep_alive.dart';
+import '../../app/playback_providers.dart';
+import '../../core/logger.dart';
+import '../../playback/download_engine_hold.dart';
 import 'download_card_jobs.dart';
 import 'download_providers.dart';
 
@@ -40,14 +44,20 @@ final downloadKeepAliveApplyProvider = Provider<void>((ref) {
       while (true) {
         final need = wanted;
         if (need) {
+          // Hold the engine before the service starts: a swipe in that
+          // moment must not stop the media service and destroy Dart.
+          DownloadEngineHold.held = true;
           // The manager must be alive before the service holds the process:
           // otherwise a swipe would keep an empty isolate.
           await ref.read(downloadManagerProvider.future);
           final started = await keep.start();
+          DownloadEngineHold.held = started;
           ref.read(downloadKeepAliveHeldProvider.notifier).set(started);
         } else {
           await keep.stop();
+          DownloadEngineHold.held = false;
           ref.read(downloadKeepAliveHeldProvider.notifier).set(false);
+          await _releaseEngineIfSwipedAway(ref);
         }
         if (need == wanted) break;
       }
@@ -66,3 +76,17 @@ final downloadKeepAliveApplyProvider = Provider<void>((ref) {
   // here would drop the service at the moment the copy most needs it.
   look();
 });
+
+/// After the copy ends, a swipe that already happened left the media service
+/// running so the engine would stay. Stop it now if nothing is playing, so
+/// audio_service can release the engine.
+Future<void> _releaseEngineIfSwipedAway(Ref ref) async {
+  try {
+    if (ref.read(appInFrontProvider)) return;
+    final handler = await ref.read(audioHandlerProvider);
+    if (!handler.playbackState.value.playing) await handler.stop();
+  } on Object catch (error) {
+    Log.warn('downloads',
+        'could not release the media service after a download', error);
+  }
+}

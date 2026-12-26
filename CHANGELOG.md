@@ -6,7 +6,7 @@ User-visible changes, newest first. One line per change, in plain words.
 
 Everything below is built and tested but **not yet walked on a phone** (`docs/tasks/RELEASE-CANDIDATE.md`, the definition of pass); nothing here is released.
 
-* **A playlist download keeps going after you leave or swipe the app away.** One quiet progress card stays in the shade. Wi-Fi only and the storage limit still apply. (Phone; built, not walked.)
+* **A playlist download keeps going after you leave or swipe the app away.** One quiet progress card stays in the shade. A swipe with nothing playing no longer throws away the download. Wi-Fi only and the storage limit still apply. (Phone; built, not walked.)
 * **Play all of an artist's songs.** On the page of an artist you do not hold, Play and Shuffle now run through every release, not only the popular songs; an artist you do hold has "Play all releases" beside your own songs. Blocked artists are left out.
 * **The phone shows "Reported as AI" and has a "No AI music" switch.** Catalogue artists, albums, songs and suggestions carry the label, and so does the player; on an artist or album page and in the player a tap says who reports it. With the switch on (Settings, Privacy & your music), suggestions leave them out and search folds them into one line. Your own music is never removed, and not every AI artist has been reported.
 * **Year in Music is new: full-screen cards with covers and artist pictures, and numbers that say what they are.** It counts the time you really heard, not whole song lengths; artists, songs and albums are ranked by that time with the number of plays beside it; and it says since when your history runs. Tap right or swipe to go on.
