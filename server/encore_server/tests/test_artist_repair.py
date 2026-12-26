@@ -111,6 +111,18 @@ def test_a_file_song_is_left_alone(db: Database) -> None:
     assert _row(db, ref)["artists"] == ["Fan Channel"]
 
 
+def test_an_unbracketed_live_suffix_is_not_taken_for_an_artist_and_a_song(db: Database) -> None:
+    ref = _store(db, "Night Song - Live at the Hall, 12 March 2011", "Fan Channel", videoId="videoid0010")
+
+    assert artist_repair.apply(db).changed == 0
+    assert _row(db, ref) == {
+        "title": "Night Song - Live at the Hall, 12 March 2011",
+        "artists": ["Fan Channel"],
+        "artist_basis": None,
+        "uploader": None,
+    }
+
+
 def test_a_version_suffix_is_not_taken_for_a_song_title(db: Database) -> None:
     ref = _store(db, "Night Song - Remastered 2011", "River Band", videoId="videoid0005")
 

@@ -103,6 +103,26 @@ def is_version_suffix(side: str) -> bool:
     return not leftover
 
 
+#: A right side that begins with a live take, a remaster or another version mark is not a song title and not an artist.
+_RECORDING_START = re.compile(
+    r"^(?:live|cover|karaoke|instrumental|remix|acoustic|demo|remaster(?:ed)?|radio(?:\s+edit)?)\b",
+    re.IGNORECASE,
+)
+_VENUE = re.compile(r"\b(?:at|in)\s+\S+", re.IGNORECASE)
+
+
+def is_recording_suffix(side: str) -> bool:
+    """Is this side a live take, a dated show, a named venue or another version mark, rather than a song or an artist?"""
+    if is_version_suffix(side):
+        return True
+    text = fold(clean_title(side))
+    if not text:
+        return False
+    if _RECORDING_START.search(text):
+        return True
+    return bool(_YEAR.search(text) and (mentions_version(text) or _VENUE.search(text)))
+
+
 #: Words that decorate an upload of the same recording; they are not a live take, a venue or a date.
 _LABEL_MARKS = frozenset({"with", "lyrics", "lyric", "video", "official", "audio", "hd", "hq", "4k"})
 
@@ -141,7 +161,7 @@ def _upload_proof(conn: sqlite3.Connection, row: sqlite3.Row) -> bool:
     stored = _name_key(refs.lead_artist(row["artists"]))
     if stored and (stored in _names(left) or stored in _names(right)):
         return False
-    return not is_version_suffix(right)
+    return not is_recording_suffix(right)
 
 
 def plan(conn: sqlite3.Connection) -> list[sqlite3.Row]:
