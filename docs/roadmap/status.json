@@ -498,8 +498,14 @@
  },
  "N-40": {
   "state": "built",
-  "evidence": "Built, not walked. A dataSync foreground service holds the process while a playlist download is running, with the one download card (id 7410). Unit and widget tests: download_keep_alive_test.dart, download_keep_alive_wiring_test.dart, download_card_presenter_test.dart (keep-alive keeps the live card), download_card_notifications_test.dart (ongoing while held). No phone: swipe, leave, close, Wi-Fi-only resume and the 6 h Android 15 cap still need a real device.",
+  "evidence": "Built, not walked. A dataSync foreground service holds the process while a playlist download is running, with the one download card (id 7410). A swipe with nothing playing does not stop the media service, so the Flutter engine and the download manager stay. Unit and widget tests: download_keep_alive_test.dart, download_keep_alive_wiring_test.dart, download_engine_hold_test.dart, download_card_presenter_test.dart (keep-alive keeps the live card), download_card_notifications_test.dart (ongoing while held). No phone: swipe, leave, close, Wi-Fi-only resume and the 6 h Android 15 cap still need a real device.",
   "at": "2026-12-26T21:21:39Z",
+  "by": "Claude"
+ },
+ "N-65": {
+  "state": "built",
+  "evidence": "Built, not walked: Home mood playlists Calm, Energetic, Sad and Focus from the person's plays, likes and library genre tags; blocked artists and No AI music applied on read. Server tests test_recs_moods.py. Phone reuses the existing mix shelf.",
+  "at": "2026-12-26T21:20:13Z",
   "by": "Claude"
  }
 }
