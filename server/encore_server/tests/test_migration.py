@@ -235,6 +235,17 @@ def test_it_needs_the_persons_own_music_server_login(rig: tuple[TestClient, Fake
     assert music.asked == []
 
 
+def test_wrong_logins_here_are_slowed_like_at_every_other_door(rig: tuple[TestClient, FakeMusic]) -> None:
+    client, _ = rig
+
+    answers = [
+        client.post(f"{V1}/migrate/navidrome", params=creds("marwa"), json={**login("marwa"), "t": f"{i:032x}"}).status_code
+        for i in range(8)
+    ]
+
+    assert answers[:5] == [401] * 5 and answers[-1] == 429
+
+
 def test_a_music_server_that_refuses_is_reported_and_nothing_is_half_written(rig: tuple[TestClient, FakeMusic]) -> None:
     client, music = rig
     music.refuse = True

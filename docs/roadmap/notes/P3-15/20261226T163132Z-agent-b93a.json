@@ -1,0 +1,9 @@
+{
+ "id": "20261226T163132Z-agent-b93a",
+ "item": "P3-15",
+ "role": "agent",
+ "by": "Claude (Sonnet 5.6, security check)",
+ "at": "2026-12-26T16:31:32Z",
+ "type": "note",
+ "body": "26 Dec: a first read of the server's internet-reachable routes was done; the faults it found are fixed with tests in the pull request 'Safer sign-in and home-only pages'. P3-15 stays open: the scripted attacker run, the installer and backups, and the owner's deep review have not been done."
+}

@@ -45,6 +45,9 @@ log = logging.getLogger("encore_server.api")
 
 router = APIRouter(prefix=API_PREFIX)
 
+#: The longest name the music server's login check takes (`auth.subsonic_credentials`).
+MAX_LOGIN_NAME = 64
+
 
 @router.post("/auth/login")
 def login(request: Request, body: dict[str, Any] = Depends(json_body)) -> JSONResponse:
@@ -62,6 +65,9 @@ def _sign_in(request: Request, body: dict[str, Any], *, status: int = 200) -> JS
     password = body.get("password")
     if not isinstance(user, str) or not isinstance(password, str) or not user or not password:
         raise ApiError("validation", "Enter your username and password.")
+    # No account has a name this long, and the guess limits keep every name that was tried: refused before one can be stored.
+    if len(user) > MAX_LOGIN_NAME:
+        raise ApiError("unauthorized", "The username or the password was not accepted.")
     address = client_address(request)
     guard = LoginGuard(limiter_of(request))
     salt = secrets.token_hex(6)
