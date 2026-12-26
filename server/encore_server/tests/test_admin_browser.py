@@ -585,20 +585,25 @@ def test_higher_quality_is_connected_warned_about_switched_on_and_one_song_is_fe
         browser.wait("document.querySelector('[data-card=library]')")
         assert "0 of 1 songs are lossless" in browser.text("[data-card=library]")
         assert browser.js("!!document.getElementById('turn-on')") is False, "nothing to switch on before it is connected"
+        browser.js("document.querySelector('[data-card=slskd]').open = true;")
         browser.js(
             "document.getElementById('slskd-address').value = 'http://192.168.1.10:5030';"
             f"document.getElementById('slskd-key').value = {json.dumps(KEY)};"
-            "document.querySelector('[data-card=slskd]').requestSubmit();"
+            "document.querySelector('[data-card=slskd] form').requestSubmit();"
         )
+        # nothing is connected before the warning: it is shown first, with the two buttons
+        browser.wait("document.querySelector('dialog.sheet')")
+        assert "against the law" in browser.text("dialog.sheet") and "18 or older" in browser.text("dialog.sheet")
+        assert lossless.configured() is False and lossless.accepted() is False
+        browser.click("dialog.sheet button", "I have read this and I take responsibility")
         browser.wait("document.getElementById('turn-on')")
         assert "Connected" in browser.text(".amain") and browser.js("document.getElementById('slskd-key').value") == ""
         assert KEY not in browser.js("document.body.innerHTML")
         assert browser.js("document.querySelector('[data-card=get]').hidden") is True, "no song can be asked for while it is off"
         browser.js("document.getElementById('turn-on').click()")
         browser.wait("document.querySelector('dialog.sheet')")
-        assert "against the law" in browser.text("dialog.sheet")
-        assert lossless.on() is False, "nothing is switched on until the warning is accepted"
-        browser.click("dialog.sheet button", "I accept")
+        assert lossless.on() is False, "nothing is switched on until the button under the warning is pressed"
+        browser.click("dialog.sheet button", "I have read this and I take responsibility")
         browser.wait("!document.querySelector('[data-card=get]').hidden")
         browser.js(
             "document.getElementById('song-search').value = 'quiet';"

@@ -88,6 +88,8 @@ POST /encore/api/v1/admin/away/off away_off routes.admin_helper
 POST /encore/api/v1/admin/restart restart routes.admin_helper
 GET /encore/api/v1/admin/soulseek soulseek_status routes.admin_soulseek
 POST /encore/api/v1/admin/soulseek/connect soulseek_connect routes.admin_soulseek
+POST /encore/api/v1/admin/soulseek/setup soulseek_setup routes.admin_soulseek
+GET /encore/api/v1/admin/soulseek/account soulseek_account routes.admin_soulseek
 GET /encore/api/v1/admin/soulseek/songs soulseek_songs routes.admin_soulseek
 POST /encore/api/v1/admin/soulseek/get soulseek_get routes.admin_soulseek
 GET /encore/api/v1/setup/state setup_state routes.setup

@@ -72,9 +72,7 @@ MAX_NAME = 30
 MAX_PASSWORD = 128
 
 ACCEPT_FIRST = "Read the warning and accept it first."
-PROGRAM_MISSING = (
-    "The program that connects to Soulseek is not running here. On the computer that runs Encore, type: sudo encore update, then sudo encore start."
-)
+PROGRAM_MISSING = "The program that connects to Soulseek is not running here. On the computer that runs Encore, type: sudo encore update, then sudo encore start."
 NO_PROGRAM_HERE = "This installation cannot run the Soulseek program itself. Connect your own slskd instead."
 
 NO_OWN_COPY = "Encore could not read your own copy of this song, so a new one could not be compared with it. Nothing was added."
@@ -360,8 +358,12 @@ class Lossless:
         if (name is None) != (password is None):
             raise ApiError("validation", "Give both the name and the password, or neither.")
         if name is not None and not _good_name(name):
-            raise ApiError("validation", f"A Soulseek name is 1 to {MAX_NAME} letters, numbers or signs, with no space at either end.")
-        if password is not None and not (isinstance(password, str) and 0 < len(password) <= MAX_PASSWORD and password.isprintable()):
+            raise ApiError(
+                "validation", f"A Soulseek name is 1 to {MAX_NAME} letters, numbers or signs, with no space at either end."
+            )
+        if password is not None and not (
+            isinstance(password, str) and 0 < len(password) <= MAX_PASSWORD and password.isprintable()
+        ):
             raise ApiError("validation", "Enter the password of that Soulseek account.")
         settings = HostSettings(self._db)
         stored = settings.get_many(*RUN_KEYS)
@@ -441,7 +443,9 @@ class Lossless:
         if status.signed_in:
             return Check(True, "Connected", "connected")
         if mode != RUNS:
-            return Check(False, "slskd answers, but it is not signed in to Soulseek. Sign it in from slskd's own page.", "refused")
+            return Check(
+                False, "slskd answers, but it is not signed in to Soulseek. Sign it in from slskd's own page.", "refused"
+            )
         if status.gave_up:
             return Check(
                 False,
@@ -449,7 +453,9 @@ class Lossless:
                 "or the same account is signed in somewhere else.",
                 "refused",
             )
-        return Check(False, "Connecting to Soulseek. If this stays, this server cannot reach Soulseek: check its internet.", "starting")
+        return Check(
+            False, "Connecting to Soulseek. If this stays, this server cannot reach Soulseek: check its internet.", "starting"
+        )
 
     def downloads_folder(self) -> Check:
         if self.mode() == RUNS:
@@ -670,12 +676,19 @@ class Lossless:
             detail = json.loads(row["detail"])
             if not self.on() and state != "adding":
                 self._cancel(detail)
-                said = "Higher-quality songs was switched off." if self.mode() == OFF else "The warning has changed. " + ACCEPT_FIRST
+                said = (
+                    "Higher-quality songs was switched off." if self.mode() == OFF else "The warning has changed. " + ACCEPT_FIRST
+                )
                 self._set(ref_id, "failed", said, detail)
                 return True
             if state != "adding" and detail.get("mode", self.mode()) != self.mode():
                 # its search and download are in the other slskd
-                self._set(ref_id, "failed", "Higher-quality songs was set up differently while this was under way. You can ask again.", None)
+                self._set(
+                    ref_id,
+                    "failed",
+                    "Higher-quality songs was set up differently while this was under way. You can ask again.",
+                    None,
+                )
                 return True
             waited = self._now() - detail.get("started", self._now())
             if state == "queued" and waited > BUSY_S * 1000:

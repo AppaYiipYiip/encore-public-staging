@@ -23,7 +23,7 @@ RISK_VERSION = 2
 
 
 def _ready(db: Database, state: str) -> str | None:
-    """"Runs" needs an account saved for Encore's slskd; "Yours" needs the address and key of the Host's."""
+    """ "Runs" needs an account saved for Encore's slskd; "Yours" needs the address and key of the Host's."""
     from ..host_settings import HostSettings
 
     settings = HostSettings(db)

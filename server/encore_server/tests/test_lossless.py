@@ -26,6 +26,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from encore_server import refs
+from encore_server.addons.lossless import ACCEPT_LABEL, ADDON
 from encore_server.api import create_app
 from encore_server.config import Settings
 from encore_server.db import Database
@@ -43,6 +44,8 @@ HOME = {"X-Forwarded-For": "192.168.1.20"}
 STRANGER = {"X-Forwarded-For": "203.0.113.9"}
 PROXY = ("10.0.0.2", 50000)
 ADDRESS = "http://slskd.invalid:5030"
+#: what a page sends with the button "I have read this and I take responsibility"
+YES = {"riskTextVersion": ADDON.risk_text_version}
 
 TITLE, ARTIST, ALBUM, LENGTH_S = "Paper Lanterns", "The Quiet Rivers", "Night Ferry", 215
 REMOTE = "@@ab\\Music\\The Quiet Rivers\\Night Ferry\\03 - The Quiet Rivers - Paper Lanterns.flac"
@@ -119,7 +122,7 @@ class Rig:
         self.service = self.make()
         self.ref = self.add_song(TITLE, ARTIST, "nd-old-1")
         if connect:
-            self.service.connect(ADDRESS, KEY, by="command")
+            self.service.connect(ADDRESS, KEY, by="command", risk_version=ADDON.risk_text_version)
         if on:
             HostSettings(self.db).put(addon_key("lossless"), "yours", "command")
 
@@ -702,7 +705,9 @@ def web(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[tuple[TestC
 
 ROUTES: list[tuple[str, str, dict[str, Any] | None]] = [
     ("GET", "/admin/soulseek", None),
-    ("POST", "/admin/soulseek/connect", {"address": ADDRESS, "key": KEY}),
+    ("POST", "/admin/soulseek/connect", {"address": ADDRESS, "key": KEY, **YES}),
+    ("POST", "/admin/soulseek/setup", {"share": "nothing", **YES}),
+    ("GET", "/admin/soulseek/account", None),
     ("GET", "/admin/soulseek/songs?q=a", None),
     ("POST", "/admin/soulseek/get", {"ref": "sr_x"}),
 ]
@@ -730,7 +735,7 @@ def test_the_key_is_in_no_answer_log_or_add_on_list(
     owner = token(client, "marwa")
     caplog.set_level(logging.DEBUG, logger="encore_server")
     said = [
-        client.post(f"{V1}/admin/soulseek/connect", json={"address": ADDRESS, "key": KEY}, headers=owner).text,
+        client.post(f"{V1}/admin/soulseek/connect", json={"address": ADDRESS, "key": KEY, **YES}, headers=owner).text,
         client.get(f"{V1}/admin/soulseek", headers=owner).text,
         client.get(f"{V1}/admin/addons", headers=owner).text,
         caplog.text,
@@ -749,13 +754,18 @@ def test_it_cannot_be_switched_on_before_it_is_connected_and_the_warning_accepte
     client, _, _ = web
     owner = token(client, "marwa")
     route = f"{V1}/admin/addons/lossless"
-    early = client.put(route, json={"state": "yours", "riskTextVersion": 1}, headers=owner)
+    early = client.put(route, json={"state": "yours", **YES}, headers=owner)
     assert early.status_code == 409 and "Connect your slskd first" in early.json()["error"]["message"]
-    client.post(f"{V1}/admin/soulseek/connect", json={"address": ADDRESS, "key": KEY}, headers=owner)
+    connect = f"{V1}/admin/soulseek/connect"
+    unaccepted = client.post(connect, json={"address": ADDRESS, "key": KEY}, headers=owner)
+    assert unaccepted.status_code == 400 and unaccepted.json()["error"]["details"]["acceptLabel"] == ACCEPT_LABEL
+    assert HostSettings(client.app.state.services.db).get(ADDRESS_KEY) is None, "nothing is saved without the yes"  # type: ignore[attr-defined]
+    assert client.post(connect, json={"address": ADDRESS, "key": KEY, **YES}, headers=owner).status_code == 200
+    assert client.put(route, json={"state": "off"}, headers=owner).status_code == 200
     unread = client.put(route, json={"state": "yours"}, headers=owner)
-    assert unread.status_code == 400 and unread.json()["error"]["details"]["riskText"].startswith("This asks the Soulseek")
+    assert unread.status_code == 400 and unread.json()["error"]["details"]["riskText"].startswith("Soulseek is a network")
     assert client.get(f"{V1}/admin/soulseek", headers=owner).json()["on"] is False
-    on = client.put(route, json={"state": "yours", "riskTextVersion": 1}, headers=owner)
+    on = client.put(route, json={"state": "yours", **YES}, headers=owner)
     assert on.status_code == 200 and on.json()["addon"]["restartNeeded"] is False and on.json()["addon"]["running"] == "yours"
     assert client.get(f"{V1}/admin/soulseek", headers=owner).json()["on"] is True
     assert client.put(route, json={"state": "off"}, headers=owner).status_code == 200
@@ -772,15 +782,18 @@ def test_the_command_does_the_same_as_the_page(tmp_path: Path, monkeypatch: pyte
         return code, out.getvalue(), err.getvalue()
 
     with TestClient(app, client=PROXY):
-        assert run("on", "--risk-version", "1")[0] == 1, "not connected yet"
-        code, out, _ = run("connect", ADDRESS, stdin=KEY + "\n")
+        version = str(ADDON.risk_text_version)
+        assert run("on", "--risk-version", version)[0] == 1, "not connected yet"
+        code, _, err = run("connect", ADDRESS, stdin=KEY + "\n")
+        assert code == 1 and "accept it first" in err
+        code, out, _ = run("connect", ADDRESS, "--risk-version", version, stdin=KEY + "\n")
         assert code == 0 and "Connected" in out
         assert HostSettings(app.state.services.db).get(ADDRESS_KEY) == ADDRESS
         code, out, _ = run("warning")
-        assert out.splitlines()[0] == "version=1" and "Soulseek network" in out
+        assert out.splitlines()[:3] == [f"version={version}", "accepted=1", f"label={ACCEPT_LABEL}"] and "18 or older" in out
         code, _, err = run("on")
         assert code == 1 and "Read the warning" in err
-        assert run("on", "--risk-version", "1")[0] == 0
+        assert run("on", "--risk-version", version)[0] == 0
         assert "Higher-quality songs: on" in run("status")[1]
         code, out, _ = run("find", "nothing")
         assert code == 0 and "No song" in out

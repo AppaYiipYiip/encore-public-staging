@@ -164,9 +164,7 @@ def _soulseek(argv: Sequence[str], db: Database, settings: Settings, stdin: Text
         door = "yours"
         if not service.configured() and HostSettings(db).get("lossless.run.name"):
             door = "runs"
-        ops_addon.set_state(
-            db, running_of, "lossless", door if what == "on" else "off", by="command", risk_text_version=version
-        )
+        ops_addon.set_state(db, running_of, "lossless", door if what == "on" else "off", by="command", risk_text_version=version)
         print("Higher-quality songs is on." if what == "on" else "Higher-quality songs is off.", file=out)
         return 0
     if what == "find" and rest:

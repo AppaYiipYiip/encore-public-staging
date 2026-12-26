@@ -77,7 +77,11 @@ def set_state(
                 raise ApiError("conflict", f"Turn on “{needed.title}” first: {addon.title} needs it.", details={"needs": need})
         # The risk is shown before it is switched on, in the words of this version; a change of the words asks again (docs/35 rule 1).
         asked_again = addon.needs_acceptance and settings.accepted_version(addon.id) != addon.risk_text_version
-        if addon.risk_text and (describe_before["state"] != state or asked_again) and risk_text_version != addon.risk_text_version:
+        if (
+            addon.risk_text
+            and (describe_before["state"] != state or asked_again)
+            and risk_text_version != addon.risk_text_version
+        ):
             raise ApiError(
                 "validation",
                 "Read the warning for this one before switching it on.",
