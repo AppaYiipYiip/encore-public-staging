@@ -210,11 +210,17 @@ def test_the_batched_question_answers_in_order_and_makes_no_ref(db: Database) ->
                 {"title": "Never Seen", "artists": ["Nobody"], "durationMs": 100000},  # a song this server has never seen
                 {"title": ""},  # cannot be a song
                 "not even an object",
-                {"title": "Other Name", "artists": ["Else"], "deezerId": "111"},  # found by the catalogue id
+                {
+                    "title": "Lofi For Focus",
+                    "artists": ["Lofi & Sleep"],
+                    "durationMs": 190000,
+                    "deezerId": "111",
+                },  # names agree, 10 s off: only the catalogue number can find it
+                {"title": "Other Name", "artists": ["Else"], "deezerId": "111"},  # names disagree: the number alone names nothing
             ],
         )
 
-    assert [a is not None for a in answers] == [False, True, False, False, False, True]
+    assert [a is not None for a in answers] == [False, True, False, False, False, True, False]
     assert answers[1]["reason"] == "not_found" and answers[5]["reason"] == "not_found"  # type: ignore[index]
     with db.read() as conn:
         assert conn.execute("SELECT COUNT(*) AS n FROM song_ref").fetchone()["n"] == before, "asking creates nothing"
