@@ -249,6 +249,28 @@ def _find_merged(conn: sqlite3.Connection, column: str, value: str) -> sqlite3.R
     return None
 
 
+def _same_names(item: dict[str, Any], row: sqlite3.Row) -> bool:
+    """Does the description name the title and an artist of this ref (normalised)? A catalogue song number is only what a client says it is, so on its
+    own it does not name a ref: without this the description is matched as if it carried no number."""
+
+    def names(artists: list[str]) -> set[str]:
+        return {artist_key(part) for artist in artists for part in (artist, *artist_parts(artist))}
+
+    return title_key(item["title"]) == title_key(row["title"]) and bool(
+        names(item["artists"]) & names(json.loads(row["artists"]))
+    )
+
+
+def _merged_by_number(conn: sqlite3.Connection, item: dict[str, Any], number: str) -> sqlite3.Row | None:
+    """[_find_merged] for a catalogue song number: the names must agree with the survivor, or be the ones the merged ref had."""
+    key = norm_key(item["artists"][0], item["title"])
+    for gone in conn.execute("SELECT into_id, norm_key FROM ref_merge WHERE deezer_id = ? ORDER BY seq DESC", (number,)):
+        survivor = _survivor(conn, gone["into_id"])
+        if survivor is not None and (gone["norm_key"] == key or _same_names(item, survivor)):
+            return survivor
+    return None
+
+
 #: The kinds of evidence [candidates] yields, strongest first: the ids of live refs, the ids of merged ones, the artist + title + length of live refs, then of merged ones.
 TIER_IDS = "ids"
 TIER_MERGED_IDS = "merged ids"
@@ -271,11 +293,11 @@ def candidates(conn: sqlite3.Connection, item: dict[str, Any]) -> Iterator[tuple
     for column, value in ids:
         if value:
             row = conn.execute(f"SELECT * FROM song_ref WHERE {column} = ?", (value,)).fetchone()  # noqa: S608 - fixed column names
-            if row is not None:
+            if row is not None and (column != "deezer_id" or _same_names(item, row)):
                 yield TIER_IDS, row
     for column, value in ids:
         if value:
-            merged = _find_merged(conn, column, value)
+            merged = _merged_by_number(conn, item, value) if column == "deezer_id" else _find_merged(conn, column, value)
             if merged is not None:
                 yield TIER_MERGED_IDS, merged
     if is_unknown_artist(item["artists"][0]):
