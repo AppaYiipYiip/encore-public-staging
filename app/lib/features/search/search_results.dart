@@ -294,7 +294,7 @@ class _TopResult extends ConsumerWidget {
     return Semantics(
       button: true,
       label: 'Top result: $kind, $title${artist == null ? '' : ', $artist'}'
-          '${mark == null ? '' : ', $kNotAvailableWords'}',
+          '${mark == null ? '' : ', ${markWords(mark)}'}',
       excludeSemantics: true,
       onTap: () => _open(context, ref, hit, onOpen),
       onLongPress: onMore,
@@ -341,7 +341,7 @@ class _TopResult extends ConsumerWidget {
                             ?.copyWith(color: c.onBgMuted),
                       ),
                       if (mark != null)
-                        Text(kNotAvailableWords,
+                        Text(markWords(mark),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: context.text.bodyMedium?.copyWith(
