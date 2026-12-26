@@ -17,6 +17,7 @@ from .keeper import (
     NOT_ANSWERING_BEFORE,
     NOT_IN_MUSIC_FOLDER,
     RESTING,
+    STORAGE_FULL,
     TOO_LONG_AFTER,
     TOO_LONG_BEFORE,
 )
@@ -44,7 +45,10 @@ _BY_CODE = {
         "Needs an age check.",
         "The only copy on YouTube needs an age check, which this server cannot pass. Only a YouTube account signed in on the server could (not built yet); asking again will not.",
     ),
-    "too_big": ("Too big to keep.", "The file is bigger than this server's limit for keeping a song."),
+    "too_big": (
+        "Too big to keep.",
+        "The file is bigger than this server's limit for keeping a song. You can raise it on the Storage page of your server.",
+    ),
     "wrong_length": (
         "Not the right song.",
         "The file found is not this song: its length is far from the song's. Nothing was kept; asking again will not change it.",
@@ -62,7 +66,10 @@ _SHORT = {
     "wrong_length": "Only a different recording found",
     "gone_in_playlist": "The playlist's video is gone",
 }
-_TOO_LONG = ("Too long to keep.", "Longer than this server's limit for keeping a song, so it can be played but is not kept.")
+_TOO_LONG = (
+    "Too long to keep.",
+    "Longer than this server's limit for keeping a song, so it can be played but is not kept. You can raise the limit on the Storage page of your server.",
+)
 _NOT_IN_FOLDER = ("Could not be saved.", "The saved file is not inside the music folder, so the music server cannot see it.")
 _NOT_SEEN = (
     "The server could not finish saving it.",
@@ -104,6 +111,12 @@ def describe_wait(error: str | None, *, host: bool) -> str | None:
         return "YouTube is not answering."
     if text.startswith(LOW_DISK_BEFORE) and text.endswith(LOW_DISK_AFTER):
         return "The server's disk is nearly full, so nothing more is kept for now." if host else "The server has no room for now."
+    if text == STORAGE_FULL:
+        return (
+            "The storage limit you set for Encore is reached, so nothing more is kept. Raise it on the Storage page of your server."
+            if host
+            else "The server is full."
+        )
     if text == MUSIC_SERVER_DID_NOT_FIND:
         return _NOT_SEEN[1] if host else "The server could not finish saving it yet."
     return f"Something went wrong, trying again: {text[:200].rstrip('.')}." if host else None

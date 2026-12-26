@@ -354,3 +354,19 @@ dialog.sheet .row.end { flex-wrap: wrap; }
 
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
 @media print { .stage, .login > :not(h1):not(.keybox):not(p.muted) { display: none; } .gate { display: block; } }
+
+/* ---- the Storage page: one bar of what is on the disk, and its legend ---- */
+.sbar { display: flex; gap: 2px; height: 0.75rem; border-radius: var(--radius-pill); overflow: hidden; margin: 0.75rem 0; }
+.sbar i { flex-basis: 0; min-width: 3px; }
+.slegend { list-style: none; padding: 0; margin: 0 0 0.75rem; display: flex; flex-wrap: wrap; gap: 0.5rem 1.25rem; }
+.slegend li { display: flex; align-items: center; gap: 0.5rem; font-size: 0.9375rem; }
+.sdot { width: 0.625rem; height: 0.625rem; border-radius: 50%; flex: none; }
+.s-flac { background: #00b4ab; }
+.s-opus { background: #3572a5; }
+.s-mp3 { background: #89e051; }
+.s-music { background: #f1e05a; }
+.s-encore { background: #e34c26; }
+.s-rest { background: #8a6fd0; }
+.s-free { background: var(--outline); }
+#limits input { max-width: 20rem; }
+#used { margin-bottom: 1rem; }

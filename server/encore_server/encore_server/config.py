@@ -120,6 +120,10 @@ class Settings:
     #: The folder of the app built for the browser (P6-02, `ENCORE_WEB_APP_DIR`); `None`: the package's own `web_app/`. No build there: no browser app.
     web_app_dir: Path | None = None
     min_free_gb: float = 10.0
+    #: The Host's limits on what Encore keeps, until the Storage page stores another choice (P3-13): the room for kept songs (0: no limit) and the biggest one song.
+    max_kept_gb: float = 0.0
+    max_file_mb: int = 250
+    max_song_minutes: int = 150
     #: A song nobody saved is kept once it was played on this many different days.
     keep_after_play_days: int = 2
     #: How often the server looks at the music server's songs to give them refs (0 turns it off).
@@ -171,6 +175,9 @@ class Settings:
             navidrome_admin_user=e.get("ENCORE_NAVIDROME_ADMIN_USER", "").strip(),
             navidrome_admin_password=e.get("ENCORE_NAVIDROME_ADMIN_PASSWORD", ""),
             min_free_gb=float(e.get("ENCORE_MIN_FREE_GB", "10")),
+            max_kept_gb=float(e.get("ENCORE_MAX_KEPT_GB", "0")),
+            max_file_mb=int(e.get("ENCORE_MAX_FILE_MB", "250")),
+            max_song_minutes=int(e.get("ENCORE_MAX_SONG_MINUTES", "150")),
             keep_after_play_days=int(e.get("ENCORE_KEEP_AFTER_PLAY_DAYS", "2")),
             scan_every_min=int(e.get("ENCORE_SCAN_EVERY_MIN", "60")),
         )

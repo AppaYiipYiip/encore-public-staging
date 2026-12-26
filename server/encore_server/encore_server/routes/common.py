@@ -58,6 +58,7 @@ from ..scanner import LibraryLinker
 from ..scheduler import Scheduler
 from ..sources.youtube.source import YoutubeSource
 from ..sources.youtube.updater import Tools
+from ..storage import Meter
 from ..video_repair import VideoRepair
 
 log = logging.getLogger("encore_server.api")
@@ -142,6 +143,8 @@ class Services:
     catalogue: Catalogue | None = None
     #: Higher-quality songs from the Host's own slskd (P4-04); the add-on says whether it is on.
     lossless: Lossless | None = None
+    #: The count of what is on the disk, for the Storage page (P3-13).
+    storage: Meter | None = None
     #: Lyrics of a song, from one outside source asked once for everybody (REQ-PLR-15); `None` when the Host has the add-on off.
     lyrics: LyricsService | None = None
     #: Makes the "Made for you" shelves (rec_worker.py); `None` when the Host has the add-on off.
@@ -242,12 +245,18 @@ def get_principal(request: Request) -> Principal:
 LAST_SEEN_EVERY_MS = 60_000
 
 
+def forwarded_for(request: Request) -> str | None:
+    """EVERY `X-Forwarded-For` line of the request, in order, as one list. A proxy may add a line of its own instead of extending the one the
+    visitor wrote; `headers.get` reads only the first, which is then the visitor's own word."""
+    return ", ".join(request.headers.getlist("x-forwarded-for")) or None
+
+
 def peer_class_of(request: Request) -> netaddr.PeerClass:
     """Only the class of the way this request reached the server (`own`, `other`, `unknown`), never the address (P3-34)."""
     svc = services(request)
     return netaddr.peer_class(
         request.client.host if request.client else None,
-        request.headers.get("x-forwarded-for"),
+        forwarded_for(request),
         svc.own_network,
         netaddr.networks(svc.settings.trusted_proxies),
     )
@@ -392,7 +401,7 @@ def client_address(request: Request) -> str:
     client-written first one (AUDIT B11, `netaddr`)."""
     peer = request.client.host if request.client else ""
     extra = netaddr.networks(services(request).settings.trusted_proxies)
-    return netaddr.client_address(peer, request.headers.get("x-forwarded-for"), extra)
+    return netaddr.client_address(peer, forwarded_for(request), extra)
 
 
 def _by_the_away_address(request: Request) -> bool:
@@ -418,9 +427,7 @@ def music_web_page_open(request: Request) -> bool:
     if not svc.settings.music_web_page or _by_the_away_address(request):
         return False
     peer = request.client.host if request.client else None
-    return netaddr.provably_home(
-        peer, request.headers.get("x-forwarded-for"), svc.own_network, netaddr.networks(svc.settings.trusted_proxies)
-    )
+    return netaddr.provably_home(peer, forwarded_for(request), svc.own_network, netaddr.networks(svc.settings.trusted_proxies))
 
 
 class HomeAttempt:

@@ -93,6 +93,11 @@ def reset_password(
                     "UPDATE device SET revoked_at = ? WHERE person = ? AND revoked_at IS NULL", (now_ms(), person_id)
                 ).rowcount
                 conn.execute("UPDATE person SET failed_logins = 0, locked = 0, locked_by_account = 0 WHERE id = ?", (person_id,))
+                # An open password link must not outlive the password it was made for: it could replace the new one.
+                conn.execute(
+                    "UPDATE reset_code SET used_at = ?, claim_token = NULL WHERE person = ? AND used_at IS NULL",
+                    (now_ms(), person_id),
+                )
             new_key = recovery.store(conn, person["id"]) if is_owner else None
             how = "with the recovery key" if used_key else ("without the recovery key" if keyed else "from the server computer")
             audit.record(

@@ -466,3 +466,20 @@ def test_a_refusal_at_the_subsonic_door_logs_the_name_and_never_the_address_or_t
     assert "name 'marwa'" in text, "the Host can still tell which login was refused"
     assert STRANGER not in text, "a caller's address is never written to the log"
     assert not any(f"{i:032x}" in text for i in range(8)), "the token of a login is never written to the log"
+
+
+def test_a_proxy_that_adds_a_second_forwarded_line_is_still_read_to_its_last_word(rig: Rig) -> None:
+    """Some proxies (HAProxy's `forwardfor`) do not extend `X-Forwarded-For`: they add a line of their own after whatever the visitor sent.
+    Reading the first line alone let a stranger write "I am at home" and be answered with the home-only pages."""
+    two_lines = [("X-Forwarded-For", "192.168.1.50"), ("X-Forwarded-For", STRANGER)]
+    assert rig.client.get("/encore/admin", headers=two_lines).status_code == 404
+
+
+def test_a_sign_in_with_an_enormous_name_is_not_remembered(rig: Rig) -> None:
+    """Nobody is signed in for this: every wrong name was kept (in the guess limits) for as long as the server ran, so a few hundred
+    requests of a megabyte each could fill the server's memory."""
+    body = {"username": "a" * 100_000, "password": "x"}
+    answer = rig.client.post(f"{V1}/auth/login", json=body, headers={"X-Forwarded-For": STRANGER})
+    assert answer.status_code == 401
+    limiter = rig.client.app.state.services.limiter  # type: ignore[attr-defined]
+    assert max((len(key) for key in limiter._hits), default=0) < 1000

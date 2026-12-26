@@ -121,4 +121,18 @@ answers || fail "no answer after it"
 signs_in || fail "nobody can sign in after it"
 ok "everything else runs, and the person is told"
 
+step "a version that does not start is undone by itself"
+rm -rf "$WORK/dead"
+cp -a "$NEW" "$WORK/dead"
+printf '\nENTRYPOINT ["false"]\n' >>"$WORK/dead/Dockerfile"
+publish "$WORK/dead"
+before="$(docker inspect --format '{{.Image}}' "$(dc ps -q encore-server)")"
+if ENCORE_UPDATE_WAIT_TRIES=30 encore update >"$WORK/update4.out" 2>&1; then cat "$WORK/update4.out"; fail "a server that cannot start counted as updated"; fi
+cat "$WORK/update4.out"
+grep -q "went back by itself" "$WORK/update4.out" || fail "the person is not told that it went back"
+answers || fail "no answer after going back"
+signs_in || fail "nobody can sign in after going back"
+[ "$(docker inspect --format '{{.Image}}' "$(dc ps -q encore-server)")" = "$before" ] || fail "it is not the program from before"
+ok "the version from before runs again, and signs people in"
+
 step "ALL GOOD"
