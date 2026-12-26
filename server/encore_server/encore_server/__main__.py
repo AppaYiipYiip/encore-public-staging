@@ -104,7 +104,7 @@ def main(argv: list[str] | None = None) -> None:
     if args[:1] in (["--help"], ["-h"], ["help"]):
         sys.stdout.write(USAGE)
         raise SystemExit(0)
-    if args and args[0] not in ("setup", "backup", "op"):
+    if args and args[0] not in ("setup", "backup", "music-copy", "op"):
         sys.stderr.write(f"encore_server: do not understand {args[0]!r}\n\n{USAGE}")
         raise SystemExit(2)
     if args[:1] == ["setup"]:
@@ -115,6 +115,10 @@ def main(argv: list[str] | None = None) -> None:
         from .ops.cli import command as op_command
 
         raise SystemExit(op_command(args[1:]))
+    if args[:1] == ["music-copy"]:
+        from .music_copy import command as copy_command
+
+        raise SystemExit(copy_command(args[1:]))
     if args[:1] == ["backup"]:
         from .backup import command as backup_command
 

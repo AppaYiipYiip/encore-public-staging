@@ -36,6 +36,7 @@ import '../features/settings/requests_screen.dart';
 import '../features/settings/settings_screens.dart';
 import '../features/settings/your_server_screen.dart';
 import '../features/year/year_screen.dart';
+import 'orientation_policy.dart';
 import 'providers.dart';
 import 'route_extra_codec.dart';
 import 'shell.dart';
@@ -273,11 +274,17 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/year', builder: (_, __) => const YearInMusicScreen()),
       GoRoute(
         path: '/player',
-        pageBuilder: (_, s) => _slideUp(s, const NowPlayingScreen()),
+        pageBuilder: (_, s) => _slideUp(
+          s,
+          const PlayerOrientation(child: NowPlayingScreen()),
+        ),
       ),
       GoRoute(
         path: '/lyrics',
-        pageBuilder: (_, s) => _slideUp(s, const LyricsScreen()),
+        pageBuilder: (_, s) => _slideUp(
+          s,
+          const PortraitRouteOrientation(child: LyricsScreen()),
+        ),
       ),
       _fullScreen(
         path: '/settings',

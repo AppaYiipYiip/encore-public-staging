@@ -199,6 +199,9 @@ while [ $# -gt 0 ]; do
         --rm | -i) shift ;;
         --user | --network | --entrypoint) shift 2 ;;
         -v) mounts+=("$2"); shift 2 ;;
+        --mount)
+            spec="${2#type=bind,source=}"
+            mounts+=("${spec%%,target=*}:$(printf '%s' "${spec#*,target=}" | cut -d, -f1)"); shift 2 ;;
         *) break ;;
     esac
 done

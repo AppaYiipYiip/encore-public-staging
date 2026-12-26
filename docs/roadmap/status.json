@@ -472,10 +472,16 @@
   "at": "2026-12-26T16:38:57Z",
   "by": "Claude (Sonnet 5.6)"
  },
+ "N-05": {
+  "state": "built",
+  "evidence": "PR #350: encore music-backup, admin button, copy-only rules tested; not tried with a real disk",
+  "at": "2026-12-26T17:28:41Z",
+  "by": "Claude"
+ },
  "P4-05": {
   "state": "built",
   "evidence": "PR #339: cards from heard time; domain and screen tests pass; not walked on a phone",
-  "at": "2026-12-26T17:46:59Z",
+  "at": "2026-12-26T18:09:35Z",
   "by": "agent"
  }
 }
