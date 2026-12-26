@@ -1,4 +1,5 @@
-"""Higher-quality songs, the "Yours" state (P4-04, docs/35): the Host runs slskd, Encore asks it for one song the Host picked and adds a checked copy.
+"""Higher-quality songs (P4-04, docs/35): through slskd, Encore's own ("Runs", `managed.py`) or the Host's ("Yours"), Encore asks for one song the Host picked
+and adds a checked copy. Nothing is asked of slskd or of Soulseek until the Host has accepted the present warning.
 
 One row of `lossless_want` per song is the whole memory, so a restart carries on where it was:
 
@@ -13,9 +14,12 @@ One song is in hand at a time: Soulseek is a shared network, and this is a perso
 from __future__ import annotations
 
 import contextlib
+import hashlib
 import json
 import logging
 import os
+import secrets
+import socket
 import sqlite3
 import threading
 import time
@@ -25,7 +29,8 @@ from pathlib import Path
 from typing import Any
 
 from .. import library, refs
-from ..addons.lossless import ADDON
+from ..addons.lossless import ACCEPT_LABEL, ADDON
+from ..addons.model import OFF, RUNS, YOURS
 from ..audio_key import audio_key_of
 from ..db import Database
 from ..errors import ApiError
@@ -34,21 +39,82 @@ from ..ids import now_ms
 from ..keeper.keeper import KEPT_FOLDER
 from ..keeper.placement import DURATION_TOLERANCE_MS
 from ..navidrome import NavidromeClient, file_meta
+from ..ops import addon as ops_addon
 from ..place import on_disk
 from ..real_paths import Places
 from ..textnorm import fold, mentions_version, title_key, words
 from .album_tags import album_tags
 from .deliver import PART_PREFIX, LibraryProblem, add_to_library
 from .folders import holds_more_than_downloads
+from .managed import ADDRESS, Config, Folder
 from .slskd import Busy, NotAllowed, Slskd, SlskdProblem, Unreachable, clean_address, clean_key
 from .slskd import Refused as KeyRefused
 from .sound import fingerprint, same_sound
+from .spectrum import LOSSY_COPY, verdict_of_file
 from .verify import MAX_BYTES, Refused, Wanted, verify
 
 log = logging.getLogger("encore_server.lossless")
 
 ADDRESS_KEY = "lossless.address"
 SECRET_KEY = "lossless.key"
+
+#: Encore's own slskd: the Soulseek account, what is shared, and the key and web sign-in Encore made for it. Kept apart from the Host's own slskd above.
+RUN_NAME = "lossless.run.name"
+RUN_PASSWORD = "lossless.run.password"
+RUN_MADE = "lossless.run.made"  # "1": Encore made the account up
+RUN_SHARE = "lossless.run.share"
+RUN_FOLDER = "lossless.run.folder"
+RUN_KEY = "lossless.run.key"
+RUN_WEB_USER = "lossless.run.web_user"
+RUN_WEB_PASSWORD = "lossless.run.web_password"
+RUN_KEPT_NAME = "lossless.run.kept_name"  # the account Encore made, kept while the person uses their own
+RUN_KEPT_PASSWORD = "lossless.run.kept_password"
+RUN_STARTS = "lossless.run.starts"  # counted up to start slskd again with the same choices
+RUN_PAUSE = "lossless.run.pause"  # {"until": ms, "why": "ban" | "silent"}: slskd stays stopped until then
+RUN_SIGNED = "lossless.run.signed"  # the name that has signed in at least once
+RUN_TRIES = "lossless.run.tries"  # names tried in place of a taken one
+RUN_BAN = "lossless.run.ban"  # the time of the last ban message acted on
+RUN_KEYS = (RUN_NAME, RUN_PASSWORD, RUN_MADE, RUN_SHARE, RUN_FOLDER, RUN_KEY, RUN_WEB_USER, RUN_WEB_PASSWORD, RUN_STARTS)
+SEARCHES = "lossless.searches"  # when searches were made, and for what (their digest)
+ACTIVITY = (
+    "lossless.activity"  # how often: searches, found, refusals, waits, bans. The owner sees them; the pace is tuned from them
+)
+ACTIVITY_NAMES = ("searches", "found", "refusals", "waits", "bans")
+#: **The one setting of the search pace**: seconds between searches once a few quick ones are spent. It starts slow, and doubles after a ban.
+PACE = "lossless.search_every_s"
+
+#: What can be shared. Never a default: the person picks.
+SHARE_CHOICES = ("nothing", "downloads", "folder", "library")
+#: The songs Encore got from Soulseek, apart from the songs it keeps from elsewhere: what "downloads" shares.
+FROM_SOULSEEK = "From Soulseek"
+SOULSEEK_HOST = "vps.slsknet.org:2271"
+#: Soulseek's own limit for a name: 1 to 30 printable ASCII characters, no space at either end.
+MAX_NAME = 30
+MAX_PASSWORD = 128
+#: Soulseek stops an account that searches too fast. A few quick searches for a person who taps, then one every [PACE] seconds, and never the same one twice in
+#: ten minutes.
+SEARCH_BURST, SEARCH_EVERY_S, SEARCH_EVERY_MAX_S, SEARCH_REPEAT_S = 3, 30, 5 * 60, 10 * 60
+#: A sign-in nobody answers is Soulseek being down or a temporary ban: stopping for this long is what it asks.
+PAUSE_S = 30 * 60
+NO_ANSWER_S = 3 * 60
+#: How often the running slskd is looked at.
+WATCH_S = 15
+#: How many times a made-up name that is taken is replaced by another.
+MAX_TRIES = 3
+
+ACCEPT_FIRST = "Read the warning and accept it first."
+PROGRAM_MISSING = "The program that connects to Soulseek is not running here. On the computer that runs Encore, type: sudo encore update, then sudo encore start."
+NO_PROGRAM_HERE = "This installation cannot run the Soulseek program itself. Connect your own slskd instead."
+ELSEWHERE = "Your Soulseek name was used in another program, so this one stopped. Close the other one, then press Reconnect."
+TAKEN = "That name is taken. Encore is trying another."
+REFUSED_MADE = "Soulseek did not accept the name Encore made. Use an account of your own, or press Reconnect later."
+REFUSED_OWN = "Soulseek did not accept this name and password. If you have not signed in for a month, the name may have been given to someone else."
+NO_SOULSEEK = "This server cannot find Soulseek. An ad blocker on your network may be blocking it."
+PAUSED = {
+    "ban": "Soulseek paused this account for 30 minutes because of too many searches. Encore waits, then continues by itself.",
+    "silent": "Soulseek is not answering. It may be down, or it may have blocked this account for a while. Encore waits 30 minutes, then tries again.",
+}
+NOBODY = "Nobody online has this right now. Soulseek also hides some artists. You can ask again later."
 
 NO_OWN_COPY = "Encore could not read your own copy of this song, so a new one could not be compared with it. Nothing was added."
 #: Endings that are lossless, and ones that are not. Anything else (an `.m4a` can be either) is counted as unknown rather than guessed.
@@ -83,6 +149,8 @@ class Check:
 
     ok: bool
     words: str
+    #: for the connection line: connected | starting | refused | unreachable | missing | accept | unset
+    state: str = ""
 
 
 # ------------------------------------------------------------------ what a search gives back (everything in it is a stranger's text)
@@ -144,6 +212,60 @@ def candidates(answers: list[dict[str, Any]], ref: dict[str, Any], limit: int = 
 
 def _number(value: object) -> int:
     return int(value) if isinstance(value, (int, float)) and not isinstance(value, bool) else 0
+
+
+def made_up_name() -> str:
+    """An ordinary-looking name with nothing that all Encore servers share: a ban on such a sign would ban every one of them."""
+    syllables = "".join(secrets.choice("bdfgklmnprstvz") + secrets.choice("aeio") for _ in range(3))
+    return f"{syllables}{secrets.randbelow(90) + 10}"
+
+
+def share_dirs(share: str, folder: str) -> tuple[str, ...]:
+    """What slskd is told to share, as folders it sees (the music folder is mounted read-only at /music)."""
+    if share == "downloads":
+        return (f"/music/{KEPT_FOLDER}/{FROM_SOULSEEK}",)
+    if share == "folder" and folder:
+        return (f"/music/{folder}",)
+    return ("/music",) if share == "library" else ()
+
+
+def _resolves(server: str) -> bool:
+    host = server.rpartition(":")[0]
+    try:
+        socket.getaddrinfo(host, None)
+    except OSError:
+        return False
+    return True
+
+
+def _good_name(name: object) -> bool:
+    return isinstance(name, str) and 0 < len(name) <= MAX_NAME and name == name.strip() and all(" " <= c <= "~" for c in name)
+
+
+def _digest(text: str) -> str:
+    return hashlib.sha256(text.encode()).hexdigest()[:16]
+
+
+def _made_account() -> dict[str, str]:
+    name, password = made_up_name(), secrets.token_urlsafe(15)
+    return {RUN_NAME: name, RUN_PASSWORD: password, RUN_MADE: "1", RUN_KEPT_NAME: name, RUN_KEPT_PASSWORD: password}
+
+
+def _may_try_another(stored: dict[str, str]) -> bool:
+    """A made-up name that never signed in may be taken by somebody: another is tried, a few times."""
+    return (
+        stored.get(RUN_MADE) == "1"
+        and stored.get(RUN_SIGNED) != stored.get(RUN_NAME)
+        and int(stored.get(RUN_TRIES) or "0") < MAX_TRIES
+    )
+
+
+def _accept_first() -> ApiError:
+    return ApiError(
+        "validation",
+        ACCEPT_FIRST,
+        details={"riskText": ADDON.risk_text, "riskTextVersion": ADDON.risk_text_version, "acceptLabel": ACCEPT_LABEL},
+    )
 
 
 # ------------------------------------------------------------------ where slskd put it
@@ -211,10 +333,25 @@ class Lossless:
         host_downloads: str = "",
         host_music: str = "",
         fingerprint_: Callable[..., list[int]] = fingerprint,
+        slskd_dir: Path | None = None,
+        slskd_server: str = "",
+        resolves: Callable[[str], bool] = _resolves,
+        spectrum_: Callable[[Path], str] = verdict_of_file,
     ) -> None:
         self._db = db
         self._music = music_dir
-        self._downloads = downloads
+        #: slskd's download folder of the Host's own slskd ("Yours"), as shared into this server.
+        self._yours_downloads = downloads
+        #: The folder shared with Encore's own slskd ("Runs"), when the install has that service.
+        self._own = Folder(slskd_dir) if slskd_dir is not None else None
+        self._server_override = slskd_server
+        self._resolves = resolves
+        self._spectrum = spectrum_
+        self._watched = 0.0
+        #: since when a sign-in has been tried without an answer
+        self._trying_since: float | None = None
+        self._writing = threading.Lock()
+        self._complained = False
         self._navidrome = navidrome
         self._on_changed = on_changed
         self._slskd = slskd_factory or Slskd
@@ -229,29 +366,71 @@ class Lossless:
         self._host_music = host_music
         self._fingerprint = fingerprint_
 
-    # ------------------------------------------------------------ the Host's two settings
+    # ------------------------------------------------------------ the Host's choices
 
-    def _stored(self) -> tuple[str, str]:
+    def mode(self) -> str:
+        """`runs`, `yours` or `off`, as the Host chose."""
+        stored = HostSettings(self._db).get(addon_key("lossless"))
+        return stored if stored in (RUNS, YOURS) else OFF
+
+    def accepted(self) -> bool:
+        """The Host has said yes to the warning as it reads now."""
+        return HostSettings(self._db).accepted_version(ADDON.id) == ADDON.risk_text_version
+
+    def _yours(self) -> tuple[str, str]:
         """The address and the key as one pair: read apart, a save in between could send the old key to the new address."""
         found = HostSettings(self._db).get_many(ADDRESS_KEY, SECRET_KEY)
         return found.get(ADDRESS_KEY, ""), found.get(SECRET_KEY, "")
 
+    def _stored(self) -> tuple[str, str]:
+        """Where the slskd in use is, and its key: Encore's own in "runs", else the Host's."""
+        if self.mode() == RUNS:
+            key = HostSettings(self._db).get(RUN_KEY) or ""
+            return (ADDRESS, key) if key else ("", "")
+        return self._yours()
+
+    @property
+    def _downloads(self) -> Path | None:
+        if self.mode() == RUNS:
+            return self._own.downloads if self._own is not None else None
+        return self._yours_downloads
+
+    @_downloads.setter
+    def _downloads(self, folder: Path | None) -> None:
+        self._yours_downloads = folder
+
     def configured(self) -> bool:
         return all(self._stored())
 
+    def on_door(self) -> str:
+        """Which "on" the command means: the one in use, else the one used last, else the person's own where it is connected, else Encore's own."""
+        if self.mode() != OFF:
+            return self.mode()
+        last = HostSettings(self._db).get(f"last.{ADDON.id}")
+        if last in (RUNS, YOURS):
+            return last
+        return RUNS if not all(self._yours()) and HostSettings(self._db).get(RUN_NAME) else YOURS
+
+    def program_is_there(self) -> bool:
+        return self._own is not None and self._own.program_is_there(self._clock())
+
     def on(self) -> bool:
-        return HostSettings(self._db).get(addon_key("lossless")) == "yours"
+        return self.mode() != OFF and self.accepted()
 
     def _client(self) -> Slskd | None:
         address, key = self._stored()
         return self._slskd(address, key) if address and key else None
 
-    def connect(self, address: object, key: object, *, by: str) -> None:
-        """Saves where slskd is and its key. A key that is saved is never sent to another address: a new address needs the key typed again."""
+    def connect(self, address: object, key: object, *, by: str, risk_version: object = None) -> None:
+        """Saves where the Host's own slskd is and its key, once the warning is accepted. A key that is saved is never sent to another address: a new address
+        needs the key typed again."""
+        accepting = risk_version == ADDON.risk_text_version and not isinstance(risk_version, bool)
+        if not accepting and not self.accepted():
+            raise _accept_first()
         cleaned = clean_address(address)
         if cleaned is None:
             raise ApiError("validation", "Enter slskd's address as it is typed in a browser, such as http://192.168.1.10:5030.")
-        stored_address, stored_key = self._stored()
+        stored_address, stored_key = self._yours()
         if key is None or (isinstance(key, str) and not key.strip()):
             if not stored_key or cleaned != stored_address:
                 raise ApiError("validation", "Enter the key as well. A saved key is never sent to a different address.")
@@ -261,23 +440,290 @@ class Lossless:
             if checked is None:
                 raise ApiError("validation", "That is not an slskd key: it is at least 8 characters with no spaces.")
             new_key = checked
-        HostSettings(self._db).put_many({ADDRESS_KEY: cleaned, SECRET_KEY: new_key}, by)
+        settings = HostSettings(self._db)
+        if accepting:
+            settings.accept(ADDON.id, ADDON.risk_text_version, by)
+        settings.put_many({ADDRESS_KEY: cleaned, SECRET_KEY: new_key}, by)
+
+    # ------------------------------------------------------------ Encore's own slskd ("Runs")
+
+    def setup(
+        self,
+        *,
+        risk_version: object,
+        name: object,
+        password: object,
+        share: object,
+        by: str,
+        folder: object = None,
+        apply: bool = True,
+    ) -> None:
+        """Turns "runs" on: the Host's yes, the account (theirs, or one Encore makes up) and what is shared, then slskd's settings. [apply] is false for the
+        `encore` command, which is another process: the server's worker writes the settings (only it may)."""
+        if risk_version != ADDON.risk_text_version or isinstance(risk_version, bool):
+            raise _accept_first()
+        if self._own is None:
+            raise ApiError("conflict", NO_PROGRAM_HERE)
+        if not self._own.program_is_there(self._clock()):
+            raise ApiError("conflict", PROGRAM_MISSING)
+        chosen, folder_ = self._checked_share(share, folder)
+        if (name is None) != (password is None):
+            raise ApiError("validation", "Give both the name and the password, or neither.")
+        if name is not None and not _good_name(name):
+            raise ApiError(
+                "validation", f"A Soulseek name is 1 to {MAX_NAME} letters, numbers or signs, with no space at either end."
+            )
+        if password is not None and not (
+            isinstance(password, str) and 0 < len(password) <= MAX_PASSWORD and password.isprintable()
+        ):
+            raise ApiError("validation", "Enter the password of that Soulseek account.")
+        settings = HostSettings(self._db)
+        stored = settings.get_many(*RUN_KEYS, RUN_KEPT_NAME, RUN_KEPT_PASSWORD)
+        if isinstance(name, str) and isinstance(password, str):
+            account = {RUN_NAME: name, RUN_PASSWORD: password, RUN_MADE: "0"}
+        elif stored.get(RUN_MADE) == "1" and stored.get(RUN_NAME) and stored.get(RUN_PASSWORD):
+            account = {}  # the account made before is used again
+        elif stored.get(RUN_KEPT_NAME) and stored.get(RUN_KEPT_PASSWORD):
+            account = {RUN_NAME: stored[RUN_KEPT_NAME], RUN_PASSWORD: stored[RUN_KEPT_PASSWORD], RUN_MADE: "1"}
+        else:
+            account = _made_account()
+        made_once = {
+            RUN_KEY: secrets.token_urlsafe(32),
+            RUN_WEB_USER: secrets.token_urlsafe(12),
+            RUN_WEB_PASSWORD: secrets.token_urlsafe(24),
+        }
+        account.update({key: value for key, value in made_once.items() if not stored.get(key)})
+        account.update({RUN_SHARE: chosen, RUN_FOLDER: folder_, RUN_TRIES: "0", RUN_PAUSE: ""})
+        was_running = self.mode() == RUNS
+        settings.put_many(account, by)
+        ops_addon.set_state(self._db, lambda _: OFF, ADDON.id, RUNS, by=by, risk_text_version=risk_version)
+        self._trying_since = None
+        if was_running and any(
+            stored.get(key) != value for key, value in account.items() if key in (RUN_NAME, RUN_PASSWORD, RUN_SHARE, RUN_FOLDER)
+        ):
+            self._requeue()  # slskd starts again with them
+        if apply:
+            self.reconcile()
+
+    def change_share(self, share: object, folder: object, *, by: str) -> None:
+        """Another answer to "what do you share", with the account left as it is."""
+        if self.mode() != RUNS:
+            raise ApiError("conflict", "Turn on Songs from Soulseek first.")
+        if not self.accepted():
+            raise _accept_first()
+        chosen, folder_ = self._checked_share(share, folder)
+        stored = HostSettings(self._db).get_many(RUN_SHARE, RUN_FOLDER)
+        HostSettings(self._db).put_many({RUN_SHARE: chosen, RUN_FOLDER: folder_}, by)
+        if (stored.get(RUN_SHARE), stored.get(RUN_FOLDER, "")) != (chosen, folder_):
+            self._requeue()  # slskd starts again to offer something else
+        self.reconcile()
+
+    def _checked_share(self, share: object, folder: object) -> tuple[str, str]:
+        if not isinstance(share, str) or share not in SHARE_CHOICES:
+            raise ApiError(
+                "validation", "Choose what to share: nothing, the songs from Soulseek, one folder, or your whole music folder."
+            )
+        if share != "folder":
+            return share, ""
+        if not isinstance(folder, str) or not folder.strip("/ "):
+            raise ApiError("validation", "Choose the folder to share.")
+        parts = folder.strip("/").split("/")
+        outside = "That folder is not in your music folder."
+        if len(folder) > 500 or "\\" in folder or any(p in ("", ".", "..") or p.startswith(".") for p in parts):
+            raise ApiError("validation", outside)
+        found = self._music.joinpath(*parts)
+        if not found.is_dir() or self._music.resolve() not in found.resolve().parents:
+            raise ApiError("validation", outside)
+        return share, "/".join(parts)
+
+    def folders(self) -> list[str]:
+        """The folders of the music folder a person can choose to share (not the hidden ones, nor Encore's own)."""
+        try:
+            with os.scandir(self._music) as entries:
+                names = [
+                    e.name
+                    for e in entries
+                    if e.is_dir(follow_symlinks=False) and not e.name.startswith(".") and e.name != KEPT_FOLDER
+                ]
+        except OSError:
+            return []
+        return sorted(names, key=str.casefold)[:500]
+
+    def account(self) -> dict[str, Any]:
+        """The Soulseek account of Encore's own slskd, for the owner to see (no other answer holds the password)."""
+        stored = HostSettings(self._db).get_many(RUN_NAME, RUN_PASSWORD, RUN_MADE)
+        return {"name": stored.get(RUN_NAME, ""), "password": stored.get(RUN_PASSWORD, ""), "made": stored.get(RUN_MADE) == "1"}
+
+    def reconnect(self, *, by: str) -> None:
+        """Starts slskd again (after the account signed in elsewhere, or a refusal). Not during a pause Soulseek asked for."""
+        if self.mode() != RUNS or not self.accepted():
+            raise ApiError("conflict", "Turn on Songs from Soulseek first.")
+        pause = self._pause()
+        if pause is not None:
+            raise ApiError("conflict", PAUSED[pause])
+        HostSettings(self._db).put(RUN_TRIES, "0", by)
+        self._restart(by)
+        self.reconcile()
+
+    def _restart(self, by: str) -> None:
+        settings = HostSettings(self._db)
+        settings.put(RUN_STARTS, str(int(settings.get(RUN_STARTS) or "0") + 1), by)
+        self._trying_since = None
+        self._requeue()
+
+    def _requeue(self) -> None:
+        """slskd is about to be stopped, and what it was doing with it: the request in hand goes back a step, to be asked again."""
+        with self._db.tx() as conn:
+            for row in conn.execute(
+                "SELECT ref, state, detail FROM lossless_want WHERE state IN ('searching', 'downloading')"
+            ).fetchall():
+                detail = json.loads(row["detail"])
+                if row["state"] == "searching":
+                    state, detail = "queued", {"again": True}
+                else:
+                    state, current = "downloading", detail.get("current")
+                    if current:
+                        detail["queue"] = [{k: current[k] for k in ("username", "filename", "size")}, *detail.get("queue", [])]
+                    detail["current"] = None
+                conn.execute(
+                    "UPDATE lossless_want SET state = ?, detail = ?, since = ?, words = 'Waiting for Soulseek.' WHERE ref = ?",
+                    (state, json.dumps(detail), self._now(), row["ref"]),
+                )
+
+    def _pause(self) -> str | None:
+        """Why slskd is being left stopped right now (`ban` or `silent`), or `None`."""
+        try:
+            stored = json.loads(HostSettings(self._db).get(RUN_PAUSE) or "{}")
+            return str(stored["why"]) if stored.get("until", 0) > self._now() and stored.get("why") in PAUSED else None
+        except (ValueError, TypeError, KeyError, AttributeError):
+            return None
+
+    def _pause_now(self, why: str) -> None:
+        HostSettings(self._db).put(RUN_PAUSE, json.dumps({"until": self._now() + PAUSE_S * 1000, "why": why}), "server")
+        self._trying_since = None
+        self._requeue()
+        self.reconcile()
+
+    def watch(self) -> None:
+        """Looks at the running slskd now and then: a ban, a sign-in nobody answers (both stop it for half an hour), and a made-up name that is taken (another is tried)."""
+        now = self._clock()
+        if now - self._watched < WATCH_S or self.mode() != RUNS or not self.accepted() or self._own is None:
+            return
+        self._watched = now
+        client = self._client()
+        if client is None or self._pause() is not None or not self._own.program_is_there(now):
+            self._trying_since = None
+            return
+        settings = HostSettings(self._db)
+        try:
+            status = client.status()
+            banned = client.banned_since(settings.get(RUN_BAN) or "")
+        except SlskdProblem:
+            return
+        if banned is not None:
+            settings.put(RUN_BAN, banned, "server")
+            self._count("bans")
+            settings.put(PACE, str(min(SEARCH_EVERY_MAX_S, self.search_every_s() * 2)), "server")  # slower from now on
+            self._pause_now("ban")
+            return
+        stored = settings.get_many(RUN_NAME, RUN_MADE, RUN_SIGNED, RUN_TRIES)
+        if status.signed_in:
+            self._trying_since = None
+            if stored.get(RUN_SIGNED) != stored.get(RUN_NAME):
+                settings.put(RUN_SIGNED, stored.get(RUN_NAME, ""), "server")
+        elif status.gave_up:
+            self._trying_since = None
+            if self._own.sign_in_end() == "refused" and _may_try_another(stored):
+                settings.put_many({**_made_account(), RUN_TRIES: str(int(stored.get(RUN_TRIES) or "0") + 1)}, "server")
+                self._requeue()
+                self.reconcile()
+        elif self._trying_since is None:
+            self._trying_since = now
+        elif now - self._trying_since >= NO_ANSWER_S and self._resolves(self._server_override or SOULSEEK_HOST):
+            self._pause_now("silent")
+
+    def reconcile(self) -> None:
+        """Makes slskd's settings file say what the Host chose: there while "runs" is on and accepted and no pause is asked for, gone otherwise. Only the server
+        calls this."""
+        if self._own is None:
+            return
+        with self._writing:
+            try:
+                stored = HostSettings(self._db).get_many(*RUN_KEYS)
+                ready = all(stored.get(key) for key in (RUN_NAME, RUN_PASSWORD, RUN_KEY))
+                if self.mode() == RUNS and self.accepted() and ready and self._pause() is None:
+                    share = stored.get(RUN_SHARE, "nothing")
+                    if share == "downloads":
+                        with contextlib.suppress(OSError):  # a library that cannot be written is said on the page
+                            (self._music / KEPT_FOLDER / FROM_SOULSEEK).mkdir(parents=True, exist_ok=True)
+                    self._own.write(
+                        Config(
+                            username=stored[RUN_NAME],
+                            password=stored[RUN_PASSWORD],
+                            api_key=stored[RUN_KEY],
+                            web_user=stored.get(RUN_WEB_USER, "") or secrets.token_urlsafe(12),
+                            web_password=stored.get(RUN_WEB_PASSWORD, "") or secrets.token_urlsafe(24),
+                            shares=share_dirs(share, stored.get(RUN_FOLDER, "")),
+                            server=self._server_override,
+                            start=int(stored.get(RUN_STARTS) or "0"),
+                        )
+                    )
+                else:
+                    self._own.remove()
+                self._complained = False
+            except OSError as error:
+                if not self._complained:
+                    log.warning("the Soulseek program's folder could not be written (%s)", error.strerror)
+                    self._complained = True
 
     # ------------------------------------------------------------ what the page and the command say
 
     def connection(self) -> Check:
+        mode = self.mode()
+        if mode != OFF and not self.accepted():
+            return Check(False, "The warning has changed. " + ACCEPT_FIRST, "accept")
+        if mode == RUNS:
+            if self._own is None:
+                return Check(False, NO_PROGRAM_HERE, "missing")
+            if not self._own.program_is_there(self._clock()):
+                return Check(False, PROGRAM_MISSING, "missing")
+        elif not self.accepted():
+            return Check(False, ACCEPT_FIRST, "accept")
+        if mode == RUNS and (pause := self._pause()) is not None:
+            return Check(False, PAUSED[pause], "paused")
         client = self._client()
         if client is None:
-            return Check(False, "Not connected yet: enter slskd's address and key.")
+            return Check(False, "Not connected yet: enter slskd's address and key.", "unset")
         try:
             status = client.status()
+        except Unreachable as problem:
+            if mode == RUNS:
+                return Check(False, "Starting the Soulseek program…", "starting")
+            return Check(False, str(problem), "unreachable")
         except SlskdProblem as problem:
-            return Check(False, str(problem))
-        if not status.signed_in:
-            return Check(False, "slskd answers, but it is not signed in to Soulseek. Sign it in from slskd's own page.")
-        return Check(True, "Connected")
+            return Check(False, str(problem), "unreachable")
+        if status.signed_in:
+            return Check(True, "Connected", "connected")
+        if mode != RUNS:
+            return Check(
+                False, "slskd answers, but it is not signed in to Soulseek. Sign it in from slskd's own page.", "refused"
+            )
+        if status.gave_up:
+            if self._own is not None and self._own.sign_in_end() == "elsewhere":
+                return Check(False, ELSEWHERE, "elsewhere")
+            stored = HostSettings(self._db).get_many(RUN_NAME, RUN_MADE, RUN_SIGNED, RUN_TRIES)
+            if _may_try_another(stored):
+                return Check(False, TAKEN, "starting")
+            return Check(False, REFUSED_MADE if stored.get(RUN_MADE) == "1" else REFUSED_OWN, "refused")
+        if not self._resolves(self._server_override or SOULSEEK_HOST):
+            return Check(False, NO_SOULSEEK, "nodns")
+        return Check(False, "Connecting to Soulseek…", "starting")
 
     def downloads_folder(self) -> Check:
+        if self.mode() == RUNS:
+            if self._own is not None and self._own.downloads.is_dir():
+                return Check(True, "Encore and the Soulseek program share one download folder.")
+            return Check(False, "The Soulseek program's download folder is not there yet.")
         if self._downloads is None:
             return Check(
                 False,
@@ -310,8 +756,10 @@ class Lossless:
 
     def blocker(self) -> str | None:
         """Why a song cannot be asked for right now, or `None`."""
-        if not self.on():
+        if self.mode() == OFF:
             return "Turn on Higher-quality songs first."
+        if not self.accepted():
+            return ACCEPT_FIRST
         if self._navidrome is None or not self._navidrome.configured:
             return "This server is not set up to talk to its music server, so it cannot add files."
         for check in (self.library_folder(), self.downloads_folder()):
@@ -321,21 +769,35 @@ class Lossless:
         return None if connection.ok else connection.words
 
     def status(self) -> dict[str, Any]:
-        """Everything the page and `encore soulseek` show. Never the key, only whether one is saved."""
-        address, key = self._stored()
+        """Everything the page and `encore soulseek` show. Never a key or a password, only whether one is saved."""
+        address, key = self._yours()
         library_folder, downloads = self.library_folder(), self.downloads_folder()
         connection = self.connection()
+        stored = HostSettings(self._db).get_many(RUN_NAME, RUN_MADE, RUN_SHARE, RUN_FOLDER)
+        there = self._own is not None and self._own.program_is_there(self._clock())
         return {
             "on": self.on(),
+            "mode": self.mode(),
+            "accepted": self.accepted(),
+            "acceptLabel": ACCEPT_LABEL,
             "riskText": ADDON.risk_text,
             "riskTextVersion": ADDON.risk_text_version,
             "address": address,
             "keySet": bool(key),
-            "connection": {"ok": connection.ok, "words": connection.words},
+            "run": {
+                "available": there,
+                "unavailable": None if there else (PROGRAM_MISSING if self._own is not None else NO_PROGRAM_HERE),
+                "name": stored.get(RUN_NAME, ""),
+                "made": stored.get(RUN_MADE) == "1",
+                "share": stored.get(RUN_SHARE, "nothing"),
+                "folder": stored.get(RUN_FOLDER, ""),
+            },
+            "connection": {"ok": connection.ok, "words": connection.words, "state": connection.state},
             "downloads": {"ok": downloads.ok, "words": downloads.words},
             "library": {"ok": library_folder.ok, "words": library_folder.words},
             "downloadsCommand": "sudo encore soulseek downloads /path/to/slskd/downloads",
             "counts": self.counts(),
+            "activity": {**self.activity(), "searchEveryS": self.search_every_s()},
             "requests": self.requests(),
         }
 
@@ -403,6 +865,8 @@ class Lossless:
                 "artist": ", ".join(json.loads(row["artists"])),
                 "state": row["state"],
                 "words": row["words"],
+                # it failed because people will not send to somebody who shares nothing: the page offers to change that
+                "changeShare": "share nothing" in row["words"],
                 "updatedAt": row["updated_at"],
             }
             for row in rows
@@ -478,7 +942,19 @@ class Lossless:
             detail = json.loads(row["detail"])
             if not self.on() and state != "adding":
                 self._cancel(detail)
-                self._set(ref_id, "failed", "Higher-quality songs was switched off.", detail)
+                said = (
+                    "Higher-quality songs was switched off." if self.mode() == OFF else "The warning has changed. " + ACCEPT_FIRST
+                )
+                self._set(ref_id, "failed", said, detail)
+                return True
+            if state != "adding" and detail.get("mode", self.mode()) != self.mode():
+                # its search and download are in the other slskd
+                self._set(
+                    ref_id,
+                    "failed",
+                    "Higher-quality songs was set up differently while this was under way. You can ask again.",
+                    None,
+                )
                 return True
             waited = self._now() - detail.get("started", self._now())
             if state == "queued" and waited > BUSY_S * 1000:
@@ -534,26 +1010,94 @@ class Lossless:
             log.info("could not take back a request to slskd: %s", problem)
 
     def _start(self, row: sqlite3.Row, detail: dict[str, Any]) -> None:
+        if self.mode() == RUNS and (line := self.connection()).state in ("starting", "paused", "nodns"):
+            # Encore's own slskd is on its way: the request waits for it
+            waiting = detail.setdefault("waiting", self._now())
+            if self._now() - waiting > TOTAL_S * 1000:
+                self._set(row["ref"], "failed", f"{line.words} You can ask again later.", detail)
+            else:
+                self._set(row["ref"], "queued", line.words, detail)
+            return
         blocker = self.blocker()
         client = self._client()
         if blocker is not None or client is None:
             self._set(row["ref"], "failed", blocker or "Not connected.", None)
             return
+        with self._db.read() as conn:
+            ref = refs.get_ref(conn, row["ref"])
+        text = " ".join([*words(fold(ref["artists"][0])), *title_key(ref["title"]).split()])
+        pace = self._pace(text, again=bool(detail.get("again")))
+        if pace == "repeat":
+            self._set(row["ref"], "failed", "This song was searched for a moment ago. Ask again in 10 minutes.", detail)
+            return
+        if pace == "wait":
+            self._count("waits", detail)
+            self._set(
+                row["ref"],
+                "queued",
+                "Waiting a moment before the next search: Soulseek stops accounts that search too fast.",
+                detail,
+            )
+            return
         # The time limit of a request that cannot start counts from its first try, not from when it was asked for (it may have waited behind another).
         detail.setdefault("started", self._now())
         self._set(row["ref"], "queued", "Waiting to start.", detail)
-        with self._db.read() as conn:
-            ref = refs.get_ref(conn, row["ref"])
         # Without the person's own copy to compare with, nothing that is downloaded could be used: said before anything is asked of Soulseek.
         if self._own_sound(ref["id"])[1] is None:
             self._set(row["ref"], "failed", NO_OWN_COPY, detail)
             return
-        text = " ".join([*words(fold(ref["artists"][0])), *title_key(ref["title"]).split()])
         search = client.start_search(text)
+        self._searched(text)
+        self._count("searches")
         self._set(
             row["ref"], "searching", "Looking for it on Soulseek.",
-            {"search": search, "started": detail["started"], "queue": [], "why": ""},
+            {"search": search, "started": detail["started"], "queue": [], "why": "", "mode": self.mode()},
         )  # fmt: skip
+
+    def _searches(self) -> list[tuple[int, str]]:
+        try:
+            stored = json.loads(HostSettings(self._db).get(SEARCHES) or "[]")
+            keep = max(SEARCH_REPEAT_S, SEARCH_BURST * self.search_every_s())
+            return [(int(at), str(what)) for at, what in stored if self._now() - int(at) < keep * 1000]
+        except (ValueError, TypeError):
+            return []
+
+    def _pace(self, text: str, *, again: bool) -> str | None:
+        """`wait` while searches come too fast, `repeat` for the same search within ten minutes (unless [again]: slskd was stopped under it), else `None`."""
+        made = self._searches()
+        if not again and any(what == _digest(text) and self._now() - at < SEARCH_REPEAT_S * 1000 for at, what in made):
+            return "repeat"
+        window = SEARCH_BURST * self.search_every_s()
+        recent = sum(1 for at, _ in made if self._now() - at < window * 1000)
+        return "wait" if recent >= SEARCH_BURST else None
+
+    def search_every_s(self) -> int:
+        try:
+            return max(1, int(HostSettings(self._db).get(PACE) or SEARCH_EVERY_S))
+        except ValueError:
+            return SEARCH_EVERY_S
+
+    # ------------------------------------------------------------ what is counted
+
+    def activity(self) -> dict[str, int]:
+        try:
+            stored = json.loads(HostSettings(self._db).get(ACTIVITY) or "{}")
+            return {name: int(stored.get(name, 0)) for name in ACTIVITY_NAMES}
+        except (ValueError, TypeError, AttributeError):
+            return dict.fromkeys(ACTIVITY_NAMES, 0)
+
+    def _count(self, name: str, detail: dict[str, Any] | None = None) -> None:
+        """One more of [name]; with [detail], once for that request only."""
+        if detail is not None:
+            if name in detail.setdefault("counted", []):
+                return
+            detail["counted"].append(name)
+        counts = self.activity()
+        counts[name] += 1
+        HostSettings(self._db).put(ACTIVITY, json.dumps(counts), "server")
+
+    def _searched(self, text: str) -> None:
+        HostSettings(self._db).put(SEARCHES, json.dumps([*self._searches(), (self._now(), _digest(text))][-40:]), "server")
 
     def _search(self, row: sqlite3.Row, detail: dict[str, Any]) -> None:
         client = self._client()
@@ -578,10 +1122,11 @@ class Lossless:
             self._set(
                 row["ref"],
                 "failed",
-                "Nobody on Soulseek is sharing a lossless copy of this song right now. You can ask again later.",
+                NOBODY,
                 detail,
             )
             return
+        self._count("found")
         self._next(row["ref"], detail)
 
     def _next(self, ref_id: str, detail: dict[str, Any]) -> None:
@@ -589,6 +1134,8 @@ class Lossless:
         client = self._client()
         if client is None:
             self._set(ref_id, "failed", "Not connected.", None)
+            return
+        if self._held(ref_id, detail):
             return
         while detail.get("queue"):
             current = detail["queue"][0]
@@ -601,7 +1148,9 @@ class Lossless:
                 self._set(ref_id, "downloading", "Waiting for slskd.", detail)
                 raise
             except SlskdProblem as problem:
-                detail["queue"].pop(0)
+                if self._held(ref_id, detail):  # it was slskd's sign-in that went, not this person
+                    return
+                detail["queue"].pop(0)  # gone offline, or not to be asked: the next one. No refusal: nobody said no
                 detail["why"] = str(problem)
                 continue
             detail["queue"].pop(0)
@@ -609,8 +1158,22 @@ class Lossless:
             self._set(ref_id, "downloading", "Asking for the file.", detail)
             return
         why = detail.get("why") or "None of the people who had it sent it."
+        if refused := detail.get("refused", 0):
+            why = f"{refused} {'person' if refused == 1 else 'people'} would not send this."
+            if self.mode() == RUNS and HostSettings(self._db).get(RUN_SHARE) == "nothing":
+                why += " That often happens to people who share nothing."
         detail["current"] = None
         self._set(ref_id, "failed", f"{why} You can ask again later.", detail)
+
+    def _held(self, ref_id: str, detail: dict[str, Any]) -> bool:
+        """Whether slskd cannot ask anybody right now (starting, paused, signed out, away). The request then waits where it is, with the people still to ask,
+        and says why; the wait is not counted against the person sharing."""
+        line = self.connection()
+        if line.state == "connected":
+            return False
+        detail["moved"] = self._now()
+        self._set(ref_id, "downloading", line.words, detail)
+        return True
 
     def _download(self, row: sqlite3.Row, detail: dict[str, Any]) -> None:
         client = self._client()
@@ -621,6 +1184,8 @@ class Lossless:
         if not current:  # slskd was busy or away when the next person was to be asked
             self._next(row["ref"], detail)
             return
+        if self._held(row["ref"], detail):
+            return
         transfer = client.transfer(current["username"], current["filename"])
         state = str(transfer.get("state") or "") if transfer else ""
         if "Completed" in state:
@@ -628,6 +1193,10 @@ class Lossless:
                 self._set(row["ref"], "checking", "Checking the file.", detail)
                 return
             detail["why"] = "The download did not finish."
+            said_no = f"{state} {transfer.get('exception') if transfer else ''}"
+            if any(sign in said_no for sign in ("Rejected", "not shared", "Banned")):
+                detail["refused"] = detail.get("refused", 0) + 1
+                self._count("refusals")
             self._cancel(detail)
             self._next(row["ref"], detail)
             return
@@ -639,6 +1208,8 @@ class Lossless:
             self._cancel(detail)
             self._next(row["ref"], detail)
             return
+        if "Queued" in state:
+            self._count("waits", detail)  # waiting for a turn at the other person's
         percent = min(99, done * 100 // current["size"])
         said = f"Downloading: {percent}%." if done else "Waiting for the person sharing it to send it."
         self._set(row["ref"], "downloading", said, detail)
@@ -672,13 +1243,17 @@ class Lossless:
             self._check_file(part, wanted)
             if not same_sound(own, self._fingerprint(part, flac=True)):
                 raise Refused("It does not sound like your own copy of this song.")
+            verdict = self._spectrum(part)
+            if verdict == "lossy":
+                raise Refused(LOSSY_COPY)
+            detail["unsure"] = verdict != "lossless"
 
         try:
             placed = add_to_library(
                 source,
                 ref,
                 music_dir=self._music,
-                kept_root=self._music / KEPT_FOLDER,
+                kept_root=self._music / KEPT_FOLDER / FROM_SOULSEEK,
                 check=check,
                 cover=self._cover(ref),
                 album=album_tags(original),
@@ -695,6 +1270,10 @@ class Lossless:
             return
         detail.update({"placed": placed.relative_to(self._music).as_posix(), **old})
         self._set(row["ref"], "adding", "Waiting for the music server to notice the new file.", detail)
+        client = self._client()
+        if self.mode() == RUNS and client is not None and HostSettings(self._db).get(RUN_SHARE) != "nothing":
+            with contextlib.suppress(SlskdProblem):
+                client.rescan()
         if self._navidrome is not None:
             self._navidrome.start_scan()
 
@@ -766,7 +1345,8 @@ class Lossless:
                 self._set(row["ref"], "adding", "Waiting for the music server to notice the new file.", detail)
             return
         self._link(ref["id"], str(placed), path, song_id)
-        self._set(row["ref"], "done", "Added: a lossless copy of this song is in your library.", detail)
+        doubt = " Encore could not tell whether it is truly lossless." if detail.get("unsure") else ""
+        self._set(row["ref"], "done", f"Added: a lossless copy of this song is in your library.{doubt}", detail)
 
     def _listed(self, ref: dict[str, Any], size: int, old_ids: set[str]) -> str | None:
         """The music server's id of the new file: a song it did not have before, of exactly this many bytes."""
@@ -861,6 +1441,8 @@ class LosslessWorker:
             log.exception("the leftover copies could not be tidied away")
         while not self._stop.is_set():
             try:
+                self._service.reconcile()  # a choice made with the `encore` command is another process: followed here
+                self._service.watch()
                 busy = self._service.step()
             except Exception:  # noqa: BLE001 - a locked database is not the end of the worker
                 log.exception("the lossless worker's step failed")

@@ -7,6 +7,7 @@ The table is not `setting` (the server's internal state: its identity private ke
 
 from __future__ import annotations
 
+import json
 from dataclasses import replace
 from typing import Any
 
@@ -17,6 +18,7 @@ from .ids import now_ms
 
 KEY_PREFIX = "addon."
 BOOT_PREFIX = "boot."
+ACCEPTED_PREFIX = "accepted."
 
 
 def addon_key(addon_id: str) -> str:
@@ -51,6 +53,19 @@ class HostSettings:
                     " ON CONFLICT (key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at, updated_by = excluded.updated_by",
                     (key, value, now_ms(), by),
                 )
+
+    def accept(self, addon_id: str, version: int, by: str) -> None:
+        """The Host's yes to the risk text of an add-on: who, when and which version, under `accepted.<id>`."""
+        self.put(f"{ACCEPTED_PREFIX}{addon_id}", json.dumps({"by": by, "at": now_ms(), "version": version}), by)
+
+    def accepted_version(self, addon_id: str) -> int | None:
+        stored = self.get(f"{ACCEPTED_PREFIX}{addon_id}")
+        if stored is None:
+            return None
+        try:
+            return int(json.loads(stored)["version"])
+        except (ValueError, TypeError, KeyError):
+            return None
 
     def record_boot(self, settings: Settings) -> None:
         """What the server is doing, written when it starts (`boot.<id>`): the `encore addon` command is another process and cannot see it, and \"stored, not yet running\" is

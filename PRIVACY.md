@@ -41,7 +41,7 @@ The stack runs **Navidrome** as the music library. Encore's `compose.yaml` turns
 
 Add-ons a Host chooses to run beside Encore (for example the Soulseek and Lidarr add-ons) contact their own networks; they are not part of the default stack.
 
-**Higher-quality songs** (off by default): when the Host connects their own slskd and switches it on, the server asks that slskd, at the address the Host typed, to search Soulseek for a song the Host picked (its artist and title) and to download it. slskd does the talking to Soulseek, from the Host's internet address; the people it downloads from can see that address.
+**Higher-quality songs from Soulseek** (off until the Host reads the warning and takes the responsibility; the server records who accepted, when and which wording). The install holds the Soulseek program (slskd) from the start, but it runs nothing and opens no connection until then; its container can read the music folder and cannot change it. While it is on, slskd (Encore's own, or the Host's at the address they typed) talks to the Soulseek server and to other Soulseek users from the server's internet address, which they can see, under the account the Host chose. The artist and title of each song the Host picks are searched there. With Encore's own slskd, others can list and copy exactly what the Host chose to share (nothing, the songs from Soulseek, one folder, or the music library; never hidden files, pictures or documents), at most 2 at once and 500 KiB/s. Encore keeps the account's password and counts of searches, finds, refusals, waits and ban messages on the server; none of that is sent anywhere.
 
 ## Friends on other Encore servers
 

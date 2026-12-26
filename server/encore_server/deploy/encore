@@ -10,7 +10,7 @@
 #   encore restore FILE         put such a copy back (asks for the backup key; what is here now is set aside, not deleted)
 #   encore autobackup on|off|status   the nightly backup (on by default)
 #   encore addon list | ID STATE   the optional things Encore does (docs/35): who runs each, and change one (the admin pages do the same)
-#   encore soulseek             lossless copies of songs from your own slskd (connect | downloads FOLDER | on | off | find WORDS | get ID)
+#   encore soulseek             lossless copies of songs from Soulseek (setup | connect | downloads FOLDER | on | off | find WORDS | get ID)
 #   encore apply                recreate the Encore server so that it reads the settings now in .env (the helper runs it after an away address change)
 #   encore helper install       let the admin pages make a backup and switch the away address (a socket only the Encore server can open; docs/36 section 3)
 #   encore reset-password NAME  a new password for somebody who cannot sign in (an owner is asked for the recovery key shown once at setup; none is allowed here)
@@ -57,6 +57,13 @@ dc() {
         docker compose --project-directory "$DIR" "$@"
     fi
 }
+# Starts everything. The Soulseek program is the one service Encore does without: when it cannot be downloaded, the music server and Encore still start.
+dc_up() {
+    dc up -d >/dev/null 2>&1 && return 0
+    dc up -d navidrome encore-server >/dev/null 2>&1 || return 1
+    note "The Soulseek program could not be started (it may not have downloaded). Everything else runs. Run  sudo encore update  later to try again."
+}
+
 # BEGIN the settings file ---------------------------------------------------------------------------------------------------
 # The values in .env are read by Compose as well as by this script. Unquoted, "$" is taken for a variable and " #"
 # starts a comment: a music folder "/srv/my $music # old" reached the container as "/srv/my". Every value is written
@@ -651,7 +658,7 @@ cmd_update() {
     mv "$DIR/compose.yaml.new" "$DIR/compose.yaml"
     chmod 755 "$ENCORE_BIN.new"
     refresh_home_url
-    dc up -d >/dev/null 2>&1 || die "The new version could not be started. $(way_back)"
+    dc_up || die "The new version could not be started. $(way_back)"
     wait_answers || die "The new version did not answer in 3 minutes. See: encore logs. $(way_back)"
     if grep -q ND_PASSWORDENCRYPTIONKEY "$DIR/compose.yaml"; then prove_and_confirm_password_key; fi
     if [ "$made_key" = 1 ]; then note "The music server's passwords are now locked with a key of this install (in $DIR/.env, and in every backup)."; fi
@@ -679,7 +686,7 @@ tell_server_away() {
     case "$(password_key_state)" in
         lost | different) note "The server was not restarted: the key its accounts are locked with is missing or changed (run  sudo encore secure  to see what to do)."; return 0 ;;
     esac
-    dc up -d >/dev/null 2>&1 || note "The server could not be restarted to learn the new address; it will on the next  encore update."
+    dc_up || note "The server could not be restarted to learn the new address; it will on the next  encore update."
     write_host_status || true
 }
 
@@ -910,7 +917,7 @@ cmd_restore() {
     settings_after_restore "$keep" >"$DIR/.env.new"
     chmod 600 "$DIR/.env.new"
     mv -- "$DIR/.env.new" "$DIR/.env"
-    dc up -d >/dev/null 2>&1 || die "Encore could not be started again. The data from before is in $aside."
+    dc_up || die "Encore could not be started again. The data from before is in $aside."
     wait_answers || die "Encore did not answer after the restore. See: encore logs. The data from before is in $aside."
     if grep -q ND_PASSWORDENCRYPTIONKEY "$DIR/compose.yaml"; then prove_and_confirm_password_key; fi
     ok "Restored from the backup of ${made}"
@@ -957,39 +964,113 @@ ensure_backup_key() {
     ok "Backups are locked from now on"
 }
 
-# `encore soulseek`: higher-quality songs from the person's own slskd (docs/35 "Yours"). Everything runs inside the Encore container, the same code the admin page runs,
-# except `downloads`, which shares slskd's download folder with Encore (read-only) by writing a compose override and recreating the server.
+# The Soulseek warning (docs/35), before it is turned on or connected: the person types the sentence under it, and a command run without a person says
+# --accept-responsibility. $1 = 1 when that flag was given; $2 = once: ask nothing when the present warning is already accepted. SOULSEEK_VERSION is then the
+# version that was accepted here, or empty.
+soulseek_accept() {
+    local text version accepted label answer=""
+    SOULSEEK_VERSION=""
+    text="$(dc exec -T encore-server python -m encore_server op soulseek warning </dev/null)" || die "Encore is not running: start it with  sudo encore start"
+    version="$(printf '%s\n' "$text" | sed -n 's/^version=//p' | head -1)"
+    accepted="$(printf '%s\n' "$text" | sed -n 's/^accepted=//p' | head -1)"
+    label="$(printf '%s\n' "$text" | sed -n 's/^label=//p' | head -1)"
+    if [ "${2:-}" = once ] && [ "$accepted" = 1 ]; then return 0; fi
+    say ""
+    printf '%s\n' "$text" | sed '1,3d' | fold -s -w 78
+    say ""
+    if [ "$1" != 1 ]; then
+        [ -t 0 ] || die "Nothing was changed. Without a person at the keyboard, accept the warning above by adding  --accept-responsibility"
+        say "  To go on, type this sentence:  $label"
+        read -r -p "  > " answer </dev/tty || answer=""
+        [ "$answer" = "$label" ] || die "Nothing was changed."
+    fi
+    SOULSEEK_VERSION="$version"
+}
+
+# `encore soulseek setup [--share nothing|downloads|folder|library] [--folder FOLDER] [--name NAME] [--accept-responsibility]`: Encore runs Soulseek itself.
+# The same four questions as the page. A run without a person shares nothing unless it says otherwise. The password of a name is typed or comes on standard
+# input, never on the command line.
+soulseek_setup() { # $1 = 1 when the accept flag was given; the rest is what followed `setup`
+    local accept=$1 share="" folder="" name="" password="" answer="" args=()
+    shift
+    while [ $# -gt 0 ]; do
+        case "$1" in
+            --share) share="${2:-}" ;;
+            --folder) folder="${2:-}" ;;
+            --name) name="${2:-}" ;;
+            *) die "Use:  encore soulseek setup [--share nothing|downloads|folder|library] [--folder FOLDER] [--name NAME] [--accept-responsibility]" ;;
+        esac
+        [ $# -ge 2 ] || die "Say what comes after $1."
+        shift 2
+    done
+    soulseek_accept "$accept"
+    if [ -z "$share" ]; then
+        if [ -t 0 ]; then
+            say "  What do you want to share with other people on Soulseek?"
+            say "    1) Nothing (allowed; some people will refuse to send to you)"
+            say "    2) Only the songs Encore gets from Soulseek (starts empty)"
+            say "    3) One folder of your music folder"
+            say "    4) Your whole music folder (you give copies of all your music to strangers)"
+            read -r -p "  Type 1, 2, 3 or 4: " answer </dev/tty || answer=""
+            case "$answer" in
+                1) share=nothing ;;
+                2) share=downloads ;;
+                3) share=folder; read -r -p "  Which folder (its name inside your music folder): " folder </dev/tty || folder="" ;;
+                4) share=library ;;
+                *) die "Nothing was changed." ;;
+            esac
+        else
+            share=nothing
+        fi
+    fi
+    args=(--share "$share")
+    [ -z "$folder" ] || args+=(--folder "$folder")
+    if [ -n "$name" ]; then
+        if [ -t 0 ]; then
+            read -r -s -p "  The password of the Soulseek account $name (not shown): " password </dev/tty || password=""
+            say ""
+        else
+            IFS= read -r password || true
+        fi
+        args+=(--name "$name")
+    fi
+    printf '%s\n' "$password" | dc exec -T encore-server python -m encore_server op soulseek setup "${args[@]}" --risk-version "$SOULSEEK_VERSION"
+}
+
+# `encore soulseek`: higher-quality songs from Soulseek (docs/35). Everything runs inside the Encore container, the same code the admin page runs, except
+# `downloads`, which shares the download folder of the person's own slskd with Encore (read-only) by writing a compose override and recreating the server.
 cmd_soulseek() {
     need_root soulseek
-    local sub="${1:-status}" key="" version="" text="" answer=""
+    local sub="${1:-status}" key="" accept=0 arg args=() version_args=()
     [ $# -eq 0 ] || shift
+    for arg in "$@"; do
+        if [ "$arg" = --accept-responsibility ]; then accept=1; else args+=("$arg"); fi
+    done
+    set -- ${args[@]+"${args[@]}"}
     case "$sub" in
         connect)
             [ $# -eq 1 ] || die "Use:  encore soulseek connect http://ADDRESS:PORT"
+            soulseek_accept "$accept" once
+            [ -z "$SOULSEEK_VERSION" ] || version_args=(--risk-version "$SOULSEEK_VERSION")
             if [ -t 0 ]; then
                 read -r -s -p "  slskd's API key (not shown; Enter alone keeps the saved one): " key </dev/tty || key=""
                 say ""
             else
                 IFS= read -r key || true
             fi
-            printf '%s\n' "$key" | dc exec -T encore-server python -m encore_server op soulseek connect "$1"
+            printf '%s\n' "$key" | dc exec -T encore-server python -m encore_server op soulseek connect "$1" ${version_args[@]+"${version_args[@]}"}
             ;;
         downloads)
             [ $# -eq 1 ] || die "Use:  encore soulseek downloads /the/folder/slskd/downloads/into"
             soulseek_downloads "$1"
             ;;
         on)
-            text="$(dc exec -T encore-server python -m encore_server op soulseek warning </dev/null)" || die "Encore is not running: start it with  sudo encore start"
-            version="$(printf '%s\n' "$text" | sed -n 's/^version=//p' | head -1)"
-            say ""
-            printf '%s\n' "$text" | sed '1d' | fold -s -w 78
-            say ""
-            if [ -t 0 ]; then read -r -p "  Type yes to switch it on: " answer </dev/tty || answer=""; else IFS= read -r answer || true; fi
-            [ "$answer" = yes ] || die "Nothing was changed."
-            dc exec -T encore-server python -m encore_server op soulseek on --risk-version "$version" </dev/null
+            soulseek_accept "$accept"
+            dc exec -T encore-server python -m encore_server op soulseek on --risk-version "$SOULSEEK_VERSION" </dev/null
             ;;
+        setup) soulseek_setup "$accept" "$@" ;;
         status | off | find | get) dc exec -T encore-server python -m encore_server op soulseek "$sub" "$@" </dev/null ;;
-        *) die "Use:  encore soulseek [connect ADDRESS | downloads FOLDER | on | off | find WORDS | get ID]" ;;
+        *) die "Use:  encore soulseek [setup | connect ADDRESS | downloads FOLDER | on | off | find WORDS | get ID]" ;;
     esac
 }
 
@@ -1038,7 +1119,7 @@ services:
 COMPOSE
     chmod 644 "$DIR/compose.soulseek.yaml"
     guard_password_key
-    dc up -d >/dev/null || die "Encore could not be restarted with that folder. See: encore logs"
+    dc_up || die "Encore could not be restarted with that folder. See: encore logs"
     wait_answers && ok "Encore can now read $folder"
 }
 
@@ -1050,7 +1131,25 @@ cmd_addon() {
         "" | help) die "Use:  encore addon list | choose [--with NAMES] [--without NAMES]   or   encore addon ID runs|yours|off [--risk-version N]" ;;
         choose) shift; addon_choose "$@" ;;
         list) shift; dc exec -T encore-server python -m encore_server op addon list "$@" ;;
-        *) local id="$1"; shift; dc exec -T encore-server python -m encore_server op addon set "$id" "$@" ;;
+        *)
+            local id="$1" state="${2:-}" accept=0 skip=0 arg rest=()
+            shift
+            # Turning Soulseek on takes the typed sentence or the accept flag: a version number alone is not an acceptance.
+            if [ "$id" = lossless ] && { [ "$state" = runs ] || [ "$state" = yours ]; }; then
+                shift
+                for arg in "$@"; do
+                    if [ "$skip" = 1 ]; then skip=0; continue; fi
+                    case "$arg" in
+                        --accept-responsibility) accept=1 ;;
+                        --risk-version) skip=1 ;;
+                        *) rest+=("$arg") ;;
+                    esac
+                done
+                soulseek_accept "$accept"
+                set -- "$state" --risk-version "$SOULSEEK_VERSION" ${rest[@]+"${rest[@]}"}
+            fi
+            dc exec -T encore-server python -m encore_server op addon set "$id" "$@"
+            ;;
     esac
 }
 
@@ -1576,7 +1675,7 @@ cmd_helper() {
             systemd-tmpfiles --create "$HELPER_TMPFILES_DIR/encore-helper.conf" || die "/run/encore could not be made."
             systemctl daemon-reload
             systemctl enable --now encore-helper.socket >/dev/null 2>&1 || die "The helper's socket could not be started. See: journalctl -u encore-helper.socket"
-            dc up -d >/dev/null 2>&1 || die "Encore could not be restarted with the helper's socket. See: encore logs"
+            dc_up || die "Encore could not be restarted with the helper's socket. See: encore logs"
             ok "The helper is installed: the admin pages can now make a backup and switch the away address"
             ;;
         *) die "Use:  encore helper install" ;;
@@ -1587,7 +1686,7 @@ cmd_helper() {
 cmd_apply() {
     need_root apply
     guard_password_key
-    dc up -d >/dev/null && wait_answers && ok "Applied and answering"
+    dc_up && wait_answers && ok "Applied and answering"
 }
 
 # `encore secure`: the two keys of this install (P3-30). Safe to run again: what exists is left alone and said so.
@@ -1624,7 +1723,7 @@ cmd_secure() {
             fi
             ensure_password_key
             say "  … Locking the music server's passwords with a key of this install"
-            dc up -d >/dev/null 2>&1 || die "The music server could not be started with the new key. The key is in $DIR/.env; the backup made first holds the old state."
+            dc_up || die "The music server could not be started with the new key. The key is in $DIR/.env; the backup made first holds the old state."
             wait_answers || die "Encore did not answer after the change. See: encore logs"
             prove_and_confirm_password_key
             ok "The music server's passwords are locked with a key of this install (in $DIR/.env and in every backup)"
@@ -1772,7 +1871,7 @@ tidy_setup_code || true
 case "${1:-help}" in
     status) cmd_status ;;
     logs) shift; dc logs --tail 200 -f "$@" ;;
-    start) guard_password_key; dc up -d >/dev/null && ok "Started" ;;
+    start) guard_password_key; dc_up && ok "Started" ;;
     stop) dc stop >/dev/null && ok "Stopped" ;;
     restart) guard_password_key; dc restart >/dev/null && wait_answers && ok "Restarted and answering" ;;
     update) shift; cmd_update "$@" ;;

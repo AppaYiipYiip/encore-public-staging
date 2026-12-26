@@ -152,8 +152,9 @@ def set_state(
                 raise ApiError(
                     "conflict", f"Turn off “{other.title}” first: it needs {addon.title}.", details={"neededBy": other.id}
                 )
+    settings = HostSettings(db)
     if state != OFF:
-        unready = addon.ready(db) if addon.ready else None
+        unready = addon.ready(db, state) if addon.ready else None
         if unready:
             raise ApiError("conflict", unready)
         for need in addon.needs:
@@ -161,13 +162,22 @@ def set_state(
             if needed is not None and describe(needed, running_of, chosen)["state"] == OFF:
                 raise ApiError("conflict", f"Turn on “{needed.title}” first: {addon.title} needs it.", details={"needs": need})
         # The risk is shown before it is switched on, in the words of this version; a change of the words asks again (docs/35 rule 1).
-        if addon.risk_text and describe_before["state"] != state and risk_text_version != addon.risk_text_version:
+        asked_again = addon.needs_acceptance and settings.accepted_version(addon.id) != addon.risk_text_version
+        if (
+            addon.risk_text
+            and (describe_before["state"] != state or asked_again)
+            and risk_text_version != addon.risk_text_version
+        ):
             raise ApiError(
                 "validation",
                 "Read the warning for this one before switching it on.",
                 details={"riskText": addon.risk_text, "riskTextVersion": addon.risk_text_version},
             )
-    HostSettings(db).put(addon_key(addon.id), state, by)
+        if addon.needs_acceptance and risk_text_version == addon.risk_text_version:
+            settings.accept(addon.id, addon.risk_text_version, by)
+    if state == OFF and describe_before["state"] != OFF:
+        settings.put(f"last.{addon.id}", str(describe_before["state"]), by)  # which one "on" goes back to
+    settings.put(addon_key(addon.id), state, by)
     chosen[addon.id] = state
     return describe(addon, running_of, chosen)
 

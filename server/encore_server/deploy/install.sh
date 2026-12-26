@@ -565,8 +565,12 @@ say "  … Downloading the music server (about 95 MB the first time)"
 dc pull navidrome >>"$LOG" 2>&1 || die "The music server could not be downloaded. See the log."
 ok "Music server downloaded"
 log "music server downloaded after $(since) s"
+# The Soulseek program (off until the owner turns it on) is the one download Encore does without: a failure here never stops the install.
+say "  … Downloading the Soulseek program (about 105 MB the first time)"
+if dc pull slskd >>"$LOG" 2>&1; then ok "Soulseek program downloaded"; else note "The Soulseek program could not be downloaded; Encore is installed without it for now. Run  sudo encore update  later."; fi
+log "soulseek program downloaded after $(since) s"
 say "  … Starting Encore"
-dc up -d >>"$LOG" 2>&1 || die "Encore could not be started. See the log."
+dc up -d >>"$LOG" 2>&1 || dc up -d navidrome encore-server >>"$LOG" 2>&1 || die "Encore could not be started. See the log."
 
 for _ in $(seq 1 90); do
     [ "$(curl -s -m 4 -o /dev/null -w '%{http_code}' "http://127.0.0.1:${PORT}/encore/api/v1/info" 2>/dev/null)" = 200 ] && break
