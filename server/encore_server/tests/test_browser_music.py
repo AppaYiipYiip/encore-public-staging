@@ -46,15 +46,24 @@ def music() -> Music:
 @pytest.fixture()
 def rig(tmp_path: Path, music: Music) -> Iterator[TestClient]:
     settings = Settings(
-        data_dir=tmp_path / "data", music_dir=tmp_path / "music", navidrome_url="http://music.invalid", youtube=False, workers=False, scan_every_min=0
+        data_dir=tmp_path / "data",
+        music_dir=tmp_path / "music",
+        navidrome_url="http://music.invalid",
+        youtube=False,
+        workers=False,
+        scan_every_min=0,
     )
-    own = NavidromeClient("http://music.invalid", "house", "house-password", client=httpx.Client(transport=httpx.MockTransport(music)))
+    own = NavidromeClient(
+        "http://music.invalid", "house", "house-password", client=httpx.Client(transport=httpx.MockTransport(music))
+    )
     with TestClient(create_app(settings, verifier=FakeVerifier(), navidrome=own)) as client:
         yield client
 
 
 def _browser(rig: TestClient, user: str = "nina") -> dict[str, str]:
-    answer = rig.post(f"{V1}/auth/login", json={"username": user, "password": f"pw-{user}", "deviceName": "Web browser", "deviceKind": "web"})
+    answer = rig.post(
+        f"{V1}/auth/login", json={"username": user, "password": f"pw-{user}", "deviceName": "Web browser", "deviceKind": "web"}
+    )
     assert answer.status_code == 200, answer.text
     return {"Authorization": f"Bearer {answer.json()['deviceToken']}"}
 
@@ -77,14 +86,24 @@ def test_a_login_the_caller_sends_and_a_parameter_not_listed_are_dropped(rig: Te
 
 
 def test_nothing_personal_of_the_server_account_comes_back(rig: TestClient, music: Music) -> None:
-    song = {"id": "s1", "title": "A song", "starred": "2026-01-01T00:00:00Z", "userRating": 5, "playCount": 9, "played": "2026-01-02T00:00:00Z"}
+    song = {
+        "id": "s1",
+        "title": "A song",
+        "starred": "2026-01-01T00:00:00Z",
+        "userRating": 5,
+        "playCount": 9,
+        "played": "2026-01-02T00:00:00Z",
+    }
     music.answer = {"status": "ok", "album": {"id": "a1", "starred": "x", "playCount": 3, "song": [song]}}
     answer = rig.get(f"{V1}/music/getAlbum", params={"id": "a1"}, headers=_browser(rig))
     assert answer.json()["subsonic-response"]["album"] == {"id": "a1", "song": [{"id": "s1", "title": "A song"}]}
     assert not any(word in json.dumps(answer.json()) for word in ("starred", "userRating", "playCount", "played"))
 
 
-@pytest.mark.parametrize("call", ["getUser", "scrobble", "star", "getStarred2", "getPlaylists", "startScan", "stream", "download", "getCoverArt", "nothing"])
+@pytest.mark.parametrize(
+    "call",
+    ["getUser", "scrobble", "star", "getStarred2", "getPlaylists", "startScan", "stream", "download", "getCoverArt", "nothing"],
+)
 def test_only_the_listed_reads_pass(rig: TestClient, music: Music, call: str) -> None:
     assert rig.get(f"{V1}/music/{call}", headers=_browser(rig)).status_code == 404
     assert music.asked == []
@@ -119,6 +138,8 @@ def test_what_the_music_server_says_about_the_thing_asked_passes(rig: TestClient
 
 
 def test_a_server_without_a_music_login_says_busy(tmp_path: Path) -> None:
-    settings = Settings(data_dir=tmp_path / "data", music_dir=tmp_path / "music", navidrome_url="http://music.invalid", youtube=False)
+    settings = Settings(
+        data_dir=tmp_path / "data", music_dir=tmp_path / "music", navidrome_url="http://music.invalid", youtube=False
+    )
     with TestClient(create_app(settings, verifier=FakeVerifier())) as client:
         assert client.get(f"{V1}/music/ping", headers=_browser(client)).status_code == 503
