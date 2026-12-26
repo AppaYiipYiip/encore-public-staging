@@ -34,6 +34,7 @@ class EncorePlayHistory {
               Listen(
                 play.refId,
                 DateTime.fromMillisecondsSinceEpoch(play.atMs),
+                heard: Duration(milliseconds: play.msPlayed),
               ),
             );
           }
