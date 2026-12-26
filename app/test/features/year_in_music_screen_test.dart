@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:encore/app/providers.dart';
 import 'package:encore/core/clock.dart';
@@ -11,6 +12,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 
+import '../support/device_profile.dart';
 import '../support/test_app.dart';
 
 class _Now implements Clock {
@@ -41,73 +43,89 @@ void main() {
   Future<({AppDatabase db, FakePlaybackFacade facade, int serverId})> open(
     WidgetTester tester, {
     Future<List<Listen>> Function()? history,
+    Size size = const Size(390, 844),
+    bool reachedFromHome = false,
   }) async {
-    final app = await pumpApp(tester, size: const Size(390, 3200), overrides: [
+    final app = await pumpApp(tester, size: size, overrides: [
       clockProvider.overrideWithValue(_Now()),
       playHistoryProvider
           .overrideWith((ref) => (history ?? () async => plays)()),
     ]);
-    final element = tester.element(find.byType(Scaffold).first);
-    unawaited(GoRouter.of(element).push<void>('/home/year'));
+    if (reachedFromHome) {
+      await tester.scrollUntilVisible(find.text('Your Year in Music'), 200,
+          scrollable: find.byType(Scrollable).first);
+      await tester.tap(find.text('Your Year in Music'));
+    } else {
+      final element = tester.element(find.byType(Scaffold).first);
+      unawaited(GoRouter.of(element).push<void>('/year'));
+    }
     await settle(tester);
     await settle(tester);
     return app;
   }
 
+  /// Taps the right side of the card until [text] shows.
+  Future<void> goTo(WidgetTester tester, String text) async {
+    for (var i = 0; i < 15; i++) {
+      if (find.text(text).hitTestable().evaluate().isNotEmpty) return;
+      await tester.tapAt(Offset(
+          tester.view.physicalSize.width / tester.view.devicePixelRatio - 12,
+          300));
+      await settle(tester);
+    }
+    fail('no card says "$text"');
+  }
+
   testWidgets(
       'Home has a card that opens it (the owner: "where do I find it?")',
       (tester) async {
-    final app = await pumpApp(tester, size: const Size(390, 1200), overrides: [
-      clockProvider.overrideWithValue(_Now()),
-      playHistoryProvider.overrideWith((ref) async => plays),
-    ]);
-
-    expect(find.text('Your Year in Music'), findsOneWidget);
-    await tester.tap(find.text('Your Year in Music'));
-    await settle(tester);
-    await settle(tester);
+    final app =
+        await open(tester, reachedFromHome: true, size: const Size(390, 1200));
 
     expect(find.byType(YearInMusicScreen), findsOneWidget);
-    expect(find.text('42 minutes'), findsOneWidget);
+    expect(find.text('42'), findsOneWidget);
+    // Full screen: no tab bar under the cards.
+    expect(find.byType(NavigationBar), findsNothing);
+
+    await tester.tap(find.byTooltip('Close'));
+    await settle(tester);
+    expect(find.byType(YearInMusicScreen), findsNothing);
+    expect(find.text('Your Year in Music'), findsOneWidget);
     await closeApp(tester, app.db);
   });
 
-  testWidgets('the year: minutes, plays, and what was played most',
+  testWidgets('the first card: the time heard, and since when the history runs',
       (tester) async {
     final app = await open(tester);
 
-    expect(find.text('Year in Music'), findsOneWidget);
-    expect(find.text('42 minutes'), findsOneWidget);
-    expect(find.textContaining('12 plays'), findsWidgets);
-    expect(find.text('Top songs'), findsOneWidget);
-    expect(find.text('Echoes Ghost'), findsOneWidget);
-    expect(find.text('Top artists'), findsOneWidget);
-    expect(find.text('Opeth'), findsWidgets);
-    expect(find.text('Top albums'), findsOneWidget);
-    expect(find.text('Ghost Reveries'), findsWidgets);
+    expect(find.text('In 2026 you listened for about'), findsOneWidget,
+        reason: 'these plays say no heard time, so lengths stand in');
+    expect(find.text('42'), findsOneWidget);
+    expect(find.text('12 plays · 3 songs · 3 artists'), findsOneWidget);
+    // The history starts in 2025, before the year does.
+    expect(find.textContaining('Since'), findsNothing);
+
+    await tester.tap(find.text('All time'));
+    await settle(tester);
+    expect(find.text('Since 1 June 2025'), findsOneWidget);
+    expect(find.text('45'), findsOneWidget);
     await closeApp(tester, app.db);
   });
 
-  testWidgets('the two big cards use the whole width of the screen',
-      (tester) async {
-    // Seen on the phone: both cards were only as wide as their text.
-    final app = await open(tester);
+  testWidgets('a history that starts inside the year says so', (tester) async {
+    final app = await open(tester,
+        history: () async => [
+              Listen('al4-t2', DateTime(2026, 3, 5, 12),
+                  heard: const Duration(minutes: 2)),
+              Listen('al1-t1', DateTime(2026, 4, 1, 12),
+                  heard: const Duration(minutes: 3)),
+            ]);
 
-    for (final text in ['42 minutes', 'You are a Night Owl']) {
-      final card = find
-          .ancestor(of: find.text(text), matching: find.byType(Container))
-          .first;
-      // The card with its side margins: the whole 390 dp of the screen.
-      expect(tester.getSize(card).width, 390, reason: text);
-    }
-    await closeApp(tester, app.db);
-  });
-
-  testWidgets('looks the way it was drawn (golden)', (tester) async {
-    final app = await open(tester);
-
-    await expectLater(find.byType(YearInMusicScreen),
-        matchesGoldenFile('goldens/year_in_music.png'));
+    expect(find.text('In 2026 you listened for'), findsOneWidget,
+        reason: 'every play says what was heard: no "about"');
+    expect(find.text('5'), findsOneWidget,
+        reason: 'the minutes heard, not the two song lengths');
+    expect(find.text('Since 5 March'), findsOneWidget);
     await closeApp(tester, app.db);
   });
 
@@ -116,43 +134,109 @@ void main() {
 
     await tester.tap(find.text('This month'));
     await settle(tester);
-    expect(find.text('38 minutes'), findsOneWidget,
+    expect(find.text('38'), findsOneWidget,
         reason: 'October only: the play of March is not in it');
 
     await tester.tap(find.text('All time'));
     await settle(tester);
-    expect(find.text('45 minutes'), findsOneWidget,
+    expect(find.text('45'), findsOneWidget,
         reason: 'and the play of last year is');
 
     await tester.tap(find.text('2026'));
     await settle(tester);
-    expect(find.text('42 minutes'), findsOneWidget);
+    expect(find.text('42'), findsOneWidget);
     await closeApp(tester, app.db);
   });
 
-  testWidgets('says what kind of listener you are, and why', (tester) async {
-    final app = await open(tester);
-
-    expect(find.text('You are a Night Owl'), findsOneWidget);
-    expect(
-        find.textContaining('42% of your listening was between 10 pm and 4 am'),
-        findsOneWidget);
-    await closeApp(tester, app.db);
-  });
-
-  testWidgets('shows the busiest day, the longest streak and the hours',
+  testWidgets('the cards: songs, artists, albums, listener, days, the end',
       (tester) async {
     final app = await open(tester);
 
-    expect(find.text('Your busiest day'), findsOneWidget);
-    expect(find.text('Wednesday 14 October'), findsOneWidget,
-        reason: 'two plays that day, one on every other');
-    expect(find.text('Longest streak'), findsOneWidget);
-    expect(find.text('5 days in a row'), findsOneWidget,
+    await goTo(tester, 'Your top song');
+    expect(find.text('Echoes Ghost'), findsOneWidget);
+    await goTo(tester, 'Your top songs');
+    await goTo(tester, 'Your top artist');
+    expect(find.text('Opeth'), findsWidgets);
+    await goTo(tester, 'Your top albums');
+    expect(find.text('Ghost Reveries'), findsWidgets);
+    await goTo(tester, 'Your listener type');
+    expect(find.text('Night Owl'), findsOneWidget);
+    expect(find.textContaining('between 10 pm and 4 am'), findsOneWidget);
+    await goTo(tester, 'Longest streak');
+    expect(find.text('Wednesday'), findsOneWidget);
+    expect(find.text('14 October'), findsOneWidget);
+    expect(find.text('5'), findsOneWidget,
         reason: 'the 10th to the 14th of October');
-    expect(find.text('When you listen'), findsOneWidget);
+    await goTo(tester, 'Your 2026 in music');
+    await tester.tap(find.text('Done'));
+    await settle(tester);
+    expect(find.byType(YearInMusicScreen), findsNothing);
     await closeApp(tester, app.db);
   });
+
+  testWidgets('the left side goes back, a swipe goes on', (tester) async {
+    final app = await open(tester);
+
+    await tester.fling(find.byType(PageView), const Offset(-300, 0), 1000);
+    await settle(tester);
+    await settle(tester);
+    expect(find.text('Your top song').hitTestable(), findsOneWidget);
+    await tester.tapAt(const Offset(12, 300));
+    await settle(tester);
+    expect(find.text('42').hitTestable(), findsOneWidget);
+    // A card does not move on by itself.
+    await tester.pump(const Duration(minutes: 1));
+    expect(find.text('42').hitTestable(), findsOneWidget);
+    await closeApp(tester, app.db);
+  });
+
+  testWidgets('Play on the top song plays it', (tester) async {
+    final app = await open(tester);
+
+    await goTo(tester, 'Your top song');
+    await tester.tap(find.text('Play'));
+    await settle(tester);
+
+    expect(
+        app.facade.calls,
+        contains(
+            'playTracks(1, start=0, source=Year in Music, shuffle=false)'));
+    await closeApp(tester, app.db);
+  });
+
+  for (final profile in DeviceProfile.all) {
+    testWidgets('every card fits on ${profile.name}', (tester) async {
+      applyProfile(tester, profile);
+      final app = await open(tester, size: profile.size);
+
+      var cards = 0;
+      while (true) {
+        expect(tester.takeException(), isNull, reason: 'card $cards');
+        cards++;
+        final before =
+            tester.widget<PageView>(find.byType(PageView)).controller!.page;
+        await tester.fling(find.byType(PageView), const Offset(-250, 0), 1000);
+        await settle(tester);
+        if (tester.widget<PageView>(find.byType(PageView)).controller!.page ==
+            before) {
+          break;
+        }
+      }
+      expect(cards, greaterThanOrEqualTo(8));
+      await closeApp(tester, app.db);
+    });
+  }
+
+  testWidgets('the first card looks the way it was drawn (golden)',
+      (tester) async {
+    final app = await open(tester);
+
+    await expectLater(find.byType(YearInMusicScreen),
+        matchesGoldenFile('goldens/year_in_music.png'));
+    await closeApp(tester, app.db);
+    // The Windows picture cannot be redrawn by hand; the Linux one comes from
+    // the "Goldens (Linux)" workflow.
+  }, skip: Platform.isWindows);
 
   testWidgets('with nothing played it says so instead of showing zeros',
       (tester) async {
@@ -160,18 +244,17 @@ void main() {
 
     expect(find.text('Nothing to count yet'), findsOneWidget);
     expect(find.textContaining('Play some music'), findsOneWidget);
-    expect(find.text('0 minutes'), findsNothing);
     await closeApp(tester, app.db);
   });
 
   testWidgets('while the history is being read it says so', (tester) async {
     final never = Completer<List<Listen>>();
-    final app = await pumpApp(tester, size: const Size(390, 3200), overrides: [
+    final app = await pumpApp(tester, size: const Size(390, 844), overrides: [
       clockProvider.overrideWithValue(_Now()),
       playHistoryProvider.overrideWith((ref) => never.future),
     ]);
     final element = tester.element(find.byType(Scaffold).first);
-    unawaited(GoRouter.of(element).push<void>('/home/year'));
+    unawaited(GoRouter.of(element).push<void>('/year'));
     await tester.pump(const Duration(milliseconds: 400));
 
     expect(
@@ -194,7 +277,7 @@ void main() {
     await settle(tester);
     await settle(tester);
 
-    expect(find.text('42 minutes'), findsOneWidget);
+    expect(find.text('42'), findsOneWidget);
     await closeApp(tester, app.db);
   });
 }
