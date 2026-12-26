@@ -51,6 +51,8 @@ class Busy(SlskdProblem):
 @dataclass(frozen=True)
 class Status:
     signed_in: bool
+    #: it is not signed in and is not going to try again: Soulseek turned the name down, or somebody else signed in with it
+    gave_up: bool = False
 
 
 def clean_address(text: object) -> str | None:
@@ -121,7 +123,18 @@ class Slskd:
         server = data.get("server") if isinstance(data, dict) else None
         if code != 200 or not isinstance(server, dict):
             raise SlskdProblem("Something answers at that address, but it is not slskd. Check the address.")
-        return Status(signed_in=bool(server.get("isLoggedIn")))
+        # slskd stops trying after a sign-in that was turned down ("connection watchdog" off), and keeps trying when the server cannot be reached. It also has
+        # the watchdog off before its first try, while it looks through the shared folders.
+        watchdog, shares = data.get("connectionWatchdog"), data.get("shares")
+        gave_up = (
+            not server.get("isLoggedIn")
+            and not server.get("isConnected")
+            and not server.get("isTransitioning")
+            and isinstance(watchdog, dict)
+            and watchdog.get("isEnabled") is False
+            and not (isinstance(shares, dict) and (shares.get("scanning") or shares.get("scanPending")))
+        )
+        return Status(signed_in=bool(server.get("isLoggedIn")), gave_up=gave_up)
 
     # ------------------------------------------------------------------ one search
 

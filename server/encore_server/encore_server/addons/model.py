@@ -41,8 +41,10 @@ class AddOn:
     feature: str | None = None
     #: the server reads the stored choice each time it needs it: a change applies at once, with no restart
     live: bool = False
-    #: why it cannot be switched on yet (a sentence), or None: asked with the database, so that the page and the command say the same
-    ready: Callable[[Database], str | None] | None = None
+    #: why it cannot be switched to a state yet (a sentence), or None: asked with the database and that state, so that the page and the command say the same
+    ready: Callable[[Database, str], str | None] | None = None
+    #: the Host's yes to this version of the risk text is recorded (who, when, which), and the add-on does nothing until the present version is the accepted one
+    needs_acceptance: bool = False
 
 
 def switch(setting: str) -> Callable[[Settings], str]:

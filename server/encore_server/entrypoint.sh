@@ -8,6 +8,10 @@ if [ "$(id -u)" = "0" ]; then
     if [ "$(stat -c %u /data)" != "1000" ]; then
         chown -R 1000:1000 /data
     fi
+    # The Soulseek program's folder (deploy/compose.yaml): Docker makes it as root; the program and this server both run as user 1000.
+    if [ -d /slskd ] && [ "$(stat -c %u /slskd)" != "1000" ]; then
+        chown -R 1000:1000 /slskd 2>/dev/null || true
+    fi
     # The folder the server keeps songs in, inside the music folder (never the whole library: that is the person's).
     if [ -d /music ] && [ ! -e /music/Encore ]; then
         mkdir -p /music/Encore 2>/dev/null || true

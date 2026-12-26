@@ -1,6 +1,7 @@
 """Higher-quality songs for the admin page (P4-04, docs/35 "Yours"): how things stand, slskd's address and key, finding a song and asking for its lossless copy.
 
-Owner only, a 404 to a public request. **No answer holds the key.** Switching it on and off is the add-on's own route (`PUT admin/addons/lossless`, with the warning).
+Owner only, a 404 to a public request. **No answer holds a key**, and only `admin/soulseek/account` holds the Soulseek password of Encore's own slskd, when the
+owner asks to see it. Switching it on and off is the add-on's own route (`PUT admin/addons/lossless`, with the warning); `admin/soulseek/setup` sets up "runs".
 The `encore soulseek` command is the other door onto the same service (`ops/soulseek.py`).
 """
 
@@ -51,9 +52,37 @@ def soulseek_connect(
 ) -> JSONResponse:
     require_owner(p)
     service = _service(request)
-    service.connect(body.get("address"), body.get("key"), by=p.person_id)
+    service.connect(body.get("address"), body.get("key"), by=p.person_id, risk_version=body.get("riskTextVersion"))
     log.info("slskd's address and key were saved by %s", p.person_id)
     return _private(service.status())
+
+
+@router.post("/admin/soulseek/setup")
+def soulseek_setup(
+    request: Request,
+    _: None = Depends(refuse_public),
+    p: Principal = Depends(get_principal),
+    body: dict[str, Any] = Depends(json_body),
+) -> JSONResponse:
+    """Turns "runs" on: Encore runs slskd itself (docs/35). The body says which warning the owner accepted, the account (or neither: one is made) and the sharing."""
+    require_owner(p)
+    service = _service(request)
+    service.setup(
+        risk_version=body.get("riskTextVersion"),
+        name=body.get("name"),
+        password=body.get("password"),
+        share=body.get("share"),
+        by=p.person_id,
+    )
+    log.info("the Soulseek program was set up and switched on by %s", p.person_id)
+    return _private(service.status())
+
+
+@router.get("/admin/soulseek/account")
+def soulseek_account(request: Request, _: None = Depends(refuse_public), p: Principal = Depends(get_principal)) -> JSONResponse:
+    """The Soulseek name and password of Encore's own slskd, for the owner who asks to see them."""
+    require_owner(p)
+    return _private(_service(request).account())
 
 
 @router.get("/admin/soulseek/songs")

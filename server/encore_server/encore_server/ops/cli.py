@@ -4,8 +4,9 @@ container, so the Host's terminal and (where there is one) the admin page run th
     python -m encore_server op addon list [--json]
     python -m encore_server op addon set ID STATE [--risk-version N] [--json]
     python -m encore_server op soulseek status|warning|off|find WORDS|get REF
-    python -m encore_server op soulseek connect ADDRESS            slskd's key on standard input (an empty line keeps the saved one); never on the command line
-    python -m encore_server op soulseek on --risk-version N
+    python -m encore_server op soulseek connect ADDRESS [--risk-version N]
+                                                                   slskd's key on standard input (an empty line keeps the saved one); never on the command line
+    python -m encore_server op soulseek on [--risk-version N]      N: the warning the person accepted (`encore soulseek` asks them to type it)
     python -m encore_server op reset-password NAME --info          what the command must ask: owner-with-key | owner | member
     python -m encore_server op reset-password NAME                 {"password": "...", "recoveryKey": "..."} on standard input; never on the command line
     python -m encore_server op recovery-key [NAME]                 a new recovery key for an owner
@@ -24,7 +25,7 @@ from collections.abc import Sequence
 from typing import Any, TextIO
 
 from ..addons import AddOn
-from ..addons.lossless import ADDON
+from ..addons.lossless import ACCEPT_LABEL, ADDON
 from ..config import Settings
 from ..db import Database
 from ..errors import ApiError
@@ -136,25 +137,35 @@ def _soulseek(argv: Sequence[str], db: Database, settings: Settings, stdin: Text
         data_dir=settings.data_dir,
         host_downloads=settings.slskd_downloads_host,
         host_music=settings.music_host,
+        slskd_dir=settings.slskd_dir,
     )
     what, rest = (argv[0], list(argv[1:])) if argv else ("status", [])
+    # the version of the warning the person accepted, when the command carries it (`encore` asks for the typed sentence or the accept flag first)
+    version = None
+    if len(rest) >= 2 and rest[-2] == "--risk-version" and rest[-1].isdigit():
+        version, rest = int(rest[-1]), rest[:-2]
     if what == "warning" and not rest:
         print(f"version={ADDON.risk_text_version}", file=out)
+        print(f"accepted={1 if service.accepted() else 0}", file=out)
+        print(f"label={ACCEPT_LABEL}", file=out)
         print(ADDON.risk_text, file=out)
         return 0
     if what == "connect" and len(rest) == 1:
-        service.connect(rest[0], stdin.readline().strip(), by="command")
+        service.connect(rest[0], stdin.readline().strip(), by="command", risk_version=version)
         check = service.connection()
         print(f"Saved. {check.words}", file=out)
         return 0
-    if (what == "on" and rest[:1] in ([], ["--risk-version"])) or (what == "off" and not rest):
-        version = int(rest[1]) if len(rest) == 2 and rest[1].isdigit() else None
+    if what in ("on", "off") and not rest:
 
         def running_of(addon: AddOn) -> str:
             return addon.running(settings)
 
+        # "on" is the person's own slskd; where only Encore's own has been set up, that one
+        door = "yours"
+        if not service.configured() and HostSettings(db).get("lossless.run.name"):
+            door = "runs"
         ops_addon.set_state(
-            db, running_of, "lossless", "yours" if what == "on" else "off", by="command", risk_text_version=version
+            db, running_of, "lossless", door if what == "on" else "off", by="command", risk_text_version=version
         )
         print("Higher-quality songs is on." if what == "on" else "Higher-quality songs is off.", file=out)
         return 0
@@ -176,7 +187,8 @@ def _soulseek(argv: Sequence[str], db: Database, settings: Settings, stdin: Text
     if what == "status" and not rest:
         status = service.status()
         print(f"Higher-quality songs: {'on' if status['on'] else 'off'}", file=out)
-        print(f"slskd: {status['address'] or 'not set'}  ({status['connection']['words']})", file=out)
+        where = "run by Encore" if status["mode"] == "runs" else status["address"] or "not set"
+        print(f"slskd: {where}  ({status['connection']['words']})", file=out)
         print(status["downloads"]["words"], file=out)
         print(status["library"]["words"], file=out)
         counts = status["counts"]
