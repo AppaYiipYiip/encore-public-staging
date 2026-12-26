@@ -636,10 +636,17 @@ undo_update() {
     rm -f -- "$ENCORE_BIN.new" "$DIR/compose.yaml.new"
     if [ "$UNDO_COPIED" != 1 ]; then
         # nothing was replaced yet: only what was stopped is started again
-        cp -p -- "$UNDO_DIR/env" "$DIR/.env"
-        rm -rf -- "$UNDO_DIR"
-        dc_up
-        printf '  The update stopped before anything was replaced.\n' >&2
+        # The pull has moved the tag to the new program: it is moved back first, or "up" would start the new one on the live data. When it cannot be, the containers
+        # that are there are only started again, which changes none of them.
+        if cp -p -- "$UNDO_DIR/env" "$DIR/.env" \
+            && { if docker tag "$UNDO_IMAGE" "$UNDO_REF" >/dev/null 2>&1; then dc_up; else dc start encore-server navidrome >/dev/null 2>&1; fi; } \
+            && healthy; then
+            rm -rf -- "$UNDO_DIR"
+            forget_way_back
+            printf '  The update stopped before anything was replaced. The version from before runs.\n' >&2
+        else
+            printf '  The update stopped before anything was replaced, but the version from before is not answering. %s\n' "$(way_back)" >&2
+        fi
         exit "$status"
     fi
     printf '\n  … The update did not work: going back to the version from before it\n' >&2

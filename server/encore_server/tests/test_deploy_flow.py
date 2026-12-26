@@ -109,7 +109,8 @@ if [ "${1:-}" = compose ]; then
             fi
             if [ "${FAKE_FAIL:-}" = up ]; then log "docker:compose up"; exit 1; fi
             ;;
-        stop) [ -f "$state/container" ] && : >"$state/stopped" ;;
+        stop) if [ "${FAKE_FAIL:-}" = stop ]; then log "docker:compose stop"; exit 1; fi
+            [ -f "$state/container" ] && : >"$state/stopped" ;;
         down) rm -f "$state/container" "$state/stopped" ;;
     esac
     log "docker:$original"
@@ -742,6 +743,19 @@ def test_a_new_version_that_does_not_answer_is_undone_with_the_data_and_settings
     again = install.encore("update")
     assert again.returncode == 0, "the next update needs no editing: " + again.stdout + again.stderr
     assert "updateUndoneAt" not in (install.root / "data" / "host-status.json").read_text(encoding="utf-8")
+
+
+def test_when_the_data_cannot_be_copied_the_new_version_is_never_started(tmp_path: Path) -> None:
+    """The pull has already moved the tag: starting "what was there" without moving it back starts the new program on the live data."""
+    install = Install(tmp_path, None, "nocopy", compose=OLD_COMPOSE)
+    env_before = install.env
+    broken = {"FAKE_BROKEN_IMAGE": "sha256:image1", "ENCORE_UPDATE_WAIT_TRIES": "1"}
+    result = install.encore("update", fail="stop", extra_env=broken)
+    assert result.returncode != 0 and "stopped before anything was replaced" in result.stderr, result.stdout + result.stderr
+    assert install.container_image() == OLD_ID and install.image_of(REF) == OLD_ID
+    assert marker_of(install.root / "data" / "encore.db") == "encore-nocopy"
+    assert marker_of(install.root / "navidrome" / "navidrome.db") == "navidrome-nocopy"
+    assert install.env == env_before and not install.record()
 
 
 def test_when_going_back_does_not_answer_either_the_way_back_by_hand_is_kept_and_printed(tmp_path: Path) -> None:
