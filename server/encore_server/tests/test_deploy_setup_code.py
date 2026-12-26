@@ -13,6 +13,7 @@ from pathlib import Path
 import pytest
 
 from encore_server import setup_code
+from encore_server.config import Settings
 from tests.test_deploy_flow import KEY_A, Install
 from tests.test_deploy_scripts import BASH, DEPLOY, settings_block
 
@@ -200,3 +201,14 @@ def test_a_rerun_of_a_working_install_is_only_warned(tmp_path: Path) -> None:
     assert (
         result.returncode == 0 and "NOTE: The music server is not answering." in result.stdout and "CONTINUED" in result.stdout
     ), result.stdout
+
+
+def test_a_new_install_writes_nothing_into_files_until_somebody_has_read_the_warning() -> None:
+    """Real albums stamps the person's files for good. The settings a new install writes leave it off; only its card, with the warning, turns it on."""
+    block = INSTALL[INSTALL.index('    {\n        echo "# Written by the Encore installer') : INSTALL.index('    } >"$DIR/.env"')] + "    }\n"
+    values = "IMAGE=i TAG=t PORT=1 MUSIC_DIR=/m SERVER_NAME=n"
+    body = "\n".join(["set -Eeuo pipefail", 'env_line() { printf \'%s=%s\\n\' "$1" "$2"; }', values, block])
+    done = subprocess.run([BASH, "-c", body], capture_output=True, text=True, encoding="utf-8", check=True, timeout=60)
+    written = dict(line.split("=", 1) for line in done.stdout.splitlines() if "=" in line and not line.startswith("#"))
+    assert written["ENCORE_MUSIC_DIR"] == "/m", "the block really is the one that writes the settings"
+    assert Settings.from_env(written).album_pass is False

@@ -146,3 +146,22 @@ def test_no_questions_asks_nothing_even_with_a_terminal(server: Path) -> None:
     code, out, log = choose(server, "--with", "music-web-page", "--no-questions", answers="yes\n")
     assert code == 0 and "sudo encore addon music-web-page runs --risk-version 1" in out, out
     assert "music-web-page" not in chosen(server)
+
+
+def test_asking_for_soulseek_with_something_else_does_not_refuse_the_other(server: Path) -> None:
+    """`install.sh --with soulseek,lyrics`: the list the server really gives, not a made one."""
+    choose(server, "--without", "lyrics", answers=None)
+    code, out, log = choose(server, "--with", "soulseek,lyrics", "--accept-responsibility", answers=None)
+    assert code == 0, out
+    assert chosen(server)["lyrics"] == "runs" and "soulseek setup --accept-responsibility" in log, out
+
+
+def test_enter_through_the_questions_does_not_turn_real_albums_on_with_the_pictures(server: Path) -> None:
+    from encore_server.db import Database
+
+    # as `.env` has it: the pictures off, nothing else chosen by anybody
+    HostSettings(Database(server / "data" / "encore.db")).put("addon.catalogue", "off", "command")
+    # youtube kept, the pictures turned on, then Enter for every other question
+    code, out, log = choose(server, answers="\ny\n\n\n\n\n")
+    assert code == 0, out
+    assert chosen(server)["catalogue"] == "runs" and chosen(server).get("album-pass") == "off", out

@@ -5,6 +5,7 @@ The last test is the fault and its cure with a real server process: a stored cho
 
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import socket
@@ -12,6 +13,7 @@ import subprocess
 import sys
 import time
 import urllib.request
+import zipfile
 from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
@@ -180,7 +182,8 @@ entry.main([])
 @pytest.mark.skipif(
     sys.platform == "win32", reason="Windows ends the process and starts another for an exec; the server runs on Linux"
 )
-def test_a_real_server_starts_over_by_itself_and_does_what_was_chosen(tmp_path: Path) -> None:
+@pytest.mark.parametrize("fetched", [False, True], ids=["the image's yt-dlp", "a fetched yt-dlp"])
+def test_a_real_server_starts_over_by_itself_and_does_what_was_chosen(tmp_path: Path, fetched: bool) -> None:
     with socket.socket() as probe:
         probe.bind(("127.0.0.1", 0))
         port = probe.getsockname()[1]
@@ -195,6 +198,13 @@ def test_a_real_server_starts_over_by_itself_and_does_what_was_chosen(tmp_path: 
         "ENCORE_AUTO_TOOLS": "0",
     }
     env.pop("ENCORE_LYRICS", None)
+    env.pop("PYTHONPATH", None)
+    wheel = None
+    if fetched:
+        # as an install that fetched a newer copy: the updater's switches on, its workers off (nothing is asked of the internet)
+        env.update({"ENCORE_YOUTUBE": "1", "ENCORE_AUTO_TOOLS": "1", "ENCORE_WORKERS": "0"})
+        env["PYTHONPATH"] = str(Path(__file__).resolve().parents[1])
+        wheel = fetched_copy(tmp_path / "data")
 
     def call(method: str, path: str, body: dict[str, Any] | None = None, token: str = "") -> dict[str, Any]:
         headers = {"Content-Type": "application/json", **({"Authorization": f"Bearer {token}"} if token else {})}
@@ -232,8 +242,73 @@ def test_a_real_server_starts_over_by_itself_and_does_what_was_chosen(tmp_path: 
         assert answer["restarting"] is True
         assert "lyrics" not in features_until(lambda f: "lyrics" not in f)
         assert server.poll() is None, "the same process, started over"
+        if wheel is not None:
+            assert wheel.is_file(), "the copy it runs is not deleted from under it"
+            assert call("GET", "/admin/addons", token=owner)["items"], "and the server still answers about its add-ons"
     finally:
         server.kill()
         server.wait(timeout=10)
     with host_settings.Database(tmp_path / "data" / "encore.db").read() as conn:
         assert conn.execute("SELECT value FROM host_setting WHERE key = 'boot.lyrics'").fetchone()["value"] == "off"
+
+
+# ---------------------------------------------------------------------------------------------------------------------- nobody's choice is made for them
+
+
+def stored(app: Any) -> dict[str, str]:
+    return host_settings.HostSettings(app.state.services.db).addon_states()
+
+
+def test_saving_with_nothing_changed_stores_nothing_that_nobody_chose(tmp_path: Path) -> None:
+    """`.env` has the pictures off; Real albums and Suggestions need them. Nothing the Host did not change may be stored, or they stay off when `.env` is
+    turned back on."""
+    app = make_app(tmp_path, catalogue=False)[1]
+    with TestClient(app, client=PROXY) as client:
+        owner = token(client, "marwa")
+        assert choose(client, owner, {}).status_code == 200
+        assert stored(app) == {}
+        assert choose(client, owner, {"lyrics": "off"}).status_code == 200
+        assert stored(app) == {"lyrics": "off"}
+
+
+@pytest.mark.parametrize("door", ["the cards", "one switch"])
+def test_pictures_switched_on_later_do_not_start_real_albums_without_its_warning(tmp_path: Path, door: str) -> None:
+    app = make_app(tmp_path, catalogue=False)[1]
+    with TestClient(app, client=PROXY) as client:
+        owner = token(client, "marwa")
+        if door == "the cards":
+            answer = choose(client, owner, {"catalogue": "runs"})
+        else:
+            answer = client.put(f"{V1}/admin/addons/catalogue", json={"state": "runs"}, headers=owner)
+        assert answer.status_code == 200, answer.text
+    again = make_app(tmp_path, catalogue=False)[1]
+    with TestClient(again, client=PROXY) as client:
+        settings = client.app.state.services.settings  # type: ignore[attr-defined]
+        assert settings.catalogue and not settings.album_pass, "nothing is written into a file before its warning was accepted"
+
+
+def test_pictures_switched_on_with_the_warning_accepted_keep_real_albums(tmp_path: Path) -> None:
+    app = make_app(tmp_path, catalogue=False)[1]
+    with TestClient(app, client=PROXY) as client:
+        owner = token(client, "marwa")
+        done = choose(client, owner, {"catalogue": "runs", "album-pass": "runs"}, riskTextVersions={"album-pass": 1})
+        assert done.status_code == 200, done.text
+    again = make_app(tmp_path, catalogue=False)[1]
+    with TestClient(again, client=PROXY) as client:
+        assert client.app.state.services.settings.album_pass  # type: ignore[attr-defined]
+
+
+# ---------------------------------------------------------------------------------------------------------------------- a fetched yt-dlp and the restart
+
+
+def fetched_copy(data: Path, version: str = "2999.1.1") -> Path:
+    """What the server keeps after it fetched a newer yt-dlp (docs/11 ADR-R39): a wheel with its metadata, and the pointer to it."""
+    wheel = data / "tools" / "yt-dlp" / "wheels" / f"yt_dlp-{version}-py3-none-any.whl"
+    wheel.parent.mkdir(parents=True)
+    with zipfile.ZipFile(wheel, "w") as archive:
+        archive.writestr("yt_dlp/__init__.py", "MARK = 1\n")
+        archive.writestr("yt_dlp/version.py", f"__version__ = {version!r}\n")
+        archive.writestr(f"yt_dlp-{version}.dist-info/METADATA", f"Metadata-Version: 2.1\nName: yt-dlp\nVersion: {version}\n")
+    pointer = {"version": version, "wheel": wheel.name, "sha256": hashlib.sha256(wheel.read_bytes()).hexdigest()}
+    (wheel.parent.parent / "current.json").write_text(json.dumps(pointer), encoding="utf-8")
+    return wheel
