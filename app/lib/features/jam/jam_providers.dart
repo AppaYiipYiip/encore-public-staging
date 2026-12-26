@@ -263,7 +263,14 @@ class JamSession {
         jam: jam ?? this.jam,
         deviceId: deviceId,
         you: you,
-        code: identical(code, _keep) ? this.code : code as String?,
+        // A code replaced elsewhere is not shown again.
+        code: identical(code, _keep)
+            ? (jam != null &&
+                    this.jam != null &&
+                    jam.codeRev != this.jam!.codeRev
+                ? null
+                : this.code)
+            : code as String?,
         reconnecting: reconnecting ?? this.reconnecting,
         message: identical(message, _keep) ? this.message : message as String?,
         why: why,
@@ -366,7 +373,7 @@ class JamController extends Notifier<JamSession> {
       final code = next.code;
       final id = next.jam?.id;
       if (code != null && id != null && code != before?.code) {
-        unawaited(_keepCode(id, code));
+        unawaited(_keepCode(id, code, next.jam!.codeRev));
       }
       if (next.speaks != _held) {
         _held = next.speaks;
@@ -546,7 +553,9 @@ class JamController extends Notifier<JamSession> {
       jam: newest,
       deviceId: ref.read(jamDeviceIdProvider)(),
       you: answer.you ?? (same ? state.you : null),
-      code: code ?? answer.code ?? (same ? state.code : null),
+      code: code ??
+          answer.code ??
+          (same && state.jam!.codeRev == newest.codeRev ? state.code : null),
       message: state.message,
     );
     // The server has just said the Jam goes on.
@@ -665,20 +674,23 @@ class JamController extends Notifier<JamSession> {
 
   /// The server keeps only a code's fingerprint, so the phone that made or typed a code keeps it: it is still shown after the app was
   /// closed, and a code already given to a friend goes on working.
-  Future<void> _keepCode(String jam, String code) async {
+  Future<void> _keepCode(String jam, String code, int codeRev) async {
     try {
       final prefs = await SharedPreferences.getInstance();
-      await prefs.setStringList(_codeKey, [jam, code]);
+      await prefs.setStringList(_codeKey, [jam, code, '$codeRev']);
     } on Object catch (error) {
       Log.debug('jam', 'the code could not be kept: $error');
     }
   }
 
-  Future<String?> _keptCode(String jam) async {
+  Future<String?> _keptCode(String jam, int codeRev) async {
     try {
       final kept =
           (await SharedPreferences.getInstance()).getStringList(_codeKey);
-      return kept != null && kept.length == 2 && kept[0] == jam
+      return kept != null &&
+              kept.length == 3 &&
+              kept[0] == jam &&
+              kept[2] == '$codeRev'
           ? kept[1]
           : null;
     } on Object catch (error) {
@@ -687,18 +699,14 @@ class JamController extends Notifier<JamSession> {
     }
   }
 
+  /// Shows the code this phone kept. One it does not have (the Jam was made on another device) is never replaced by itself: the one
+  /// given out must keep working, so the page says where it is and offers a new one.
   Future<void> _findCode() async {
     final jam = state.jam;
     if (!state.inJam || jam == null || state.code != null) return;
-    final kept = await _keptCode(jam.id);
+    final kept = await _keptCode(jam.id, jam.codeRev);
     if (!ref.mounted || state.jam?.id != jam.id || state.code != null) return;
-    if (kept != null) {
-      state = state.copyWith(code: kept);
-    } else if (state.ownEmpty) {
-      // This phone never had it (the Jam was made on another device). A new one is made so that there is one to show; one copied on
-      // that other device stops working.
-      await newCode();
-    }
+    if (kept != null) state = state.copyWith(code: kept);
   }
 
   /// Why there is no server to ask about a Jam: one that has not answered is not one without Jam.

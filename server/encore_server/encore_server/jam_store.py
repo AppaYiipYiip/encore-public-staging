@@ -217,7 +217,11 @@ def _mine(place: Place, state: dict[str, Any], person: str) -> dict[str, Any]:
 
 
 def _sounding_here(place: Place, state: dict[str, Any]) -> set[str]:
-    return set() if state["ended"] else {d["id"] for d in jam.sounding(state) if d["server"] == place.server_id}
+    """The devices of this server that make sound in the Jam. With no song there is none: an empty Jam (the Jam page makes one) takes nobody's
+    lease, so it stops nothing that plays elsewhere; the first song does."""
+    if state["ended"] or not state["queue"]:
+        return set()
+    return {d["id"] for d in jam.sounding(state) if d["server"] == place.server_id}
 
 
 def _save(
@@ -422,6 +426,19 @@ def _not_elsewhere(conn: sqlite3.Connection, place: Place, person: str, here: st
         raise ApiError("conflict", "You are already in a Jam. Leave it first.", details={"jam": other})
 
 
+def _give_up_own_empty(conn: sqlite3.Connection, place: Place, person: str, joining: str, told: Told) -> None:
+    """A friend's good code is taken over a Jam of one's own that holds no song and nobody else (opening the Jam page makes one): it ends, on
+    every device of theirs, not only on the one that joins."""
+    other = jam_of(conn, person)
+    if other is None or other == joining:
+        return
+    state = _open(conn, place, other, told)
+    me = place.ident(person)
+    if state["ended"] or state["queue"] or [m["person"] for m in state["members"]] != [me]:
+        return
+    _save(conn, place, state, jam.leave(state, me, now_ms=now_ms()).state, told)
+
+
 def create(
     conn: sqlite3.Connection, place: Place, person: str, device: str, body: dict[str, Any]
 ) -> tuple[dict[str, Any], str, Told]:
@@ -480,6 +497,7 @@ def join(conn: sqlite3.Connection, place: Place, person: str, device: str, body:
     if joined.refused is not None:
         raise _refuse(joined.refused)
     # Only now, for a code that would let them in: asked before, "you are already in a Jam" would tell a closed Jam's code from a wrong one.
+    _give_up_own_empty(conn, place, person, row["id"], told)
     _not_elsewhere(conn, place, person, row["id"], told)
     _save(conn, place, before, joined.state, told, used=True)
     return joined.state, told

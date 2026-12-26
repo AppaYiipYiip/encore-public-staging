@@ -71,7 +71,10 @@ class _Refused(Exception):
 
 
 def snapshot(state: State) -> State:
-    return {name: copy.deepcopy(state[name]) for name in SNAPSHOT_KEYS}
+    shown = {name: copy.deepcopy(state[name]) for name in SNAPSHOT_KEYS}
+    if "codeRev" in state:  # absent until a second code is made
+        shown["codeRev"] = state["codeRev"]
+    return shown
 
 
 def position_ms(state: State, now_ms: int) -> int:
@@ -587,6 +590,21 @@ def _queued_end(state: State) -> int:
     return end
 
 
+def _sound_where_added(state: State, who: _Who) -> None:
+    """A person alone in their own Jam adds its first song: the device they add it on plays it, whatever made that device a remote meanwhile
+    (playing on another device does)."""
+    if not who.host or len(state["members"]) != 1:
+        return
+    of = state["members"][0]
+    mine = _device(of, who.device)
+    if mine is None:
+        return
+    mine["plays"] = True
+    _one_sounding_per_person(of, mine["device"])
+    if state["output"]["mode"] == "one" and not _same(state["output"]["device"], mine["device"]):
+        state["output"] = {"mode": "everyone"}
+
+
 def _add(state: State, command: dict[str, Any], who: _Who, now_ms: int) -> bool:
     """With `at` "end", `queued` says whose add it is. True: a person's, so it goes behind the current song and what was added before,
     ahead of the rest of the list. False: a list still arriving, at the true end. Not said: an app from before the flag, at the true end as
@@ -608,6 +626,8 @@ def _add(state: State, command: dict[str, Any], who: _Who, now_ms: int) -> bool:
         _go_to(state, 0, now_ms)
         # Nothing plays until somebody adds a song: the song a person adds then starts. A list still arriving is nobody's press.
         state["playing"] = bool(entry.get("queued"))
+        if entry.get("queued"):
+            _sound_where_added(state, who)
         return True
     at = state["index"] + 1
     if where == "end":
@@ -761,7 +781,10 @@ def _kick(state: State, command: dict[str, Any], who: _Who, now_ms: int) -> bool
 
 
 def _new_code(state: State, command: dict[str, Any], who: _Who, now_ms: int) -> bool:
-    return False  # the code lives beside the state (the route keeps only its keyed hash)
+    # The code lives beside the state (the route keeps only its keyed hash). THAT there is a new one is part of it, so that no device goes
+    # on showing the old.
+    state["codeRev"] = state.get("codeRev", 0) + 1
+    return False
 
 
 def _closed(state: State, command: dict[str, Any], who: _Who, now_ms: int) -> bool:

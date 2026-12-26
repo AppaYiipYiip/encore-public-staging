@@ -133,7 +133,7 @@
                {"by": "sara", "do": {"op": "kick", "person": "ben"}, "expect": {"refused": "host_only"}},
                {"by": "sara", "do": {"op": "closed", "closed": true}, "expect": {"refused": "host_only"}},
                {"by": "sara", "do": {"op": "newCode"}, "expect": {"refused": "host_only"}},
-               {"by": "host", "do": {"op": "newCode"}, "expect": {"refused": null, "rev": "0"}},
+               {"by": "host", "do": {"op": "newCode"}, "expect": {"refused": null, "rev": "+1", "transport": false}},
                {"by": "host", "do": {"op": "setVolume", "level": 40}, "expect": {"volume": 40, "transport": false}},
                {"by": "host", "do": {"op": "setVolume", "level": 101}, "expect": {"refused": "invalid", "volume": 40}}]},
     {"name": "the speaker is chosen and the clock is left alone", "start": {"playing": true},

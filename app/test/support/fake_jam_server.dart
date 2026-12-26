@@ -33,6 +33,7 @@ JamSnapshot snapshot({
   String? onlyDevice,
   String repeat = 'off',
   Map<String, String> names = const {},
+  int? codeRev,
 }) =>
     JamSnapshot.fromJson(
       snapshotJson(
@@ -49,6 +50,7 @@ JamSnapshot snapshot({
         onlyDevice: onlyDevice,
         repeat: repeat,
         names: names,
+        codeRev: codeRev,
       ),
     )!;
 
@@ -67,6 +69,7 @@ Map<String, Object?> snapshotJson({
   String? onlyDevice,
   String repeat = 'off',
   Map<String, String> names = const {},
+  int? codeRev,
 }) {
   final all = devices ?? [device('pn_me', 'dv_me')];
   final people = <String>[];
@@ -122,6 +125,7 @@ Map<String, Object?> snapshotJson({
             'device': {'server': 'home', 'id': onlyDevice},
           },
     'volume': 100,
+    if (codeRev != null) 'codeRev': codeRev,
   };
 }
 

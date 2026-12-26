@@ -721,4 +721,18 @@ void main() {
       expect(why, 'You are already in a Jam. Leave it first.');
     });
   });
+
+  test('a code replaced on another device is no longer shown here', () async {
+    server.replies.add(
+        Result.ok(answerOf(snapshot(entries: const [1]), code: 'ABCDE-FGHJK')));
+    await controller().start();
+    expect(session().code, 'ABCDE-FGHJK');
+    channel.frames.add(LiveEvent('jam.state', {
+      'type': 'jam.state',
+      'state': snapshotJson(rev: 2, entries: const [1], codeRev: 1),
+    }));
+    await settle();
+    expect(session().jam!.rev, 2);
+    expect(session().code, isNull);
+  });
 }

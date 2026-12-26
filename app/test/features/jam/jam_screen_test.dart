@@ -231,7 +231,7 @@ void main() {
     await closeApp(tester, app.db);
     final kept =
         (await SharedPreferences.getInstance()).getStringList('jam.code');
-    expect(kept, ['jm_1', 'ABCDE-FGHJK']);
+    expect(kept, ['jm_1', 'ABCDE-FGHJK', '0']);
 
     // Opened again: the server says which Jam, never its code.
     final again = _Fresh()..mine = snapshot(entries: const []);
@@ -241,15 +241,34 @@ void main() {
     await closeApp(tester, app.db);
   });
 
-  testWidgets('an empty Jam of your own with no code kept gets a new one',
+  const elsewhereWords =
+      'This phone does not have your Jam\'s code. It is on the device that made it.';
+
+  testWidgets('a code this phone does not have is never replaced by itself',
       (tester) async {
     final server = _Fresh()
       ..mine = snapshot(entries: const [])
-      ..now =
-          answerOf(snapshot(rev: 2, entries: const []), code: 'NEWCD-NEWCD');
+      ..now = answerOf(snapshot(rev: 2, entries: const [], codeRev: 1),
+          code: 'NEWCD-NEWCD');
     final app = await openJam(tester, server);
-    expect(find.text('NEWCD-NEWCD'), findsOneWidget);
+    expect(server.sent, isEmpty);
+    expect(find.text(elsewhereWords), findsOneWidget);
+    expect(find.text('A new code stops the old one working.'), findsOneWidget);
+    await tester.tap(find.text('Make a new code'));
+    await settle(tester);
     expect([for (final p in server.sent) p.command.op], ['newCode']);
+    expect(find.text('NEWCD-NEWCD'), findsOneWidget);
+    await closeApp(tester, app.db);
+  });
+
+  testWidgets('a kept code that was replaced elsewhere is not shown',
+      (tester) async {
+    final server = _Fresh()..mine = snapshot(entries: const [], codeRev: 1);
+    final app = await openJam(tester, server, kept: {
+      'jam.code': ['jm_1', 'ABCDE-FGHJK', '0']
+    });
+    expect(find.text('ABCDE-FGHJK'), findsNothing);
+    expect(find.text(elsewhereWords), findsOneWidget);
     await closeApp(tester, app.db);
   });
 
@@ -262,11 +281,29 @@ void main() {
     final server = _Fresh()
       ..mine =
           snapshot(entries: const [], devices: [device('pn_me', 'dv_other')])
-      ..now = answerOf(here, code: 'NEWCD-NEWCD');
+      ..now = answerOf(here);
     final app = await openJam(tester, server);
     expect(find.text('This phone is not in your Jam yet'), findsNothing);
-    expect(find.text('NEWCD-NEWCD'), findsOneWidget);
+    expect(find.text(elsewhereWords), findsOneWidget);
     expect(server.calls, contains('attach jm_1 plays=true'));
+    expect(server.sent, isEmpty, reason: 'the code given out keeps working');
+    await closeApp(tester, app.db);
+  });
+
+  testWidgets('a Jam that went away under the page is not said to have failed',
+      (tester) async {
+    final server = _Fresh();
+    final app = await openJam(tester, server);
+    // Given up for a friend's code on another device, or ended there: the server has none for this person now.
+    await ProviderScope.containerOf(tester.element(find.byType(JamScreen)))
+        .read(jamControllerProvider.notifier)
+        .refresh();
+    await settle(tester);
+    expect(find.text('Your Jam did not start.'), findsNothing);
+    expect(find.text('You are not in a Jam.'), findsOneWidget);
+    await tester.tap(find.text('Start a new one'));
+    await settle(tester);
+    expect(find.text('ABCDE-FGHJK'), findsOneWidget);
     await closeApp(tester, app.db);
   });
 

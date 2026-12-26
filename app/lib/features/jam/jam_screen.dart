@@ -29,6 +29,9 @@ class _JamScreenState extends ConsumerState<JamScreen> {
   bool _tried = false;
   bool _opening = false;
 
+  /// A Jam was shown on this page: one that is gone now did not "fail to start".
+  bool _hadJam = false;
+
   @override
   void initState() {
     super.initState();
@@ -53,6 +56,7 @@ class _JamScreenState extends ConsumerState<JamScreen> {
   Widget build(BuildContext context) {
     final jam = ref.watch(jamControllerProvider);
     ref.listen(jamServerProvider, (_, __) => _openIfKnown());
+    if (jam.phase == JamPhase.active) _hadJam = true;
     return Scaffold(
       appBar: AppBar(title: const Text('Jam')),
       body: switch (jam) {
@@ -60,6 +64,7 @@ class _JamScreenState extends ConsumerState<JamScreen> {
         _ when jam.elsewhere => _Elsewhere(session: jam),
         _ when jam.phase == JamPhase.ended => JamEndedPage(session: jam),
         _ => _NoJam(
+            gone: _hadJam,
             busy: _opening || jam.phase == JamPhase.connecting,
             onRetry: () => unawaited(_open()),
           ),
@@ -75,8 +80,10 @@ const _padding =
 
 /// Why there is no Jam to show, said plainly, with the way to a friend's all the same.
 class _NoJam extends ConsumerWidget {
-  const _NoJam({required this.busy, required this.onRetry});
+  const _NoJam({required this.gone, required this.busy, required this.onRetry});
 
+  /// There was a Jam on this page, and it is no more.
+  final bool gone;
   final bool busy;
   final VoidCallback onRetry;
 
@@ -87,10 +94,15 @@ class _NoJam extends ConsumerWidget {
       return const Center(child: CircularProgressIndicator());
     }
     final (title, words) = server.value != null
-        ? (
-            'Your Jam did not start.',
-            'Check that this phone can reach your server.'
-          )
+        ? gone
+            ? (
+                'You are not in a Jam.',
+                'It was ended, or you joined another one on another device.'
+              )
+            : (
+                'Your Jam did not start.',
+                'Check that this phone can reach your server.'
+              )
         : ref.watch(jamUnansweredProvider)
             ? (
                 'Your server has not answered yet.',
@@ -110,7 +122,9 @@ class _NoJam extends ConsumerWidget {
         ]),
         const SizedBox(height: Space.lg),
         if (server.value != null) ...[
-          FilledButton(onPressed: onRetry, child: const Text('Try again')),
+          FilledButton(
+              onPressed: onRetry,
+              child: Text(gone ? 'Start a new one' : 'Try again')),
           const SizedBox(height: Space.sm),
         ],
         OutlinedButton(
@@ -282,10 +296,18 @@ class _InJam extends ConsumerWidget {
       if (session.code != null)
         _CodeCard(code: session.code!)
       else if (session.isHost)
-        OutlinedButton(
-          onPressed: () => unawaited(controller.newCode()),
-          child: const Text('Show a new code'),
-        ),
+        _Card(children: [
+          const Text(
+              'This phone does not have your Jam\'s code. It is on the device that made it.'),
+          const SizedBox(height: Space.md),
+          OutlinedButton(
+            onPressed: () => unawaited(controller.newCode()),
+            child: const Text('Make a new code'),
+          ),
+          const SizedBox(height: Space.xs),
+          Text('A new code stops the old one working.',
+              style: context.text.bodySmall?.copyWith(color: c.onBgMuted)),
+        ]),
       if (session.ownEmpty) ...[
         const SizedBox(height: Space.sm),
         Row(

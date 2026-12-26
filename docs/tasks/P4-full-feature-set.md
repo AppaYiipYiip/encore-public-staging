@@ -135,7 +135,7 @@ A browser, a television and an iPhone come later and must need nothing new from 
 | `POST jams/{jm}/me` · `PUT jams/{jm}/me` `{"plays", "ready", "can"}` · `DELETE jams/{jm}/me` | attach · change · detach this device | not a member |
 | `POST jams/{jm}/commands` `{"operationId", "baseRev", "command": {"op": …}}` | one command; answers the new snapshot | not attached; only the host; no such entry; queue full; this `operationId` was used for something else |
 
-**Codes** are 10 characters of the setup alphabet (about 49 bits), shown as `XXXXX-XXXXX`, in the QR and the link too; read without case or dashes; stored only as a keyed hash. Tries are limited per device, per address and for the whole server. The host can make a new code or close the Jam to newcomers. A removed person cannot come back to that Jam, with any code.
+**Codes** are 10 characters of the setup alphabet (about 49 bits), shown as `XXXXX-XXXXX`, in the QR and the link too; read without case or dashes; stored only as a keyed hash. Tries are limited per device, per address and for the whole server. The host can make a new code or close the Jam to newcomers; the snapshot's `codeRev` (absent at first) counts the new ones, so that no device goes on showing a dead code. A good code is taken over one's own Jam that holds no song and nobody else: that one ends, on every device (26 Dec 2026). A removed person cannot come back to that Jam, with any code.
 
 **Commands.** `play`, `pause`, `seek {entry, posMs}`, `next {entry}`, `previous {entry}`, `jump {entry}`, `add {ref, at: end|next|now, queued?}`, `remove {entry}`, `clearAfter {entry}` (everything after the current song, which it names), `move {entry, after: <entry> | null}`, `setRepeat {mode}`, `ended {entry}`, `cannot {entry}`; host only: `output`, `setVolume {level}`, `kick {person}`, `newCode`, `closed {closed}`, `end` (over for everybody).
 
@@ -211,7 +211,7 @@ before a removed person stops receiving, `jam.clock`, the 4401 on an expired bro
   stored, P3-34). **Unknown, ended, closed, full and removed answer with one same sentence and status.**
 * **The one-device lease (P2-09):** a device that becomes a speaker of a Jam (attached, `plays`, `ready` and in the output, the Jam playing
   or paused) claims it, in the same transaction, whichever path made it one (a press, a join, somebody else's device leaving the one room, a
-  sign-out); one function writes a Jam and does it. The previous holder is told after the commit. A claim by another device of a person
+  sign-out); one function writes a Jam and does it. **A Jam with no song has no speaker** and takes nobody's lease (the Jam page makes one); the first song does. A person alone in their own Jam who adds that song makes the device they add it on the speaker. The previous holder is told after the commit. A claim by another device of a person
   whose Jam device plays turns that device's `plays` off. Tests: A plays
   alone, B joins as a speaker, A is told; A presses Play alone, B's speaker stops.
 * **Bounded, whoever asks:** at most 8 devices of one person in a Jam; 240 changes a minute from one device; an ended Jam is deleted with its
@@ -370,7 +370,7 @@ ADR-R40). A link without a well-formed key is not a Jam link.
 **In the lobby** (the drawn state only; once somebody has joined, the code card and "Share link" stay and no QR is added): shown to whoever
 holds the code, the QR of the link, "Share link" (the system's share sheet with "Join my Jam on Encore: <link>"; with none, the link is
 copied) and "Copy code". A phone that does not hold the code (the host after the app was restarted, the host's other device: the server
-keeps only a hash) shows the host "Show a new code", as now, and the new code brings its QR and link; links made before it are refused at
+keeps only a hash) keeps what it was given; without it, it says the code is on the device that made it and offers "Make a new code" ("A new code stops the old one working."), never making one by itself; the new code brings its QR and link; links made before it are refused at
 "Join" with the server's own answer. Link and QR only when the server lists the feature `jam-link` (an older one has no page for the link) and the key is known;
 otherwise the code alone, as now. When the address does not work away from home, say exactly that: inside Encore the link works anywhere (it
 is a key and a code, and opens no connection to the address); only a tap or a scan that goes through the browser needs the address.
