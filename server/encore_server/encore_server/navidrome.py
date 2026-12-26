@@ -250,14 +250,23 @@ class NavidromeClient:
         song = (body or {}).get("song")
         return song if isinstance(song, dict) else None
 
+    def artists(self) -> list[tuple[str, str]] | None:
+        """Every artist the music server lists with at least one album, as `(id, name)`; `None` when it did not answer."""
+        found = self._listed_artists()
+        return None if found is None else [(artist_id, name) for artist_id, name, _ in found]
+
     def artists_without_picture(self) -> list[tuple[str, str]] | None:
         """The artists the music server lists with at least one album and no picture of its own, as `(id, name)`; `None` when it did not answer.
 
         An artist with no `coverArt` is one its own sources (a picture file in its folder, an upload, the catalogue by name) found nothing for (N-15)."""
+        found = self._listed_artists()
+        return None if found is None else [(artist_id, name) for artist_id, name, pictured in found if not pictured]
+
+    def _listed_artists(self) -> list[tuple[str, str, bool]] | None:
         body = self._call("getArtists")
         if body is None:
             return None
-        found: list[tuple[str, str]] = []
+        found: list[tuple[str, str, bool]] = []
         for group in _as_list((body.get("artists") or {}).get("index")):
             for artist in _as_list(group.get("artist")):
                 artist_id, name = str(artist.get("id") or ""), str(artist.get("name") or "")
@@ -265,8 +274,8 @@ class NavidromeClient:
                     albums = int(artist.get("albumCount") or 0)
                 except (TypeError, ValueError):  # the music server's field, read as untrusted: not a number is none
                     albums = 0
-                if artist_id and name and not artist.get("coverArt") and albums > 0:
-                    found.append((artist_id, name))
+                if artist_id and name and albums > 0:
+                    found.append((artist_id, name, bool(artist.get("coverArt"))))
         return found
 
     def songs(self, offset: int, size: int = 500) -> list[dict[str, Any]] | None:

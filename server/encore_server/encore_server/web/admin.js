@@ -5,6 +5,7 @@ import { gate, mark } from "/encore/web/brand.js";
 import { el, fold, icon } from "/encore/web/dom.js";
 import { renderAway } from "/encore/web/away.js";
 import { renderBackups } from "/encore/web/backups.js";
+import { renderCards } from "/encore/web/cards.js";
 import { renderHome } from "/encore/web/home.js";
 import { renderPeople } from "/encore/web/people.js";
 import { renderQuality } from "/encore/web/quality.js";
@@ -59,11 +60,26 @@ function signInPage(message) {
   });
 }
 
+// The same cards as the first run, any time after it (REQ-INS-15): an installed server never sees the setup pages again.
+function renderFeatures(main, _me, _name, pages) {
+  const box = el("div", {});
+  const saved = el("p", { class: "good", role: "status" });
+  main.replaceChildren(el("div", { class: "wizard" }, saved, box));
+  let running = null;
+  const draw = (words) => {
+    saved.textContent = words;
+    running = renderCards(box, { onDone: () => draw("Saved."), openPage: (id) => pages.go(id), doneLabel: "Save" });
+  };
+  draw("");
+  return { stop: () => running && running.then((made) => made.stop()) };
+}
+
 // The pages that exist, in the order of the rail. The rail lists only these: a page that is not built is not a dead button. A page's render may return `{stop}` (a timer
 // to clear when the Host goes elsewhere).
 const PAGES = [
   { id: "home", label: "Home", icon: "home", render: renderHome },
   { id: "people", label: "People", icon: "people", render: renderPeople },
+  { id: "features", label: "Features", icon: "sparkle", render: renderFeatures },
   { id: "quality", label: "Higher quality", icon: "music", render: renderQuality },
   { id: "away", label: "Away from home", icon: "globe", render: renderAway },
   { id: "backups", label: "Backups", icon: "backup", render: renderBackups },

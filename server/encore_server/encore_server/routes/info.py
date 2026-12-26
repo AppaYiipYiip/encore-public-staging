@@ -19,6 +19,7 @@ from ..errors import ApiError
 from ..identity import NONCE_PATTERN
 from .common import (
     API_PREFIX,
+    ARTIST_PHOTO_FEATURES,
     CATALOGUE_FEATURES,
     FEATURES,
     KEEP_FEATURES,
@@ -56,6 +57,7 @@ def info(request: Request, challenge: str | None = None) -> JSONResponse:
             "name": svc.settings.server_name,
             "features": [
                 *FEATURES,
+                *(ARTIST_PHOTO_FEATURES if svc.artist_photos is not None else []),
                 *(KEEP_FEATURES if svc.keeper is not None else []),
                 *(CATALOGUE_FEATURES if svc.catalogue is not None and svc.catalogue.enabled else []),
                 *(RADIO_FEATURES if svc.catalogue is not None and svc.catalogue.enabled and svc.settings.recommendations else []),

@@ -34,6 +34,7 @@ from . import (
 from .accounts import Accounts, Limiter
 from .album_pass import AlbumFinder, KeepAsker
 from .artist_finder import ArtistFinder, ArtistLookup
+from .artist_photos import ArtistPhotos, ArtistPhotoWorker
 from .audio_key import AudioKeys
 from .auth import (
     MusicServerUnavailable,
@@ -318,6 +319,9 @@ def create_app(
         else None
     )
 
+    artist_photos = ArtistPhotos(database, client, settings.data_dir / "artist-photos") if client.configured else None
+    artist_photo_worker = ArtistPhotoWorker(artist_photos) if artist_photos is not None else None
+
     def told(touched: dict[str, int]) -> None:
         for person, cursor in touched.items():
             hub.publish(person, {"type": "library.changed", "cursor": str(cursor)})
@@ -368,6 +372,7 @@ def create_app(
             scan_status=lambda: client.scan_status(quiet=True),
             every_s=settings.scan_every_min * 60.0,
             before=errands,
+            after=artist_photo_worker.wake if artist_photo_worker is not None else None,
         )
         if client.configured and settings.scan_every_min > 0
         else None
@@ -395,6 +400,8 @@ def create_app(
             lossless_worker.start()
             if suggestions is not None:
                 suggestions.start()
+            if artist_photo_worker is not None:
+                artist_photo_worker.start()
         # The Host's sign of life in the log: uvicorn's own start and stop lines are kept out with its handshake lines, which name the caller (__main__).
         log.info("Encore server %s started (port %d)", __version__, settings.port)
         try:
@@ -408,6 +415,8 @@ def create_app(
                 return max(MIN_JOIN_S, deadline - time.monotonic())
 
             lossless_worker.ask_to_stop()  # not waited for: see stopping.py
+            if artist_photo_worker is not None:
+                artist_photo_worker.ask_to_stop()  # waited for below, with the others that ask the catalogue
             jam_watch.stop(timeout=room())
             if suggestions is not None:
                 suggestions.stop(timeout=room())  # before the catalogue it asks is closed
@@ -421,7 +430,10 @@ def create_app(
                 linker.stop(timeout=room())
             if scheduler is not None:
                 scheduler.stop(timeout=room())
-            # After the threads that ask the catalogue (the errands, the keeper) have stopped, not before: a look-up in flight would find its client closed.
+            if artist_photo_worker is not None:
+                # Only what is left of the budget, with no minimum of its own: the sum of stopping.py stays what it was.
+                artist_photo_worker.stop(timeout=max(0.0, deadline - time.monotonic()))
+            # After the threads that ask the catalogue (the errands, the keeper, the artist photos) have stopped, not before: a look-up in flight would find its client closed.
             if deezer.installed() is catalogue.client:
                 deezer.install(None)
             catalogue.close()
@@ -452,6 +464,7 @@ def create_app(
         stream_key=stream_key,
         own_network=netaddr.read_own_network(),
         artist_finder=artist_finder,
+        artist_photos=artist_photos,
         catalogue=catalogue,
         lyrics=lyrics_service,
         suggestions=suggestions,

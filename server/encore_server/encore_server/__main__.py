@@ -4,14 +4,19 @@
 from __future__ import annotations
 
 import logging
+import os
+import sqlite3
 import sys
+from types import FrameType
 
 import uvicorn
 
 from . import textnorm
+from .addons import RUNS
 from .api import create_app
 from .config import Settings
-from .db import MigrationFailed
+from .db import Database, MigrationFailed
+from .host_settings import HostSettings, addon_key
 from .request_id import RequestIdFilter
 from .routes.live import LARGEST_FRAME
 from .sources.youtube.tools import ToolStore, activate
@@ -38,6 +43,58 @@ USAGE = """usage: python -m encore_server [command]
   backup         copy the databases (`encore backup` uses it)
   op             a Host's operation, the command door (`encore addon` uses it)
 """
+
+
+class _Server(uvicorn.Server):
+    """A server that can be asked to start over (the add-on cards: what was chosen is read when the server starts). A real stop (`docker stop`, Ctrl-C) always wins."""
+
+    restart = False
+    stopped_from_outside = False
+
+    def ask_restart(self) -> None:
+        self.restart = True
+        self.should_exit = True
+
+    def handle_exit(self, sig: int, frame: FrameType | None) -> None:
+        self.stopped_from_outside = True
+        super().handle_exit(sig, frame)
+
+
+def _serve(app: object, settings: Settings) -> bool:
+    """Runs until stopped. True: the server is to start again in this same process."""
+    config = uvicorn.Config(
+        app,  # type: ignore[arg-type]
+        host=settings.host,
+        port=settings.port,
+        access_log=False,
+        # No logging set-up of its own: uvicorn's would put `uvicorn.error` back to INFO (where the live channel's handshake writes the
+        # caller's address). `configure_logging` above already set the format and which loggers are quiet.
+        log_config=None,
+        ws_max_size=LARGEST_FRAME,  # what a device sends on the live channel is tiny; uvicorn would take 16 MB
+        # `docker stop` (so `encore update` and `encore stop`) kills the container ten seconds after SIGTERM. Uvicorn waits for every running request
+        # on a stop and, with no limit of its own, was killed in the middle of its shutdown (exit code 137, AUDIT B-129). The live connections end at
+        # once now (api.live); this is the bound for whatever else holds a stop, such as a long stream. The whole stop is bounded by stopping.py:
+        # this grace + the lifespan's one shared budget, worst case 8.8 s of Docker's 10.
+        timeout_graceful_shutdown=int(UVICORN_GRACE_S),
+    )
+    server = _Server(config)
+    state = getattr(app, "state", None)
+    if state is not None:
+        state.restart = server.ask_restart
+    server.run()
+    if not server.started:
+        raise SystemExit(3)  # as `uvicorn.run` does: the start failed
+    return server.restart and not server.stopped_from_outside
+
+
+def _youtube_was_chosen(settings: Settings) -> bool:
+    """YouTube switched on by the Host although `.env` says off. Read here because the updater's copy must be on the path before anything imports yt_dlp."""
+    if not settings.db_path.exists():
+        return False
+    try:
+        return HostSettings(Database(settings.db_path)).get(addon_key("youtube")) == RUNS
+    except sqlite3.Error:
+        return False  # a database from before the table
 
 
 def main(argv: list[str] | None = None) -> None:
@@ -70,29 +127,21 @@ def main(argv: list[str] | None = None) -> None:
         raise SystemExit(1) from None
     settings = Settings.from_env()
     configure_logging(settings.log_level)
+    # What this process was started with: starting over must be a fresh start. `activate` below adds the fetched yt-dlp to PYTHONPATH, and a new process that
+    # inherited it took that copy for the image's own, found the stored one "not newer" and deleted the very files it was importing from.
+    environment = dict(os.environ)
     # A newer yt-dlp the server fetched and checked earlier (docs/11 ADR-R39) must be first on the import path before anything imports yt_dlp.
-    active = activate(ToolStore(settings.data_dir / "tools" / "yt-dlp")) if settings.auto_tools and settings.youtube else None
+    wanted = settings.auto_tools and (settings.youtube or _youtube_was_chosen(settings))
+    active = activate(ToolStore(settings.data_dir / "tools" / "yt-dlp")) if wanted else None
     try:
         app = create_app(settings, tools_active=active)
     except MigrationFailed as refusal:
         # A server that must not start on its data says why in one sentence (what `encore logs` shows), not in a stack trace.
         sys.stderr.write(f"encore_server: {refusal}\n")
         raise SystemExit(1) from None
-    uvicorn.run(
-        app,
-        host=settings.host,
-        port=settings.port,
-        access_log=False,
-        # No logging set-up of its own: uvicorn's would put `uvicorn.error` back to INFO (where the live channel's handshake writes the
-        # caller's address). `configure_logging` above already set the format and which loggers are quiet.
-        log_config=None,
-        ws_max_size=LARGEST_FRAME,  # what a device sends on the live channel is tiny; uvicorn would take 16 MB
-        # `docker stop` (so `encore update` and `encore stop`) kills the container ten seconds after SIGTERM. Uvicorn waits for every running request
-        # on a stop and, with no limit of its own, was killed in the middle of its shutdown (exit code 137, AUDIT B-129). The live connections end at
-        # once now (api.live); this is the bound for whatever else holds a stop, such as a long stream. The whole stop is bounded by stopping.py:
-        # this grace + the lifespan's one shared budget, worst case 8.8 s of Docker's 10.
-        timeout_graceful_shutdown=int(UVICORN_GRACE_S),
-    )
+    if _serve(app, settings):
+        logging.getLogger("encore_server").info("Starting again, to read what was chosen")
+        os.execve(sys.executable, [sys.executable, "-m", "encore_server"], environment)  # noqa: S606 - this very program
 
 
 if __name__ == "__main__":

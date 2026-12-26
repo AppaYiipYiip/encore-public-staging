@@ -35,6 +35,16 @@ def library_changes(request: Request, since: str = "0", p: Principal = Depends(g
         return _ok(library.changes(conn, p.person_id, cursor))
 
 
+@router.get("/artist-photos")
+def artist_photos(request: Request, since: str = "0", p: Principal = Depends(get_principal)) -> JSONResponse:
+    """The photo the server settled for each artist, as it changes (docs/17): `{items: [{artistId, state, photo}], cursor, more, reset}`. A
+    `photo` is a cover id for `/encore/cover/{id}`; `state` `none` means there is no photo."""
+    photos = services(request).artist_photos
+    if photos is None:
+        raise ApiError("not_found", "This server has no artist photos.")
+    return _ok(photos.changes(library.cursor_number(since)))
+
+
 @router.get("/library/files")
 def library_files(
     request: Request,
