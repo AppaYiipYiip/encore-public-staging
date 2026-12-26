@@ -3,7 +3,7 @@ import 'dart:convert';
 
 import 'package:dio/dio.dart';
 import 'package:drift/drift.dart';
-import 'package:flutter/foundation.dart' show ValueNotifier;
+import 'package:flutter/foundation.dart' show ValueNotifier, kIsWeb;
 
 import '../core/clock.dart';
 import '../core/logger.dart';
@@ -22,6 +22,8 @@ import '../data/encore/encore_models.dart';
 import '../data/encore/encore_mutations.dart';
 import '../data/encore/encore_sync.dart';
 import '../data/encore/encore_upgrade.dart';
+import '../data/encore/platform_live_socket.dart'
+    if (dart.library.js_interop) '../data/encore/platform_live_socket_web.dart';
 import '../data/encore/signed_addresses.dart';
 import '../data/navidrome/play_history_client.dart';
 import '../data/repos/library_repository.dart';
@@ -154,6 +156,13 @@ class ServerSession {
     for (final e in learnedAddresses(server)) {
       if (!candidates.any((c) => c.url == e.url)) candidates.add(e);
     }
+    // In a browser there is one address, the page's own: its policy lets nothing else be asked (ADR-R38).
+    if (kIsWeb) {
+      final origin = canonicalBaseUrl(Uri.parse(Uri.base.origin));
+      candidates
+        ..clear()
+        ..add(ServerEndpoint(label: 'Server', url: origin));
+    }
     final credentials =
         SubsonicCredentials(username: server.username, password: password);
     final http = dio ?? _buildDio();
@@ -258,7 +267,8 @@ class ServerSession {
         return;
       }
       final found = <ServerEndpoint>[];
-      for (final a in told.addresses) {
+      // (A browser keeps to the page's own address; the server's name below is still remembered.)
+      for (final a in told.addresses.where((_) => !kIsWeb)) {
         final url = canonicalBaseUrl(a.url);
         if (cleartextProblem(url) != null) continue;
         found.add(ServerEndpoint(
@@ -321,7 +331,7 @@ class ServerSession {
         ..deviceRefused = ((token) => phone.forget(refused: token))
         ..deviceRevoked = (() async => noteEnded());
       live = EncoreLive(
-        open: liveOpener ?? IoLiveSocket.open,
+        open: liveOpener ?? openLiveSocket,
         baseUrl: () => endpoints.currentUrl,
         deviceToken: phone.token,
         tokenRefused: (reason, token) async {

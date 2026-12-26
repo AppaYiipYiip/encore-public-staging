@@ -277,7 +277,7 @@ class CoverArtResolver {
   ({Uri url, String cacheKey, bool ready}) resolve(String coverArtId, int px) {
     final size = budget.fetchSize(px);
     final real = coverArtId.startsWith('https://')
-        ? Uri.parse(coverArtId)
+        ? outside(coverArtId)
         : session?.coverArtUrl(coverArtId, size: size);
     // Not an address anybody is asked: it only has to be well formed, and the cache is looked in by key.
     final url = real ??
@@ -292,6 +292,11 @@ class CoverArtResolver {
       ready: real != null,
     );
   }
+
+  /// Where a picture that lives outside is loaded from: its own address on a phone; in a browser through the server, whose page loads
+  /// nothing from anywhere else (`null` until it can be).
+  Uri? outside(String url) =>
+      kIsWeb ? session?.covers.urlForOutside(url) : Uri.parse(url);
 
   /// The cache key of the *other* size of the cover [resolve] would fetch: what stands in for it when it is not cached.
   String alternateKey(String coverArtId, int px) => CoverSize.key(

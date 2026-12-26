@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 
 import '../../core/logger.dart';
 import '../../core/result.dart';
@@ -257,7 +258,8 @@ class EncoreApi {
               'username': username,
               'password': password,
               'deviceName': deviceName,
-              'deviceKind': 'phone',
+              // A browser is a signed-in device with an end (docs/36 section 2).
+              'deviceKind': kIsWeb ? 'web' : 'phone',
               if (appVersion != null) 'appVersion': appVersion,
             },
             options: Options(contentType: Headers.jsonContentType),

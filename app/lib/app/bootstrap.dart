@@ -11,8 +11,10 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../core/image_cache.dart';
 import '../core/logger.dart';
 import '../core/perf.dart';
-import '../data/auth/credential_store.dart';
-import '../data/db/open_database.dart';
+import '../data/auth/platform_credential_store.dart'
+    if (dart.library.js_interop) '../data/auth/platform_credential_store_web.dart';
+import '../data/db/open_database.dart'
+    if (dart.library.js_interop) '../data/db/open_database_web.dart';
 import '../features/jam/jam_providers.dart' show jamForegroundProvider;
 import '../features/settings/settings_controller.dart';
 import '../playback/encore_audio_handler.dart';
@@ -75,7 +77,7 @@ Future<void> bootstrap() async {
       overrides: [
         initialSettingsProvider.overrideWithValue(settings),
         databaseProvider.overrideWithValue(db),
-        credentialStoreProvider.overrideWithValue(SecureCredentialStore()),
+        credentialStoreProvider.overrideWithValue(platformCredentialStore()),
         audioBackendProvider.overrideWithValue(backend),
         audioHandlerProvider.overrideWithValue(handler),
         jamForegroundProvider.overrideWithValue((held) {

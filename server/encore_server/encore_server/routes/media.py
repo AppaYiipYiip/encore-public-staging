@@ -19,6 +19,7 @@ from ..auth import (
     valid_stream_signature,
 )
 from ..errors import ApiError
+from ..keeper.covers import fetch_cover
 from ..navidrome import CoverUnavailable, NoPicture
 from ..sources.youtube.errors import DownloadError
 from ..sources.youtube.source import wanted_from_ref
@@ -67,6 +68,49 @@ def cover(cover_id: str, request: Request) -> Response:
     return Response(
         content=content if request.method != "HEAD" else b"", media_type=kind, headers={"Cache-Control": "private, max-age=86400"}
     )
+
+
+def picture(request: Request) -> Response:
+    """`GET /encore/picture?u=`: a picture that lives outside (a catalogue's cover, a video's thumbnail), fetched by this server for a browser, whose page loads
+    nothing from anywhere else (ADR-R38). Behind the cover ticket, and only the picture hosts the keeper already trusts, so it is no way to make the server
+    fetch an address of a person's choosing."""
+    svc = services(request)
+    query = request.query_params
+    try:
+        expires = int(query.get("e", "0"))
+    except ValueError:
+        raise ApiError("validation", "That address is not right.") from None
+    person, sig, url = query.get("p", ""), query.get("sig", ""), query.get("u", "")
+    with svc.db.read() as conn:
+        still_here = person_may_listen(conn, person)
+    if not still_here or not valid_stream_signature(svc.stream_key, person, COVER_PASS_SCOPE, expires, sig):
+        raise ApiError("unauthorized", "This picture address has expired. Ask the app for it again.")
+    content = fetch_cover(url) if len(url) <= 2000 else None
+    kind = image_kind(content) if content is not None else None
+    if content is None or kind is None:
+        raise ApiError("not_found", "There is no such picture.")
+    return Response(
+        content=content if request.method != "HEAD" else b"",
+        media_type=kind,
+        headers={
+            "Cache-Control": "private, max-age=604800",
+            "X-Content-Type-Options": "nosniff",
+            "Content-Security-Policy": "default-src 'none'",
+        },
+    )
+
+
+def image_kind(content: bytes) -> str | None:
+    """The picture's type by its first bytes; anything else (a page, a script) is not passed on."""
+    if content.startswith(b"\xff\xd8\xff"):
+        return "image/jpeg"
+    if content.startswith(b"\x89PNG\r\n\x1a\n"):
+        return "image/png"
+    if content.startswith((b"GIF87a", b"GIF89a")):
+        return "image/gif"
+    if content[:4] == b"RIFF" and content[8:12] == b"WEBP":
+        return "image/webp"
+    return None
 
 
 _UNAVAILABLE_REASON = {"not_found": "not_found", "unavailable": "removed", "age_restricted": "age_restricted"}

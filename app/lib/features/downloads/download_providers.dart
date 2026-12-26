@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:drift/drift.dart' show BooleanExpressionOperators;
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/providers.dart';
@@ -323,6 +324,8 @@ Uri downloadAddress({
 /// The reconciler that makes files match pins. Built once per server and
 /// started immediately; reacts to pins, sync completions and network changes.
 final downloadManagerProvider = FutureProvider<DownloadManager?>((ref) async {
+  // A browser keeps nothing for offline: no manager, no transfer layer.
+  if (kIsWeb) return null;
   final serverId = await ref.watch(activeServerIdProvider.future);
   if (serverId == null) return null;
   // Not needed for the first screen: let start-up finish first.

@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:cached_network_image/cached_network_image.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter_cache_manager/flutter_cache_manager.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -10,6 +11,8 @@ import '../../app/providers.dart';
 import '../../core/logger.dart';
 import '../../data/covers/cover_file_service.dart';
 import '../../data/covers/pinning_cache.dart';
+import '../../data/covers/platform_cover_cache.dart'
+    if (dart.library.js_interop) '../../data/covers/platform_cover_cache_web.dart';
 import '../../design/tokens.dart';
 import '../../domain/mosaic_layout.dart';
 import '../requests/request_providers.dart';
@@ -24,31 +27,8 @@ import '../requests/request_providers.dart';
 ///
 /// It is also the PINNED store ([PinningCacheManager], P1-10): the pictures the downloaded songs need are copied into the app's own directory,
 /// which neither the least-recently-used cleaning of this cache nor Android's "Clear cache" can take, and are found first by every reader.
-final PinningCacheManager coverCacheManager = PinningCacheManager(
-  Config(
-    'encoreCovers2',
-    stalePeriod: const Duration(days: 365),
-    maxNrOfCacheObjects: 8000,
-    fileService: coverFileService,
-  ),
-  pinned: CacheManager(
-    Config(
-      'encorePinnedCovers',
-      stalePeriod: const Duration(days: 3650),
-      maxNrOfCacheObjects: 100000,
-      repo: JsonCacheInfoRepository(databaseName: 'encorePinnedCovers'),
-      fileSystem: DirectoryFileSystem(_pinnedDirectory),
-    ),
-  ),
-  registry: FilePinRegistry(
-      () async => File('${(await _pinnedDirectory()).path}/pins.json')),
-);
-
-/// The app's own directory for pinned pictures (not the cache directory: the system may clear that one).
-Future<Directory> _pinnedDirectory() async {
-  final base = await getApplicationSupportDirectory();
-  return Directory('${base.path}/pinnedCovers');
-}
+final PinningCacheManager coverCacheManager =
+    platformCoverCacheManager(coverFileService);
 
 /// The file service of [coverCacheManager]; the signed-in session hooks its refused-ticket renewal into it (`coverRefusalProvider`).
 final CoverFileService coverFileService = CoverFileService();
@@ -176,7 +156,10 @@ class CoverArt extends ConsumerWidget {
             );
 
         final id = coverArtId;
-        final direct = imageUrl;
+        final wanted = imageUrl;
+        final direct = !kIsWeb || wanted == null || wanted.isEmpty
+            ? wanted
+            : resolver?.outside(wanted)?.toString();
         final hasDirect = direct != null && direct.isNotEmpty;
         Widget library(Widget Function() fallback) {
           if (id == null || id.isEmpty || resolver == null) return fallback();
@@ -294,7 +277,10 @@ class _CatalogueCover extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final url = ref.watch(coverFallbackProvider((artist, title))).value;
+    var url = ref.watch(coverFallbackProvider((artist, title))).value;
+    if (kIsWeb && url != null) {
+      url = ref.watch(coverArtResolverProvider)?.outside(url)?.toString();
+    }
     if (url == null) return placeholder;
     return CachedNetworkImage(
       imageUrl: url,

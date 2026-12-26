@@ -63,6 +63,9 @@ dependencies:
   qr_flutter: ^4.1.0
   cryptography: ^2.9.0
 
+  # --- the browser app (P6-02); only the files named *_web.dart import it -------
+  web: ^1.1.0
+
 dev_dependencies:
   flutter_test:
     sdk: flutter

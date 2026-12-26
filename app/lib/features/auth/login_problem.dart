@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -250,13 +251,16 @@ class _SignInAgainScreenState extends ConsumerState<SignInAgainScreen> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Text(
-                signedOut
-                    ? 'This phone was signed out of ${server?.name ?? 'your server'}. '
-                        'It was ended from another device, or by whoever runs the server.'
-                    : lockedSentence ??
-                        (server == null
-                            ? 'Your server did not accept the saved password.'
-                            : '${server.name} did not accept the saved password.'),
+                signedOut && kIsWeb
+                    ? 'Enter your password to use ${server?.name ?? 'your server'} here. A browser is signed out when its tab is '
+                        'closed, and after a week.'
+                    : signedOut
+                        ? 'This phone was signed out of ${server?.name ?? 'your server'}. '
+                            'It was ended from another device, or by whoever runs the server.'
+                        : lockedSentence ??
+                            (server == null
+                                ? 'Your server did not accept the saved password.'
+                                : '${server.name} did not accept the saved password.'),
                 style: context.text.bodyLarge,
               ),
               const SizedBox(height: Space.sm),

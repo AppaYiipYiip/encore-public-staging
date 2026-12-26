@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -318,6 +319,14 @@ class _SessionLifecycleState extends ConsumerState<_SessionLifecycle>
     ref.listen(sessionProvider, (_, next) {
       final session = next.value;
       if (session != null) unawaited(_attach(session));
+      // A browser forgets the sign-in when its tab closes (docs/36 section 2): the library is still there, the password is asked again.
+      if (kIsWeb &&
+          session == null &&
+          next.hasValue &&
+          !next.isLoading &&
+          ref.read(activeServerProvider).value != null) {
+        WidgetsBinding.instance.addPostFrameCallback((_) => _onDeviceEnded());
+      }
     });
     // Something the person did was refused because the login stopped working: the prompt opens (P2-18).
     ref.listen(loginProblemProvider.select((s) => s.prompts), (previous, next) {
