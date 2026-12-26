@@ -1,5 +1,6 @@
 import 'package:meta/meta.dart';
 
+import '../../core/safe_int.dart';
 import '../../domain/lyrics.dart';
 import '../api/opensubsonic/json_read.dart';
 
@@ -205,7 +206,8 @@ class EncorePlaybackState {
     final repeat = readString(json['repeat']);
     return EncorePlaybackState(
       ref: readString(json['ref']),
-      positionMs: (readInt(json['positionMs']) ?? 0).clamp(0, 1 << 53).toInt(),
+      positionMs:
+          (readInt(json['positionMs']) ?? 0).clamp(0, maxSafeInt).toInt(),
       queue: [
         for (final value in (json['queue'] as List? ?? const []))
           if (readString(value) case final id?) id,
@@ -221,9 +223,9 @@ class EncorePlaybackState {
       activeDevice: readString(json['activeDevice']),
       activeDeviceName: readString(json['activeDeviceName']),
       activeSince:
-          (readInt(json['activeSince']) ?? 0).clamp(0, 1 << 53).toInt(),
-      rev: (readInt(json['rev']) ?? 0).clamp(0, 1 << 53).toInt(),
-      updatedAt: (readInt(json['updatedAt']) ?? 0).clamp(0, 1 << 53).toInt(),
+          (readInt(json['activeSince']) ?? 0).clamp(0, maxSafeInt).toInt(),
+      rev: (readInt(json['rev']) ?? 0).clamp(0, maxSafeInt).toInt(),
+      updatedAt: (readInt(json['updatedAt']) ?? 0).clamp(0, maxSafeInt).toInt(),
       serverTime: readInt(json['serverTime']),
     );
   }

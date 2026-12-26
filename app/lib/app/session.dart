@@ -681,7 +681,10 @@ class ServerSession {
       scheduler.start();
       _startLive();
       unawaited(_learnAddresses());
-      unawaited(covers.ensure());
+      // In a browser proving the address takes longer (the signature is checked in JavaScript): a ticket asked before that is lost.
+      unawaited(kIsWeb
+          ? whenAddressKnown().then((_) => covers.ensure())
+          : covers.ensure());
       return;
     }
     unawaited(_detectAndUpgrade());
@@ -877,6 +880,8 @@ class ServerSession {
   /// until the ticket has arrived (a second after the app starts): the image cache is keyed by picture and size, so a cached cover shows
   /// either way. A plain music server is asked with its own login, as before.
   Uri? coverArtUrl(String id, {int size = 300}) {
+    // A browser loads nothing from anywhere but its server: an outside picture is asked through it (ADR-R38).
+    if (kIsWeb && id.startsWith('https://')) return covers.urlForOutside(id);
     if (!_encoreMode || id.startsWith('https://')) {
       return client.coverArtUrl(id, size: size);
     }

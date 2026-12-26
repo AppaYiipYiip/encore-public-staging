@@ -165,6 +165,8 @@ class CoverArt extends ConsumerWidget {
           if (id == null || id.isEmpty || resolver == null) return fallback();
 
           final r = resolver.resolve(id, px);
+          // In a browser a placeholder address is not asked (the page's policy refuses it): the fallback until the ticket arrives.
+          if (kIsWeb && !r.ready) return fallback();
           return CachedNetworkImage(
             // The cache key stays the same when the cover ticket arrives or is renewed (a refused one is replaced); the key of the widget is the
             // address, which changes with the ticket, and says "ask again": a picture that was refused must not stay a letter for good.
@@ -180,7 +182,7 @@ class CoverArt extends ConsumerWidget {
                 ColoredBox(color: context.colors.surfaceHigh),
             // Offline, a cover seen at the other size (a row, then the player) still shows: only then the gradient.
             // "There is no picture" is an answer, not an outage: the other size held from before may be the placeholder itself.
-            errorWidget: (_, __, error) => error is NoPictureException
+            errorWidget: (_, __, error) => kIsWeb || error is NoPictureException
                 ? fallback()
                 : _CachedOtherSize(
                     cacheKey: resolver.alternateKey(id, px),

@@ -136,7 +136,8 @@ class JamSpeaker {
   Duration _position = Duration.zero;
   int _positionAt = 0;
   bool _endArmed = false;
-  int _movedAt = -1 << 40;
+  int _movedAt =
+      -1099511627776; // long ago (-2^40; a shift that far is 0 in a browser)
 
   /// Waits out the last moment of a song that still sounds.
   Timer? _atEnd;
