@@ -44,9 +44,16 @@ def test_the_isrc_wins_over_everything_else(db: Database) -> None:
     assert other_title["id"] == first["id"]
 
 
+def test_a_catalogue_number_counts_only_when_the_names_agree(db: Database) -> None:
+    junk = resolve(db, title="Something else entirely", artists=["Anybody"], deezerId="12345")
+    real = resolve(db, deezerId="12345")
+    assert real["id"] != junk["id"]
+    assert resolve(db, deezerId="12345")["id"] == real["id"], "found by its name, as any song is"
+
+
 def test_ids_from_the_catalogue_and_youtube_find_the_ref(db: Database) -> None:
     first = resolve(db, deezerId="12345", videoId="bgsmr7t8zGE")
-    assert resolve(db, title="Something else entirely", artists=["Anybody"], deezerId="12345")["id"] == first["id"]
+    assert resolve(db, deezerId="12345")["id"] == first["id"]
     assert resolve(db, title="Another", artists=["Other"], videoId="bgsmr7t8zGE")["id"] == first["id"]
 
 

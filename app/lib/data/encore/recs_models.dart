@@ -16,6 +16,8 @@ class RecSong {
   /// The main artist, or empty when the server does not know one.
   String get artist => ref?.artist ?? track!.artistName;
 
+  AiReport? get ai => ref == null ? track!.ai : ref!.ai;
+
   /// The cover's address or id, whichever the server gave.
   String? get cover =>
       ref == null ? track!.coverUrl : ref!.coverUrl ?? ref!.file?.coverArt;
