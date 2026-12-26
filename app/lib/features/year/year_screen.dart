@@ -11,20 +11,31 @@ import 'year_providers.dart';
 /// server keeps for them, told as full-screen cards with one idea each and the
 /// covers and artist pictures. A tap on the right or a swipe goes on, the left
 /// goes back; a card never moves on by itself. A month, the year or all time.
-class YearInMusicScreen extends ConsumerWidget {
+class YearInMusicScreen extends ConsumerStatefulWidget {
   const YearInMusicScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<YearInMusicScreen> createState() => _YearInMusicScreenState();
+}
+
+class _YearInMusicScreenState extends ConsumerState<YearInMusicScreen> {
+  /// The cards on screen, kept while another period is being counted so the
+  /// page does not flash away and back.
+  Widget? _story;
+
+  @override
+  Widget build(BuildContext context) {
     final kind = ref.watch(yearPeriodKindProvider);
     final now = ref.watch(clockProvider).now();
     final stats = ref.watch(yearInMusicProvider(periodFor(kind, now)));
     final chips = PeriodChips(kind: kind, year: now.year);
     return stats.when(
-      loading: () => _Page(
-        chips: chips,
-        child: const _Loading(),
-      ),
+      loading: () =>
+          _story ??
+          _Page(
+            chips: chips,
+            child: const _Loading(),
+          ),
       error: (_, __) => _Page(
         chips: chips,
         child: EmptyState(
@@ -45,7 +56,7 @@ class YearInMusicScreen extends ConsumerWidget {
                     'Play some music and what you listen to will show up here.',
               ),
             )
-          : YearStory(
+          : _story = YearStory(
               key: ValueKey(kind),
               stats: s,
               kind: kind,

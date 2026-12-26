@@ -17,11 +17,6 @@ import '../providers.dart';
 import 'year_providers.dart';
 import 'year_words.dart';
 
-/// Replaces the covers and artist pictures with drawn ones, for the tests that
-/// photograph the cards (a widget test has no network and no cover cache).
-@visibleForTesting
-Widget Function(String label, bool circular)? debugYearArt;
-
 /// The colours a card takes when its cover's colour is not known (yet).
 const _fallbackColours = [
   Color(0xFF5A2A8F),
@@ -651,14 +646,12 @@ class _Huge extends StatelessWidget {
 class _Art extends StatelessWidget {
   const _Art({
     required this.size,
-    required this.label,
     required this.child,
     this.circular = false,
   });
 
   factory _Art.song(SongFacts song, {required double size}) => _Art(
         size: size,
-        label: song.album ?? song.title,
         child: CoverArt(
             coverArtId: song.coverArt,
             fallbackLabel: song.album ?? song.title,
@@ -668,7 +661,6 @@ class _Art extends StatelessWidget {
 
   factory _Art.named(RankedName album, {required double size}) => _Art(
         size: size,
-        label: album.name,
         child: CoverArt(
             coverArtId: album.coverArt,
             fallbackLabel: album.name,
@@ -678,13 +670,11 @@ class _Art extends StatelessWidget {
 
   factory _Art.artist(RankedName artist, {required double size}) => _Art(
         size: size,
-        label: artist.name,
         circular: true,
         child: _ArtistPicture(artist: artist),
       );
 
   final double size;
-  final String label;
   final bool circular;
   final Widget child;
 
@@ -702,7 +692,7 @@ class _Art extends StatelessWidget {
                 offset: Offset(0, 10)),
           ],
         ),
-        child: debugYearArt?.call(label, circular) ?? child,
+        child: child,
       );
 }
 

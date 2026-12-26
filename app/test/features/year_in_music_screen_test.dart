@@ -9,6 +9,7 @@ import 'package:encore/domain/year_in_music.dart';
 import 'package:encore/features/year/year_providers.dart';
 import 'package:encore/features/year/year_screen.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 
@@ -190,6 +191,29 @@ void main() {
     await closeApp(tester, app.db);
   });
 
+  testWidgets('a screen reader\'s tap goes to the next card, not back',
+      (tester) async {
+    final handle = tester.ensureSemantics();
+    final app = await open(tester);
+    double page() =>
+        tester.widget<PageView>(find.byType(PageView)).controller!.page!;
+
+    // What a screen reader activates: the card, or the nearest thing around it
+    // that can be tapped.
+    var node = tester.getSemantics(
+        find.bySemanticsLabel(RegExp('^In 2026 you listened for')));
+    while (!node.getSemanticsData().hasAction(SemanticsAction.tap)) {
+      node = node.parent!;
+    }
+    node.owner!.performAction(node.id, SemanticsAction.tap);
+    await settle(tester);
+    await settle(tester);
+
+    expect(page().round(), 1);
+    handle.dispose();
+    await closeApp(tester, app.db);
+  });
+
   testWidgets('Play on the top song plays it', (tester) async {
     final app = await open(tester);
 
@@ -234,8 +258,8 @@ void main() {
     await expectLater(find.byType(YearInMusicScreen),
         matchesGoldenFile('goldens/year_in_music.png'));
     await closeApp(tester, app.db);
-    // The Windows picture cannot be redrawn by hand; the Linux one comes from
-    // the "Goldens (Linux)" workflow.
+    // There is no Windows picture: workers may not run --update-goldens. The
+    // Linux one comes from the "Goldens (Linux)" workflow.
   }, skip: Platform.isWindows);
 
   testWidgets('with nothing played it says so instead of showing zeros',
