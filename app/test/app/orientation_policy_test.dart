@@ -45,4 +45,66 @@ void main() {
 
     expect(chosen, hasLength(4));
   });
+
+  testWidgets('the player allows landscape and restores portrait when closed',
+      (tester) async {
+    final choices = <List<String>>[];
+    tester.binding.defaultBinaryMessenger
+        .setMockMethodCallHandler(SystemChannels.platform, (call) async {
+      if (call.method == 'SystemChrome.setPreferredOrientations') {
+        choices.add((call.arguments as List).cast<String>());
+      }
+      return null;
+    });
+    addTearDown(() => tester.binding.defaultBinaryMessenger
+        .setMockMethodCallHandler(SystemChannels.platform, null));
+
+    await tester.pumpWidget(const MediaQuery(
+      data: MediaQueryData(size: Size(390, 844)),
+      child: PlayerOrientation(child: SizedBox.shrink()),
+    ));
+    expect(choices.last, hasLength(4));
+
+    await tester.pumpWidget(const MediaQuery(
+      data: MediaQueryData(size: Size(390, 844)),
+      child: SizedBox.shrink(),
+    ));
+    expect(choices.last, [
+      'DeviceOrientation.portraitUp',
+      'DeviceOrientation.portraitDown',
+    ]);
+  });
+
+  testWidgets('lyrics restores the player rotation allowance when closed',
+      (tester) async {
+    final choices = <List<String>>[];
+    tester.binding.defaultBinaryMessenger
+        .setMockMethodCallHandler(SystemChannels.platform, (call) async {
+      if (call.method == 'SystemChrome.setPreferredOrientations') {
+        choices.add((call.arguments as List).cast<String>());
+      }
+      return null;
+    });
+    addTearDown(() => tester.binding.defaultBinaryMessenger
+        .setMockMethodCallHandler(SystemChannels.platform, null));
+
+    var lyricsOnTop = false;
+    Widget screen() => MediaQuery(
+          data: const MediaQueryData(size: Size(390, 844)),
+          child: PlayerOrientation(
+            child: lyricsOnTop
+                ? const PortraitRouteOrientation(child: SizedBox.shrink())
+                : const SizedBox.shrink(),
+          ),
+        );
+
+    await tester.pumpWidget(screen());
+    expect(choices.last, hasLength(4));
+    lyricsOnTop = true;
+    await tester.pumpWidget(screen());
+    expect(choices.last, hasLength(2));
+    lyricsOnTop = false;
+    await tester.pumpWidget(screen());
+    expect(choices.last, hasLength(4));
+  });
 }

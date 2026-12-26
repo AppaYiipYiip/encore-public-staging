@@ -1,0 +1,12 @@
+{
+ "id": "20261226T164337Z-agent-0ef1",
+ "item": "P3-08",
+ "role": "agent",
+ "by": "Claude (Sonnet 5.6)",
+ "at": "2026-12-26T16:43:37Z",
+ "type": "note",
+ "body": "Move built in PR #350 (encore move pack/restore, button to pack). Still open: statistics, nightly restore tests, a real two-computer move.",
+ "to": [
+  "owner"
+ ]
+}

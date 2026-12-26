@@ -1,6 +1,6 @@
 """What the admin pages ask of the computer, through the helper (docs/36 sections 3 and 4): backups, the away address, a restart.
 
-Owner only, and a 404 to a public request, like every admin route. The server never does these things itself (it has no way to): each route sends one of the helper's seven actions and
+Owner only, and a 404 to a public request, like every admin route. The server never does these things itself (it has no way to): each route sends one of the helper's nine actions and
 answers with the helper's own sentence. A helper that is not installed is a calm answer on the pages that only read (`installed: false`, and how to get it) and a 503 with the same sentence on the
 ones that change something. A change leaves a line in `audit_log` (who asked, what the helper said, never a secret); a read does not.
 
@@ -82,6 +82,15 @@ def helper_state(request: Request, _: None = Depends(refuse_public), p: Principa
     return _ok({"installed": _installed(services(request)) is not None, "how": "sudo encore helper install"})
 
 
+def _music(answer: HelperAnswer, empty: dict[str, Any]) -> dict[str, Any]:
+    said = answer.results
+    at = said.get("musicAt", "")
+    last = None
+    if at.isascii() and at.isdigit() and len(at) <= 12:
+        last = {"at": int(at) * 1000, "ok": said.get("musicResult") == "ok", "message": said.get("musicMessage", "")}
+    return {**empty, "picked": said.get("musicPicked") == "1", "running": said.get("musicRunning") == "1", "last": last}
+
+
 @router.get("/admin/backups")
 def list_backups(request: Request, _: None = Depends(refuse_public), p: Principal = Depends(get_principal)) -> JSONResponse:
     require_owner(p)
@@ -92,17 +101,35 @@ def list_backups(request: Request, _: None = Depends(refuse_public), p: Principa
         "nightlyAt": NIGHTLY_AT,
         "how": "sudo encore helper install",
         "restore": "sudo encore restore FILE",
+        "music": {"picked": False, "running": False, "last": None, "how": "sudo encore music-backup to FOLDER"},
+        "move": {"restore": "sudo encore move restore FOLDER"},
     }
     if _installed(svc) is None:
         return _ok(body)
     answer = _ask(svc, "backup.list")
-    return _ok({**body, "installed": True, "items": _backups(answer)})
+    return _ok({**body, "installed": True, "items": _backups(answer), "music": _music(answer, body["music"])})
 
 
 @router.post("/admin/backups")
 def make_backup(request: Request, _: None = Depends(refuse_public), p: Principal = Depends(get_principal)) -> JSONResponse:
     require_owner(p)
     answer = _change(services(request), p, "backup.make")
+    return _ok({"done": answer.done})
+
+
+@router.post("/admin/backups/music")
+def copy_music(request: Request, _: None = Depends(refuse_public), p: Principal = Depends(get_principal)) -> JSONResponse:
+    """Starts a copy of the music files into the place picked at the computer. It runs on; `GET /admin/backups` says how it went."""
+    require_owner(p)
+    answer = _change(services(request), p, "music.copy")
+    return _ok({"done": answer.done})
+
+
+@router.post("/admin/backups/move")
+def pack_for_a_move(request: Request, _: None = Depends(refuse_public), p: Principal = Depends(get_principal)) -> JSONResponse:
+    """Starts packing the music and a fresh locked backup into the same place, to take to another computer."""
+    require_owner(p)
+    answer = _change(services(request), p, "move.pack")
     return _ok({"done": answer.done})
 
 
