@@ -70,14 +70,16 @@ jobs:
         run: bash server/encore_server/tests/e2e/slskd_e2e.sh
 
   update-e2e:
-    # An install of what `main` is now, brought to this change by its own `encore update` (tests/e2e/update_e2e.sh).
+    # An install of the last version WITHOUT the Soulseek program's service, brought to the version under test by its own `encore update` (tests/e2e/update_e2e.sh).
+    # The commit is fixed on purpose: the script tests that one step (an old `encore` command, a first slskd download, a warning to accept again), so it must
+    # not follow `main`, where "the version before" would be the new one and none of those hold.
     runs-on: ubuntu-26.04
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v7
-      - name: The version before, as `main` has it
+      - name: The version before the Soulseek program
         run: |
-          git fetch --depth=1 origin main
+          git fetch --depth=1 origin ec6ac4a093d91a2c277e6de4a8ffe9464d25ce3a
           mkdir -p "$RUNNER_TEMP/before"
           git archive FETCH_HEAD server/encore_server | tar -x -C "$RUNNER_TEMP/before"
       - name: A local registry for the images

@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# An install that exists, brought to this change by ITS OWN `encore update` (the script and the compose file of the branch it was installed from).
+# An install that exists, brought to this version by ITS OWN `encore update`: the script and the compose file of the last version without the Soulseek program's
+# service (CI fixes that commit). It does not work from a later one: the steps below are about that first update.
 #
 # The install is made by the old installer from the old image, with the Host's own slskd saved and switched on. Then, in order:
 #   1. an update to a version whose Soulseek program cannot be downloaded: the old `encore` command stops and what runs keeps running;
