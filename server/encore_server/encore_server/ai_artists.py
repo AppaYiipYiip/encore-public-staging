@@ -4,17 +4,21 @@
 label means only that there is no report: it never means that people made the music.
 
 **Three voices, the nearest wins:** the person's own answer, then the server owner's, then the list shipped with the server (`data/ai_artists.json`,
-docs/20 section 8 says how an artist gets on it). "Not AI" from either of the first two takes the label off, and a newer list does not put it back.
+docs/20 section 9 says how an artist gets on it). "Not AI" from either of the first two takes the label off, and a newer list does not put it back.
 
 **Where the number comes from.** The catalogue's answers carry it. A song this server holds (a ref) has names and, at best, the catalogue's SONG
 number (`song_ref.deezer_id`), so the artist of each such song is asked once, quietly (`SongArtistWorker`), and kept in `catalogue_song_artist`.
-A song with no catalogue number carries no label.
+
+**That song number is only a claim.** A phone names it when it describes a song, and it lands on a held song matched by its name, so it can be wrong,
+or put there on purpose. The artist counts only when the catalogue's song of that number is the held song: the same lead artist, title and version,
+and a length the server knows, within 2 s. A song with no catalogue number, no known length or no such agreement carries no label.
 """
 
 from __future__ import annotations
 
 import json
 import logging
+import re
 import sqlite3
 import threading
 from collections.abc import Iterable, Mapping
@@ -23,10 +27,14 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Any
 
+from .artist_finder import LENGTH_TOLERANCE_MS
 from .catalogue import Catalogue
 from .db import Database
 from .deezer import Budget, BudgetSpent, LookupUnavailable, NotInCatalogue
 from .ids import new_id, now_ms
+from .recs import artist_fold
+from .refs import lead_artist
+from .textnorm import is_unknown_artist, title_key, version_signature
 
 log = logging.getLogger("encore_server.ai_artists")
 
@@ -35,6 +43,8 @@ LIST_FILE = Path(__file__).parent / "data" / "ai_artists.json"
 VERDICTS = ("ai", "not_ai")
 #: More than anybody means; a client in a loop must not fill the database.
 MAX_OVERRIDES = 2000
+#: A song number that failed this many times while the catalogue answered about others is left alone until the server starts again.
+STRIKES = 3
 
 
 @dataclass(frozen=True)
@@ -110,7 +120,7 @@ def refs_of(conn: sqlite3.Connection, artists: Iterable[str]) -> set[str]:
         chunk = wanted[start : start + 400]
         marks = ",".join("?" * len(chunk))
         rows = conn.execute(
-            "SELECT r.id FROM catalogue_song_artist c JOIN song_ref r ON r.deezer_id = c.deezer_song_id"  # noqa: S608 - only marks are formatted in
+            "SELECT r.id FROM catalogue_song_artist c JOIN song_ref r ON r.id = c.ref AND r.deezer_id = c.deezer_song_id"  # noqa: S608 - only marks
             f" WHERE c.deezer_artist_id IN ({marks})",
             chunk,
         )
@@ -147,15 +157,17 @@ def _report_of(conn: sqlite3.Connection, reports: Mapping[str, Report], node: di
     if "albumCount" in node and "fans" in node:  # an artist, in the catalogue's shape
         return reports.get(str(node.get("id")))
     artists = node.get("artists")
-    if not isinstance(artists, list):
+    # A song or an album by its OWN fields: a search or genre answer also has a list called `artists`, and is neither.
+    if "title" not in node or not isinstance(artists, list):
         return None
-    if artists and isinstance(artists[0], dict):  # a catalogue song or album: its credits
-        return next((reports[str(a.get("id"))] for a in artists if str(a.get("id")) in reports), None)
-    if node.get("deezerId") is not None:  # a song this server holds
+    if "durationMs" in node and "deezerId" in node:  # a song this server holds
         row = conn.execute(
-            "SELECT deezer_artist_id FROM catalogue_song_artist WHERE deezer_song_id = ?", (str(node["deezerId"]),)
+            "SELECT deezer_artist_id FROM catalogue_song_artist WHERE ref = ? AND deezer_song_id = ?",
+            (node.get("id"), node["deezerId"]),
         ).fetchone()
         return reports.get(row["deezer_artist_id"]) if row is not None else None
+    if "durationMs" in node or "recordType" in node:  # a catalogue song or album: its credits
+        return next((reports[str(a["id"])] for a in artists if isinstance(a, dict) and str(a.get("id")) in reports), None)
     return None
 
 
@@ -206,6 +218,24 @@ def forget(conn: sqlite3.Connection, person: str | None, artist: str) -> None:
 # ------------------------------------------------------------------------------------------------ which artist a held song is by
 
 
+def _artist_of(ref: sqlite3.Row, song: Mapping[str, Any]) -> str:
+    """The catalogue's artist of the held song [ref], or "" when its catalogue [song] does not show that it IS this song."""
+    lead = lead_artist(ref["artists"])
+    if is_unknown_artist(lead) or not song["artists"]:
+        return ""
+    credit = song["artists"][0]
+    same = (
+        artist_fold(lead) != ""
+        and artist_fold(credit["name"]) == artist_fold(lead)
+        and title_key(ref["title"]) != ""
+        and title_key(song["title"]) == title_key(ref["title"])
+        and version_signature(song["title"]) == version_signature(ref["title"])
+        and song["durationMs"] is not None
+        and abs(song["durationMs"] - ref["duration_ms"]) <= LENGTH_TOLERANCE_MS
+    )
+    return str(credit["id"]) if same else ""
+
+
 class SongArtistWorker:
     """Asks the catalogue, one song at a time and behind everybody, which artist each held song with a catalogue number is by. Newest songs first:
     the one somebody has just played is the one that matters. Nothing is asked while nobody is marked at all."""
@@ -225,6 +255,10 @@ class SongArtistWorker:
         self._first, self._pause, self._idle, self._batch = first_s, pause_s, idle_s, batch
         self._stop = threading.Event()
         self._thread: threading.Thread | None = None
+        #: How many questions were answered; per failing song number, that count at its last failure; and its failures with answers in between.
+        self._answered = 0
+        self._failed: dict[str, int] = {}
+        self._strikes: dict[str, int] = {}
 
     def start(self) -> None:
         self._thread = threading.Thread(target=self._loop, name="song-artists", daemon=True)
@@ -255,28 +289,48 @@ class SongArtistWorker:
         with self._db.read() as conn:
             if not listed().artists and conn.execute("SELECT 1 FROM ai_override WHERE verdict = 'ai' LIMIT 1").fetchone() is None:
                 return False
-            songs = [
-                row["deezer_id"]
+            left_alone = {song for song, strikes in self._strikes.items() if strikes >= STRIKES}
+            rows = [
+                row
                 for row in conn.execute(
-                    "SELECT r.deezer_id FROM song_ref r WHERE r.deezer_id IS NOT NULL AND NOT EXISTS"
-                    " (SELECT 1 FROM catalogue_song_artist c WHERE c.deezer_song_id = r.deezer_id) ORDER BY r.created_at DESC, r.id LIMIT ?",
-                    (self._batch,),
+                    # a song with no known length cannot be shown to be the catalogue's: it waits until the server knows one
+                    "SELECT r.id, r.deezer_id, r.title, r.artists, r.duration_ms FROM song_ref r"
+                    " WHERE r.deezer_id IS NOT NULL AND r.duration_ms IS NOT NULL AND NOT EXISTS"
+                    " (SELECT 1 FROM catalogue_song_artist c WHERE c.ref = r.id AND c.deezer_song_id = r.deezer_id)"
+                    " ORDER BY r.created_at DESC, r.id LIMIT ?",
+                    (self._batch + len(left_alone),),
                 )
-            ]
-        budget = Budget(len(songs))
-        for index, song in enumerate(songs):
+                if row["deezer_id"] not in left_alone
+            ][: self._batch]
+        # one that failed waits behind all the others, so that it never stands in their way
+        rows.sort(key=lambda row: row["deezer_id"] in self._failed)
+        budget = Budget(len(rows))
+        for index, row in enumerate(rows):
             if index and self._stop.wait(self._pause):
                 return False
-            try:
-                artist = self._catalogue.pass_song_artist(song, budget=budget, wait_s=20.0) if song.isdigit() else None
-            except NotInCatalogue:
-                artist = None
-            except (LookupUnavailable, BudgetSpent):
-                return False  # not an answer: asked again later
+            number = str(row["deezer_id"])
+            artist = ""
+            # ASCII digits only, as the cover finder asks (the number goes into an address)
+            if re.fullmatch(r"[0-9]{1,20}", number):
+                try:
+                    song = self._catalogue.pass_song(number, budget=budget, wait_s=20.0)
+                    artist = _artist_of(row, song) if song is not None else ""
+                    self._answered += 1
+                except NotInCatalogue:
+                    self._answered += 1
+                except BudgetSpent:
+                    return False
+                except LookupUnavailable:
+                    # not an answer. It counts against this number only if others were answered since it last failed
+                    if number in self._failed and self._answered > self._failed[number]:
+                        self._strikes[number] = self._strikes.get(number, 0) + 1
+                    self._failed[number] = self._answered
+                    return False
+                self._failed.pop(number, None)
             with self._db.tx() as conn:
-                # '' is an answer too: the catalogue does not know the song, and it is not asked about again
+                # '' is an answer too: not shown to be this song's artist, or no such song there; it is not asked about again
                 conn.execute(
-                    "INSERT OR IGNORE INTO catalogue_song_artist (deezer_song_id, deezer_artist_id, at) VALUES (?,?,?)",
-                    (song, artist or "", now_ms()),
+                    "INSERT OR REPLACE INTO catalogue_song_artist (ref, deezer_song_id, deezer_artist_id, at) VALUES (?,?,?,?)",
+                    (row["id"], number, artist, now_ms()),
                 )
-        return len(songs) == self._batch
+        return len(rows) == self._batch

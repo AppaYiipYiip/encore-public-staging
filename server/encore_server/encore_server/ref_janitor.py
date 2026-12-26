@@ -119,8 +119,12 @@ NOT_POINTERS: dict[tuple[str, str], str] = {
     ("song_file", "navidrome_song_id"): "The music server's own song id for the file, not a song ref.",
     (
         "catalogue_song_artist",
+        "ref",
+    ): "Which catalogue artist this song was shown to be by: a fact about a ref, no reason to keep one; a retired ref's row is never read again.",
+    (
+        "catalogue_song_artist",
         "deezer_song_id",
-    ): "The catalogue's number of a song, not a song ref: it says whose that catalogue song is, whether or not anything here still is it.",
+    ): "The catalogue's number of a song, not a song ref: the number the answer in that row was asked about.",
     (
         "rec_hidden",
         "ref",

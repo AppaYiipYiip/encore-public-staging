@@ -111,6 +111,16 @@ def test_a_reported_artist_is_flagged_wherever_the_catalogue_names_them_and_a_na
         assert flagged["ai"] == FLAG, kind
         assert "ai" not in other, f"{kind}: no report means no key, and never `false`"
     assert "ai" not in found["tracks"][0]["description"], "what the app sends back is not marked"
+    assert "ai" not in found, "the answer holds a list of artists; it is not a song of theirs"
+    rig.upstream.extra.update(
+        {
+            "/chart/132/artists": rig.upstream.extra["/search/artist"],
+            "/chart/132/tracks": rig.upstream.extra["/search/track"],
+            "/chart/132/albums": rig.upstream.extra["/search/album"],
+        }
+    )
+    genre = get(rig, "catalogue/genres/132")
+    assert "ai" not in genre and [genre[kind][0]["ai"] for kind in ("artists", "albums", "tracks")] == [FLAG] * 3
 
     page = get(rig, "catalogue/artists/2", parts="popular,releases")
     assert page["artist"]["ai"] == FLAG and all(t["ai"] == FLAG for t in page["popular"])
@@ -161,12 +171,12 @@ def held(rig: Rig, title: str, song_number: int, artist_number: str) -> str:
     ref = rig.add(title, "The Lanterns")
     with rig.db.tx() as conn:
         conn.execute("UPDATE song_ref SET deezer_id = ? WHERE id = ?", (str(song_number), ref))
-    rig.upstream.extra[f"/track/{song_number}"] = {
-        "id": song_number,
-        "title": title,
-        "artist": {"id": int(artist_number), "name": "The Lanterns"},
-    }
+    rig.upstream.extra[f"/track/{song_number}"] = catalogue_song(song_number, title, artist_number)
     return ref
+
+
+def catalogue_song(number: int, title: str, artist_number: str = REPORTED, *, seconds: int = 200) -> dict[str, Any]:
+    return {"id": number, "title": title, "duration": seconds, "artist": {"id": int(artist_number), "name": "The Lanterns"}}
 
 
 def worker(rig: Rig) -> SongArtistWorker:
@@ -235,6 +245,33 @@ def test_new_releases_and_a_song_that_names_them_among_others_go_too(rig: Rig) -
     switch(rig, True)
     assert REPORTED not in releases() and releases() and "Moth Featuring" not in titles()
     assert all("creditIds" not in i["track"] for i in songs_of(rig.get("home")) if "track" in i)
+
+
+def test_a_song_number_a_phone_names_marks_nothing_unless_the_catalogue_song_is_that_song(rig: Rig) -> None:
+    """A phone names a song's catalogue number itself, and it is put on a held song by its name: a member could put a reported artist's number on a
+    real person's song, for everybody."""
+    claims = {
+        # number: (the held song's title, artist and length; the catalogue's title for that number)
+        2100: ("Real Song", "Real Singer", 200_000, "Real Song"),
+        2101: ("Another Title", "The Lanterns", 200_000, "Glass"),
+        2102: ("Long One", "The Lanterns", 260_000, "Long One"),
+        2103: ("No Length", "The Lanterns", None, "No Length"),
+        2104: ("Truly Theirs", "The Lanterns", 201_000, "Truly Theirs"),
+    }
+    sent = []
+    for number, (title, artist, length, theirs) in claims.items():
+        rig.upstream.extra[f"/track/{number}"] = catalogue_song(number, theirs)
+        sent.append({"title": title, "artists": [artist], "deezerId": str(number), **({"durationMs": length} if length else {})})
+    made = rig.client.post(f"{V1}/refs/resolve", params=creds("nina"), json={"songs": sent}).json()["items"]
+    worker(rig).run_once()
+    seen = rig.client.post(f"{V1}/refs/lookup", params=creds("marwa"), json={"ids": [r["id"] for r in made]}).json()["items"]
+    assert {r["title"]: r.get("ai") for r in seen} == {
+        "Real Song": None,
+        "Another Title": None,
+        "Long One": None,
+        "No Length": None,
+        "Truly Theirs": FLAG,
+    }
 
 
 # ------------------------------------------------------------------------------------------------ who wins, and whose business it is
@@ -319,6 +356,35 @@ def test_song_artists_are_kept_and_not_asked_again(rig: Rig) -> None:
     with rig.db.read() as conn:
         rows = dict(conn.execute("SELECT deezer_song_id, deezer_artist_id FROM catalogue_song_artist").fetchall())
     assert rows == {"2000": REPORTED, "4040": ""}
+
+
+def test_a_song_number_the_catalogue_keeps_refusing_does_not_stop_the_others(rig: Rig) -> None:
+    held(rig, "Lantern Held", 2000, REPORTED)
+    bad = held(rig, "Bad Number", 7000, REPORTED)
+    # an error answer that is no sign the catalogue is unwell: it rests nobody, and it comes every time
+    rig.upstream.extra["/track/7000"] = {"error": {"code": 500, "message": "no"}}
+    odd = rig.add("Odd Number", "The Lanterns")
+    with rig.db.tx() as conn:
+        conn.execute("UPDATE song_ref SET deezer_id = ?, created_at = created_at + 2000 WHERE id = ?", ("\u0661\u0662", odd))
+        conn.execute("UPDATE song_ref SET created_at = created_at + 1000 WHERE id = ?", (bad,))
+    asking = worker(rig)
+
+    def known() -> set[str]:
+        with rig.db.read() as conn:
+            return {r[0] for r in conn.execute("SELECT deezer_song_id FROM catalogue_song_artist WHERE deezer_artist_id != ''")}
+
+    for _ in range(2):
+        asking.run_once()
+    assert known() == {"2000"}, "the newest song is bad; the older one is still asked about"
+    for n in range(4):
+        held(rig, f"Later {n}", 3000 + n, REPORTED)
+        for _ in range(2):
+            asking.run_once()
+    assert known() == {"2000", "3000", "3001", "3002", "3003"}
+    rig.upstream.requests.clear()
+    asking.run_once()
+    assert "/track/7000" not in rig.upstream.requests, "it is left alone once it has failed enough while others answered"
+    assert not [path for path in rig.upstream.requests if "%" in path or not path.isascii()]
 
 
 # ------------------------------------------------------------------------------------------------ the list the server ships

@@ -919,8 +919,8 @@ class Catalogue:
         best = max(hits, key=lambda a: a["fans"] or 0)
         return best["id"], best["name"]
 
-    def pass_song_artist(self, song_id: str, *, budget: Budget, wait_s: float) -> str | None:
-        """The catalogue's number of the artist a catalogue song is by (ai_artists.py); [NotInCatalogue] when it has no such song."""
+    def pass_song(self, song_id: str, *, budget: Budget, wait_s: float) -> dict[str, Any] | None:
+        """One catalogue song by its number (ai_artists.py compares it with a held one); [NotInCatalogue] when there is no such song."""
         row = self._fetch(
             "radio-who",
             f"/track/{song_id}",
@@ -931,8 +931,7 @@ class Catalogue:
             priority="background",
             deadline_s=wait_s,
         )
-        credit = _credit(row.get("artist"))
-        return credit["id"] if credit else None
+        return map_track(row)
 
     def pass_radio(self, artist_id: str, *, budget: Budget, wait_s: float) -> list[dict[str, Any]]:
         """The songs of an artist's radio (that artist and artists like it), each with its `explicit` flag."""
