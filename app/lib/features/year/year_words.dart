@@ -56,6 +56,11 @@ class YearWords {
 
   String get _about => estimated ? 'about ' : '';
 
+  /// "5 March"; over all time the year is part of it.
+  String date(DateTime d) => kind == YearPeriodKind.allTime
+      ? '${dayAndMonth(d)} ${d.year}'
+      : dayAndMonth(d);
+
   /// "Since 6 November", when the history does not reach back to the start of
   /// the period: the numbers are only from there on.
   String? get since {
@@ -65,8 +70,10 @@ class YearWords {
         ? true
         : first.isAfter(stats.period.start);
     if (!starts) return null;
-    final year = first.year == now.year ? '' : ' ${first.year}';
-    return 'Since ${dayAndMonth(first)}$year';
+    final year = first.year == now.year || kind == YearPeriodKind.allTime
+        ? ''
+        : ' ${first.year}';
+    return 'Since ${date(first)}$year';
   }
 
   String get heroKicker {
@@ -131,8 +138,8 @@ class YearWords {
   String get spokenDays {
     final day = stats.busiestDay;
     return [
-      if (day != null && day.plays >= 2)
-        'Your busiest day: ${weekday(day.day)} ${dayAndMonth(day.day)}, ${timeAndPlays(day.time, day.plays)}.',
+      if (day != null)
+        'Your busiest day: ${weekday(day.day)} ${date(day.day)}, ${timeAndPlays(day.time, day.plays)}.',
       'Longest streak: ${plural(stats.longestStreak, 'day')} in a row.',
     ].join(' ');
   }

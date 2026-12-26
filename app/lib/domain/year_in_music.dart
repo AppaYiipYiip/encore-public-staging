@@ -16,8 +16,9 @@ class Listen {
 
   final String trackId;
 
-  /// When it was played, in the person's own time zone (days and hours are
-  /// counted as the person lived them).
+  /// The history's stamp: when the play ended (the song was left), in the
+  /// person's own time zone (days and hours are counted as the person lived
+  /// them).
   final DateTime at;
 }
 
@@ -225,7 +226,16 @@ class YearInMusic {
     required Map<String, SongFacts> songs,
     required Period period,
   }) {
-    final all = [...listens]..sort((a, b) => a.at.compareTo(b.at));
+    // A play is stamped when it ends: from here on it stands at when it began,
+    // and what was heard runs forward from there.
+    final all = [
+      for (final l in listens)
+        Listen(
+            l.trackId,
+            l.at.subtract(
+                Duration(milliseconds: _heardMs(l, songs[l.trackId]))),
+            heard: l.heard)
+    ]..sort((a, b) => a.at.compareTo(b.at));
     final inPeriod = [
       for (final l in all)
         if (period.contains(l.at)) l
@@ -257,8 +267,7 @@ class YearInMusic {
       final ms = _heardMs(l, song);
       if (l.heard == null) estimated = true;
       total += ms;
-      dayTally.add(DateTime(l.at.year, l.at.month, l.at.day), l.at, ms);
-      clock[l.at.hour] += ms;
+      _spread(l.at, ms, period, clock, dayTally);
       if (song == null) continue;
       songPlays.add(l.trackId, l.at, ms);
       final artist = song.artist;
@@ -354,6 +363,29 @@ class YearInMusic {
   static int _heardMs(Listen l, SongFacts? song) =>
       l.heard?.inMilliseconds ?? (song?.durationSec ?? 0) * 1000;
 
+  /// Puts [ms] of listening that began at [from] into the hours and days it
+  /// ran through. A day counts the play when any of it was heard on it.
+  static void _spread(DateTime from, int ms, Period period, List<int> clock,
+      _Tally<DateTime> days) {
+    final end = from.add(Duration(milliseconds: ms));
+    var at = from;
+    DateTime? counted;
+    do {
+      var next = DateTime(at.year, at.month, at.day, at.hour + 1);
+      // The hour a clock change repeats.
+      if (!next.isAfter(at)) next = at.add(const Duration(hours: 1));
+      if (next.isAfter(end)) next = end;
+      final part = next.difference(at).inMilliseconds;
+      clock[at.hour] += part;
+      final day = DateTime(at.year, at.month, at.day);
+      if (period.contains(day)) {
+        days.add(day, from, part, play: day != counted);
+        counted = day;
+      }
+      at = next;
+    } while (at.isBefore(end));
+  }
+
   static int _longestStreak(Iterable<DateTime> days) {
     final sorted = days.toList()..sort();
     var best = 0;
@@ -440,9 +472,9 @@ class _Tally<K> {
 
   int get length => _counts.length;
 
-  void add(K key, DateTime at, int ms) {
+  void add(K key, DateTime at, int ms, {bool play = true}) {
     final c = _counts.putIfAbsent(key, () => _Count(at));
-    c.plays++;
+    if (play) c.plays++;
     c.ms += ms;
   }
 

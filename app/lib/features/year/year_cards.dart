@@ -395,12 +395,11 @@ class _YearStoryState extends ConsumerState<YearStory> {
       _Card(
         spoken: words.spokenDays,
         body: (room) => [
-          // One play on a day is not a busiest day.
-          if (s.busiestDay != null && s.busiestDay!.plays >= 2) ...[
+          if (s.busiestDay != null) ...[
             _kicker(context, 'Your busiest day'),
             const SizedBox(height: Space.sm),
             _Huge(number: weekday(s.busiestDay!.day), size: 64),
-            _title(context, dayAndMonth(s.busiestDay!.day)),
+            _title(context, words.date(s.busiestDay!.day)),
             _line(context,
                 words.timeAndPlays(s.busiestDay!.time, s.busiestDay!.plays)),
             const SizedBox(height: Space.xxl),
@@ -447,21 +446,21 @@ class _YearStoryState extends ConsumerState<YearStory> {
       if (s.firstSong != null && s.lastSong != null && s.plays > 1)
         _Card(
           spoken: 'First: ${s.firstSong!.song.title}, '
-              '${dayAndMonth(s.firstSong!.at)}. Latest: '
-              '${s.lastSong!.song.title}, ${dayAndMonth(s.lastSong!.at)}.',
+              '${words.date(s.firstSong!.at)}. Latest: '
+              '${s.lastSong!.song.title}, ${words.date(s.lastSong!.at)}.',
           tint: tintOf(s.firstSong!.song),
           body: (room) => [
             _kicker(context, 'Where it began'),
             const SizedBox(height: Space.md),
             _Moment(
-                label: 'First · ${dayAndMonth(s.firstSong!.at)}',
+                label: 'First · ${words.date(s.firstSong!.at)}',
                 song: s.firstSong!.song,
                 size: math.min(room.width * 0.5, room.height * 0.26)),
             const SizedBox(height: Space.xl),
             _kicker(context, 'Where you are'),
             const SizedBox(height: Space.md),
             _Moment(
-                label: 'Latest · ${dayAndMonth(s.lastSong!.at)}',
+                label: 'Latest · ${words.date(s.lastSong!.at)}',
                 song: s.lastSong!.song,
                 size: math.min(room.width * 0.5, room.height * 0.26)),
           ],

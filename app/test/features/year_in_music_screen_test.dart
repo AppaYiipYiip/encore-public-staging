@@ -116,6 +116,24 @@ void main() {
     await closeApp(tester, app.db);
   });
 
+  testWidgets(
+      'over all time a date says its year, and one play is a busiest day',
+      (tester) async {
+    final app = await open(tester,
+        history: () async => [
+              Listen('al4-t2', DateTime(2026, 3, 5, 12),
+                  heard: const Duration(minutes: 9)),
+              Listen('al1-t1', DateTime(2026, 4, 1, 12),
+                  heard: const Duration(minutes: 3)),
+            ]);
+    await tester.tap(find.text('All time'));
+    await settle(tester);
+
+    await goTo(tester, 'Your busiest day');
+    expect(find.text('5 March 2026'), findsOneWidget);
+    await closeApp(tester, app.db);
+  });
+
   testWidgets('under the light theme the cards are still drawn dark',
       (tester) async {
     final app = await open(tester);

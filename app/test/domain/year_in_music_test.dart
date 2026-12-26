@@ -414,8 +414,31 @@ void main() {
         period: year,
       );
 
-      expect(stats.since, DateTime(2025, 3, 2));
+      // Stamped at midnight as it ended: it began 85 seconds earlier.
+      expect(stats.since, DateTime(2025, 3, 1, 23, 58, 35));
     });
+  });
+
+  test('a play is stamped when it ends: its time lies before the stamp', () {
+    const long = Duration(hours: 3);
+    final evening = YearInMusic.compute(
+      listens: [Listen('s2', at(3, 2, 22, 30), heard: long)],
+      songs: songs,
+      period: year,
+    );
+    expect(evening.clock[19], const Duration(minutes: 30).inMilliseconds);
+    expect(evening.clock[22], const Duration(minutes: 30).inMilliseconds);
+    expect(evening.clock[23], 0);
+
+    // Over New Year: the play belongs to the evening it began.
+    final newYear = YearInMusic.compute(
+      listens: [Listen('s2', DateTime(2027, 1, 1, 1), heard: long)],
+      songs: songs,
+      period: year,
+    );
+    expect(newYear.plays, 1);
+    expect(newYear.busiestDay!.day, DateTime(2026, 12, 31));
+    expect(newYear.busiestDay!.time, const Duration(hours: 2));
   });
 
   group('periods', () {
