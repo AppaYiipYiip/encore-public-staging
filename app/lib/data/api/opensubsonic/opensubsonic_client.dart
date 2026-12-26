@@ -38,11 +38,31 @@ class OpenSubsonicClient {
         _credentials = credentials,
         _clientName = clientName,
         _apiVersion = apiVersion,
-        _salt = _randomSalt(random ?? Random.secure());
+        _salt = _randomSalt(random ?? Random.secure()),
+        _deviceKey = null,
+        _onRefused = null;
+
+  /// A browser's client (P6-02, docs/36 section 2): it holds no password and can build no login. Its reads go to the Encore server's own
+  /// door for them (`/encore/api/v1/music/...`) with the device key; nothing is written to the music server from there.
+  OpenSubsonicClient.asDevice({
+    required Dio dio,
+    required Uri Function() baseUrl,
+    required Future<String?> Function() deviceKey,
+    void Function()? onRefused,
+  })  : _dio = dio,
+        _baseUrl = baseUrl,
+        _credentials = null,
+        _clientName = '',
+        _apiVersion = '',
+        _salt = '',
+        _deviceKey = deviceKey,
+        _onRefused = onRefused;
 
   final Dio _dio;
   final Uri Function() _baseUrl;
-  final SubsonicCredentials _credentials;
+  final SubsonicCredentials? _credentials;
+  final Future<String?> Function()? _deviceKey;
+  final void Function()? _onRefused;
   final String _clientName;
   final String _apiVersion;
   final String _salt;
@@ -67,10 +87,12 @@ class OpenSubsonicClient {
   // ---------------------------------------------------------------- auth/URLs
 
   Map<String, String> _authParams() {
+    final credentials = _credentials;
+    if (credentials == null) return const {};
     final token =
-        md5.convert(utf8.encode('${_credentials.password}$_salt')).toString();
+        md5.convert(utf8.encode('${credentials.password}$_salt')).toString();
     return {
-      'u': _credentials.username,
+      'u': credentials.username,
       't': token,
       's': _salt,
       'v': _apiVersion,
@@ -84,7 +106,10 @@ class OpenSubsonicClient {
   /// the phone, and nothing new is stored).
   Map<String, String> authQuery() {
     final p = _authParams();
-    return {'u': p['u']!, 't': p['t']!, 's': p['s']!};
+    return {
+      for (final key in const ['u', 't', 's'])
+        if (p[key] case final value?) key: value,
+    };
   }
 
   Uri _endpoint(String method, Map<String, Object?> params) {
@@ -109,7 +134,8 @@ class OpenSubsonicClient {
         for (final v in e.value)
           '${Uri.encodeQueryComponent(e.key)}=${Uri.encodeQueryComponent(v)}',
     ];
-    final path = '${base.path.replaceAll(RegExp(r'/+$'), '')}/rest/$method';
+    final door = _credentials == null ? 'encore/api/v1/music' : 'rest';
+    final path = '${base.path.replaceAll(RegExp(r'/+$'), '')}/$door/$method';
     return base.replace(path: path, query: pairs.join('&'));
   }
 
@@ -149,9 +175,18 @@ class OpenSubsonicClient {
     Map<String, Object?> params = const {},
   ]) async {
     final url = _endpoint(method, params);
+    final deviceKey = _deviceKey;
+    String? key;
+    if (deviceKey != null) {
+      key = await deviceKey();
+      if (key == null) throw const AuthFailure('Signed out');
+    }
     try {
       final Response<Object?> response;
-      if (supportsFormPost) {
+      if (key != null) {
+        response = await _dio.getUri<Object?>(url,
+            options: Options(headers: {'Authorization': 'Bearer $key'}));
+      } else if (supportsFormPost) {
         // Credentials in the body, not in the URL / server access logs.
         response = await _dio.postUri<Object?>(
           _withoutQuery(url),
@@ -163,6 +198,12 @@ class OpenSubsonicClient {
       }
       return _unwrap(response);
     } on DioException catch (e) {
+      if (key != null && e.response?.statusCode == 401) _onRefused?.call();
+      // The browser's door is shut to somebody kept out of a music library: nothing to browse, not a reason to sign in again.
+      if (key != null && e.response?.statusCode == 403) {
+        throw const NotFoundFailure(
+            'This account does not see every music library');
+      }
       throw _mapDioError(e);
     }
   }
@@ -311,6 +352,8 @@ class OpenSubsonicClient {
   /// sees every library and may manage accounts, so the app only offers the
   /// old "make an account for them" invitation to one.
   Future<Result<bool>> isAdministrator(String username) => guard(() async {
+        // Never asked from a browser: the answer would be the server's own account, not the person's.
+        if (_credentials == null) return false;
         final root = await _call('getUser', {'username': username});
         return readMap(root['user'])?['adminRole'] == true;
       });
@@ -473,6 +516,8 @@ class OpenSubsonicClient {
     int? timeMs,
   }) =>
       guard(() async {
+        // From a browser the Encore server has the play already (it records it); the music server is told nothing.
+        if (_credentials == null) return;
         await _call('scrobble', {
           'id': id,
           'submission': submission,

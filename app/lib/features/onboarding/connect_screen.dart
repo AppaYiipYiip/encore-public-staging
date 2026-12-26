@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -80,6 +81,13 @@ class _ConnectScreenState extends ConsumerState<ConnectScreen> {
   bool _busy = false;
   String? _step;
   String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    // In a browser the server is the one the page came from (ADR-R38): there is no address to type.
+    if (kIsWeb) _address.text = Uri.base.origin;
+  }
 
   @override
   void dispose() {
@@ -255,34 +263,42 @@ class _ConnectScreenState extends ConsumerState<ConnectScreen> {
                         style: context.text.titleMedium),
                     const SizedBox(height: Space.xs),
                     Text(
-                      'Ask whoever set it up for the address, your username '
-                      'and your password.',
+                      kIsWeb
+                          ? 'Ask whoever set it up for your username and your '
+                              'password.'
+                          : 'Ask whoever set it up for the address, your username '
+                              'and your password.',
                       style: context.text.bodyMedium,
                     ),
                     const SizedBox(height: Space.sm),
-                    Align(
-                      alignment: Alignment.centerLeft,
-                      child: TextButton.icon(
-                        onPressed: _busy ? null : _pasteLink,
-                        icon: const Icon(Icons.content_paste_rounded, size: 18),
-                        label: const Text('Got a setup link? Paste it'),
+                    if (!kIsWeb) ...[
+                      Align(
+                        alignment: Alignment.centerLeft,
+                        child: TextButton.icon(
+                          onPressed: _busy ? null : _pasteLink,
+                          icon: const Icon(
+                            Icons.content_paste_rounded,
+                            size: 18,
+                          ),
+                          label: const Text('Got a setup link? Paste it'),
+                        ),
                       ),
-                    ),
-                    const _WhatIsAServer(),
-                    const SizedBox(height: Space.md),
-                    TextFormField(
-                      controller: _address,
-                      enabled: !_busy,
-                      keyboardType: TextInputType.url,
-                      autocorrect: false,
-                      decoration: const InputDecoration(
-                        labelText: 'Server address',
-                        helperText: 'For example 192.168.1.10:4533',
+                      const _WhatIsAServer(),
+                      const SizedBox(height: Space.md),
+                      TextFormField(
+                        controller: _address,
+                        enabled: !_busy,
+                        keyboardType: TextInputType.url,
+                        autocorrect: false,
+                        decoration: const InputDecoration(
+                          labelText: 'Server address',
+                          helperText: 'For example 192.168.1.10:4533',
+                        ),
+                        validator: (v) =>
+                            ServerSetupService.validateAddress(v ?? ''),
                       ),
-                      validator: (v) =>
-                          ServerSetupService.validateAddress(v ?? ''),
-                    ),
-                    const SizedBox(height: Space.md),
+                      const SizedBox(height: Space.md),
+                    ],
                     TextFormField(
                       controller: _user,
                       focusNode: _userFocus,
@@ -315,7 +331,9 @@ class _ConnectScreenState extends ConsumerState<ConnectScreen> {
                           (v ?? '').isEmpty ? 'Enter your password' : null,
                       onFieldSubmitted: (_) => _connect(),
                     ),
-                    if (_showSecond) ...[
+                    if (kIsWeb)
+                      const SizedBox.shrink()
+                    else if (_showSecond) ...[
                       const SizedBox(height: Space.lg),
                       Text('Second address', style: context.text.titleSmall),
                       const SizedBox(height: Space.sm),

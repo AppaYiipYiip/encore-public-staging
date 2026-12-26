@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -81,6 +82,8 @@ class DownloadButton extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    // A browser keeps nothing for offline (no download manager): no button rather than one that waits for ever.
+    if (kIsWeb) return const SizedBox.shrink();
     final fromPins = stateOverride ??
         ref.watch(pinStateProvider((type, targetId))).value ??
         PinState.none;

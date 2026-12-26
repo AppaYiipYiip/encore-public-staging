@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 
 import '../../core/logger.dart';
 import '../../core/result.dart';
@@ -45,6 +46,10 @@ class EncoreApi {
   /// The device key this phone already holds, read without signing in (`EncoreDevice.savedToken`): an ordinary call uses
   /// it only when there is one. It is never a reason to sign in - a call must not make a new device.
   Future<String?> Function()? savedDeviceToken;
+
+  /// A browser (docs/36 section 2): the key is all it has, so ANY refusal of it (ended, expired, unknown) is signed out. It never signs in
+  /// by itself.
+  bool deviceOnly = false;
 
   /// The server ended this device's key (signed out elsewhere, or its person was locked): the session is over until the
   /// person signs in again. Nothing is forgotten here: a new device must never be made by the app itself.
@@ -140,7 +145,8 @@ class EncoreApi {
     } on DioException catch (e) {
       if (device != null) {
         final reason = _refusalReason(e);
-        if (reason == 'device-revoked') {
+        if (reason == 'device-revoked' ||
+            (deviceOnly && reason != null && reason.startsWith('device-'))) {
           // Ended from another device (or locked): ask the person to sign in again, and never try the password by ourselves.
           await _tellRevoked();
           throw _failure(e);
@@ -257,7 +263,8 @@ class EncoreApi {
               'username': username,
               'password': password,
               'deviceName': deviceName,
-              'deviceKind': 'phone',
+              // A browser is a signed-in device with an end (docs/36 section 2).
+              'deviceKind': kIsWeb ? 'web' : 'phone',
               if (appVersion != null) 'appVersion': appVersion,
             },
             options: Options(contentType: Headers.jsonContentType),
@@ -316,7 +323,7 @@ class EncoreApi {
             final code = readString(error?['code']);
             if (code == 'unauthorized') {
               final reason = readString(readMap(error?['details'])?['reason']);
-              if (reason == 'device-revoked') {
+              if (reason == 'device-revoked' || deviceOnly) {
                 await _tellRevoked();
                 throw _failure(e);
               }

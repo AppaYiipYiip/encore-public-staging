@@ -30,6 +30,7 @@ from . import (
     netaddr,
     refs,
     textnorm,
+    web_app,
 )
 from .accounts import Accounts, Limiter
 from .ai_artists import SongArtistWorker
@@ -88,6 +89,7 @@ from .routes import library as library_routes
 from .routes import live as live_routes
 from .routes import lyrics as lyrics_routes
 from .routes import media as media_routes
+from .routes import music as music_routes
 from .routes import people as people_routes
 from .routes import playback as playback_routes
 from .routes import playlists as playlists_routes
@@ -95,6 +97,7 @@ from .routes import recs as recs_routes
 from .routes import refs as refs_routes
 from .routes import session as session_routes
 from .routes import setup as setup_routes
+from .routes import web_app_site as web_app_routes
 from .routes.common import (
     API_PREFIX,
     HomeLoginGuard,
@@ -510,6 +513,7 @@ def create_app(
         playback_routes,
         jam_routes,
         catalogue_routes,
+        music_routes,
         recs_routes,
         ai_routes,
         admin_site_routes,
@@ -522,6 +526,9 @@ def create_app(
         app.include_router(group.router)
     app.add_api_route("/encore/stream/{ref_id}", media_routes.stream, methods=["GET", "HEAD"])
     app.add_api_route("/encore/cover/{cover_id}", media_routes.cover, methods=["GET", "HEAD"])
+    app.state.library_access = music_routes.LibraryAccess(music_admin)
+    app.state.picture_turns = media_routes.Turns(at_once=8, waiting=64)
+    app.add_api_route("/encore/picture", media_routes.picture, methods=["GET", "HEAD"])
     # Before the music server's catch-all below: an invitation link must never reach it (D-39).
     app.add_api_route("/encore/join/{code}", people_routes.join_page, methods=["GET", "HEAD"], include_in_schema=False)
     # The same for a Jam's link (P4-02): public, and it looks nothing up.
@@ -532,6 +539,16 @@ def create_app(
     app.add_api_route("/admin", admin_site_routes.short_admin, methods=["GET", "HEAD"], include_in_schema=False)
     app.add_api_route("/encore/setup", setup_routes.setup_page, methods=["GET", "HEAD"], include_in_schema=False)
     app.add_api_route("/setup", setup_routes.short_setup, methods=["GET", "HEAD"], include_in_schema=False)
+    # The app in a browser (P6-02): public like the join page, because the player is used from outside too.
+    app.state.web_app = web_app.WebApp(settings.web_app_dir, settings.data_dir / "web_gz")
+    app.state.fallback_fonts = web_app.FallbackFonts(settings.data_dir / "web_fonts", app.state.web_app.folder)
+    app.add_api_route("/encore/play", web_app_routes.short_play, methods=["GET", "HEAD"], include_in_schema=False)
+    app.add_api_route("/play", web_app_routes.short_play, methods=["GET", "HEAD"], include_in_schema=False)
+    app.add_api_route("/encore/play/", web_app_routes.app_page, methods=["GET", "HEAD"], include_in_schema=False)
+    app.add_api_route(
+        "/encore/play/fallback-fonts/{path:path}", web_app_routes.fallback_font, methods=["GET", "HEAD"], include_in_schema=False
+    )
+    app.add_api_route("/encore/play/{path:path}", web_app_routes.app_file, methods=["GET", "HEAD"], include_in_schema=False)
     app.add_api_websocket_route("/encore/live", live_routes.live)
     gateway.mount(
         app,
