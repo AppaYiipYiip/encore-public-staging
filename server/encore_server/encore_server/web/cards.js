@@ -24,8 +24,9 @@ export async function renderCards(root, { onDone, openPage = null, doneLabel = "
   const items = () => listing.items;
   const byId = (id) => items().find((i) => i.id === id);
   const stored = (item) => item.state !== null && item.state !== "off";
-  // one with a warning whose need is off does nothing: it shows as off, so that switching the need on never looks like a yes to it
-  const isOn = (item) => stored(item) && (!item.riskText || item.needs.every((id) => byId(id) && stored(byId(id))));
+  // one with a warning nobody accepted, whose need is off, does nothing: it shows as off, so that switching the need on never looks like a yes to it. Accepted,
+  // it shows as it is stored: switching the need on brings it back
+  const isOn = (item) => stored(item) && (!item.riskText || item.riskAccepted || item.needs.every((id) => byId(id) && stored(byId(id))));
   const wants = (item) => (draft.has(item.id) ? draft.get(item.id) : isOn(item));
   const parentsOn = (item) => item.needs.every((id) => byId(id) && wants(byId(id)));
   // A card that needs another is shown only while that one is on.

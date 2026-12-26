@@ -818,3 +818,19 @@ def test_real_albums_already_on_shows_its_warning_on_its_card(own_server: tuple[
         assert store.accepted_version("album-pass") == 1
         browser.wait("document.querySelector('[data-addon=album-pass]')")
         assert browser.js("document.querySelector('[data-unread=album-pass]')") is None, "accepted: not shown again"
+
+
+def test_real_albums_once_accepted_does_not_show_off_and_then_come_on(own_server: tuple[Server, Any, Path]) -> None:
+    """Accepted earlier, and the pictures off: switching them on brings Real albums back, so its card must not have said Off all along."""
+    server, lossless, _ = own_server
+    store = HostSettings(lossless._db)  # noqa: SLF001
+    store.accept("album-pass", 1, "p_owner")
+    store.put("addon.catalogue", "off", "command")
+    with Browser(EXECUTABLE) as browser:  # type: ignore[arg-type]
+        sign_in_page(browser, server, "marwa", "pw-marwa")
+        browser.wait("document.querySelector('.arail')")
+        browser.click(".arail button", "Features")
+        browser.wait("document.querySelector('[data-addon=catalogue]')")
+        browser.click("[data-addon=catalogue]")
+        browser.wait("document.querySelector('[data-addon=album-pass]')")
+        assert browser.js("document.querySelector('[data-addon=album-pass]').getAttribute('aria-checked')") == "true"

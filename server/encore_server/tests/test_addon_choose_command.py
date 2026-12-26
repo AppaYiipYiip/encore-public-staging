@@ -214,3 +214,19 @@ def test_real_albums_already_on_shows_its_warning_and_only_a_typed_yes_accepts_i
     assert code == 0 and accepted(server, "album-pass") == 1, out
     code, out, _ = choose(server, answers="\n\n\n\n\n\n\n")
     assert "written into the file on your disk" not in out, "once accepted, it is not shown again"
+
+
+def test_the_terminal_list_says_real_albums_is_on_once_accepted_although_the_pictures_are_off(server: Path) -> None:
+    from encore_server.db import Database
+
+    store = HostSettings(Database(server / "data" / "encore.db"))
+    store.put("addon.catalogue", "off", "command")
+
+    def state() -> str:
+        out = io.StringIO()
+        assert cli.command(["addon", "cards"], settings=Settings(data_dir=server / "data"), out=out, err=io.StringIO()) == 0
+        return next(line.split("\x1f")[2] for line in out.getvalue().splitlines() if line.startswith("album-pass\x1f"))
+
+    assert state() == "off", "nobody said yes: switching the pictures on will not start it"
+    store.accept("album-pass", 1, "p_owner")
+    assert state() == "on", "it was accepted: it comes back with the pictures"

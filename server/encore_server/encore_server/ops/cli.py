@@ -303,8 +303,8 @@ def _card_lines(found: list[dict[str, Any]]) -> list[str]:
             if item["cannot"]
             else "switch"
         )
-        # one with a warning whose need is off does nothing: asked as off, so that Enter never starts it when the need is switched on
-        idle = item["riskText"] and off.intersection(item["needs"])
+        # one with a warning nobody accepted, whose need is off, does nothing: asked as off, so that Enter never starts it when the need is switched on
+        idle = item["riskText"] and not item["riskAccepted"] and off.intersection(item["needs"])
         state = "unknown" if item["state"] is None else "off" if item["state"] == "off" or idle else "on"
         words = " ".join((item["riskText"] or "").split())
         fields = (
