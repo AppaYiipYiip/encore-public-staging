@@ -199,6 +199,11 @@ class OpenSubsonicClient {
       return _unwrap(response);
     } on DioException catch (e) {
       if (key != null && e.response?.statusCode == 401) _onRefused?.call();
+      // The browser's door is shut to somebody kept out of a music library: nothing to browse, not a reason to sign in again.
+      if (key != null && e.response?.statusCode == 403) {
+        throw const NotFoundFailure(
+            'This account does not see every music library');
+      }
       throw _mapDioError(e);
     }
   }

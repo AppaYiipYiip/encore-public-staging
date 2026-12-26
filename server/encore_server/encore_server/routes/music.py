@@ -2,11 +2,14 @@
 logins, so these are asked here, as the server's own account. `/rest` stays what it was: the phones and the music apps use their own logins there.
 
 Because the account that asks is not the person's, only reads of the library itself pass (never a person's lists, ratings or account), each with its own
-parameters, and what that account has starred or played is taken out of the answer.
+parameters, and what that account has starred or played is taken out of the answer. It sees every music library, so somebody the music server keeps out of one
+is refused every call ([LibraryAccess]).
 """
 
 from __future__ import annotations
 
+import time
+from collections.abc import Callable
 from typing import Any
 
 from fastapi import APIRouter, Depends, Request
@@ -14,6 +17,7 @@ from fastapi.responses import JSONResponse
 
 from ..auth import Principal
 from ..errors import ApiError
+from ..navidrome_admin import NavidromeAdmin
 from .common import API_PREFIX, get_principal, services
 
 router = APIRouter(prefix=API_PREFIX)
@@ -37,6 +41,30 @@ ALBUM_LISTS = frozenset({"alphabeticalByName", "alphabeticalByArtist", "newest",
 PERSONAL = frozenset({"starred", "userRating", "playCount", "played", "bookmarkPosition"})
 
 
+class LibraryAccess:
+    """Whether a person may use every library of the music server (its own account list says; its administrators may). Remembered for half a minute: a
+    screen asks several reads at once. Anything unclear is "no"."""
+
+    def __init__(self, admin: NavidromeAdmin, *, ttl_s: float = 30.0, clock: Callable[[], float] = time.monotonic) -> None:
+        self._admin = admin
+        self._ttl_s = ttl_s
+        self._clock = clock
+        self._kept: dict[str, tuple[float, bool]] = {}
+
+    def everything(self, user: str) -> bool:
+        now = self._clock()
+        kept = self._kept.get(user)
+        if kept is not None and now - kept[0] < self._ttl_s:
+            return kept[1]
+        libraries = set(self._admin.libraries())
+        account = self._admin.find(user)
+        theirs = (account or {}).get("libraries") or []
+        may = {int(one["id"]) for one in theirs if isinstance(one, dict) and "id" in one}
+        whole = account is not None and (bool(account.get("isAdmin")) or bool(libraries) and libraries <= may)
+        self._kept[user] = (now, whole)
+        return whole
+
+
 def _without_personal(value: Any) -> Any:
     if isinstance(value, dict):
         return {key: _without_personal(item) for key, item in value.items() if key not in PERSONAL}
@@ -46,7 +74,7 @@ def _without_personal(value: Any) -> Any:
 
 
 @router.get("/music/{call}")
-def music_read(call: str, request: Request, _: Principal = Depends(get_principal)) -> JSONResponse:
+def music_read(call: str, request: Request, p: Principal = Depends(get_principal)) -> JSONResponse:
     """`GET /music/{call}`: the music server's `subsonic-response` for one of [CALLS]."""
     if call not in CALLS:
         raise ApiError("not_found")
@@ -54,7 +82,14 @@ def music_read(call: str, request: Request, _: Principal = Depends(get_principal
     if call == "getAlbumList2" and asked.get("type", "alphabeticalByName") not in ALBUM_LISTS:
         raise ApiError("validation", "That list of albums belongs to a person's own account.")
     music = services(request).music
-    answer = music.ask(call, asked) if music is not None and music.configured else None
+    answer = None
+    if music is not None and music.configured:
+        # Asked before anything is read, a look-up by id included.
+        if not request.app.state.library_access.everything(p.navidrome_user):
+            raise ApiError(
+                "forbidden", "This account does not see every music library, so the browser cannot browse the music server."
+            )
+        answer = music.ask(call, asked)
     if answer is None:
         # Not a 401: this server's own login being refused is no reason to sign the person out.
         raise ApiError("server_busy", "The music server did not answer. Try again in a moment.")

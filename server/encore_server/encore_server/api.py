@@ -518,6 +518,7 @@ def create_app(
         app.include_router(group.router)
     app.add_api_route("/encore/stream/{ref_id}", media_routes.stream, methods=["GET", "HEAD"])
     app.add_api_route("/encore/cover/{cover_id}", media_routes.cover, methods=["GET", "HEAD"])
+    app.state.library_access = music_routes.LibraryAccess(music_admin)
     app.state.picture_turns = media_routes.Turns(at_once=8, waiting=64)
     app.add_api_route("/encore/picture", media_routes.picture, methods=["GET", "HEAD"])
     # Before the music server's catch-all below: an invitation link must never reach it (D-39).

@@ -20,6 +20,8 @@ from fastapi.testclient import TestClient
 from encore_server.api import create_app
 from encore_server.config import Settings
 from encore_server.navidrome import NavidromeClient
+from encore_server.navidrome_admin import NavidromeAdmin
+from encore_server.routes import music as music_routes
 from tests.conftest import FakeVerifier
 
 V1 = "/encore/api/v1"
@@ -43,8 +45,35 @@ def music() -> Music:
     return Music()
 
 
+class Accounts:
+    """The music server's own account API: two libraries, and who may use which."""
+
+    def __init__(self) -> None:
+        self.may: dict[str, list[int]] = {"nina": [1, 2], "mia": [1], "marwa": []}
+        self.admins = {"marwa"}
+
+    def __call__(self, request: httpx.Request) -> httpx.Response:
+        if request.url.path == "/auth/login":
+            return httpx.Response(200, json={"token": "house-token"})
+        if request.url.path == "/api/library":
+            return httpx.Response(200, json=[{"id": 1}, {"id": 2}])
+        assert request.url.path == "/api/user", request.url.path
+        return httpx.Response(
+            200,
+            json=[
+                {"id": name, "userName": name, "isAdmin": name in self.admins, "libraries": [{"id": n} for n in libraries]}
+                for name, libraries in self.may.items()
+            ],
+        )
+
+
 @pytest.fixture()
-def rig(tmp_path: Path, music: Music) -> Iterator[TestClient]:
+def accounts() -> Accounts:
+    return Accounts()
+
+
+@pytest.fixture()
+def rig(tmp_path: Path, music: Music, accounts: Accounts) -> Iterator[TestClient]:
     settings = Settings(
         data_dir=tmp_path / "data",
         music_dir=tmp_path / "music",
@@ -56,7 +85,10 @@ def rig(tmp_path: Path, music: Music) -> Iterator[TestClient]:
     own = NavidromeClient(
         "http://music.invalid", "house", "house-password", client=httpx.Client(transport=httpx.MockTransport(music))
     )
-    with TestClient(create_app(settings, verifier=FakeVerifier(), navidrome=own)) as client:
+    admin = NavidromeAdmin(
+        "http://music.invalid", "house", "house-password", client=httpx.Client(transport=httpx.MockTransport(accounts))
+    )
+    with TestClient(create_app(settings, verifier=FakeVerifier(), navidrome=own, navidrome_admin=admin)) as client:
         yield client
 
 
@@ -143,3 +175,23 @@ def test_a_server_without_a_music_login_says_busy(tmp_path: Path) -> None:
     )
     with TestClient(create_app(settings, verifier=FakeVerifier())) as client:
         assert client.get(f"{V1}/music/ping", headers=_browser(client)).status_code == 503
+
+
+@pytest.mark.parametrize("call", sorted(music_routes.CALLS))
+def test_a_person_kept_out_of_a_library_is_refused_every_call(rig: TestClient, music: Music, call: str) -> None:
+    """The route asks as the server's administrator, who sees every library: somebody who may use only some of them gets nothing through it."""
+    answer = rig.get(f"{V1}/music/{call}", params={"id": "x"}, headers=_browser(rig, "mia"))
+    assert answer.status_code == 403, answer.text
+    assert music.asked == []
+
+
+def test_the_music_server_administrator_and_whoever_has_every_library_are_answered(rig: TestClient) -> None:
+    for user in ("marwa", "nina"):
+        assert rig.get(f"{V1}/music/ping", headers=_browser(rig, user)).status_code == 200, user
+
+
+def test_a_person_the_music_server_does_not_list_is_refused(rig: TestClient, music: Music, accounts: Accounts) -> None:
+    browser = _browser(rig)
+    del accounts.may["nina"]
+    assert rig.get(f"{V1}/music/ping", headers=browser).status_code == 403
+    assert music.asked == []

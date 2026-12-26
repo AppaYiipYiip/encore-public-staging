@@ -51,6 +51,23 @@ void main() {
       expect(client.authQuery(), isEmpty);
     });
 
+    test('a person kept out of a library browses nothing, and is not refused',
+        () async {
+      var refused = 0;
+      final adapter = FakeHttpAdapter()
+        ..fallback = (_) => const FakeResponse.json({
+              'error': {'code': 'forbidden'}
+            }, status: 403);
+      final client = OpenSubsonicClient.asDevice(
+          dio: fakeDio(adapter),
+          baseUrl: () => base,
+          deviceKey: () async => 'ed_key',
+          onRefused: () => refused++);
+
+      expect((await client.getArtists()).valueOrNull, isEmpty);
+      expect(refused, 0);
+    });
+
     test('with no key asks nothing, and a refused key says so', () async {
       var refused = 0;
       final adapter = FakeHttpAdapter()
