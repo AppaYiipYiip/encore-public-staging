@@ -310,6 +310,11 @@ def build(f: Facts) -> dict[str, Any]:
 
     # -- this program
     rows.append(_row("encore", "Encore", "ok", f"Version {f.version}"))
+    if host is not None and host.update_undone_at is not None:
+        undone = "The last update did not work and was undone."
+        again = "Encore runs the version it had before. To try again, run this on the computer that runs it."
+        rows.append(_row("update", "Last update", "warn", "Undone", undone, at=host.update_undone_at))
+        needs.append(_need("update", undone, again, commands=["sudo encore update"]))
 
     # -- whether a container or proxy hides visitors (P3-34). Informative only: shutting the music server's own door never depends on this diagnosis.
     visibility = f.peer_visibility

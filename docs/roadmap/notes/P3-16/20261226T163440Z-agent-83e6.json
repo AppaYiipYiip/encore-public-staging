@@ -1,0 +1,9 @@
+{
+ "id": "20261226T163440Z-agent-83e6",
+ "item": "P3-16",
+ "role": "agent",
+ "by": "Claude (Sonnet 5.6)",
+ "at": "2026-12-26T16:34:40Z",
+ "type": "note",
+ "body": "Built, not walked: the People page has 'New password link' (members, one hour, one use) and the server has the page it opens, /encore/reset/<code>; encore reset-password now ends a person's open links. Any client can make and use a link through the API (POST people/{id}/reset, POST auth/reset). Still owed before this item is built: the line in the app's sign-in (needs a drawing), the appliance console's button door, the notification to other owners' devices. The page differs from drawing W-10: no sender's name (not stored), no Open in Encore button (the app handles no reset link)."
+}
