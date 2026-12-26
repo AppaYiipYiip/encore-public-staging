@@ -5,11 +5,14 @@ import 'package:encore/app/providers.dart';
 import 'package:encore/core/clock.dart';
 import 'package:encore/core/result.dart';
 import 'package:encore/data/db/app_database.dart';
+import 'package:encore/design/tokens.dart';
 import 'package:encore/domain/year_in_music.dart';
+import 'package:encore/features/settings/settings_controller.dart';
 import 'package:encore/features/year/year_providers.dart';
 import 'package:encore/features/year/year_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 
@@ -110,6 +113,22 @@ void main() {
     await settle(tester);
     expect(find.text('Since 1 June 2025'), findsOneWidget);
     expect(find.text('45'), findsOneWidget);
+    await closeApp(tester, app.db);
+  });
+
+  testWidgets('under the light theme the cards are still drawn dark',
+      (tester) async {
+    final app = await open(tester);
+    ProviderScope.containerOf(tester.element(find.byType(Scaffold).first))
+        .read(settingsProvider.notifier)
+        .setThemeMode(ThemeMode.light);
+    await settle(tester);
+    await tester.tap(find.text('All time'));
+    await settle(tester);
+
+    final since = find.text('Since 1 June 2025');
+    expect(tester.widget<Text>(since).style!.color, EncoreColors.dark().accent);
+    expect(Theme.of(tester.element(since)).brightness, Brightness.dark);
     await closeApp(tester, app.db);
   });
 

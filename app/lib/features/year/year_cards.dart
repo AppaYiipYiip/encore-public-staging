@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/providers.dart';
+import '../../design/theme.dart';
 import '../../design/tokens.dart';
 import '../../domain/artwork_color.dart';
 import '../../domain/year_in_music.dart';
@@ -17,19 +18,10 @@ import '../providers.dart';
 import 'year_providers.dart';
 import 'year_words.dart';
 
-/// The colours a card takes when its cover's colour is not known (yet).
-const _fallbackColours = [
-  Color(0xFF5A2A8F),
-  Color(0xFF0B4A45),
-  Color(0xFF2C1769),
-  Color(0xFF2F527A),
-  Color(0xFF6B2A24),
-  Color(0xFF9A2D52),
-];
-
+// The cards are dark in every theme: the app's near-black, white words and its green.
 const _white = Colors.white;
-const _muted = Color(0xC7FFFFFF);
-const _highlight = Color(0xFFFFD166);
+const _muted = Color(0xB3FFFFFF);
+const _faint = Color(0x59FFFFFF);
 
 /// One card: what it says to a screen reader, the cover its colour comes from,
 /// its picture and words, and what can be pressed on it.
@@ -55,14 +47,10 @@ class PeriodChips extends ConsumerWidget {
     super.key,
     required this.kind,
     required this.year,
-    this.onArt = false,
   });
 
   final YearPeriodKind kind;
   final int year;
-
-  /// On a coloured card (white on it) rather than on a page.
-  final bool onArt;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -70,13 +58,6 @@ class PeriodChips extends ConsumerWidget {
           label: Text(label),
           selected: kind == k,
           showCheckmark: false,
-          backgroundColor: onArt ? const Color(0x26FFFFFF) : null,
-          selectedColor: onArt ? _white : null,
-          side: onArt ? BorderSide.none : null,
-          labelStyle: onArt
-              ? context.text.labelLarge
-                  ?.copyWith(color: kind == k ? Colors.black : _white)
-              : null,
           onSelected: (_) =>
               ref.read(yearPeriodKindProvider.notifier).choose(k),
         );
@@ -137,10 +118,21 @@ class _YearStoryState extends ConsumerState<YearStory> {
 
   @override
   Widget build(BuildContext context) {
+    // Also under the light theme: the story is drawn on the app's near-black, so its chips and buttons are the dark theme's.
+    final theme = Theme.of(context);
+    return Theme(
+      data: theme.brightness == Brightness.dark
+          ? theme
+          : buildEncoreTheme(EncoreColors.dark(), brightness: Brightness.dark),
+      child: Builder(builder: _story),
+    );
+  }
+
+  Widget _story(BuildContext context) {
     final cards = _cards(context);
     final page = math.min(_page, cards.length - 1);
     return Scaffold(
-      backgroundColor: Colors.black,
+      backgroundColor: context.colors.bg,
       body: LayoutBuilder(builder: (context, constraints) {
         // On a wide window the cards stay a tall column in the middle.
         final width = math.min(constraints.maxWidth, 460.0);
@@ -158,7 +150,7 @@ class _YearStoryState extends ConsumerState<YearStory> {
                     onTapUp: (tap) => _go(
                         tap.localPosition.dx < width / 3 ? i - 1 : i + 1,
                         cards.length),
-                    child: _CardView(card: cards[i], index: i),
+                    child: _CardView(card: cards[i]),
                   ),
                 ),
                 SafeArea(
@@ -239,15 +231,15 @@ class _YearStoryState extends ConsumerState<YearStory> {
         tint: s.topAlbums.isEmpty
             ? null
             : (albumId: s.topAlbums.first.id, coverArtId: null),
-        top: PeriodChips(kind: widget.kind, year: widget.now.year, onArt: true),
+        top: PeriodChips(kind: widget.kind, year: widget.now.year),
         body: (room) => [
-          _kicker(words.heroKicker),
+          _kicker(context, words.heroKicker),
           _Huge(number: thousands(s.minutes), size: 96),
-          _title(s.minutes == 1 ? 'minute' : 'minutes'),
-          if (words.longForm != null) _line(words.longForm!),
-          if (words.since != null) _since(words.since!),
+          _title(context, s.minutes == 1 ? 'minute' : 'minutes'),
+          if (words.longForm != null) _line(context, words.longForm!),
+          if (words.since != null) _since(context, words.since!),
           const SizedBox(height: Space.sm),
-          _line(words.counts),
+          _line(context, words.counts),
           const SizedBox(height: Space.xl),
           if (s.topSongs.isNotEmpty)
             _Fan(
@@ -264,14 +256,15 @@ class _YearStoryState extends ConsumerState<YearStory> {
               '${words.timeAndPlays(topSong.time, topSong.plays)}.',
           tint: tintOf(topSong.song),
           body: (room) => [
-            _kicker('Your top song'),
+            _kicker(context, 'Your top song'),
             const SizedBox(height: Space.lg),
             _Art.song(topSong.song,
                 size: math.min(room.width * 0.74, room.height * 0.46)),
             const SizedBox(height: Space.xl),
-            _title(topSong.song.title),
-            if (topSong.song.artist != null) _line(topSong.song.artist!),
-            _line(words.timeAndPlays(topSong.time, topSong.plays)),
+            _title(context, topSong.song.title),
+            if (topSong.song.artist != null)
+              _line(context, topSong.song.artist!),
+            _line(context, words.timeAndPlays(topSong.time, topSong.plays)),
           ],
           actions: _PlaySong(id: topSong.song.id),
         ),
@@ -285,7 +278,7 @@ class _YearStoryState extends ConsumerState<YearStory> {
           ].join('; ')}.',
           tint: tintOf(s.topSongs[1].song),
           body: (room) => [
-            _kicker('Your top songs'),
+            _kicker(context, 'Your top songs'),
             const SizedBox(height: Space.lg),
             for (var i = 0; i < s.topSongs.length; i++)
               _RankRow(
@@ -311,13 +304,13 @@ class _YearStoryState extends ConsumerState<YearStory> {
           ].join('; ')}.',
           tint: (albumId: null, coverArtId: topArtist.coverArt),
           body: (room) => [
-            _kicker('Your top artist'),
+            _kicker(context, 'Your top artist'),
             const SizedBox(height: Space.md),
             _Art.artist(topArtist,
                 size: math.min(room.width * 0.56, room.height * 0.34)),
             const SizedBox(height: Space.md),
-            _title(topArtist.name),
-            _line(words.timeAndPlays(topArtist.time, topArtist.plays)),
+            _title(context, topArtist.name),
+            _line(context, words.timeAndPlays(topArtist.time, topArtist.plays)),
             const SizedBox(height: Space.md),
             for (var i = 1; i < s.topArtists.length; i++)
               _RankRow(
@@ -344,7 +337,7 @@ class _YearStoryState extends ConsumerState<YearStory> {
             coverArtId: s.topAlbums.first.coverArt
           ),
           body: (room) => [
-            _kicker('Your top albums'),
+            _kicker(context, 'Your top albums'),
             const SizedBox(height: Space.lg),
             for (var i = 0; i < s.topAlbums.length; i++)
               _RankRow(
@@ -365,10 +358,11 @@ class _YearStoryState extends ConsumerState<YearStory> {
           spoken: 'Your top genre: ${s.topGenres.first.name}, '
               '${words.share(s.topGenres.first.time)} of your listening.',
           body: (room) => [
-            _kicker('Your top genre'),
+            _kicker(context, 'Your top genre'),
             const SizedBox(height: Space.sm),
             _Huge(number: s.topGenres.first.name, size: 64),
-            _line('${words.share(s.topGenres.first.time)} of your listening'),
+            _line(context,
+                '${words.share(s.topGenres.first.time)} of your listening'),
             const SizedBox(height: Space.xl),
             for (final (i, g) in s.topGenres.indexed)
               _GenreBar(
@@ -377,7 +371,7 @@ class _YearStoryState extends ConsumerState<YearStory> {
                     '${words.duration(g.time)} · ${plural(g.plays, 'play')}',
                 fraction: g.time.inMilliseconds /
                     math.max(1, s.topGenres.first.time.inMilliseconds),
-                colour: i == 0 ? _highlight : const Color(0xB3FFFFFF),
+                colour: i == 0 ? context.colors.accent : _faint,
               ),
           ],
         ),
@@ -386,15 +380,15 @@ class _YearStoryState extends ConsumerState<YearStory> {
         spoken: 'Your listener type: ${s.personality.kind.title}. '
             '${s.personality.reason}',
         body: (room) => [
-          _kicker('Your listener type'),
+          _kicker(context, 'Your listener type'),
           const SizedBox(height: Space.sm),
           _Huge(number: s.personality.kind.title, size: 56),
           const SizedBox(height: Space.sm),
-          _line(s.personality.reason),
+          _line(context, s.personality.reason),
           const SizedBox(height: Space.xl),
           _Hours(millis: s.clock, height: math.max(96, room.height * 0.28)),
           const SizedBox(height: Space.sm),
-          _line(words.peakHour),
+          _line(context, words.peakHour),
         ],
       ),
       // 8. The day and the run of days.
@@ -403,16 +397,18 @@ class _YearStoryState extends ConsumerState<YearStory> {
         body: (room) => [
           // One play on a day is not a busiest day.
           if (s.busiestDay != null && s.busiestDay!.plays >= 2) ...[
-            _kicker('Your busiest day'),
+            _kicker(context, 'Your busiest day'),
             const SizedBox(height: Space.sm),
             _Huge(number: weekday(s.busiestDay!.day), size: 64),
-            _title(dayAndMonth(s.busiestDay!.day)),
-            _line(words.timeAndPlays(s.busiestDay!.time, s.busiestDay!.plays)),
+            _title(context, dayAndMonth(s.busiestDay!.day)),
+            _line(context,
+                words.timeAndPlays(s.busiestDay!.time, s.busiestDay!.plays)),
             const SizedBox(height: Space.xxl),
           ],
-          _kicker('Longest streak'),
+          _kicker(context, 'Longest streak'),
           _Huge(number: '${s.longestStreak}', size: 120),
-          _title(s.longestStreak == 1 ? 'day in a row' : 'days in a row'),
+          _title(
+              context, s.longestStreak == 1 ? 'day in a row' : 'days in a row'),
         ],
       ),
       // 9. New to you.
@@ -422,9 +418,10 @@ class _YearStoryState extends ConsumerState<YearStory> {
               '${s.newArtists.map((a) => a.name).take(6).join(', ')}.',
           tint: (albumId: null, coverArtId: s.newArtists.first.coverArt),
           body: (room) => [
-            _kicker('New to you'),
+            _kicker(context, 'New to you'),
             _Huge(number: '${s.newArtists.length}', size: 96),
-            _title(s.newArtists.length == 1 ? 'new artist' : 'new artists'),
+            _title(context,
+                s.newArtists.length == 1 ? 'new artist' : 'new artists'),
             const SizedBox(height: Space.xl),
             Wrap(
               alignment: WrapAlignment.center,
@@ -454,14 +451,14 @@ class _YearStoryState extends ConsumerState<YearStory> {
               '${s.lastSong!.song.title}, ${dayAndMonth(s.lastSong!.at)}.',
           tint: tintOf(s.firstSong!.song),
           body: (room) => [
-            _kicker('Where it began'),
+            _kicker(context, 'Where it began'),
             const SizedBox(height: Space.md),
             _Moment(
                 label: 'First · ${dayAndMonth(s.firstSong!.at)}',
                 song: s.firstSong!.song,
                 size: math.min(room.width * 0.5, room.height * 0.26)),
             const SizedBox(height: Space.xl),
-            _kicker('Where you are'),
+            _kicker(context, 'Where you are'),
             const SizedBox(height: Space.md),
             _Moment(
                 label: 'Latest · ${dayAndMonth(s.lastSong!.at)}',
@@ -474,8 +471,8 @@ class _YearStoryState extends ConsumerState<YearStory> {
         spoken: words.spokenSummary,
         tint: topSong == null ? null : tintOf(topSong.song),
         body: (room) => [
-          _title(words.summaryTitle),
-          if (words.since != null) _since(words.since!),
+          _title(context, words.summaryTitle),
+          if (words.since != null) _since(context, words.since!),
           const SizedBox(height: Space.lg),
           _Summary(stats: s, words: words),
         ],
@@ -484,138 +481,104 @@ class _YearStoryState extends ConsumerState<YearStory> {
     ];
   }
 
-  Widget _kicker(String text) => Text(text,
+  Widget _kicker(BuildContext context, String text) => Text(text,
       textAlign: TextAlign.center,
       style: context.text.titleMedium
           ?.copyWith(color: _muted, fontWeight: FontWeight.w800));
 
-  Widget _title(String text) => Text(text,
+  Widget _title(BuildContext context, String text) => Text(text,
       textAlign: TextAlign.center,
       maxLines: 3,
       overflow: TextOverflow.ellipsis,
       style: context.text.headlineSmall
           ?.copyWith(color: _white, fontWeight: FontWeight.w800, height: 1.15));
 
-  Widget _line(String text) => Padding(
+  Widget _line(BuildContext context, String text) => Padding(
         padding: const EdgeInsets.only(top: Space.xs),
         child: Text(text,
             textAlign: TextAlign.center,
             style: context.text.bodyLarge?.copyWith(color: _muted)),
       );
 
-  Widget _since(String text) => Container(
+  Widget _since(BuildContext context, String text) => Container(
         margin: const EdgeInsets.only(top: Space.sm),
         padding: const EdgeInsets.symmetric(
             horizontal: Space.md, vertical: Space.xs),
         decoration: BoxDecoration(
-          color: const Color(0x33000000),
+          color: context.colors.surface,
           borderRadius: BorderRadius.circular(Radii.pill),
         ),
         child: Text(text,
             textAlign: TextAlign.center,
-            style: context.text.labelLarge?.copyWith(color: _highlight)),
+            style: context.text.labelLarge
+                ?.copyWith(color: context.colors.accent)),
       );
 }
 
-/// A card filling the page: its colour, two soft circles, and its content in
-/// the middle, scrolling when large text or a small phone leaves no room.
+/// A card filling the page: the app's background with at most a quiet tint of
+/// its cover, as on the player, and its content in the middle, scrolling when
+/// large text or a small phone leaves no room.
 class _CardView extends ConsumerWidget {
-  const _CardView({required this.card, required this.index});
+  const _CardView({required this.card});
 
   final _Card card;
-  final int index;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final key = card.tint;
     final swatch =
         key == null ? null : ref.watch(artworkSwatchProvider(key)).value;
-    final colour = swatch == null
-        ? _fallbackColours[index % _fallbackColours.length]
-        : backdropFor(swatch, maxLightness: 0.34);
-    return ClipRect(
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: [colour, Color.lerp(colour, Colors.black, 0.6)!],
-          ),
+    final bg = context.colors.bg;
+    final tint = swatch == null ? bg : backdropFor(swatch, maxLightness: 0.22);
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [tint, bg],
+          stops: const [0, 0.85],
         ),
-        child: LayoutBuilder(builder: (context, constraints) {
-          final w = constraints.maxWidth;
-          return Stack(
-            fit: StackFit.expand,
-            children: [
-              Positioned(
-                  top: -w * 0.25,
-                  right: -w * 0.55,
-                  child: _Glow(w * 1.2, 0x1FFFFFFF)),
-              Positioned(
-                  bottom: -w * 0.2,
-                  left: -w * 0.3,
-                  child: _Glow(w * 0.7, 0x14FFFFFF)),
-              SafeArea(
-                child: Column(
-                  children: [
-                    // Room for the progress bar and the close button.
-                    const SizedBox(height: 64),
-                    if (card.top != null) card.top!,
-                    Expanded(
-                      child: LayoutBuilder(builder: (context, box) {
-                        final room = Size(box.maxWidth, box.maxHeight);
-                        return SingleChildScrollView(
-                          child: ConstrainedBox(
-                            constraints:
-                                BoxConstraints(minHeight: box.maxHeight),
-                            child: Padding(
-                              padding: const EdgeInsets.symmetric(
-                                  horizontal: Space.xl, vertical: Space.md),
-                              child: Semantics(
-                                container: true,
-                                label: card.spoken,
-                                child: ExcludeSemantics(
-                                  child: Column(
-                                    mainAxisAlignment: MainAxisAlignment.center,
-                                    children: card.body(room),
-                                  ),
-                                ),
-                              ),
-                            ),
+      ),
+      child: SafeArea(
+        child: Column(
+          children: [
+            // Room for the progress bar and the close button.
+            const SizedBox(height: 64),
+            if (card.top != null) card.top!,
+            Expanded(
+              child: LayoutBuilder(builder: (context, box) {
+                final room = Size(box.maxWidth, box.maxHeight);
+                return SingleChildScrollView(
+                  child: ConstrainedBox(
+                    constraints: BoxConstraints(minHeight: box.maxHeight),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: Space.xl, vertical: Space.md),
+                      child: Semantics(
+                        container: true,
+                        label: card.spoken,
+                        child: ExcludeSemantics(
+                          child: Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: card.body(room),
                           ),
-                        );
-                      }),
-                    ),
-                    if (card.actions != null)
-                      Padding(
-                        padding: const EdgeInsets.all(Space.lg),
-                        child: card.actions,
+                        ),
                       ),
-                  ],
-                ),
+                    ),
+                  ),
+                );
+              }),
+            ),
+            if (card.actions != null)
+              Padding(
+                padding: const EdgeInsets.all(Space.lg),
+                child: card.actions,
               ),
-            ],
-          );
-        }),
+          ],
+        ),
       ),
     );
   }
-}
-
-class _Glow extends StatelessWidget {
-  const _Glow(this.size, this.argb);
-
-  final double size;
-  final int argb;
-
-  @override
-  Widget build(BuildContext context) => IgnorePointer(
-        child: Container(
-          width: size,
-          height: size,
-          decoration: BoxDecoration(color: Color(argb), shape: BoxShape.circle),
-        ),
-      );
 }
 
 /// A very large number or word, made smaller when it would not fit.
@@ -811,7 +774,7 @@ class _RankRow extends StatelessWidget {
               fit: BoxFit.scaleDown,
               child: Text('$rank',
                   style: context.text.titleLarge?.copyWith(
-                      color: first ? _highlight : _muted,
+                      color: first ? context.colors.accent : _muted,
                       fontWeight: FontWeight.w800)),
             ),
           ),
@@ -917,9 +880,7 @@ class _Hours extends StatelessWidget {
                     margin: const EdgeInsets.symmetric(horizontal: 1.5),
                     height: 4 + (height - 4) * millis[h] / most,
                     decoration: BoxDecoration(
-                      color: millis[h] == most
-                          ? _highlight
-                          : const Color(0x8CFFFFFF),
+                      color: millis[h] == most ? context.colors.accent : _faint,
                       borderRadius: BorderRadius.circular(3),
                     ),
                   ),
@@ -994,7 +955,7 @@ class _Summary extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(Space.lg),
       decoration: BoxDecoration(
-        color: const Color(0x4D000000),
+        color: context.colors.surface,
         borderRadius: BorderRadius.circular(Radii.sheet),
       ),
       child: Column(
@@ -1050,7 +1011,8 @@ class _Summary extends StatelessWidget {
             const SizedBox(height: Space.md),
             Text(s.topGenres.take(3).map((g) => g.name).join(' · '),
                 textAlign: TextAlign.center,
-                style: context.text.labelLarge?.copyWith(color: _highlight)),
+                style: context.text.labelLarge
+                    ?.copyWith(color: context.colors.accent)),
           ],
         ],
       ),
@@ -1070,8 +1032,6 @@ class _PillButton extends StatelessWidget {
         width: double.infinity,
         child: FilledButton.icon(
           style: FilledButton.styleFrom(
-            backgroundColor: _white,
-            foregroundColor: Colors.black,
             minimumSize: const Size.fromHeight(52),
           ),
           onPressed: onPressed,
