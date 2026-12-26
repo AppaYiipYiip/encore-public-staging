@@ -1,0 +1,9 @@
+{
+ "id": "20261226T160649Z-agent-a399",
+ "item": "N-60",
+ "role": "agent",
+ "by": "agent",
+ "at": "2026-12-26T16:06:49Z",
+ "type": "note",
+ "body": "In progress (not built): open PR https://github.com/AppaYiipYiip/encore-public-staging/pull/344 builds the server side so artists reported as AI are marked before a click and can be hidden with a switch. Phone screens, sync/playback/Jam coverage, and real-device checks remain."
+}

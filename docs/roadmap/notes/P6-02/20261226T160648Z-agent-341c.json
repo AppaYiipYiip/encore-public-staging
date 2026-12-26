@@ -1,0 +1,9 @@
+{
+ "id": "20261226T160648Z-agent-341c",
+ "item": "P6-02",
+ "role": "agent",
+ "by": "agent",
+ "at": "2026-12-26T16:06:48Z",
+ "type": "note",
+ "body": "In progress (not built): open PR #346 (https://github.com/AppaYiipYiip/encore-public-staging/pull/346) bundles the built browser app into the published server image so /encore/play works on normal installs. Later Windows desktop app tracked in N-59."
+}

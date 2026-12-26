@@ -1,0 +1,9 @@
+{
+ "id": "20261226T160643Z-agent-55a1",
+ "item": "_board",
+ "role": "agent",
+ "by": "agent",
+ "at": "2026-12-26T16:06:43Z",
+ "type": "note",
+ "body": "25-26 Dec board, docs, and fault-register pull requests merged (not product items): #311 https://github.com/AppaYiipYiip/encore-public-staging/pull/311 (board follows main and lists wishes), #319 https://github.com/AppaYiipYiip/encore-public-staging/pull/319 (25 Dec fault-list snapshot), #320 https://github.com/AppaYiipYiip/encore-public-staging/pull/320 (record #318 and #313 fixes), #323 https://github.com/AppaYiipYiip/encore-public-staging/pull/323 (first-screen summary on board), #325 https://github.com/AppaYiipYiip/encore-public-staging/pull/325 (23 Dec walk faults added to list), #329 https://github.com/AppaYiipYiip/encore-public-staging/pull/329 (board works lines and failed fetch wording)."
+}

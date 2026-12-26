@@ -1,0 +1,9 @@
+{
+ "id": "20261226T160645Z-agent-1a5a",
+ "item": "P1-01",
+ "role": "agent",
+ "by": "agent",
+ "at": "2026-12-26T16:06:45Z",
+ "type": "note",
+ "body": "26 Dec update: server carries Deno and yt-dlp-ejs and reports age-restricted videos cleanly without penalizing the fast client (https://github.com/AppaYiipYiip/encore-public-staging/pull/341); 25 Dec update removed unnecessary waits before playback (https://github.com/AppaYiipYiip/encore-public-staging/pull/317)."
+}

@@ -1,0 +1,9 @@
+{
+ "id": "20261226T160648Z-agent-1b58",
+ "item": "N-08",
+ "role": "agent",
+ "by": "agent",
+ "at": "2026-12-26T16:06:48Z",
+ "type": "note",
+ "body": "Full visual redesign planned for later after everything works, using https://github.com/Stormix/ink as the visual direction, drawn and approved before code."
+}
