@@ -175,6 +175,10 @@ services:
       ENCORE_SCAN_EVERY_MIN: ${ENCORE_SCAN_EVERY_MIN:-60}
       # Free space always left on the music's disk before a song is kept, in GB.
       ENCORE_MIN_FREE_GB: ${ENCORE_MIN_FREE_GB:-10}
+      # What Encore may keep (0 GB: no limit) and the biggest single song, until the admin's Storage page stores another choice.
+      ENCORE_MAX_KEPT_GB: ${ENCORE_MAX_KEPT_GB:-0}
+      ENCORE_MAX_FILE_MB: ${ENCORE_MAX_FILE_MB:-250}
+      ENCORE_MAX_SONG_MINUTES: ${ENCORE_MAX_SONG_MINUTES:-150}
       # Keep saved songs on the disk (off: everything still plays by streaming).
       ENCORE_KEEP: ${ENCORE_KEEP:-1}
       # A song nobody saved is kept after it was played on this many different days.

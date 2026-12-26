@@ -9,6 +9,7 @@ import { renderCards } from "/encore/web/cards.js";
 import { renderHome } from "/encore/web/home.js";
 import { renderPeople } from "/encore/web/people.js";
 import { renderQuality } from "/encore/web/quality.js";
+import { renderStorage } from "/encore/web/storage.js";
 
 const app = document.getElementById("app");
 
@@ -78,6 +79,7 @@ function renderFeatures(main, _me, _name, pages) {
 // to clear when the Host goes elsewhere).
 const PAGES = [
   { id: "home", label: "Home", icon: "home", render: renderHome },
+  { id: "storage", label: "Storage", icon: "disk", render: renderStorage },
   { id: "people", label: "People", icon: "people", render: renderPeople },
   { id: "features", label: "Features", icon: "sparkle", render: renderFeatures },
   { id: "quality", label: "Higher quality", icon: "music", render: renderQuality },
