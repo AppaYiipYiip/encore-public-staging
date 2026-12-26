@@ -905,3 +905,40 @@ def test_a_short_wrong_stretch_is_not_hidden_by_the_songs_average() -> None:
     whole, worst = sound.difference(own, other)
     assert whole <= sound.MAX_DIFFERENCE and worst > sound.MAX_WINDOW_DIFFERENCE, (whole, worst)
     assert sound.same_sound(own, list(own)) and not sound.same_sound(own, other)
+
+
+def test_a_slskd_that_is_not_signed_in_keeps_the_people_and_counts_no_refusal(rig: Rig) -> None:
+    """After a restart or a sign-in elsewhere slskd cannot ask anybody. That is nobody's refusal: the request waits, and goes on once it is signed in."""
+    rig.slskd.shares("peer-one", REMOTE, flac_bytes())
+    rig.slskd.shares("peer-two", REMOTE, flac_bytes())
+    rig.service.want(rig.ref, by="pn_owner")
+    rig.service.step()  # the search is made
+    rig.slskd.logged_in = False
+    done = rig.run(4)
+    assert done["state"] == "downloading" and "not signed in" in done["words"], done
+    assert rig.service.activity()["refusals"] == 0 and rig.slskd.transfers == {}, "nobody was asked"
+    rig.clock.now += 20 * 60  # longer than a person is waited for: the wait was not theirs
+    assert rig.run(1)["state"] == "downloading"
+    rig.slskd.logged_in = True
+    done = rig.run(6)
+    assert done["state"] == "done", done
+    assert rig.service.activity()["refusals"] == 0
+
+
+def test_a_person_who_cannot_be_asked_is_not_a_refusal(rig: Rig) -> None:
+    """Gone offline, or slskd would not take the request: the next person is asked, and nothing is said about sharing."""
+    rig.slskd.shares("peer-one", REMOTE, flac_bytes())
+    rig.slskd.refuse.add("peer-one")
+    rig.service.want(rig.ref, by="pn_owner")
+    done = rig.run(8)
+    assert done["state"] == "failed" and "would not send this" not in done["words"] and not done["changeShare"], done
+    assert rig.service.activity()["refusals"] == 0
+
+
+def test_a_person_who_says_no_is_counted(rig: Rig) -> None:
+    rig.slskd.shares("peer-one", REMOTE, flac_bytes())
+    rig.slskd.rejects.add("peer-one")
+    rig.service.want(rig.ref, by="pn_owner")
+    done = rig.run(8)
+    assert done["state"] == "failed" and done["words"].startswith("1 person would not send this.")
+    assert rig.service.activity()["refusals"] == 1

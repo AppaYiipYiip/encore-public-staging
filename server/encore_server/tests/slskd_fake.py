@@ -27,6 +27,7 @@ class FakeSlskd:
         #: what a peer's file holds, by (user, remote name): bytes, or None for a download that fails
         self.files: dict[tuple[str, str], bytes | None] = {}
         self.refuse: set[str] = set()
+        self.rejects: set[str] = set()  # people who say no once asked: the transfer ends rejected
         self.busy = False
         self.read_only = False  # a key with the read role: it can look, not ask
         self.search_done = True
@@ -114,6 +115,9 @@ class FakeSlskd:
             return httpx.Response(429)
         if user in self.refuse:
             return httpx.Response(201, json={"enqueued": [], "failed": [{}]})
+        if not self.logged_in:
+            # slskd cannot find the other person while it is not signed in, and says so as an error (its source, 0.26.2)
+            return httpx.Response(500, json="The server connection must be connected and logged in to fetch user endpoint")
         for wanted in body:
             current = self.transfers.get((user, wanted["filename"]))
             if current and "Completed" not in current["state"]:
@@ -142,6 +146,9 @@ class FakeSlskd:
 
     def finish(self, user: str, name: str) -> None:
         transfer = self.transfers[(user, name)]
+        if user in self.rejects:
+            transfer.update(state="Completed, Rejected", exception="Transfer rejected: File not shared.")
+            return
         content = self.files.get((user, name))
         if content is None:
             transfer["state"] = "Completed, Errored"

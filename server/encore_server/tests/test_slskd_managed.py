@@ -479,3 +479,19 @@ def test_the_command_sets_it_up_without_writing_slskds_settings_itself(own: Own,
     own.service.reconcile()
     assert own.written()["soulseek"]["username"] == "Their Name"
     assert run("setup", "--name", "x", "--risk-version", str(VERSION))[0] == 2, "what to share has no default here"
+
+
+@pytest.mark.parametrize(
+    ("message", "stops"),
+    [
+        ("You are banned for 30 minutes", True),
+        ("A temporary ban was applied", True),
+        ("Low bandwidth today", False),
+        ("This room is abandoned", False),
+    ],
+)
+def test_only_the_word_ban_is_a_ban(own: Own, message: str, stops: bool) -> None:
+    own.setup()
+    own.messages = [{"timestamp": "2026-12-26T10:00:00Z", "message": message}]
+    own.watch()
+    assert own.config_is_there() is not stops

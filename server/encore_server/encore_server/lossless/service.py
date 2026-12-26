@@ -1135,6 +1135,8 @@ class Lossless:
         if client is None:
             self._set(ref_id, "failed", "Not connected.", None)
             return
+        if self._held(ref_id, detail):
+            return
         while detail.get("queue"):
             current = detail["queue"][0]
             try:
@@ -1146,10 +1148,10 @@ class Lossless:
                 self._set(ref_id, "downloading", "Waiting for slskd.", detail)
                 raise
             except SlskdProblem as problem:
-                detail["queue"].pop(0)
+                if self._held(ref_id, detail):  # it was slskd's sign-in that went, not this person
+                    return
+                detail["queue"].pop(0)  # gone offline, or not to be asked: the next one. No refusal: nobody said no
                 detail["why"] = str(problem)
-                detail["refused"] = detail.get("refused", 0) + 1
-                self._count("refusals")
                 continue
             detail["queue"].pop(0)
             detail.update({"current": {**current, "ours": ours}, "bytes": 0, "moved": self._now()})
@@ -1163,6 +1165,16 @@ class Lossless:
         detail["current"] = None
         self._set(ref_id, "failed", f"{why} You can ask again later.", detail)
 
+    def _held(self, ref_id: str, detail: dict[str, Any]) -> bool:
+        """Whether slskd cannot ask anybody right now (starting, paused, signed out, away). The request then waits where it is, with the people still to ask,
+        and says why; the wait is not counted against the person sharing."""
+        line = self.connection()
+        if line.state == "connected":
+            return False
+        detail["moved"] = self._now()
+        self._set(ref_id, "downloading", line.words, detail)
+        return True
+
     def _download(self, row: sqlite3.Row, detail: dict[str, Any]) -> None:
         client = self._client()
         current = detail.get("current")
@@ -1171,6 +1183,8 @@ class Lossless:
             return
         if not current:  # slskd was busy or away when the next person was to be asked
             self._next(row["ref"], detail)
+            return
+        if self._held(row["ref"], detail):
             return
         transfer = client.transfer(current["username"], current["filename"])
         state = str(transfer.get("state") or "") if transfer else ""

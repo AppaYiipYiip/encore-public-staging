@@ -22,9 +22,12 @@ log = logging.getLogger("encore_server.lossless")
 
 #: "Is it there" is asked while a page waits (the admin page gives up after 10 s), so it gets far less time than a request for a file.
 STATUS_TIMEOUT_S = 3.0
+ENQUEUE_TIMEOUT_S = 30.0
 #: An answer bigger than this is not slskd's.
 _MAX_ANSWER = 8_000_000
 _KEY = re.compile(r"[\x21-\x7e]{8,255}")
+#: Whole words only: "bandwidth" or "abandoned" must not stop slskd for half an hour.
+_BAN = re.compile(r"\bban(ned)?\b", re.IGNORECASE)
 _ADDRESS = re.compile(r"https?://(?:\[[0-9A-Fa-f:]+\]|[A-Za-z0-9._-]+)(?::[0-9]{1,5})?(?:/[A-Za-z0-9._~-]+)*")
 
 
@@ -149,7 +152,7 @@ class Slskd:
             str(message.get("timestamp"))
             for message in data
             if isinstance(message, dict)
-            and "ban" in str(message.get("message", "")).lower()
+            and _BAN.search(str(message.get("message", "")))
             and str(message.get("timestamp", "")) > seen
         ]
         return max(times, default=None)
@@ -187,9 +190,9 @@ class Slskd:
     def enqueue(self, username: str, filename: str, size: int) -> bool:
         """Asks for one file. `True`: this request made a new download. `False`: the same file was already on its way (the Host's own, which Encore
         watches and never cancels). slskd answers 201 even when it took nothing, so what it lists as failed is read."""
-        code, data = self._call(
-            "POST", f"/transfers/downloads/{quote(username, safe='')}", [{"filename": filename, "size": size}]
-        )
+        # slskd reaches the other person before it answers, which takes longer than its other answers
+        path = f"/transfers/downloads/{quote(username, safe='')}"
+        code, data = self._call("POST", path, [{"filename": filename, "size": size}], timeout=ENQUEUE_TIMEOUT_S)
         if code not in (200, 201):
             raise SlskdProblem("That person could not be asked for the file (they may have gone offline).")
         if isinstance(data, dict) and data.get("failed"):
