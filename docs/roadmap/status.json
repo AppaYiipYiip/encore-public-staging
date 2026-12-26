@@ -483,5 +483,11 @@
   "evidence": "PR #339: cards from heard time; domain and screen tests pass; not walked on a phone",
   "at": "2026-12-26T18:09:35Z",
   "by": "agent"
+ },
+ "N-40": {
+  "state": "built",
+  "evidence": "Built, not walked. A dataSync foreground service holds the process while a playlist download is running, with the one download card (id 7410). Unit and widget tests: download_keep_alive_test.dart, download_keep_alive_wiring_test.dart, download_card_presenter_test.dart (keep-alive keeps the live card), download_card_notifications_test.dart (ongoing while held). No phone: swipe, leave, close, Wi-Fi-only resume and the 6 h Android 15 cap still need a real device.",
+  "at": "2026-12-26T21:21:39Z",
+  "by": "Claude"
  }
 }

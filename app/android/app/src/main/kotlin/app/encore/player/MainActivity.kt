@@ -38,6 +38,7 @@ class MainActivity : AudioServiceFragmentActivity() {
     private val NETWORK_CHANNEL = "app.encore/network"
     private val FILES_CHANNEL = "app.encore/files"
     private val DEVICE_CHANNEL = "app.encore/device"
+    private val DOWNLOAD_KEEP_CHANNEL = "app.encore/download_keep"
     private val PICK_REQUEST = 7301
 
     /** The answer owed to Dart while the system file chooser is open. */
@@ -198,6 +199,31 @@ class MainActivity : AudioServiceFragmentActivity() {
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+
+        // Keep a playlist copy going after the person leaves or swipes the app
+        // away (N-40). Started only while the activity is in front.
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, DOWNLOAD_KEEP_CHANNEL)
+            .setMethodCallHandler { call, result ->
+                when (call.method) {
+                    "start" -> {
+                        try {
+                            DownloadKeepAliveService.start(this)
+                            result.success(true)
+                        } catch (e: Exception) {
+                            result.success(false)
+                        }
+                    }
+                    "stop" -> {
+                        try {
+                            DownloadKeepAliveService.stop(this)
+                            result.success(true)
+                        } catch (e: Exception) {
+                            result.success(false)
+                        }
+                    }
+                    else -> result.notImplemented()
+                }
+            }
 
         // What this phone is called, so that "Playing on ..." can tell two of a person's phones apart (B-143): the name its owner gave it,
         // else its maker and model.
