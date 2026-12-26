@@ -22,7 +22,7 @@ class PlayingElsewhereBar extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final jam = ref.watch(jamControllerProvider);
-    if (jam.elsewhere) {
+    if (jam.elsewhere && jam.inUse) {
       final device = jam.me?.devices.firstOrNull?.name ?? 'another device';
       return _line(context, 'Your Jam is on $device', 'Open Jam',
           () => Nav.jam(context));

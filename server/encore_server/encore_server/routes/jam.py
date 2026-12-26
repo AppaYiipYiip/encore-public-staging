@@ -159,7 +159,8 @@ def jam_command(
     _within_pace(request, p)
     place = place_of(request)
     with services(request).db.tx() as conn:
-        state, code, told = jam_store.command(conn, place, jam_id, p.person_id, _device(p), body)
+        hub = services(request).hub
+        state, code, told = jam_store.command(conn, place, jam_id, p.person_id, _device(p), body, hub.connected)
     tell(services(request).hub, told)
     _make_ready(request, p, told)
     return _answer(place, state, p, code=code)

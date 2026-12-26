@@ -237,7 +237,7 @@ final playbackEngineProvider = FutureProvider<PlaybackEngine?>((ref) async {
     settingsProvider.select((s) => s.playbackSpeed),
     (_, speed) {
       // In a Jam the speed belongs to keeping in step; the person's own is given back when this phone leaves it.
-      if (!ref.read(jamControllerProvider).inJam) {
+      if (!ref.read(jamControllerProvider).live) {
         unawaited(engine.setSpeed(speed));
       }
     },
@@ -285,7 +285,7 @@ final playbackSyncProvider = Provider<void>((ref) {
               ownerName: session()?.server.username ?? '')
           .upsertRefs([song]),
       revisions: DbPlaybackRevisionStore(SyncStateStore(db, serverId)),
-      suspended: () => ref.read(jamControllerProvider).inJam,
+      suspended: () => ref.read(jamControllerProvider).live,
       holdLine: (sounding) {
         final now = sounding ? session() : null;
         if (!identical(lined, now)) {
@@ -310,7 +310,7 @@ final playbackSyncProvider = Provider<void>((ref) {
       unawaited(sync?.refresh() ?? Future.value());
     }
   });
-  ref.listen(jamControllerProvider.select((jam) => jam.inJam), (_, __) {
+  ref.listen(jamControllerProvider.select((jam) => jam.live), (_, __) {
     sync?.onSuspensionChanged();
   });
   ref.onDispose(() {

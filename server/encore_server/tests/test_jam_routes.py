@@ -141,7 +141,7 @@ def test_a_person_is_in_one_jam_at_most(client: TestClient) -> None:
     mine = start(client, phone)
     again = client.post(f"{V1}/jams", headers=phone, json=SPEAKER)
     assert again.status_code == 409 and again.json()["error"]["details"]["jam"] == mine["jam"]["id"]
-    start(client, hers)
+    start(client, hers, start={"refs": two_songs(client)[:1]})  # one with a song is never given up
     both = join(client, hers, mine["code"])
     assert both.status_code == 409
 
@@ -240,7 +240,7 @@ def test_a_device_that_sounds_in_a_jam_takes_the_lease_and_playing_alone_takes_i
     with client.websocket_connect("/encore/live") as socket:
         socket.send_json({"type": "auth", "token": token})
         assert socket.receive_json()["type"] == "hello"
-        made = start(client, tablet)
+        made = start(client, tablet, start={"refs": two_songs(client)})
         seen = {event["type"]: event for event in (socket.receive_json(), socket.receive_json())}
     assert seen["device.takeover"] == {"type": "device.takeover", "by": ids["Tablet"], "name": "Tablet"}
     assert client.get(f"{V1}/playback", headers=phone).json()["state"]["activeDevice"] == ids["Tablet"]
@@ -459,7 +459,7 @@ def test_whoever_becomes_a_speaker_takes_their_lease(with_admin: TestClient, how
     client = with_admin
     phone, tablet = sign_in(client, device="Phone"), sign_in(client, device="Tablet")
     hers, her_tablet = sign_in(client, "nina", "Her phone"), sign_in(client, "nina", "Her tablet")
-    made = start(client, phone)
+    made = start(client, phone, start={"refs": two_songs(client)})  # an empty Jam takes nobody's lease
     jm = made["jam"]["id"]
     assert client.post(f"{V1}/jams/{jm}/me", headers=tablet, json=REMOTE).status_code == 200
     one_room(client, jm, phone, 0)
@@ -491,7 +491,7 @@ def test_whoever_becomes_a_speaker_takes_their_lease(with_admin: TestClient, how
 def test_a_locked_persons_room_hands_the_speakers_their_lease(client: TestClient) -> None:
     phone, tablet = sign_in(client, device="Phone"), sign_in(client, device="Tablet")
     hers = sign_in(client, "nina", "Her phone")
-    made = start(client, phone, REMOTE)
+    made = start(client, phone, REMOTE, start={"refs": two_songs(client)})
     jm = made["jam"]["id"]
     assert join(client, hers, made["code"]).status_code == 200
     one_room(client, jm, phone, 1)
@@ -531,3 +531,81 @@ def test_a_jam_survives_a_restart(tmp_path: Path, verifier: FakeVerifier) -> Non
     with TestClient(create_app(settings, verifier=verifier)) as client:
         assert current(client, phone)["jam"]["id"] == made["jam"]["id"]
         assert join(client, sign_in(client, "nina", "Her phone"), made["code"]).status_code == 200
+
+
+# ------------------------------------------------------------------------------------------------ one person, two devices
+
+
+def test_an_empty_jam_takes_nobodys_lease(client: TestClient) -> None:
+    """Opening the Jam page starts one: it must not stop what the person's other device is playing."""
+    phone, tablet, laptop = (sign_in(client, device=name) for name in ("Phone", "Tablet", "Laptop"))
+    hers, her_tablet = sign_in(client, "nina", "Her phone"), sign_in(client, "nina", "Her tablet")
+    ids, theirs = devices(client, phone), devices(client, hers)
+    assert client.post(f"{V1}/playback/claim", headers=tablet).json()["claimed"] is True
+    assert client.post(f"{V1}/playback/claim", headers=hers).json()["claimed"] is True
+
+    made = start(client, phone)
+    jm = made["jam"]["id"]
+    assert holder(client, phone) == ids["Tablet"], "the start"
+    assert client.post(f"{V1}/jams/{jm}/me", headers=laptop, json=SPEAKER).status_code == 200
+    assert holder(client, phone) == ids["Tablet"], "a second device stepping in"
+    assert client.put(f"{V1}/jams/{jm}/me", headers=phone, json={"plays": True}).status_code == 200
+    assert holder(client, phone) == ids["Tablet"], "switching it on"
+    assert join(client, her_tablet, made["code"]).status_code == 200
+    assert holder(client, hers) == theirs["Her phone"], "a friend coming into an empty Jam"
+
+    # The first song is what takes over.
+    now = current(client, phone)["jam"]
+    added = press(client, phone, jm, now["rev"], "add", ref=two_songs(client)[0], at="end", queued=True)
+    assert added.status_code == 200, added.text
+    assert holder(client, phone) == ids["Phone"]
+    assert holder(client, hers) == theirs["Her tablet"]
+
+
+def test_a_friends_code_gives_up_your_own_empty_jam_on_every_device(client: TestClient) -> None:
+    phone, tablet = sign_in(client, device="Phone"), sign_in(client, device="Tablet")
+    hers = sign_in(client, "nina", "Her phone")
+    own = start(client, phone)
+    assert client.post(f"{V1}/jams/{own['jam']['id']}/me", headers=tablet, json=SPEAKER).status_code == 200
+    theirs = start(client, hers)
+    assert join(client, phone, "AAAAA-AAAAA").status_code == 404
+    assert current(client, phone)["jam"]["id"] == own["jam"]["id"], "a wrong code costs nothing"
+
+    heard: list[dict[str, Any]] = hear(client, tablet, lambda: join(client, phone, theirs["code"]))
+    assert [(e["id"], e["type"]) for e in heard if e["type"] == "jam.ended"] == [(own["jam"]["id"], "jam.ended")]
+    for device in (phone, tablet):
+        assert current(client, device)["jam"]["id"] == theirs["jam"]["id"]
+    assert len(current(client, hers)["jam"]["members"]) == 2
+    assert join(client, sign_in(client, "nina", "Her tablet"), own["code"]).status_code == 404, "the empty one is over"
+
+
+def test_a_jam_with_a_song_or_a_friend_is_never_given_up_for_a_code(client: TestClient) -> None:
+    phone, hers = sign_in(client, device="Phone"), sign_in(client, "nina", "Her phone")
+    theirs = start(client, hers)
+    own = start(client, phone, start={"refs": two_songs(client)[:1]})
+    assert join(client, phone, theirs["code"]).status_code == 409
+    assert current(client, phone)["jam"]["id"] == own["jam"]["id"]
+
+
+def test_adding_to_your_own_empty_jam_makes_this_device_the_one_that_plays(client: TestClient) -> None:
+    """The phone was turned into a remote by playing on the tablet; a song added from the phone must be heard there."""
+    phone, tablet = sign_in(client, device="Phone"), sign_in(client, device="Tablet")
+    ids = devices(client, phone)
+    jm = start(client, phone)["jam"]["id"]
+    assert client.post(f"{V1}/playback/claim", headers=tablet).json()["claimed"] is True
+    now = current(client, phone)["jam"]
+    assert [d["plays"] for d in now["members"][0]["devices"]] == [False], "a remote"
+
+    added = press(client, phone, jm, now["rev"], "add", ref=two_songs(client)[0], at="end", queued=True)
+    assert added.status_code == 200, added.text
+    assert [d["plays"] for d in added.json()["jam"]["members"][0]["devices"]] == [True]
+    assert holder(client, phone) == ids["Phone"]
+
+
+def test_a_new_code_is_seen_by_every_device(client: TestClient) -> None:
+    """A device still showing the old code must be able to tell that it is dead."""
+    phone = sign_in(client, device="Phone")
+    made = start(client, phone)
+    assert made["jam"].get("codeRev", 0) == 0
+    fresh = press(client, phone, made["jam"]["id"], made["jam"]["rev"], "newCode").json()
+    assert fresh["jam"]["codeRev"] == 1 and fresh["jam"]["rev"] > made["jam"]["rev"]
