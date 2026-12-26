@@ -1,0 +1,12 @@
+{
+ "id": "20261226T174123Z-agent-7317",
+ "item": "N-23",
+ "role": "agent",
+ "by": "Codex",
+ "at": "2026-12-26T17:41:23Z",
+ "type": "note",
+ "body": "This branch extends N-23a: Android Auto and voice library search now use the same typo matcher and shared fold as phone Search. N-23b server-side catalogue typo handling is not part of this change, so N-23 remains todo and is not marked built.",
+ "to": [
+  "owner"
+ ]
+}
