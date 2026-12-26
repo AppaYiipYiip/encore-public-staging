@@ -96,6 +96,12 @@ class _InAJam extends JamController {
   JamSession build() => inJam(snapshot(), code: 'ABCDE-FGHJK');
 }
 
+/// Alone in an empty Jam of one's own: what opening the Jam page makes.
+class _AloneInAJam extends JamController {
+  @override
+  JamSession build() => inJam(snapshot(entries: const []), code: 'ABCDE-FGHJK');
+}
+
 Future<void> _wait() => Future<void>.delayed(const Duration(milliseconds: 60));
 
 final _seed = trackRow('seed', title: 'Seed Song');
@@ -111,9 +117,11 @@ void main() {
             _Backend backend,
           })>
       open(WidgetTester tester, _Source source,
-          {Duration pause = Duration.zero}) async {
+          {Duration pause = Duration.zero,
+          List<Override> more = const []}) async {
     final backend = _Backend();
     final app = await pumpApp(tester, overrides: [
+      ...more,
       radioSourceProvider.overrideWith((ref) async => source),
       radioPauseProvider.overrideWithValue((_) => pause),
       instantPlayServiceProvider.overrideWith((ref) async => InstantPlayService(
@@ -275,6 +283,22 @@ void main() {
       await Future<void>.delayed(const Duration(milliseconds: 150));
       expect(queued(s.facade), hasLength(7), reason: 'filled again');
       expect(said, isEmpty);
+      await stop(s.facade);
+    });
+    await closeApp(tester, s.db);
+  });
+
+  testWidgets('an empty Jam of one\'s own does not end the radio',
+      (tester) async {
+    final source = _Source({
+      'seed/0': Ok(RadioPage([_c('One'), _c('Two')])),
+    });
+    final s = await open(tester, source,
+        more: [jamControllerProvider.overrideWith(_AloneInAJam.new)]);
+    await tester.runAsync(() async {
+      await s.controller.startRadio(_seed);
+      await _wait();
+      expect(queued(s.facade), ['Seed Song', 'One', 'Two']);
       await stop(s.facade);
     });
     await closeApp(tester, s.db);
@@ -573,6 +597,13 @@ void main() {
         expect(find.text('Start radio'), findsNothing, reason: '$features');
         await closeApp(tester, app.db);
       }
+    });
+
+    testWidgets('is still there in an empty Jam of one\'s own', (tester) async {
+      final app = await openMenu(tester,
+          more: [jamControllerProvider.overrideWith(_AloneInAJam.new)]);
+      expect(find.text('Start radio'), findsOneWidget);
+      await closeApp(tester, app.db);
     });
 
     testWidgets('has no such entry in a Jam', (tester) async {

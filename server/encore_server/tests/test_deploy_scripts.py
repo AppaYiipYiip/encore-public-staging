@@ -375,7 +375,7 @@ def test_every_service_of_the_install_compose_rotates_its_logs() -> None:
     compose = (DEPLOY / "compose.yaml").read_text(encoding="utf-8")
     parts = re.split(r"(?m)^  ([a-z][a-z0-9-]*):$", compose)
     services = dict(zip(parts[1::2], parts[2::2], strict=False))
-    assert set(services) == {"navidrome", "encore-server"}, "the services are read, not assumed"
+    assert set(services) == {"navidrome", "slskd", "encore-server"}, "the services are read, not assumed"
     for name, block in services.items():
         assert "logging:" in block, f"{name} has a logging block"
         assert "driver: json-file" in block, f"{name} keeps Docker's own driver"
@@ -483,6 +483,7 @@ die() { echo "die: $*"; exit 1; }
 ok() { echo "ok: $*"; }
 guard_password_key() { :; }
 wait_answers() { :; }
+note() { echo "note: $*"; }
 docker() { echo "docker $*" >>"$DIR/calls"; }
 """
     body = "\n".join(
@@ -491,6 +492,7 @@ docker() { echo "docker $*" >>"$DIR/calls"; }
             settings_block(DEPLOY / "encore"),
             stubs,
             function("dc"),
+            function("dc_up"),
             function("holds_more_than_downloads"),
             function("soulseek_downloads"),
             f'soulseek_downloads "{shell_path(folder)}"',
@@ -529,6 +531,7 @@ die() { echo "die: $*"; exit 1; }
 ok() { echo "ok: $*"; }
 guard_password_key() { :; }
 wait_answers() { :; }
+note() { echo "note: $*"; }
 docker() { echo "docker $*" >>"$DIR/calls"; }
 """
     body = "\n".join(
@@ -537,6 +540,7 @@ docker() { echo "docker $*" >>"$DIR/calls"; }
             settings_block(DEPLOY / "encore"),
             stubs,
             function("dc"),
+            function("dc_up"),
             function("holds_more_than_downloads"),
             function("soulseek_downloads"),
             f'soulseek_downloads "{folder}"',
@@ -546,3 +550,88 @@ docker() { echo "docker $*" >>"$DIR/calls"; }
     assert done.returncode != 0 and "die:" in done.stdout, (done.stdout, done.stderr)
     assert not (install / "compose.soulseek.yaml").exists() and not (install / "calls").exists()
     assert (install / ".env").read_text(encoding="utf-8") == env, "a refusal changes nothing"
+
+
+@pytest.mark.parametrize(
+    ("fails", "started", "code"), [("", ["up -d"], 0), ("slskd", ["up -d", "up -d navidrome encore-server"], 0), ("all", None, 1)]
+)
+def test_a_soulseek_program_that_cannot_be_started_never_stops_the_rest(
+    tmp_path: Path, fails: str, started: list[str] | None, code: int
+) -> None:
+    """`dc_up`: everything, else everything but slskd (its image may not have downloaded), else a failure for the caller to say."""
+    calls = tmp_path / "calls"
+    body = "\n".join(
+        [
+            "set -Eeuo pipefail",
+            'note() { echo "note: $*"; }',
+            f'dc() {{ echo "$*" >>"{shell_path(calls)}"; [ "{fails}" != all ] || return 1; [ "{fails}" != slskd ] || [ $# -gt 2 ]; }}',
+            function("dc_up"),
+            "dc_up",
+        ]
+    )
+    done = subprocess.run([BASH, "-c", body], capture_output=True, text=True, encoding="utf-8", check=False, timeout=60)
+    assert done.returncode == code, done.stderr
+    if started is not None:
+        assert calls.read_text(encoding="utf-8").splitlines() == started
+    assert ("Soulseek program could not be started" in done.stdout) is (fails == "slskd")
+
+
+def soulseek_command(tmp_path: Path, *arguments: str, stdin: str = "", accepted: int = 0) -> tuple[int, str, list[str], str]:
+    """`encore soulseek ...` with the container stood in for: what it printed, what it asked the server, and what it fed in. No person is at the keyboard."""
+    calls, fed = tmp_path / "calls", tmp_path / "fed"
+    body = "\n".join(
+        [
+            "set -Eeuo pipefail",
+            'say() { printf "%s\\n" "$*"; }',
+            'die() { echo "die: $*"; exit 1; }',
+            "need_root() { :; }",
+            f"""dc() {{
+    shift 5
+    echo "$*" >>"{shell_path(calls)}"
+    case "$*" in
+        *"op soulseek warning") printf 'version=2\\naccepted={accepted}\\nlabel=I have read this and I take responsibility\\nYou must be 18 or older.\\n' ;;
+        *) cat >>"{shell_path(fed)}" ;;
+    esac
+}}""",
+            function("soulseek_accept"),
+            function("soulseek_setup"),
+            function("cmd_soulseek"),
+            'cmd_soulseek "$@"',
+        ]
+    )
+    done = subprocess.run(
+        [BASH, "-c", body, "encore", *arguments],
+        input=stdin,
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        check=False,
+        timeout=60,
+    )
+    asked = calls.read_text(encoding="utf-8").splitlines() if calls.exists() else []
+    return done.returncode, done.stdout + done.stderr, asked, fed.read_text(encoding="utf-8") if fed.exists() else ""
+
+
+@pytest.mark.parametrize(
+    "command", [("on",), ("setup",), ("setup", "--share", "library"), ("connect", "http://slskd.invalid:5030")]
+)
+def test_without_a_person_nothing_is_turned_on_or_connected_without_the_accept_flag(
+    tmp_path: Path, command: tuple[str, ...]
+) -> None:
+    code, said, asked, fed = soulseek_command(tmp_path, *command, stdin="I have read this and I take responsibility\nkey\n")
+    assert code != 0 and "--accept-responsibility" in said and "18 or older" in said, said
+    assert [line for line in asked if "warning" not in line] == [] and fed == "", (
+        "the server was asked for nothing but the warning"
+    )
+
+
+def test_setup_without_a_person_shares_nothing_and_never_puts_the_password_on_a_command_line(tmp_path: Path) -> None:
+    code, said, asked, _ = soulseek_command(tmp_path, "setup", "--accept-responsibility")
+    assert code == 0, said
+    assert asked[-1] == "encore_server op soulseek setup --share nothing --risk-version 2"
+    code, said, asked, fed = soulseek_command(
+        tmp_path, "setup", "--name", "Their Name", "--share", "downloads", "--accept-responsibility", stdin="s3cret pass\n"
+    )
+    assert code == 0, said
+    assert asked[-1] == "encore_server op soulseek setup --share downloads --name Their Name --risk-version 2"
+    assert "s3cret pass" in fed and not any("s3cret" in line for line in asked)

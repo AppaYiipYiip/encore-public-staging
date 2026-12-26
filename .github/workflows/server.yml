@@ -52,11 +52,40 @@ jobs:
       - uses: actions/checkout@v7
       - name: shellcheck
         run: |
-          shellcheck server/encore_server/deploy/install.sh server/encore_server/deploy/encore server/encore_server/tests/e2e/install_e2e.sh server/encore_server/tests/e2e/install_walk.sh
+          shellcheck server/encore_server/deploy/install.sh server/encore_server/deploy/encore server/encore_server/tests/e2e/install_e2e.sh server/encore_server/tests/e2e/install_walk.sh server/encore_server/tests/e2e/slskd_e2e.sh server/encore_server/tests/e2e/update_e2e.sh
           bash -n server/encore_server/deploy/install.sh
           bash -n server/encore_server/deploy/encore
           bash -n server/encore_server/tests/e2e/install_e2e.sh
           bash -n server/encore_server/tests/e2e/install_walk.sh
+          bash -n server/encore_server/tests/e2e/slskd_e2e.sh
+          bash -n server/encore_server/tests/e2e/update_e2e.sh
+
+  slskd-real:
+    # Encore's own slskd against the real slskd image, on a network with no route out (docs/35 "Runs"): nothing here ever reaches Soulseek.
+    runs-on: ubuntu-26.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - name: Real slskd, a stand-in for the Soulseek server, no way out
+        run: bash server/encore_server/tests/e2e/slskd_e2e.sh
+
+  update-e2e:
+    # An install of the last version WITHOUT the Soulseek program's service, brought to the version under test by its own `encore update` (tests/e2e/update_e2e.sh).
+    # The commit is fixed on purpose: the script tests that one step (an old `encore` command, a first slskd download, a warning to accept again), so it must
+    # not follow `main`, where "the version before" would be the new one and none of those hold.
+    runs-on: ubuntu-26.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+      - name: The version before the Soulseek program
+        run: |
+          git fetch --depth=1 origin ec6ac4a093d91a2c277e6de4a8ffe9464d25ce3a
+          mkdir -p "$RUNNER_TEMP/before"
+          git archive FETCH_HEAD server/encore_server | tar -x -C "$RUNNER_TEMP/before"
+      - name: A local registry for the images
+        run: docker run -d --name registry -p 127.0.0.1:5000:5000 registry:2
+      - name: Install the version before, then update it
+        run: sudo bash server/encore_server/tests/e2e/update_e2e.sh "$RUNNER_TEMP/before/server/encore_server" localhost:5000/encore-server ci
 
   encore-server-navidrome:
     # The keeper, the scanner link and the refs against a real Navidrome (docs/tasks P2-01 acceptance).

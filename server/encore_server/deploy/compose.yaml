@@ -50,6 +50,89 @@ services:
       retries: 12
       start_period: 15s
 
+  # The Soulseek program (slskd, AGPL-3.0, https://github.com/slskd/slskd), when Encore runs it (docs/35 "Encore runs it"). It does NOTHING and opens no connection
+  # until the Encore server writes ./slskd/encore-slskd.yml, which it does only after the owner accepted the warning; taking that file away stops the program within
+  # seconds. It publishes no port: only the Encore server reaches it. No Docker socket. The script below is the whole of its supervision: compose.yaml is the one
+  # file `encore update` brings to an install, so it cannot be a file of its own (tests/test_slskd_supervisor.py runs it).
+  slskd:
+    image: slskd/slskd:0.26.2@sha256:d0963a3e5b16facd295bf4f2156dad0182f246b1b21a032cae12f5494c694843
+    restart: unless-stopped
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    # the same user as the Encore server, so that each can read what the other wrote
+    user: "1000:1000"
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    entrypoint: ["/usr/bin/tini", "--", "/bin/bash", "-c"]
+    command:
+      - |
+        app=$${ENCORE_SLSKD_APP:-/app}
+        program=$${ENCORE_SLSKD_PROGRAM:-/slskd/slskd}
+        conf=$$app/encore-slskd.yml
+        pid=""
+        running=""
+        # time is counted in turns of the loop (2 s each), not read from the clock: a clock set back would stall the restart
+        tick=0
+        began=0
+        again=0
+        wait_s=5
+        umask 077
+        stop() {
+          [ -n "$$pid" ] || return 0
+          kill -TERM "$$pid" 2>/dev/null
+          for _ in 1 2 3 4 5 6; do kill -0 "$$pid" 2>/dev/null || break; sleep 1; done
+          kill -KILL "$$pid" 2>/dev/null
+          wait "$$pid" 2>/dev/null
+          pid=""
+        }
+        trap 'stop; exit 0' TERM INT
+        while :; do
+          tick=$$((tick + 1))
+          want=""
+          if [ -f "$$conf" ]; then want=$$(sha256sum "$$conf" | cut -d' ' -f1); fi
+          if [ "$$want" != "$$running" ]; then
+            stop
+            running=$$want
+            again=0
+            wait_s=5
+          fi
+          if [ -n "$$pid" ] && ! kill -0 "$$pid" 2>/dev/null; then
+            wait "$$pid" 2>/dev/null
+            pid=""
+            if [ $$((tick - began)) -ge 300 ]; then wait_s=5; fi
+            again=$$((tick + (wait_s + 1) / 2))
+            echo "encore: the Soulseek program stopped; it starts again in $$wait_s seconds"
+            wait_s=$$((wait_s * 2 > 600 ? 600 : wait_s * 2))
+          fi
+          if [ -n "$$want" ] && [ -z "$$pid" ] && [ "$$tick" -ge "$$again" ]; then
+            mkdir -p "$$app/downloads" "$$app/incomplete"
+            # each run of the program writes a log of its own, so that the server reads why THIS sign-in ended
+            find "$$app/logs" -type f -name '*.log' -delete 2>/dev/null
+            SLSKD_APP_DIR="$$app" "$$program" --config "$$conf" &
+            pid=$$!
+            began=$$tick
+          fi
+          # the server reads this to tell whether the program is here at all; a folder that is not yet ours is waited for
+          if [ -w "$$app" ]; then
+            if [ -n "$$pid" ]; then echo running >"$$app/encore-alive"; else echo idle >"$$app/encore-alive"; fi
+          fi
+          sleep 2 &
+          wait $$!
+        done
+    # the image's own check asks a web page that is not there while the program waits
+    healthcheck:
+      disable: true
+    volumes:
+      - ./slskd:/app
+      # Read-only, and shared with nobody unless the owner chooses to share it: the settings Encore writes say which folders, none by default.
+      - type: bind
+        source: ${ENCORE_MUSIC_DIR:?set ENCORE_MUSIC_DIR in .env}
+        target: /music
+        read_only: true
+
   encore-server:
     image: ${ENCORE_IMAGE:-ghcr.io/appayiipyiip/encore-server}:${ENCORE_TAG:-main}
     restart: unless-stopped
@@ -111,6 +194,8 @@ services:
       - "${ENCORE_PORT:-4533}:4533"
     volumes:
       - ./data:/data
+      # The Soulseek program's folder: the settings this server writes for it, and what it downloads.
+      - ./slskd:/slskd
       # The person's library is READ-ONLY: the server never changes their files. It writes only in Encore/, its own folder for
       # the songs it keeps (and the folder and artist pictures beside them), mounted writable over the read-only library.
       # The entrypoint (running as root, briefly) makes Encore/ belong to the server's user when Docker created it as root,

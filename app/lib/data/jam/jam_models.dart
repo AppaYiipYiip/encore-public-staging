@@ -210,6 +210,7 @@ class JamSnapshot {
     required this.repeat,
     required this.oneDevice,
     required this.volume,
+    this.codeRev = 0,
   });
 
   final String id;
@@ -234,6 +235,9 @@ class JamSnapshot {
   /// The one device that sounds ("one room"); `null` when everyone who plays does.
   final JamIdent? oneDevice;
   final int volume;
+
+  /// How many times the Jam's code has been replaced: a code made before the last time no longer lets anybody in.
+  final int codeRev;
 
   /// `null` for anything that is not a whole snapshot: half a Jam shown is worse than none.
   static JamSnapshot? fromJson(Object? json) {
@@ -286,6 +290,7 @@ class JamSnapshot {
       },
       oneDevice: chosen,
       volume: readInt(map['volume']) ?? 100,
+      codeRev: readInt(map['codeRev']) ?? 0,
     );
   }
 

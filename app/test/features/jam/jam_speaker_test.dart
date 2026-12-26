@@ -596,11 +596,20 @@ void main() {
     ));
   }
 
-  test(
-      'a Jam starts empty and only pauses the person\'s own music, where it is',
-      () async {
+  test('alone in an empty Jam the person\'s own music is left alone', () async {
     listening();
     await speaker.onSession(inJam(snapshot(entries: const [], playing: false)));
+    expect(player.calls, isEmpty);
+  });
+
+  test(
+      'a friend in an empty Jam only pauses the person\'s own music, where it is',
+      () async {
+    listening();
+    await speaker.onSession(inJam(snapshot(
+        entries: const [],
+        playing: false,
+        devices: [device('pn_me', 'dv_me'), device('pn_nina', 'dv_n')])));
     expect(player.calls.first, 'yield',
         reason: 'the own player is asked to stop, keeping its place');
     expect([for (final i in player.queue.items) i.id], ['al3-t1', 'al4-t1'],

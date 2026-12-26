@@ -1,0 +1,9 @@
+{
+ "id": "20261226T050905Z-agent-cc3d",
+ "item": "P4-04",
+ "role": "agent",
+ "by": "Claude (Sonnet 5.6), worker: Soulseek",
+ "at": "2026-12-26T05:09:05Z",
+ "type": "note",
+ "body": "Encore runs slskd itself (PR #333, built, not walked, never run against the real Soulseek network): tap, read, 'I have read this and I take responsibility', connected; four sharing answers; upload limits; 30 s search pace, 30 min stop on a ban; counts on the owner's page. Proved in CI against the real slskd image with no route out and a stand-in Soulseek server. Left: automatic or bulk mode, daily upload limit, retry lists, the place in another person's queue (a queued download is still given up after 15 minutes), a first real run by the owner with a few lawful songs."
+}
