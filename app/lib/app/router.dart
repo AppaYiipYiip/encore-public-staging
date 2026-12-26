@@ -95,7 +95,6 @@ List<RouteBase> _detailRoutes() => [
       GoRoute(path: 'liked', builder: (_, __) => const LikedScreen()),
       GoRoute(path: 'jam', builder: (_, __) => const JamScreen()),
       GoRoute(path: 'news', builder: (_, __) => const NewsScreen()),
-      GoRoute(path: 'year', builder: (_, __) => const YearInMusicScreen()),
       GoRoute(
           path: 'mix/:id',
           builder: (_, s) => MixScreen(mixId: s.pathParameters['id']!)),
@@ -270,6 +269,9 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (_, state) =>
             EditPlaylistScreen(playlistId: state.pathParameters['id']!),
       ),
+      // Full screen, above the tabs and the mini player: a sequence of cards.
+      // Each draws its own colour to the very bottom (no [SystemBarInset]).
+      GoRoute(path: '/year', builder: (_, __) => const YearInMusicScreen()),
       GoRoute(
         path: '/player',
         pageBuilder: (_, s) => _slideUp(
