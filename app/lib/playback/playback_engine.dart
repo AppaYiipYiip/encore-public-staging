@@ -99,6 +99,7 @@ class PlaybackEngine implements PlaybackFacade {
         findByName,
     Future<void> Function(List<QueueItem> upcoming)? prepareAhead,
     int Function()? prepareAheadCount,
+    this.skipSettle = const Duration(milliseconds: 500),
     Future<SongRefusal?> Function(Uri address)? songRefusal,
   })  : _prepareAhead = prepareAhead,
         _prepareAheadCount = prepareAheadCount ?? (() => 2),
@@ -289,6 +290,108 @@ class PlaybackEngine implements PlaybackFacade {
   bool _abandonedToPlay = false;
   int _abandonedIntent = 0;
 
+  /// How long a song must have been the current one before its address is asked for, when Next or Previous are pressed in quick
+  /// succession: asking for every song passed was a burst at the server and at YouTube, and each press waited for the one before.
+  /// A press on its own is loaded at once. Zero: no press is held back.
+  final Duration skipSettle;
+
+  /// Running while the song a Next or Previous moved to has not yet been current for [skipSettle]: a further press is one of a burst,
+  /// and nothing ahead of the current song is asked for.
+  Timer? _settleTimer;
+
+  /// The skip that waits for its song to settle; `true` when it may go on, `false` when something newer was asked for.
+  Completer<bool>? _settleWait;
+
+  /// Next and Previous presses that moved on so far, and the count when the running command was asked for.
+  int _skips = 0;
+  int _opSkips = 0;
+
+  bool get _settling => _settleTimer?.isActive ?? false;
+
+  /// Says that Next or Previous was pressed, before the command waits its turn: whatever an earlier one still waits for is dropped.
+  /// Answers whether it follows another so closely that its song must settle first.
+  bool _skipPress() {
+    if (skipSettle == Duration.zero) return false;
+    final quick = _settling;
+    _skips++;
+    _settleNow();
+    _settleTimer = Timer(skipSettle, _onSettled);
+    _dropWaits();
+    return quick;
+  }
+
+  void _onSettled() {
+    final wait = _settleWait;
+    _settleWait = null;
+    wait?.complete(true);
+    // What was held back: the next song behind this one, and the songs the server is told to make ready.
+    if (!_disposed) _fire(_syncWindowTail);
+  }
+
+  /// Ends the wait for a song to settle: something else was asked for.
+  void _settleNow() {
+    _settleTimer?.cancel();
+    final wait = _settleWait;
+    _settleWait = null;
+    wait?.complete(false);
+  }
+
+  /// Stops the running command from waiting for an address, a load or a seek nobody wants any more.
+  void _dropWaits() {
+    for (final waiting in [_addressSuperseded, _loadSuperseded, _seekFailed]) {
+      if (waiting != null && !waiting.isCompleted) waiting.complete();
+    }
+  }
+
+  /// Takes the player off the song a press has left: it must not sound on, nor load on, under another song's name. The current song
+  /// stays unmade ([_takeUpAbandoned]) until it has settled, or until something else turns out to change nothing.
+  Future<void> _leaveBehind() async {
+    _abandoned = true;
+    _abandonedToPlay = true;
+    _abandonedIntent = _opIntent;
+    _loadSerial++;
+    _loadAttempt++;
+    _window = const [];
+    _loaded = false;
+    _expectedIndex = null;
+    _endedQueue = false;
+    _lastPosition = Duration.zero;
+    _keepPlace(Duration.zero);
+    await _backend
+        .stop()
+        .timeout(const Duration(seconds: 2), onTimeout: () {})
+        .onError((_, __) {});
+  }
+
+  /// Makes the song a Next or Previous moved the queue to the one that plays. In a burst of presses only the song it ends on is asked
+  /// for: a song passed is never loaded, and a file on this phone needs no asking.
+  Future<void> _arrive({required bool quick}) async {
+    if (_opSkips != _skips) {
+      await _leaveBehind();
+      return;
+    }
+    final item = _queue.current;
+    if (item == null) return;
+    if (quick && !await _isOnPhone(item)) {
+      await _leaveBehind();
+      _emitAll();
+      if (_opSkips != _skips) return;
+      if (_settling && !await (_settleWait = Completer<bool>()).future) return;
+    }
+    // (A pause pressed meanwhile is seen there: nothing starts.)
+    await _advanceTo(autoplay: true);
+  }
+
+  Future<bool> _isOnPhone(QueueItem item) async {
+    try {
+      return await _resolver.isOnPhone(item);
+    } on Object catch (error) {
+      Log.debug('playback',
+          'could not tell whether ${item.id} is a file: ${error.runtimeType}');
+      return false;
+    }
+  }
+
   /// Done once a song has been tapped: the queue being restored is about to be replaced, and its look-ups must not hold that up.
   final Completer<void> _tapWaits = Completer<void>();
 
@@ -303,6 +406,7 @@ class PlaybackEngine implements PlaybackFacade {
 
   TapTiming _newTap() {
     _taps++;
+    _settleNow();
     tapWaiting();
     final pending = _addressSuperseded;
     if (pending != null && !pending.isCompleted) pending.complete();
@@ -754,6 +858,7 @@ class PlaybackEngine implements PlaybackFacade {
   Future<void> dispose() async {
     if (_disposed) return;
     _disposed = true;
+    _settleNow();
     _finishItem();
     await _persistNow();
     _persistDebounce?.cancel();
@@ -1140,13 +1245,20 @@ class PlaybackEngine implements PlaybackFacade {
       });
 
   @override
-  Future<void> skipNext() => _run(() async {
+  Future<void> skipNext() {
+    if (_queue.current == null || !_queue.hasNext) return _skipNext(false);
+    final quick = _skipPress();
+    return _aboutToPlay(() => _skipNext(quick));
+  }
+
+  Future<void> _skipNext(bool quick) => _run(() async {
         if (_queue.current == null) return;
         if (!_queue.hasNext && _moreComing()) {
           // Not the end: the next song is still being fetched. Keep playing,
           // and start it when it arrives.
           _personStarts();
           _nextWaitingSince = _intent;
+          await _takeUpAbandoned();
           return;
         }
         final hadNext = _queue.hasNext;
@@ -1157,11 +1269,12 @@ class PlaybackEngine implements PlaybackFacade {
             if (!await _stepToPlayable(_queue.skipNext)) {
               _notify(const PlaybackNotice(
                   'The next songs are not downloaded. Connect to play them.'));
+              await _takeUpAbandoned();
               return;
             }
             _personStarts();
             _finishItem();
-            await _advanceTo(autoplay: true);
+            await _arrive(quick: quick);
           });
           return;
         }
@@ -1169,17 +1282,30 @@ class PlaybackEngine implements PlaybackFacade {
         if (!_queue.skipNext()) {
           // End of the queue: stop on the last track; the next Play starts the list over.
           await _pause('Next on the last song: the list ended');
+          // A burst that ran past the end left the last song unmade: it is loaded, paused, as it would have stood.
+          if (_abandoned && !_loaded) await _loadCurrent(autoplay: false);
           if (_loaded) await _seekPlayer(Duration.zero);
           _endedQueue = true;
           _emitAll();
           return;
         }
         _personStarts();
-        await _pressed(_opIntent, () => _advanceTo(autoplay: true));
+        await _pressed(_opIntent, () => _arrive(quick: quick));
       });
 
   @override
-  Future<void> skipPrevious() => _run(() async {
+  Future<void> skipPrevious() {
+    // A Previous that only restarts the song moves to none.
+    if (_queue.current == null ||
+        _here > restartThreshold ||
+        !_queue.hasPrevious) {
+      return _skipPrevious(false);
+    }
+    final quick = _skipPress();
+    return _aboutToPlay(() => _skipPrevious(quick));
+  }
+
+  Future<void> _skipPrevious(bool quick) => _run(() async {
         if (_queue.current == null) return;
         if (_here > restartThreshold || !_queue.hasPrevious) {
           if (_loaded) {
@@ -1189,6 +1315,7 @@ class PlaybackEngine implements PlaybackFacade {
           } else {
             _keepPlace(Duration.zero);
           }
+          await _takeUpAbandoned();
           _emitSnapshot();
           return;
         }
@@ -1199,6 +1326,7 @@ class PlaybackEngine implements PlaybackFacade {
           // moves, what plays goes on, and nothing is waited for (Q30, D-42).
           _notify(const PlaybackNotice(
               'The previous songs are not downloaded. Connect to play them.'));
+          await _takeUpAbandoned();
           return;
         }
         // Only now: a refused Previous leaves the playing song's listen open, as if nothing was pressed.
@@ -1207,7 +1335,7 @@ class PlaybackEngine implements PlaybackFacade {
         _audibleBySkip = true;
         PerfMonitor.instance.begin('play.audible');
         _trace('previous: rebuild the window');
-        await _pressed(_opIntent, () => _loadCurrent(autoplay: true));
+        await _pressed(_opIntent, () => _arrive(quick: quick));
       });
 
   @override
@@ -1362,12 +1490,23 @@ class PlaybackEngine implements PlaybackFacade {
       });
 
   @override
-  Future<void> jumpToQueueIndex(int index) => _run(() async {
-        if (index < 0 || index >= _queue.ordered.length) return;
+  Future<void> jumpToQueueIndex(int index) {
+    // A row tapped is loaded at once.
+    _settleNow();
+    _dropWaits();
+    return _jumpToQueueIndex(index);
+  }
+
+  Future<void> _jumpToQueueIndex(int index) => _run(() async {
+        if (index < 0 || index >= _queue.ordered.length) {
+          await _takeUpAbandoned();
+          return;
+        }
         // A row that cannot play is refused like a tap on that song (PB-F5, Q30): nothing is loaded, skipped or waited for, and the
         // queue does not move (a different song starting minutes later, when the network returns, would be a surprise).
         if (!await _playable(_queue.ordered[index])) {
           _notify(PlaybackNotice(_notDownloadedWords()));
+          await _takeUpAbandoned();
           return;
         }
         if (!_queue.jumpTo(index)) return;
@@ -1418,10 +1557,16 @@ class PlaybackEngine implements PlaybackFacade {
       });
 
   @override
-  Future<void> stopAndClear() => _run(() async {
+  Future<void> stopAndClear() {
+    _settleNow();
+    return _stopAndClear();
+  }
+
+  Future<void> _stopAndClear() => _run(() async {
         _persistDebounce?.cancel();
         // Closed now, while the account and its server are still there (this is the sign-out's first step).
         _finishItem();
+        _abandoned = false;
         _queue.replace(const []);
         _window = const [];
         _loaded = false;
@@ -1806,6 +1951,7 @@ class PlaybackEngine implements PlaybackFacade {
     final completer = Completer<T>();
     final queuedAt = _intent;
     final tapsAt = _taps;
+    final skipsAt = _skips;
     _serial = _serial.then((_) async {
       if (_disposed) {
         completer.completeError(StateError('engine disposed'));
@@ -1813,6 +1959,7 @@ class PlaybackEngine implements PlaybackFacade {
       }
       _opIntent = queuedAt;
       _opTaps = tapsAt;
+      _opSkips = skipsAt;
       try {
         completer.complete(await body());
       } on Object catch (error, stack) {
@@ -1869,7 +2016,8 @@ class PlaybackEngine implements PlaybackFacade {
       await _waitForNotDownloaded(position: position, toPlay: autoplay);
       return;
     }
-    final next = _loopOne || _sleepAtEnd ? null : _queue.peekNext;
+    // In the half second after a Next the song behind is not asked for yet ([_onSettled] adds it).
+    final next = _loopOne || _sleepAtEnd || _settling ? null : _queue.peekNext;
     final List<AudioSourceSpec> results;
     // The next song is only a preload: the song asked for never waits for its address. Ready in time, it is loaded with this one; late, it
     // joins when it is there; not to be had (the server is away and it is not a file), this one still plays.
@@ -1943,6 +2091,13 @@ class PlaybackEngine implements PlaybackFacade {
       if (superseded.isCompleted) {
         // Something newer was asked for while this was loading: leave the load to end by itself and let the new command run.
         unawaited(load.then<void>((_) {}, onError: (Object _) {}));
+        // The player holds neither the old sources nor, for sure, the new ones.
+        _window = const [];
+        _loaded = false;
+        _loadSerial++;
+        _abandoned = true;
+        _abandonedToPlay = autoplay;
+        _abandonedIntent = _opIntent;
         return;
       }
     } on TimeoutException {
@@ -1958,6 +2113,7 @@ class PlaybackEngine implements PlaybackFacade {
           isError: true, position: position, toPlay: autoplay);
       return;
     }
+    _loadSuperseded = null;
     _timing?.done('load');
     final loadMs = timer.elapsedMilliseconds - resolveMs;
     _window = [for (final r in specs) r.uid];
@@ -2047,7 +2203,7 @@ class PlaybackEngine implements PlaybackFacade {
       await _backend.removeAt(1);
       _window = [_window.first];
     }
-    if (next != null) {
+    if (next != null && !_settling) {
       final spec = await _unlessSuperseded(_resolver.resolve(next));
       if (spec == null) {
         _abandoned = true;
@@ -2394,7 +2550,7 @@ class PlaybackEngine implements PlaybackFacade {
   /// is accepted; the server paces it.
   void _handOverTheNextSongs() {
     final hand = _prepareAhead;
-    if (hand == null || _queue.current == null || !_loaded) return;
+    if (hand == null || _queue.current == null || !_loaded || _settling) return;
     if (_loopOne || _sleepAtEnd) return;
     final next = [
       for (final item in _queue.peekAhead(_prepareAheadCount()))
@@ -2413,6 +2569,8 @@ class PlaybackEngine implements PlaybackFacade {
     // While the player still stands on another song than the current one (a Next has moved the queue, the new song is not there yet and
     // the old one may sound on), what it says is no place in the current song: nobody is told it, and nothing is saved or timed by it.
     if (_loaded && !_playerOnCurrent) return;
+    // The song left behind by a Next says nothing about the one that is not loaded yet.
+    if (!_loaded && _abandoned) return;
     final previous = _lastPosition;
     _lastPosition = position;
     // Repeat one is the platform player looping the source itself (LoopMode.one): no index change and no completed
