@@ -388,7 +388,19 @@ def _addon(argv: Sequence[str], db: Database, settings: Settings, as_json: bool,
         if "--risk-version" in argv:
             at = argv.index("--risk-version")
             version = int(argv[at + 1]) if at + 1 < len(argv) and argv[at + 1].isdigit() else None
-        item = ops_addon.set_state(db, running_of, argv[2], argv[3], by="command", risk_text_version=version)
+        address = argv[argv.index("--address") + 1] if "--address" in argv and argv.index("--address") + 1 < len(argv) else None
+        path = argv[argv.index("--path") + 1] if "--path" in argv and argv.index("--path") + 1 < len(argv) else None
+        item = ops_addon.set_state(
+            db,
+            running_of,
+            argv[2],
+            argv[3],
+            by="command",
+            risk_text_version=version,
+            address=address,
+            path=path,
+            data_dir=settings.data_dir,
+        )
         if as_json:
             print(json.dumps({"addon": item}), file=out)
         else:

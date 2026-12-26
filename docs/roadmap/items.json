@@ -1417,5 +1417,15 @@
    }
   ],
   "from": "owner"
+ },
+ "N-65": {
+  "kind": "feature",
+  "title": "Home shows ready-made playlists by mood",
+  "note": "Calm, Energetic, Sad and Focus, made from the person's own listening and library.",
+  "proposal": true,
+  "size": "M",
+  "needs": [],
+  "from": "owner",
+  "judge": true
  }
 }
