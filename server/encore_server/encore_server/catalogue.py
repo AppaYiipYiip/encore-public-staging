@@ -418,7 +418,7 @@ def trim_top_track(row: object) -> dict[str, Any]:
     """An artist's best-known song also keeps everybody the catalogue names on it (a radio's song comes with its main artist only), for a block."""
     kept = trim_radio_track(row)
     if isinstance(row, dict) and isinstance(row.get("contributors"), list):
-        kept["contributors"] = [_keep(one, "name") for one in row["contributors"] if isinstance(one, dict)]
+        kept["contributors"] = [_keep(one, "id", "name") for one in row["contributors"] if isinstance(one, dict)]
     return kept
 
 
@@ -427,8 +427,10 @@ def _flagged_tracks(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
     for filtering: it is never sent to the app)."""
 
     def credits(row: dict[str, Any]) -> dict[str, list[str]]:
-        names = [name for name in (_text(one.get("name")) for one in row.get("contributors", [])) if name]
-        return {"credits": names} if names else {}
+        others = row.get("contributors", [])
+        names = [name for name in (_text(one.get("name")) for one in others) if name]
+        ids = [ident for ident in (_id(one.get("id")) for one in others) if ident]
+        return {**({"credits": names} if names else {}), **({"creditIds": ids} if ids else {})}
 
     mapped = ((row, map_track(row)) for row in rows)
     return [{**song, "explicit": bool(row.get("explicit_lyrics")), **credits(row)} for row, song in mapped if song is not None]
@@ -916,6 +918,20 @@ class Catalogue:
             return None
         best = max(hits, key=lambda a: a["fans"] or 0)
         return best["id"], best["name"]
+
+    def pass_song(self, song_id: str, *, budget: Budget, wait_s: float) -> dict[str, Any] | None:
+        """One catalogue song by its number (ai_artists.py compares it with a held one); [NotInCatalogue] when there is no such song."""
+        row = self._fetch(
+            "radio-who",
+            f"/track/{song_id}",
+            {},
+            trim_track,
+            budget=budget,
+            charge=None,
+            priority="background",
+            deadline_s=wait_s,
+        )
+        return map_track(row)
 
     def pass_radio(self, artist_id: str, *, budget: Budget, wait_s: float) -> list[dict[str, Any]]:
         """The songs of an artist's radio (that artist and artists like it), each with its `explicit` flag."""

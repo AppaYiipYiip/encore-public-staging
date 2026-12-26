@@ -81,6 +81,9 @@ GET /encore/api/v1/recs/pool pool routes.recs
 GET /encore/api/v1/recs/feedback said_no routes.recs
 POST /encore/api/v1/recs/feedback say_no routes.recs
 DELETE /encore/api/v1/recs/feedback/{entry_id} undo_no routes.recs
+GET /encore/api/v1/ai/artists answers routes.ai
+PUT /encore/api/v1/ai/artists/{artist_id} answer routes.ai
+DELETE /encore/api/v1/ai/artists/{artist_id} forget routes.ai
 GET /encore/api/v1/admin/session admin_session routes.admin_site
 GET /encore/api/v1/admin/start admin_start routes.admin_site
 GET /encore/api/v1/admin/addons list_addons routes.admin_addons

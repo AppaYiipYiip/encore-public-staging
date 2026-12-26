@@ -216,6 +216,11 @@ def update_me(request: Request, body: dict[str, Any] = Depends(json_body), p: Pr
             raise ApiError("validation", "explicitOk is true or false.")
         sets.append("explicit_ok = ?")
         values.append(1 if body["explicitOk"] else 0)
+    if "noAiMusic" in body:
+        if not isinstance(body["noAiMusic"], bool):
+            raise ApiError("validation", "noAiMusic is true or false.")
+        sets.append("no_ai_music = ?")
+        values.append(1 if body["noAiMusic"] else 0)
     if sets:
         with services(request).db.tx() as conn:
             conn.execute(f"UPDATE person SET {', '.join(sets)} WHERE id = ?", (*values, p.person_id))  # noqa: S608 - column names are fixed above

@@ -7,6 +7,9 @@ brings back what was there. It is kept by name (see the migration): a catalogue 
 a song's list of artists is a credit. A combined credit held as ONE name is not taken apart: "Vale & Harbor" is not blocked by blocking "Vale",
 because too many band names have an "&" or a comma in them.
 
+**"No AI music"** (ai_artists.py) is the same filter: while a person has it on, the artists reported as AI are hidden from them too, by their
+catalogue NUMBER (never by name), and so are the held songs known to be theirs.
+
 **A song whose artist is not known** ("Unknown Artist") has no name to be kept by (every such "Track 01" would be the same song), so that one is
 kept by its ref, and follows it through a merge.
 """
@@ -14,11 +17,11 @@ kept by its ref, and follows it through a merge.
 from __future__ import annotations
 
 import sqlite3
-from collections.abc import Sequence
+from collections.abc import Iterable, Sequence
 from dataclasses import dataclass, field
 from typing import Any
 
-from . import recs, refs
+from . import ai_artists, recs, refs
 from .errors import ApiError
 from .ids import new_id, now_ms
 from .textnorm import is_unknown_artist
@@ -36,6 +39,19 @@ class Hidden:
     songs: set[str] = field(default_factory=set)
     #: song ids, for songs whose artist is not known
     refs: set[str] = field(default_factory=set)
+    #: catalogue artist numbers reported as AI, while the person has "No AI music" on (their held songs are then in [refs])
+    ai: set[str] = field(default_factory=set)
+
+    def by_ai(self, ids: Iterable[str]) -> bool:
+        return not self.ai.isdisjoint(ids)
+
+    def track(self, track: dict[str, Any]) -> bool:
+        """The same question of a song in the catalogue's shape, whose credits have numbers and which may name others on it (`credits`)."""
+        return (
+            self.song([a["name"] for a in track["artists"]], track["title"])
+            or any(self.artist(name) for name in track.get("credits", ()))
+            or self.by_ai([*(str(a["id"]) for a in track["artists"]), *track.get("creditIds", ())])
+        )
 
     def artist(self, name: str) -> bool:
         return recs.artist_fold(name) in self.artists
@@ -48,7 +64,7 @@ class Hidden:
         return recs.song_key(artists[0] if artists else "", title) in self.songs
 
 
-def hidden_for(conn: sqlite3.Connection, person: str) -> Hidden:
+def hidden_for(conn: sqlite3.Connection, person: str, *, ai: bool = True) -> Hidden:
     """The keys are made NOW from the stored names, never read from the `key` column (which only keeps an entry from being made twice): the way names
     are folded changes between versions (`keyrepair`), and a block must not stop matching because of that."""
     hidden = Hidden()
@@ -61,6 +77,9 @@ def hidden_for(conn: sqlite3.Connection, person: str) -> Hidden:
         else:
             hidden.artists.add(recs.artist_fold(row["artist"]))
     hidden.refs.update(refs.canonical_many(conn, by_ref).values())
+    if ai and ai_artists.switched_off(conn, person):
+        hidden.ai.update(ai_artists.marked(conn, person))
+        hidden.refs.update(ai_artists.refs_of(conn, hidden.ai))
     return hidden
 
 

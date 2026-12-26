@@ -16,7 +16,17 @@ on:
     branches: [main]
     tags: ['v*']
     # (the paths filter does not apply to a tag)
-    paths: ['server/encore_server/**', '.github/workflows/server-image.yml']
+    # The image carries the app for the browser, so what that app is built from publishes a new image too.
+    paths:
+      - 'server/encore_server/**'
+      - 'app/lib/**'
+      - 'app/web/**'
+      - 'app/assets/**'
+      - 'app/pubspec.*'
+      - 'app/build.yaml'
+      - 'tools/build_web.sh'
+      - '.github/actions/build-web/**'
+      - '.github/workflows/server-image.yml'
   # Weekly, Monday 04:17 UTC: rebuild from scratch so the newest yt-dlp (and base image and ffmpeg fixes) are inside, even when no server code changed.
   # Without `no-cache` the cached `pip install` layer would be reused and ship the old yt-dlp again. A running server only gets the new image when
   # `encore update` is run on it.
@@ -44,7 +54,8 @@ jobs:
     # and the base image, not to test the code again.
     if: github.event_name == 'push'
     runs-on: ubuntu-26.04
-    timeout-minutes: 15
+    # A guard against a hung run, as in server.yml: the suite takes 10 to 15 minutes.
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
@@ -61,14 +72,34 @@ jobs:
           mypy encore_server
           pytest
 
-  image:
-    needs: tests
-    # Runs when the tests passed, or were skipped (the weekly rebuild and a manual run); never when they failed or were cancelled.
-    if: ${{ !cancelled() && (needs.tests.result == 'success' || needs.tests.result == 'skipped') }}
+  # The app for the browser, for the image below. Every run needs it, the weekly rebuild too.
+  web:
     runs-on: ubuntu-26.04
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
+      - uses: ./.github/actions/build-web
+      - uses: actions/upload-artifact@v7
+        with:
+          name: web-app
+          path: server/encore_server/web_app/
+          if-no-files-found: error
+          retention-days: 1
+
+  image:
+    needs: [tests, web]
+    # Runs when the browser app was built and the tests passed, or were skipped (the weekly rebuild and a manual run); never when either failed or was
+    # cancelled. An image without the browser app is never published: `encore update` would take it away from a server that had it.
+    if: ${{ !cancelled() && needs.web.result == 'success' && (needs.tests.result == 'success' || needs.tests.result == 'skipped') }}
+    runs-on: ubuntu-26.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: web-app
+          path: server/encore_server/web_app
 
       - uses: docker/setup-buildx-action@v4
 

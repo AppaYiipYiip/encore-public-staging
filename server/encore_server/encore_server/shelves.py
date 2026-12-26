@@ -125,6 +125,10 @@ class Pick:
     reason: str = ""
     #: artists besides the song's own credits whose block takes it away: who it was chosen for, and whoever else the catalogue names on it
     also: tuple[str, ...] = ()
+    #: the same by catalogue number, for "No AI music"
+    also_ids: tuple[str, ...] = ()
+    #: the artist whose radio it was chosen from ("Because you play ..."): goes when every song of theirs that the person has goes
+    seed: str = ""
 
     @property
     def artist(self) -> str:
@@ -139,7 +143,13 @@ class Pick:
 
     def entry(self) -> dict[str, Any]:
         song = {"ref": self.ref} if self.ref is not None else {"track": self.track}
-        return {**song, "reason": self.reason, **({"also": list(dict.fromkeys(self.also))} if self.also else {})}
+        return {
+            **song,
+            "reason": self.reason,
+            **({"also": list(dict.fromkeys(self.also))} if self.also else {}),
+            **({"alsoIds": list(self.also_ids)} if self.also_ids else {}),
+            **({"seed": self.seed} if self.seed else {}),
+        }
 
 
 def _of_ref(ref: dict[str, Any]) -> Pick:
@@ -147,8 +157,14 @@ def _of_ref(ref: dict[str, Any]) -> Pick:
 
 
 def _of_track(track: dict[str, Any]) -> Pick:
-    shown = {k: v for k, v in track.items() if k != "credits"}
-    return Pick(tuple(a["name"] for a in track["artists"]), track["title"], track=shown, also=tuple(track.get("credits", ())))
+    shown = {k: v for k, v in track.items() if k not in ("credits", "creditIds")}
+    return Pick(
+        tuple(a["name"] for a in track["artists"]),
+        track["title"],
+        track=shown,
+        also=tuple(track.get("credits", ())),
+        also_ids=tuple(track.get("creditIds", ())),
+    )
 
 
 @dataclass
@@ -224,8 +240,7 @@ def _offerable(
         t
         for t in tracks
         if t["artists"]
-        and not hidden.song([a["name"] for a in t["artists"]], t["title"])
-        and not any(hidden.artist(name) for name in t.get("credits", ()))
+        and not hidden.track(t)
         and (explicit_ok or not (t["explicit"] or recs.known_explicit(conn, t["description"])))
     ]
     verdicts = refs.unavailable_for(conn, [t["description"] for t in kept]) if kept else []
@@ -247,7 +262,8 @@ def build(
     rng = random.Random(f"{person}:{time.strftime('%Y-%m-%d', time.gmtime(now / 1000))}")
 
     with conn_of() as conn:
-        hidden = hidden_for(conn, person)
+        # "No AI music" is applied when the shelves are read, not here: switching it off then brings back what was there
+        hidden = hidden_for(conn, person, ai=False)
         mine = taste.profile(conn, person, now, hidden)
         explicit_ok = recs.explicit_ok(conn, person)
         if mine.signal < MIN_SIGNAL:
@@ -359,7 +375,7 @@ def build(
         for track in rows:
             pick = _of_track(track)
             if pick.key not in known and pick.key not in banned:
-                out.append(replace(have[pick.key], also=pick.also) if pick.key in have else pick)
+                out.append(replace(have[pick.key], also=pick.also, also_ids=pick.also_ids) if pick.key in have else pick)
         return out
 
     def related_to(artist: taste.Artist) -> list[Pick]:
@@ -369,7 +385,7 @@ def build(
         from_shelf = [p for name in related.get(artist.key, []) for p in theirs_owned.get(recs.artist_fold(name), [])]
         # a no to the artist it was chosen for takes it away too, so that nothing still says it is because of them
         because_of = (artist.name, matched.get(artist.key, artist.name))
-        return [p.why(why, *because_of) for p in [*from_shelf, *from_radio]]
+        return [replace(p.why(why, *because_of), seed=artist.name) for p in [*from_shelf, *from_radio]]
 
     def new_by(artist: taste.Artist) -> list[Pick]:
         on_shelf = [p.why("In your library, not played yet") for p in owned.get(artist.key, [])]
@@ -483,6 +499,8 @@ def build(
         "shelves": shelves,
         "pool": [p.entry() for p in pool.picks],
         "explicit": explicit,
+        #: the person's own songs of each artist something was chosen because of
+        "seeds": {a.name: [s.ref for s in mine.songs.values() if recs.artist_fold(s.artist) == a.key] for a in seeds},
     }
     return Built(body, mine.plays, source is None or not source.failed)
 
@@ -562,9 +580,16 @@ class _View:
         explicit: Sequence[str],
         *,
         youtube: bool,
+        seeds: dict[str, list[str]] | None = None,
     ) -> None:
         self.conn = conn
         self.hidden = hidden_for(conn, person)
+        #: artists every song of whom (of the person's) "No AI music" hides: what was chosen because of them goes too
+        self.gone = {
+            name
+            for name, held in (seeds or {}).items()
+            if self.hidden.ai and held and set(refs.canonical_many(conn, held).values()) <= self.hidden.refs
+        }
         self.explicit_ok = recs.explicit_ok(conn, person)
         self.banned = set() if self.explicit_ok else set(explicit)
         stored = [e["ref"] for e in entries if "ref" in e]
@@ -577,6 +602,8 @@ class _View:
 
     def item(self, entry: dict[str, Any], seen: set[str]) -> dict[str, Any] | None:
         if any(self.hidden.artist(name) for name in entry.get("also", ())):
+            return None
+        if self.hidden.by_ai(entry.get("alsoIds", ())) or entry.get("seed") in self.gone:
             return None
         if "ref" in entry:
             ident = self.now.get(entry["ref"], entry["ref"])
@@ -630,7 +657,7 @@ def view(conn: sqlite3.Connection, person: str, body: dict[str, Any], *, youtube
         elif shelf["kind"] == "mixes":
             entries.extend(e for mix in shelf["items"] for e in mix["items"])
     seen: set[str] = set()
-    look = _View(conn, person, entries, body.get("explicit", []), youtube=youtube)
+    look = _View(conn, person, entries, body.get("explicit", []), youtube=youtube, seeds=body.get("seeds"))
 
     def songs(stored: list[dict[str, Any]]) -> list[dict[str, Any]]:
         return [item for item in (look.item(e, seen) for e in stored) if item is not None]
@@ -649,6 +676,7 @@ def view(conn: sqlite3.Connection, person: str, body: dict[str, Any], *, youtube
                 {"album": i["album"], "reason": i["reason"]}
                 for i in (shelf["items"] if youtube else [])
                 if not any(look.hidden.artist(n) for n in [*(a["name"] for a in i["album"]["artists"]), *i.get("also", ())])
+                and not look.hidden.by_ai(str(a["id"]) for a in i["album"]["artists"])
             ]
         else:
             items = songs(shelf["items"])
@@ -659,6 +687,6 @@ def view(conn: sqlite3.Connection, person: str, body: dict[str, Any], *, youtube
 
 def view_pool(conn: sqlite3.Connection, person: str, body: dict[str, Any], *, youtube: bool) -> list[dict[str, Any]]:
     stored = body.get("pool", [])
-    look = _View(conn, person, stored, body.get("explicit", []), youtube=youtube)
+    look = _View(conn, person, stored, body.get("explicit", []), youtube=youtube, seeds=body.get("seeds"))
     seen: set[str] = set()
     return [item for item in (look.item(e, seen) for e in stored) if item is not None]

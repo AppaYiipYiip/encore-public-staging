@@ -23,11 +23,16 @@ RUN mkdir encore_server && touch encore_server/__init__.py \
  && deno --version && python -c "import yt_dlp_ejs" \
  && pip uninstall -y encore-server \
  && rm -rf encore_server build ./*.egg-info
+# The app for the browser, served at /encore/play/ (web_app.py). The folder is filled before the build by tools/build_web.sh (CI does it);
+# without that it is empty and the server says it has no browser app. Before the server's code, so a change of that code does not download it again.
+COPY web_app /app/web_app
+ENV ENCORE_WEB_APP_DIR=/app/web_app
 COPY encore_server /app/encore_server
 # The installer's files travel inside the image, so what an installation runs always matches the version that was downloaded.
 COPY deploy /app/deploy
 # The server itself (its dependencies are already there): the package with its migrations.
-RUN pip install --no-cache-dir --no-deps .
+RUN pip install --no-cache-dir --no-deps . \
+ && cd / && python -c "from encore_server import ai_artists as a; assert a.listed().artists, 'the list of AI artists is not in the image'"
 
 # One unprivileged user; the data folder and the music folder are mounted in.
 # The entrypoint starts as root, makes /data writable for that user (a folder Docker created is root's), then drops to it.

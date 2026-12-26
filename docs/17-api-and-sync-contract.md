@@ -64,7 +64,7 @@ Each has one plain message, owned by the server (`server/encore_server/encore_se
 | imports | `POST imports` · `GET imports` · `GET imports/{im}` · `GET imports/{im}/entries` · `POST imports/{im}/stop` | — |
 | downloads | `POST refs/{sr}/keep` (a tap on one song asks for it to be kept first in line) · `POST keep/ask` (a Download of playlists, releases or the liked songs asks for the songs the server does not have yet: first in line behind a tap, P2-22, B-62) · `POST keep/progress` (how far the server is with many pinned playlists, releases and the liked songs in one answer, P2-22 part 1, see "Keep progress" below) · `PUT keep/watch` (which pinned downloads this device watches; answers like `keep/progress`, then the server pushes the live event `keep.progress`, P2-22 part 1b) · `POST keep/retry` (ask again for one download's failed songs: the Retry button, P2-22 part 4) | `POST downloads/prepare` (server-side transcode before the phone downloads) · `GET downloads/manifest?since=` (P2-13) |
 | the music server's reads, for a browser | `GET music/{call}` (P6-02): a browser keeps only its device key (`36` §2), so the reads it needs are asked here with the server's own music login. Only `ping`, `getOpenSubsonicExtensions`, `getScanStatus`, `getArtists`, `getArtist`, `getAlbum`, `getSong`, `getAlbumList2` (`alphabeticalByName`, `alphabeticalByArtist`, `newest`, `random`), `search3` and `getLyricsBySongId`, each with its own parameters; the server account's own stars, ratings and play counts are taken out; a refusal of the server's login is `503 server_busy`, never a 401. Somebody the music server keeps out of any music library is refused (`403`), so the account's wider view never reaches them | — |
-| recs | `GET recs/radio?seed=&page=` (song radio, feature `radio`: see "Song radio" below) · `GET recs/home` · `GET recs/pool` · `GET/POST recs/feedback` · `DELETE recs/feedback/{id}` (feature `recs`: see "Made for you" below) | — |
+| recs | `GET recs/radio?seed=&page=` (song radio, feature `radio`: see "Song radio" below) · `GET recs/home` · `GET recs/pool` · `GET/POST recs/feedback` · `DELETE recs/feedback/{id}` (feature `recs`: see "Made for you" below) · `GET ai/artists` · `PUT/DELETE ai/artists/{id}` (feature `ai-labels`: see "Reported as AI" below) | — |
 | social | — | `GET friends` · `POST friends/code` · `POST friends/accept` · `DELETE friends/{id}` · `GET activity` · `PUT me/sharing` (P4-03) |
 | jam | `POST jams` · `POST jams/join` (code) · `GET jams/current` · `POST jams/{jm}/commands` · `POST`/`PUT`/`DELETE jams/{jm}/me` (P4-02, feature `jam`: the contract is in `tasks/P4-full-feature-set.md`; **device token only**; every answer is `{jam, attached, you}`, plus `code` when one was made) · live: `jam.state`, `jam.ended`, `jam.clock` (section 4) | friends on other servers (P4-09, P4-10) |
 | people (owner) | `GET people` · `PATCH people/{id}` (lock, role) · `DELETE people/{id}` · `POST people/{id}/reset` · `POST invites` · `GET invites` · `DELETE invites/{id}` · `GET invites/check` | storage per person (counts) |
@@ -158,6 +158,31 @@ A song item is radio's `{ref}` or `{track}` with a `reason` in words ("Because y
 | `block` | "Don't play this artist". The server leaves it out as for `artist`; **the app** also greys and skips the artist's songs in the person's own lists (REQ-REC-28), from the list `GET recs/feedback` gives |
 
 It counts at once, on every read, for that person only. An artist matches a song when it is one of the song's credits as a whole name (case, accents and a leading "the" aside): every name of the song's list of artists, and everybody the catalogue names on an artist's best-known songs. A combined credit held as one name ("A & B") is not taken apart, and a song from a catalogue radio is matched by its main artist only (the catalogue's radio names no other). What was chosen **because of** that artist goes too (their new releases, "Because you play X" and its songs), also where the person's songs credit them as "A & B" and the catalogue knows them as "A"; other shelves stay, and the next pass fills them again. With suggestions switched off, `recs/home` and `recs/pool` answer `not_found` (`details.reason`: `recs_off`).
+
+### Reported as AI
+
+A server that lists the feature `ai-labels` marks artists **reported** as making music with AI. The words are always "Reported as AI" with who says so; the app never says an artist "is AI".
+
+**The key `ai`**, on every catalogue artist, album and song and every song ref the server can tie to a reported artist, in the answers of `catalogue/search`, `catalogue/artists/{id}`, `catalogue/albums/{id}`, `catalogue/genres/{id}`, `recs/radio`, `recs/home`, `recs/pool`, `refs/resolve`, `refs/lookup` and `refs/{id}`:
+
+```json
+"ai": {"source": "list", "evidence": "https://www.youtube.com/watch?v=...", "date": "2026-12-26"}
+```
+
+| `source` | Who says so | `evidence` |
+|---|---|---|
+| `list` | the list shipped with the server (`20` section 9 says what it takes to be on it; `GET ai/artists` gives its credit line, shown with it) | a song of theirs that YouTube itself marks "Made with AI" |
+| `server` | the server's owner | `null` |
+| `you` | the person | `null` |
+
+* **No report, no key.** The server never sends `false`, and a missing `ai` means only that nobody reported the artist: the app must never say or suggest that people made the music.
+* The key is on the artist, album or song object itself (in a shelf item: on its `track`, `ref` or `album`). A song or album is marked when one of its catalogue credits is.
+* It is by the catalogue's artist **number**, so a namesake is not marked.
+* **What carries no flag:** the library sync feed, `library/files`, playlists, playback state and Jams. A song ref gets one only once the server knows its catalogue artist: it needs a catalogue song number (`deezerId`), which the server's own identity pass finds, or which the app sends when it resolves a catalogue song (`song.description`, or its `deezerId`). The server then asks the catalogue about that number, in the background, and marks the song only if the catalogue's song of that number is this one: the same lead artist, title and version, and the length of the server's own file of the song within 2 s (a length a phone sends counts for nothing). A song with no number, no file on the server or no such agreement is never marked.
+
+**"No AI music"**: `PATCH me {noAiMusic: true|false}`, told by `GET me`; off until the person switches it on, and nobody else is told. While on, the reported artists' songs are left out of `recs/radio`, the shelves and mixes and `recs/pool`, at once and on every read (what was chosen because of such an artist goes too), and come back when it is off. **Nothing is taken out of search, an artist's or album's page, the person's own library or playlists, or a Jam**: they are marked, and the app folds marked search results into one line that opens with a tap.
+
+**Answers**: `PUT ai/artists/{artistId} {verdict: "ai"|"not_ai", scope?: "me"|"server", name?}` answers `{item: {artistId, name, verdict, scope, at}}`; `scope: server` is the owner's only (403). `DELETE ai/artists/{artistId}?scope=` takes it back. `GET ai/artists` answers `{items, noAiMusic, credit}`: the person's own and the server-wide ones. The person's answer beats the server's, which beats the list; a newer list never undoes a "not AI". `name` is only for showing the list back and is never matched. "Don't play this artist" (`recs/feedback` `block`) works beside this, by name, whether or not the artist is reported.
 
 ### Artist photos
 

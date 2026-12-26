@@ -1,0 +1,13 @@
+name: Build the browser app
+description: Builds the app for the browser into server/encore_server/web_app, where the server image takes it from (tools/build_web.sh).
+
+runs:
+  using: composite
+  steps:
+    - uses: subosito/flutter-action@v2
+      with:
+        flutter-version: 3.47.7
+        channel: stable
+        cache: true
+    - shell: bash
+      run: bash tools/build_web.sh
