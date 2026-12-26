@@ -745,6 +745,24 @@ class FakeEncoreServer {
       return _playlistRoute(playlistMatch.group(1)!, r);
     }
     if (path.startsWith('/encore/api/v1/catalogue/')) return _catalogue(r);
+    if (path == '/encore/api/v1/artist-photos') {
+      final since = int.tryParse(r.uri.queryParameters['since'] ?? '0') ?? 0;
+      artistPhotoCalls.add(since);
+      final entries = artistPhotos.entries.toList();
+      return _ok({
+        'items': [
+          for (final e in entries.skip(since))
+            {
+              'artistId': e.key,
+              'state': e.value == null ? 'none' : 'photo',
+              'photo': e.value,
+            }
+        ],
+        'cursor': entries.length,
+        'more': false,
+        'reset': false,
+      });
+    }
     return _error(404, 'not_found');
   }
 
@@ -773,6 +791,12 @@ class FakeEncoreServer {
 
   /// Every catalogue call the phone made, as `search`, `artists/1`, `albums/2`, `genres/152`, in order.
   final List<String> catalogueCalls = [];
+
+  /// The photo this server settled for each artist (`null`: none); `info` lists `artist-photos` once there is any.
+  final Map<String, String?> artistPhotos = {};
+
+  /// The `since` of every `GET artist-photos`, in order.
+  final List<int> artistPhotoCalls = [];
 
   /// `info` lists the `catalogue` feature (false: an older server, or one whose Host switched it off).
   bool hasCatalogue = true;
@@ -1054,6 +1078,7 @@ class FakeEncoreServer {
           if (hasKeep && hasKeepAsk) 'keep-ask',
           if (hasKeep && hasImportKept) 'import-kept',
           if (hasCatalogue) 'catalogue',
+          if (artistPhotos.isNotEmpty) 'artist-photos',
           if (hasPlaylistEdit) 'playlist-edit',
         ],
         'youtube': {'state': youtubeState, 'resumesInSec': 0},

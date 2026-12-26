@@ -13,6 +13,7 @@ from starlette.concurrency import iterate_in_threadpool
 from .. import (
     refs,
 )
+from ..artist_photos import PREFIX as PHOTO_PREFIX
 from ..auth import (
     COVER_PASS_SCOPE,
     person_may_listen,
@@ -52,6 +53,16 @@ def cover(cover_id: str, request: Request) -> Response:
         raise ApiError("unauthorized", "This picture address has expired. Ask the app for it again.")
     if size is not None and not 16 <= size <= 2000:
         raise ApiError("validation", "A picture is asked for between 16 and 2000 pixels.")
+    if cover_id.startswith(PHOTO_PREFIX):
+        # An artist's photo the server keeps itself. A lost file is no "there is no picture": it is fetched again.
+        photo = svc.artist_photos.picture(cover_id, size) if svc.artist_photos is not None else None
+        if photo is None:
+            raise ApiError("not_found", "There is no such picture.")
+        return Response(
+            content=photo[0] if request.method != "HEAD" else b"",
+            media_type=photo[1],
+            headers={"Cache-Control": "private, max-age=86400"},
+        )
     try:
         found = svc.music.cover(cover_id, size) if svc.music is not None and svc.music.configured else None
     except NoPicture:

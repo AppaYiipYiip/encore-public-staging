@@ -34,6 +34,7 @@ from . import (
 from .accounts import Accounts, Limiter
 from .album_pass import AlbumFinder, KeepAsker
 from .artist_finder import ArtistFinder, ArtistLookup
+from .artist_photos import ArtistPhotos, ArtistPhotoWorker
 from .audio_key import AudioKeys
 from .auth import (
     MusicServerUnavailable,
@@ -315,6 +316,9 @@ def create_app(
         else None
     )
 
+    artist_photos = ArtistPhotos(database, client, settings.data_dir / "artist-photos") if client.configured else None
+    artist_photo_worker = ArtistPhotoWorker(artist_photos) if artist_photos is not None else None
+
     def told(touched: dict[str, int]) -> None:
         for person, cursor in touched.items():
             hub.publish(person, {"type": "library.changed", "cursor": str(cursor)})
@@ -388,6 +392,8 @@ def create_app(
                 import_watch.start()
             jam_watch.start()
             lossless_worker.start()
+            if artist_photo_worker is not None:
+                artist_photo_worker.start()
         # The Host's sign of life in the log: uvicorn's own start and stop lines are kept out with its handshake lines, which name the caller (__main__).
         log.info("Encore server %s started (port %d)", __version__, settings.port)
         try:
@@ -401,6 +407,8 @@ def create_app(
                 return max(MIN_JOIN_S, deadline - time.monotonic())
 
             lossless_worker.ask_to_stop()  # not waited for: see stopping.py
+            if artist_photo_worker is not None:
+                artist_photo_worker.ask_to_stop()  # not waited for either
             jam_watch.stop(timeout=room())
             if import_watch is not None:
                 import_watch.stop(timeout=room())
@@ -443,6 +451,7 @@ def create_app(
         stream_key=stream_key,
         own_network=netaddr.read_own_network(),
         artist_finder=artist_finder,
+        artist_photos=artist_photos,
         catalogue=catalogue,
         lyrics=lyrics_service,
         lossless=lossless,

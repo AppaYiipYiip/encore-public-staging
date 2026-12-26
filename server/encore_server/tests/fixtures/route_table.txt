@@ -36,6 +36,7 @@ GET /encore/api/v1/refs/{ref_id}/stream-url stream_url routes.keep
 GET /encore/api/v1/covers/pass cover_pass routes.keep
 GET /encore/api/v1/covers/{cover_id}/url cover_url routes.keep
 GET /encore/api/v1/library/changes library_changes routes.library
+GET /encore/api/v1/artist-photos artist_photos routes.library
 GET /encore/api/v1/library/files library_files routes.library
 PUT /encore/api/v1/likes/{ref_id} like routes.library
 DELETE /encore/api/v1/likes/{ref_id} unlike routes.library

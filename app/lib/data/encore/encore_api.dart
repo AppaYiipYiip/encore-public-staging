@@ -462,6 +462,11 @@ class EncoreApi {
       guard(() async => await _send('GET', '/catalogue/$path',
           query: query, receiveTimeout: const Duration(seconds: 4)));
 
+  /// The artists' photos the server settled, as they changed after [since] (feature `artist-photos`).
+  Future<Result<Map<String, dynamic>>> artistPhotos(int since) =>
+      guard(() async =>
+          await _send('GET', '/artist-photos', query: {'since': since}));
+
   // ------------------------------------------------------------------ how the server keeps the songs of a download
 
   /// Asks the server to have this one song (first in line; a keep that failed starts again) and answers how it goes (docs/17 "downloads").
