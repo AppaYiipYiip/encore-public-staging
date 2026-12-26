@@ -3,8 +3,6 @@
   "updated": "2026-12-26",
   "credit": "Artists from Soul Over AI (https://github.com/xoundbyte/soul-over-ai), CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Changed by Encore: matched to Deezer artist numbers, kept only where YouTube's own label agrees, names removed.",
   "artists": [
-    {"deezerId": "485444", "evidence": "https://www.youtube.com/watch?v=_xczh-8YYfE", "date": "2026-12-26"},
-    {"deezerId": "179471667", "evidence": "https://www.youtube.com/watch?v=qG1Ok3AVfxo", "date": "2026-12-26"},
     {"deezerId": "288840931", "evidence": "https://www.youtube.com/watch?v=INqUbWtUhSU", "date": "2026-12-26"},
     {"deezerId": "297611241", "evidence": "https://www.youtube.com/watch?v=PPclSaHK5Zo", "date": "2026-12-26"},
     {"deezerId": "321333001", "evidence": "https://www.youtube.com/watch?v=nORWoV8ldsE", "date": "2026-12-26"},

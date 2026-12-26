@@ -333,6 +333,9 @@ def test_the_shipped_list_holds_numbers_links_and_dates_and_nothing_else() -> No
     for one in data["artists"]:
         assert set(one) == {"deezerId", "evidence", "date"}, "no names"
         assert re.fullmatch(r"[0-9]{1,15}", one["deezerId"])
+        assert int(one["deezerId"]) >= 270_000_000, (
+            "an older page may be an older act's (docs/20 section 9): a person looks first"
+        )
         assert re.fullmatch(r"https://www\.youtube\.com/watch\?v=[A-Za-z0-9_-]{11}", one["evidence"])
         assert re.fullmatch(r"\d{4}-\d\d-\d\d", one["date"]) and one["date"] <= day(0)
     assert len(ai_artists.load(ai_artists.LIST_FILE).artists) == len(ids)

@@ -269,9 +269,9 @@ class SongArtistWorker:
                 return False
             try:
                 artist = self._catalogue.pass_song_artist(song, budget=budget, wait_s=20.0) if song.isdigit() else None
-            except (NotInCatalogue, BudgetSpent):
+            except NotInCatalogue:
                 artist = None
-            except LookupUnavailable:
+            except (LookupUnavailable, BudgetSpent):
                 return False  # not an answer: asked again later
             with self._db.tx() as conn:
                 # '' is an answer too: the catalogue does not know the song, and it is not asked about again
