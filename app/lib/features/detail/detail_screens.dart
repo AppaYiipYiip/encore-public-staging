@@ -13,6 +13,7 @@ import '../../core/perf.dart';
 import '../../data/db/app_database.dart';
 import '../../data/encore/encore_models.dart' show EncoreUnavailable;
 import '../../data/repos/downloads_repository.dart';
+import '../../data/sync/playlist_mutations.dart';
 import '../../design/tokens.dart';
 import '../../domain/album_names.dart';
 import '../../domain/artwork_color.dart';
@@ -171,9 +172,9 @@ class _TrackList extends ConsumerStatefulWidget {
 class _TrackListState extends ConsumerState<_TrackList> {
   final Set<int> _selected = {};
 
-  /// Entry ids captured when each row was selected, so a later rewrite of the
+  /// Identity captured when each row was selected, so a later rewrite of the
   /// list still removes the songs the person picked.
-  final Map<int, String> _selectedEntryIds = {};
+  final Map<int, PlaylistSelection> _selectedRows = {};
   bool _working = false;
 
   // The selection is by place in the list: when the list changes under it (a sync, another device), a place may hold another song, so nothing
@@ -184,7 +185,7 @@ class _TrackListState extends ConsumerState<_TrackList> {
     if (!listEquals([for (final t in old.tracks) t.id],
         [for (final t in widget.tracks) t.id])) {
       _selected.clear();
-      _selectedEntryIds.clear();
+      _selectedRows.clear();
     }
   }
 
@@ -197,11 +198,20 @@ class _TrackListState extends ConsumerState<_TrackList> {
     setState(() {
       if (!_selected.add(index)) {
         _selected.remove(index);
-        _selectedEntryIds.remove(index);
+        _selectedRows.remove(index);
       } else {
         final ids = widget.entryIds;
         final id = ids != null && index < ids.length ? ids[index] : null;
-        if (id != null) _selectedEntryIds[index] = id;
+        final trackId = widget.tracks[index].id;
+        var occurrence = 0;
+        for (var j = 0; j < index; j++) {
+          if (widget.tracks[j].id == trackId) occurrence++;
+        }
+        _selectedRows[index] = (
+          entryId: id,
+          trackId: trackId,
+          occurrence: occurrence,
+        );
       }
     });
   }
@@ -210,7 +220,7 @@ class _TrackListState extends ConsumerState<_TrackList> {
     if (mounted) {
       setState(() {
         _selected.clear();
-        _selectedEntryIds.clear();
+        _selectedRows.clear();
       });
     }
   }
@@ -280,31 +290,16 @@ class _TrackListState extends ConsumerState<_TrackList> {
     final playlist = widget.editablePlaylist;
     final positions = widget.positions;
     if (_working || playlist == null || positions == null) return;
-    final selected = _selected.toList();
-    final capturedIds = [
-      for (final i in selected)
-        if (_selectedEntryIds[i] != null) _selectedEntryIds[i]!,
+    final selected = [
+      for (final i in _selected)
+        if (_selectedRows[i] != null) _selectedRows[i]!,
     ];
-    final selectedPositions = selected
-      ..sort((a, b) => positions[b].compareTo(positions[a]));
     setState(() => _working = true);
     try {
       final session = await ref.read(sessionProvider.future);
       if (session == null) return;
-      var removed = 0;
-      if (capturedIds.length == selected.length) {
-        for (final entryId in capturedIds) {
-          if (await session.playlists.removeByEntryId(playlist.id, entryId)) {
-            removed++;
-          }
-        }
-      } else {
-        for (final i in selectedPositions) {
-          if (await session.playlists.removeAt(playlist.id, positions[i])) {
-            removed++;
-          }
-        }
-      }
+      final removed =
+          await session.playlists.removeSelected(playlist.id, selected);
       if (mounted) {
         ScaffoldMessenger.of(context)
           ..hideCurrentSnackBar()

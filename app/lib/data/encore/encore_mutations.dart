@@ -198,6 +198,26 @@ class EncorePlaylistEditor implements PlaylistEditor {
   }
 
   @override
+  Future<int> removeSelected(
+    String playlistId,
+    List<PlaylistSelection> selected,
+  ) async {
+    if (selected.isEmpty) return 0;
+    if (!await _editable(playlistId)) return 0;
+    final positions = await currentPositionsOfSelection(
+      _db,
+      serverId: serverId,
+      playlistId: playlistId,
+      selected: selected,
+    );
+    var removed = 0;
+    for (final position in positions) {
+      if (await removeAt(playlistId, position)) removed++;
+    }
+    return removed;
+  }
+
+  @override
   Future<bool> rename(String playlistId, String name) async {
     final title = name.trim();
     if (title.isEmpty || !await _editable(playlistId)) return false;

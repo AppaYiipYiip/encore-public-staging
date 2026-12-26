@@ -2,10 +2,73 @@ import 'dart:convert';
 
 import 'package:drift/drift.dart';
 
+import '../../core/client_id.dart';
 import '../../core/clock.dart';
 import '../db/app_database.dart';
 import 'fingerprint.dart';
 import 'outbox.dart';
+
+/// One song the person picked, named so a later rewrite of the playlist
+/// cannot point at a different row. [entryId] when the row had one;
+/// otherwise [occurrence] is how many copies of [trackId] sat above it.
+typedef PlaylistSelection = ({
+  String? entryId,
+  String trackId,
+  int occurrence,
+});
+
+/// Positions, in the playlist as it is now, of the rows [selected] named.
+/// A row whose identity is gone is left out. Drawn list indexes are not used.
+Future<List<int>> currentPositionsOfSelection(
+  AppDatabase db, {
+  required int serverId,
+  required String playlistId,
+  required List<PlaylistSelection> selected,
+}) async {
+  final e = db.playlistEntries;
+  final t = db.tracks;
+  final joined = await (db.select(e).join([
+    innerJoin(
+      t,
+      t.serverId.equalsExp(e.serverId) & t.id.equalsExp(e.trackId),
+    ),
+  ])
+        ..where(e.serverId.equals(serverId) &
+            e.playlistId.equals(playlistId) &
+            t.deletedAtMs.isNull())
+        ..orderBy([OrderingTerm.asc(e.position)]))
+      .get();
+  final rows = [for (final r in joined) r.readTable(e)];
+  final positions = <int>[];
+  final taken = <int>{};
+  for (final item in selected) {
+    PlaylistEntryRow? match;
+    final id = item.entryId;
+    if (id != null) {
+      for (final row in rows) {
+        if (row.entryId == id) {
+          match = row;
+          break;
+        }
+      }
+    } else {
+      var seen = 0;
+      for (final row in rows) {
+        if (row.trackId != item.trackId) continue;
+        if (seen == item.occurrence) {
+          match = row;
+          break;
+        }
+        seen++;
+      }
+    }
+    if (match != null && taken.add(match.position)) {
+      positions.add(match.position);
+    }
+  }
+  positions.sort((a, b) => b.compareTo(a));
+  return positions;
+}
 
 /// What a screen may ask of playlist editing, whichever kind of server it is talking to.
 abstract interface class PlaylistEditor {
@@ -21,6 +84,13 @@ abstract interface class PlaylistEditor {
   /// Removes the entry whose id is [entryId]. `false` (nothing changed) when
   /// that entry is already gone, or the playlist cannot be edited.
   Future<bool> removeByEntryId(String playlistId, String entryId);
+
+  /// Removes each selected row by the identity captured when it was picked.
+  /// Returns how many rows were taken out. A missing identity is skipped.
+  Future<int> removeSelected(
+    String playlistId,
+    List<PlaylistSelection> selected,
+  );
 
   Future<bool> rename(String playlistId, String name);
 
@@ -103,6 +173,7 @@ class PlaylistMutations implements PlaylistEditor {
                 playlistId: id,
                 position: i,
                 trackId: trackIds[i],
+                entryId: Value(newClientId('pe')),
               ),
           ]);
         });
@@ -139,6 +210,7 @@ class PlaylistMutations implements PlaylistEditor {
               playlistId: playlistId,
               position: maxPos + 1 + i,
               trackId: trackIds[i],
+              entryId: Value(newClientId('pe')),
             ),
         ]);
       });
@@ -216,6 +288,26 @@ class PlaylistMutations implements PlaylistEditor {
         .getSingleOrNull();
     if (entry == null) return false;
     return removeAt(playlistId, entry.position);
+  }
+
+  @override
+  Future<int> removeSelected(
+    String playlistId,
+    List<PlaylistSelection> selected,
+  ) async {
+    if (selected.isEmpty) return 0;
+    if (await _editable(playlistId) == null) return 0;
+    final positions = await currentPositionsOfSelection(
+      _db,
+      serverId: serverId,
+      playlistId: playlistId,
+      selected: selected,
+    );
+    var removed = 0;
+    for (final position in positions) {
+      if (await removeAt(playlistId, position)) removed++;
+    }
+    return removed;
   }
 
   // ------------------------------------------------------------------ rename

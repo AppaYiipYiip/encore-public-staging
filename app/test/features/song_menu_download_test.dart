@@ -7,7 +7,6 @@ import 'package:encore/data/db/app_database.dart';
 import 'package:encore/data/downloads/download_manager.dart';
 import 'package:encore/data/repos/downloads_repository.dart';
 import 'package:encore/domain/audio_quality.dart';
-import 'package:encore/features/common/widgets.dart';
 import 'package:encore/features/downloads/download_notifications_prompt.dart';
 import 'package:encore/features/downloads/download_providers.dart';
 import 'package:flutter/material.dart';
@@ -20,8 +19,8 @@ import '../support/fake_disk_space.dart';
 import '../support/fake_download_transport.dart';
 import '../support/test_app.dart';
 
-/// D-26 and D-32 (F31, F49): a long press on a song row opens the song's menu, and the menu can download that one song, or take it off the
-/// phone again, without touching the playlist or album it is in.
+/// D-26 and D-32 (F31, F49): More options on a song row opens the song's menu, and the menu can download that one song, or take it off the
+/// phone again, without touching the playlist or album it is in. On an album, long-press starts selection.
 void main() {
   setUpAll(loadAppFonts);
   setUp(() =>
@@ -64,8 +63,9 @@ void main() {
             updatedAtMs: 0,
           ));
 
-  Future<void> longPressFirstSong(WidgetTester tester) async {
-    await tester.longPress(find.byType(TrackTile).first);
+  /// The first song's three-dot menu (index 0 is the page header's).
+  Future<void> openFirstSongMenu(WidgetTester tester) async {
+    await tester.tap(find.byTooltip('More options').at(1));
     await settle(tester);
   }
 
@@ -95,11 +95,11 @@ void main() {
     return manager;
   }
 
-  testWidgets('a long press on a song row opens the song menu', (tester) async {
+  testWidgets('More options on a song row opens the song menu', (tester) async {
     final app = await pumpApp(tester, size: const Size(390, 1400));
     await open(tester, '/home/album/al1');
 
-    await longPressFirstSong(tester);
+    await openFirstSongMenu(tester);
 
     expect(find.text('Add to playlist'), findsOneWidget);
     expect(find.text('Add to Liked Songs'), findsOneWidget);
@@ -110,7 +110,7 @@ void main() {
       (tester) async {
     final app = await pumpApp(tester, size: const Size(390, 1400));
     await open(tester, '/home/album/al1');
-    await longPressFirstSong(tester);
+    await openFirstSongMenu(tester);
 
     expect(find.text('Remove download'), findsNothing);
     await tester.tap(find.text('Download'));
@@ -131,7 +131,7 @@ void main() {
         size: const Size(390, 1400),
         overrides: [localNotificationsProvider.overrideWithValue(phone)]);
     await open(tester, '/home/album/al1');
-    await longPressFirstSong(tester);
+    await openFirstSongMenu(tester);
 
     await tester.tap(find.text('Download'));
     await settle(tester);
@@ -150,7 +150,7 @@ void main() {
     expect(find.text(DownloadNotificationsPage.title), findsNothing);
 
     // The next Download, from another song's menu: the download goes ahead and nothing is asked.
-    await tester.longPress(find.byType(TrackTile).at(1));
+    await tester.tap(find.byTooltip('More options').at(2));
     await settle(tester);
     await tester.tap(find.text('Download'));
     await settle(tester);
@@ -166,7 +166,7 @@ void main() {
     final app = await pumpApp(tester, size: const Size(390, 1400));
     await pin(app.db, app.serverId, 'track', 'al1-t1');
     await open(tester, '/home/album/al1');
-    await longPressFirstSong(tester);
+    await openFirstSongMenu(tester);
 
     expect(find.text('Download'), findsNothing,
         reason: 'the pin is there and nothing failed');
@@ -185,7 +185,7 @@ void main() {
     await pin(
         app.db, app.serverId, 'playlist', 'pl2'); // Late night: al1-t1 ...
     await open(tester, '/home/album/al1');
-    await longPressFirstSong(tester);
+    await openFirstSongMenu(tester);
 
     expect(find.text('Remove download'), findsNothing);
     expect(find.text('Downloaded'), findsNothing, reason: 'no file yet');
@@ -203,7 +203,7 @@ void main() {
     await pin(app.db, app.serverId, 'track', 'al1-t1');
     await downloadRow(app.db, app.serverId, 'al1-t1', state: 3);
     await open(tester, '/home/album/al1');
-    await longPressFirstSong(tester);
+    await openFirstSongMenu(tester);
 
     expect(find.text('Download'), findsOneWidget);
     await tester.tap(find.text('Download'));
@@ -223,7 +223,7 @@ void main() {
     await downloadRow(app.db, app.serverId, 'al1-t1',
         state: 1, localPath: '/x/al1-t1.opus');
     await open(tester, '/home/album/al1');
-    await longPressFirstSong(tester);
+    await openFirstSongMenu(tester);
 
     expect(find.text('Remove download'), findsOneWidget);
     expect(find.text('Download'), findsNothing);
@@ -238,7 +238,7 @@ void main() {
     await downloadRow(app.db, app.serverId, 'al1-t1',
         state: 3, localPath: '/x/al1-t1.opus');
     await open(tester, '/home/album/al1');
-    await longPressFirstSong(tester);
+    await openFirstSongMenu(tester);
 
     expect(find.text('Remove download'), findsOneWidget);
     expect(find.text('Download'), findsNothing);
@@ -252,7 +252,7 @@ void main() {
     await pin(app.db, app.serverId, 'track', 'al1-t1');
     await downloadRow(app.db, app.serverId, 'al1-t1', state: 3);
     await open(tester, '/home/album/al1');
-    await longPressFirstSong(tester);
+    await openFirstSongMenu(tester);
 
     expect(find.text('Remove download'), findsNothing,
         reason: 'no file of the song is on the phone');
@@ -269,7 +269,7 @@ void main() {
     await pin(app.db, app.serverId, 'track', 'al1-t1');
     await downloadRow(app.db, app.serverId, 'al1-t1', state: 0);
     await open(tester, '/home/album/al1');
-    await longPressFirstSong(tester);
+    await openFirstSongMenu(tester);
 
     expect(find.text('Remove download'), findsOneWidget);
     await tester.tap(find.text('Remove download'));
@@ -289,7 +289,7 @@ void main() {
     await pin(app.db, app.serverId, 'track', 'al1-t1');
     await downloadRow(app.db, app.serverId, 'al1-t1', state: 1);
     await open(tester, '/home/album/al1');
-    await longPressFirstSong(tester);
+    await openFirstSongMenu(tester);
 
     expect(find.text('Remove download'), findsOneWidget);
     await tester.tap(find.text('Remove download'));
@@ -313,7 +313,7 @@ void main() {
         ));
     await downloadRow(app.db, app.serverId, 'al1-t1', state: 3);
     await open(tester, '/home/album/al1');
-    await longPressFirstSong(tester);
+    await openFirstSongMenu(tester);
 
     expect(find.text('Remove download'), findsOneWidget);
     expect(find.text('Download'), findsNothing);
@@ -327,7 +327,7 @@ void main() {
     await pin(app.db, app.serverId, 'track', 'al1-t1');
     await pin(app.db, app.serverId, 'playlist', 'pl2'); // still wants it
     await open(tester, '/home/album/al1');
-    await longPressFirstSong(tester);
+    await openFirstSongMenu(tester);
 
     await tester.tap(find.text('Remove download'));
     await settle(tester);
@@ -348,7 +348,7 @@ void main() {
     await pin(app.db, app.serverId, 'track', 'al1-t1');
     await onPhone(app.db, app.serverId, 'al1-t1');
     await open(tester, '/home/album/al1');
-    await longPressFirstSong(tester);
+    await openFirstSongMenu(tester);
 
     expect(find.text('Download'), findsNothing);
     await tester.tap(find.text('Remove download'));
@@ -368,7 +368,7 @@ void main() {
         app.db, app.serverId, 'playlist', 'pl2'); // Late night: al1-t1 ...
     await onPhone(app.db, app.serverId, 'al1-t1');
     await open(tester, '/home/album/al1');
-    await longPressFirstSong(tester);
+    await openFirstSongMenu(tester);
 
     await tester.tap(find.text('Remove download'));
     await settle(tester);
@@ -390,7 +390,7 @@ void main() {
         app.db, app.serverId, 'playlist', 'pl2'); // Late night: al1-t1 ...
     await onPhone(app.db, app.serverId, 'al1-t1');
     await open(tester, '/home/album/al1');
-    await longPressFirstSong(tester);
+    await openFirstSongMenu(tester);
 
     expect(find.text('Downloaded'), findsOneWidget);
     expect(find.textContaining('with its playlist or album'), findsOneWidget);
