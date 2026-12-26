@@ -137,6 +137,9 @@ class ServerSession {
     CredentialStore? credentialStore,
     String? appVersion,
 
+    /// A browser (docs/36 section 2): the session is made of the device key alone ([password] is empty and never sent).
+    bool tokenOnly = false,
+
     /// Whether an address must prove it is this server before anything is sent to it (docs/11 ADR-R40). On in the app; the tests that
     /// are not about it switch it off.
     bool verifyAddresses = true,
@@ -238,11 +241,21 @@ class ServerSession {
       },
     );
 
-    final client = OpenSubsonicClient(
-      dio: http,
-      baseUrl: () => endpoints.currentUrl,
-      credentials: credentials,
-    );
+    // Filled in below, once there is a device sign-in to read and someone to tell.
+    EncoreDevice? device;
+    void Function() keyRefused = () {};
+    final client = tokenOnly
+        ? OpenSubsonicClient.asDevice(
+            dio: http,
+            baseUrl: () => endpoints.currentUrl,
+            deviceKey: () async => device?.savedToken(),
+            onRefused: () => keyRefused(),
+          )
+        : OpenSubsonicClient(
+            dio: http,
+            baseUrl: () => endpoints.currentUrl,
+            credentials: credentials,
+          );
     final playHistory = PlayHistoryClient(
       dio: http,
       baseUrl: () => endpoints.currentUrl,
@@ -303,7 +316,6 @@ class ServerSession {
 
     // The live channel: the server tells this phone when something changed, so another phone's edit shows within a second or two.
     EncoreLive? live;
-    EncoreDevice? device;
     // A device the server ended (revoked, or its person locked) is never replaced by the app itself: one prompt to sign in again.
     final ended = ValueNotifier<int>(0);
     var endedTold = false;
@@ -314,6 +326,7 @@ class ServerSession {
       unawaited(live?.stop());
     }
 
+    keyRefused = noteEnded;
     if (encoreMode && credentialStore != null) {
       final phone = EncoreDevice(
         api: encore,
@@ -322,10 +335,13 @@ class ServerSession {
         username: server.username,
         password: password,
         appVersion: appVersion,
+        tokenOnly: tokenOnly,
       );
       device = phone;
       encore
-        ..deviceAuth = (() => features.contains('device-auth'))
+        ..deviceOnly = tokenOnly
+        // A browser makes no call with a login, also before the server's words are read.
+        ..deviceAuth = (() => tokenOnly || features.contains('device-auth'))
         ..deviceToken = phone.token
         ..savedDeviceToken = phone.savedToken
         ..deviceRefused = ((token) => phone.forget(refused: token))
@@ -335,7 +351,7 @@ class ServerSession {
         baseUrl: () => endpoints.currentUrl,
         deviceToken: phone.token,
         tokenRefused: (reason, token) async {
-          if (reason == 'device-revoked') {
+          if (reason == 'device-revoked' || tokenOnly) {
             noteEnded();
             return;
           }
@@ -416,6 +432,9 @@ class ServerSession {
         return (await query.getSingle()).read(count) ?? 0;
       },
     );
+
+    // A browser's profile is made an Encore one as it signs in; one that is not (made by an older build) signs in again.
+    if (tokenOnly && !encoreMode) noteEnded();
 
     return ServerSession._(
       server: server,

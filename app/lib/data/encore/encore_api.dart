@@ -47,6 +47,10 @@ class EncoreApi {
   /// it only when there is one. It is never a reason to sign in - a call must not make a new device.
   Future<String?> Function()? savedDeviceToken;
 
+  /// A browser (docs/36 section 2): the key is all it has, so ANY refusal of it (ended, expired, unknown) is signed out. It never signs in
+  /// by itself.
+  bool deviceOnly = false;
+
   /// The server ended this device's key (signed out elsewhere, or its person was locked): the session is over until the
   /// person signs in again. Nothing is forgotten here: a new device must never be made by the app itself.
   Future<void> Function()? deviceRevoked;
@@ -141,7 +145,8 @@ class EncoreApi {
     } on DioException catch (e) {
       if (device != null) {
         final reason = _refusalReason(e);
-        if (reason == 'device-revoked') {
+        if (reason == 'device-revoked' ||
+            (deviceOnly && reason != null && reason.startsWith('device-'))) {
           // Ended from another device (or locked): ask the person to sign in again, and never try the password by ourselves.
           await _tellRevoked();
           throw _failure(e);
@@ -318,7 +323,7 @@ class EncoreApi {
             final code = readString(error?['code']);
             if (code == 'unauthorized') {
               final reason = readString(readMap(error?['details'])?['reason']);
-              if (reason == 'device-revoked') {
+              if (reason == 'device-revoked' || deviceOnly) {
                 await _tellRevoked();
                 throw _failure(e);
               }

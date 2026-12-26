@@ -13,6 +13,12 @@ abstract interface class CredentialStore {
   Future<void> deleteSecret(String key);
 }
 
+/// Sign-ins that live only as long as this tab (a browser, docs/36 section 2), read at once: the router asks while it decides where to go.
+abstract interface class TabSignIn {
+  /// Whether this tab holds a device key for [serverId]; for any server when null.
+  bool has(int? serverId);
+}
+
 /// Android Keystore / iOS Keychain backed store.
 class SecureCredentialStore implements CredentialStore {
   SecureCredentialStore([FlutterSecureStorage? storage])

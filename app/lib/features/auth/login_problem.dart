@@ -1,4 +1,3 @@
-import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -211,7 +210,8 @@ class _SignInAgainScreenState extends ConsumerState<SignInAgainScreen> {
           // A device key the server ended is dropped with the password just accepted: the next session makes a new one,
           // and until then nothing signs in by itself. A key that was not ended is kept: a changed password does not end it,
           // and dropping it would leave a second, forgotten device in the person's list.
-          if (ref.read(loginProblemProvider).signedOut) {
+          if (!ref.read(tokenOnlyProvider) &&
+              ref.read(loginProblemProvider).signedOut) {
             await ref
                 .read(credentialStoreProvider)
                 .deleteSecret(EncoreDevice.secretKey(server.id));
@@ -219,7 +219,8 @@ class _SignInAgainScreenState extends ConsumerState<SignInAgainScreen> {
           // A new session with the new password; the old data is untouched and syncs again at once.
           ref.invalidate(sessionProvider);
           ref.read(loginProblemProvider.notifier).accepted();
-          if (mounted) context.pop();
+          // In a browser the page stands alone (the router put it there), so there is nothing to go back to.
+          if (mounted) context.canPop() ? context.pop() : context.go('/home');
       }
     } on Object catch (error) {
       // One plain sentence, never the exception; the password typed stays in
@@ -251,9 +252,9 @@ class _SignInAgainScreenState extends ConsumerState<SignInAgainScreen> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Text(
-                signedOut && kIsWeb
+                ref.watch(tokenOnlyProvider)
                     ? 'Enter your password to use ${server?.name ?? 'your server'} here. A browser is signed out when its tab is '
-                        'closed, and after a week.'
+                        'closed, and after a while.'
                     : signedOut
                         ? 'This phone was signed out of ${server?.name ?? 'your server'}. '
                             'It was ended from another device, or by whoever runs the server.'
@@ -265,7 +266,7 @@ class _SignInAgainScreenState extends ConsumerState<SignInAgainScreen> {
               ),
               const SizedBox(height: Space.sm),
               Text(
-                kIsWeb
+                ref.watch(tokenOnlyProvider)
                     ? 'Your music, playlists and the song you were listening to stay as they are.'
                     : '${signedOut ? 'Enter your password to use it here again. ' : ''}'
                         'Your music, playlists, downloads and the song you were listening to stay as they are.',

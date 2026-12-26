@@ -1,12 +1,13 @@
 import 'dart:async';
 
-import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../core/logger.dart';
 import '../core/perf_overlay.dart';
+import '../data/encore/encore_device.dart';
 import '../design/scroll_behavior.dart';
 import '../design/theme.dart';
 import '../design/tokens.dart';
@@ -312,6 +313,24 @@ class _SessionLifecycleState extends ConsumerState<_SessionLifecycle>
 
   void _onDeviceEnded() {
     ref.read(loginProblemProvider.notifier).signedOutByServer();
+    if (ref.read(tokenOnlyProvider)) unawaited(_lockTab());
+  }
+
+  /// A browser whose key is refused is signed out (docs/36 section 2): the music stops, the key goes, and the router shows only the
+  /// sign-in page. The library stays in the browser's storage for the person's next sign-in.
+  Future<void> _lockTab() async {
+    final server = ref.read(activeServerProvider).value;
+    if (server == null) return;
+    try {
+      await ref.read(playbackFacadeProvider).stopAndClear();
+    } on Object catch (error) {
+      Log.warn('auth', 'the music did not stop as the session ended', error);
+    }
+    await ref
+        .read(credentialStoreProvider)
+        .deleteSecret(EncoreDevice.secretKey(server.id));
+    ref.read(tabSignInEpochProvider.notifier).changed();
+    ref.invalidate(sessionProvider);
   }
 
   @override
@@ -319,18 +338,11 @@ class _SessionLifecycleState extends ConsumerState<_SessionLifecycle>
     ref.listen(sessionProvider, (_, next) {
       final session = next.value;
       if (session != null) unawaited(_attach(session));
-      // A browser forgets the sign-in when its tab closes (docs/36 section 2): the library is still there, the password is asked again.
-      if (kIsWeb &&
-          session == null &&
-          next.hasValue &&
-          !next.isLoading &&
-          ref.read(activeServerProvider).value != null) {
-        WidgetsBinding.instance.addPostFrameCallback((_) => _onDeviceEnded());
-      }
     });
     // Something the person did was refused because the login stopped working: the prompt opens (P2-18).
     ref.listen(loginProblemProvider.select((s) => s.prompts), (previous, next) {
-      if (next > (previous ?? 0)) {
+      // In a browser the router holds the sign-in page up by itself (nothing lies under it).
+      if (next > (previous ?? 0) && !ref.read(tokenOnlyProvider)) {
         unawaited(ref.read(routerProvider).push('/sign-in-again'));
       }
     });

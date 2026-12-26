@@ -2,36 +2,63 @@ import 'package:web/web.dart' as web;
 
 import 'credential_store.dart';
 
-/// The browser's answer (docs/36 section 2, decided for the admin pages and this player alike): the sign-in lives for the life of the tab,
-/// in `sessionStorage`. A reload keeps it; a closed tab forgets it. A browser has no Keystore, and `crypto.subtle` is missing on a plain
-/// `http://` address, so an encrypting store would only look safer: the page's policy lets no script but the app's own run here.
+/// The browser's answer (docs/36 section 2, decided for the admin pages and this player alike): the tab keeps its **device key** in
+/// `sessionStorage` and no password, anywhere. A reload keeps the key; a closed tab forgets it (a browser's "reopen closed tab" may bring
+/// it back, within the server's limits of 12 hours unused and 7 days in all).
 CredentialStore platformCredentialStore() => _TabCredentialStore();
 
+/// Which profiles this tab holds a key for, read at once for the router.
+TabSignIn? platformTabSignIn() => _TabKeys();
+
+const _prefix = 'encore.secret.';
+const _deviceKeys = '${_prefix}encore.device.';
+
+class _TabKeys implements TabSignIn {
+  @override
+  bool has(int? serverId) {
+    final storage = web.window.sessionStorage;
+    if (serverId != null) {
+      return storage.getItem('$_deviceKeys$serverId') != null;
+    }
+    for (var i = 0; i < storage.length; i++) {
+      if (storage.key(i)?.startsWith(_deviceKeys) ?? false) return true;
+    }
+    return false;
+  }
+}
+
 class _TabCredentialStore implements CredentialStore {
-  String _key(int serverId) => 'encore.server.$serverId.password';
-  String _secretKey(String key) => 'encore.secret.$key';
+  _TabCredentialStore() {
+    // A build before this one kept the password in the tab: it goes the first time this one runs.
+    final storage = web.window.sessionStorage;
+    final old = [
+      for (var i = 0; i < storage.length; i++)
+        if (storage.key(i) case final key?)
+          if (key.startsWith('encore.server.') && key.endsWith('.password'))
+            key,
+    ];
+    old.forEach(storage.removeItem);
+  }
+
+  // A browser keeps no password: there is nothing to read, and nothing is written.
+  @override
+  Future<String?> readPassword(int serverId) async => null;
 
   @override
-  Future<String?> readPassword(int serverId) async =>
-      web.window.sessionStorage.getItem(_key(serverId));
+  Future<void> writePassword(int serverId, String password) async {}
 
   @override
-  Future<void> writePassword(int serverId, String password) async =>
-      web.window.sessionStorage.setItem(_key(serverId), password);
-
-  @override
-  Future<void> deletePassword(int serverId) async =>
-      web.window.sessionStorage.removeItem(_key(serverId));
+  Future<void> deletePassword(int serverId) async {}
 
   @override
   Future<String?> readSecret(String key) async =>
-      web.window.sessionStorage.getItem(_secretKey(key));
+      web.window.sessionStorage.getItem('$_prefix$key');
 
   @override
   Future<void> writeSecret(String key, String value) async =>
-      web.window.sessionStorage.setItem(_secretKey(key), value);
+      web.window.sessionStorage.setItem('$_prefix$key', value);
 
   @override
   Future<void> deleteSecret(String key) async =>
-      web.window.sessionStorage.removeItem(_secretKey(key));
+      web.window.sessionStorage.removeItem('$_prefix$key');
 }

@@ -86,6 +86,7 @@ from .routes import library as library_routes
 from .routes import live as live_routes
 from .routes import lyrics as lyrics_routes
 from .routes import media as media_routes
+from .routes import music as music_routes
 from .routes import people as people_routes
 from .routes import playback as playback_routes
 from .routes import playlists as playlists_routes
@@ -485,6 +486,7 @@ def create_app(
         playback_routes,
         jam_routes,
         catalogue_routes,
+        music_routes,
         recs_routes,
         admin_site_routes,
         admin_addons_routes,

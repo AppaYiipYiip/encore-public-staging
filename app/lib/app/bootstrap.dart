@@ -78,6 +78,7 @@ Future<void> bootstrap() async {
         initialSettingsProvider.overrideWithValue(settings),
         databaseProvider.overrideWithValue(db),
         credentialStoreProvider.overrideWithValue(platformCredentialStore()),
+        tabSignInProvider.overrideWithValue(platformTabSignIn()),
         audioBackendProvider.overrideWithValue(backend),
         audioHandlerProvider.overrideWithValue(handler),
         jamForegroundProvider.overrideWithValue((held) {
