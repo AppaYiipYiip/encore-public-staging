@@ -191,9 +191,9 @@ class Meter:
         thread = self._thread
         return thread is not None and thread.is_alive()
 
-    def refresh_if_old(self) -> None:
+    def refresh_if_old(self, older_than_ms: int = _STALE_MS) -> None:
         with self._lock:
-            if self.counting() or (self._last is not None and now_ms() - self._last["countedAt"] < _STALE_MS):
+            if self.counting() or (self._last is not None and now_ms() - self._last["countedAt"] < older_than_ms):
                 return
             self._thread = threading.Thread(target=self._count, name="storage-count", daemon=True)
             self._thread.start()

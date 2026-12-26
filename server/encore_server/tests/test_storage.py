@@ -9,15 +9,16 @@ from types import SimpleNamespace
 import pytest
 from fastapi.testclient import TestClient
 
-from encore_server import storage
+from encore_server import refs, storage
 from encore_server.api import create_app
 from encore_server.config import Settings
 from encore_server.db import Database
+from encore_server.host_settings import HostSettings
 from encore_server.keeper.keeper import GIVE_UP, STORAGE_FULL, KeepSettings
 from encore_server.lossless.deliver import LibraryProblem, add_to_library
 from encore_server.routes.admin_storage import _try_again
 from encore_server.scheduler import Retry, Scheduler
-from encore_server.storage import Limits
+from encore_server.storage import LIMIT_KEY, Limits
 from tests.conftest import FakeVerifier
 from tests.test_admin_site import PROXY, STRANGER, V1, bearer, sign_in
 from tests.test_keeper import Rig
@@ -115,6 +116,29 @@ def test_a_higher_quality_file_is_not_written_when_there_is_no_room(tmp_path: Pa
             tmp_path / "download.flac", ref, music_dir=music, kept_root=music / "Encore", check=lambda _: None, room=full
         )
     assert list(music.rglob("*")) == []
+
+
+def test_home_warns_by_itself_and_a_raised_limit_is_no_longer_full(rig: TestClient) -> None:
+    owner = sign_in(rig)
+    services = rig.app.state.services  # type: ignore[attr-defined]
+    HostSettings(services.db).put(LIMIT_KEY, "0.00000001", "test")  # no Storage page was opened: nothing is counted yet
+
+    def needs() -> list[str]:
+        return [n["id"] for n in rig.get(f"{V1}/admin/health", headers=bearer(owner)).json()["needsYou"]]
+
+    needs()
+    services.storage.wait()
+    assert "storage" in needs()
+
+    scheduler = Scheduler(services.db, {"keep": lambda _: None})
+    services.scheduler = scheduler
+    with services.db.tx() as conn:
+        ref = refs.resolve(conn, {"title": "Song", "artists": ["Band"]})["id"]
+    scheduler.submit("keep", ref, None)
+    with services.db.tx() as conn:
+        conn.execute("UPDATE work_item SET error = ?", (STORAGE_FULL,))
+    answer = rig.put(f"{V1}/admin/storage", headers=bearer(owner), json={"storageGb": 100})
+    assert answer.json()["state"] == "ok"
 
 
 def test_a_raised_limit_asks_again_for_the_songs_it_had_refused(rig_keep: Rig, db: Database) -> None:

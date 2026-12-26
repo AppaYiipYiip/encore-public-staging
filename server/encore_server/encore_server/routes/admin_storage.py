@@ -118,9 +118,10 @@ def _try_again(svc: Services, before: Limits, after: Limits) -> None:
         return
     if after.max_kept_bytes is None or (before.max_kept_bytes is not None and after.max_kept_bytes > before.max_kept_bytes):
         with svc.db.tx() as conn:
+            now = now_ms()  # the reason goes too: the server is not full any more, and a song that still does not fit says so again when it is tried
             conn.execute(
-                "UPDATE work_item SET next_try_at = ? WHERE kind = 'keep' AND state = 'queued' AND error = ?",
-                (now_ms(), STORAGE_FULL),
+                "UPDATE work_item SET next_try_at = ?, updated_at = ?, error = NULL WHERE kind = 'keep' AND state = 'queued' AND error = ?",
+                (now, now, STORAGE_FULL),
             )
     if after.max_song_mb <= before.max_song_mb and after.max_song_minutes <= before.max_song_minutes:
         return
