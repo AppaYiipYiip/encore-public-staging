@@ -234,9 +234,45 @@ class CardResult {
   /// Songs that did not come.
   final int failed;
 
-  /// What makes two results of one job the same news: a download that a back-off
-  /// tried again and that ended the same way is not told twice (PB-43).
-  String get signature => '$kind|$songs|$done|$failed|$title|$body|$route';
+  /// What is remembered once this was told. Songs that did not come are remembered by their number alone: how many songs are on the phone, or
+  /// the words, can change without one more song having failed. A stopped download is told of once.
+  String get mark => switch (kind) {
+        CardResultKind.downloadPartly => '$_partly$failed',
+        CardResultKind.downloadStopped => 'stopped',
+        _ => '$kind|$songs|$done|$failed|$title|$body|$route',
+      };
+
+  /// Whether the person already knows this, [told] being what was remembered for the job: the same news, or no song failed beyond those told
+  /// of (the user: the app never nags).
+  bool knownBy(String? told) {
+    if (told == null) return false;
+    if (kind == CardResultKind.downloadPartly && told.startsWith(_partly)) {
+      return failed <= (int.tryParse(told.substring(_partly.length)) ?? 0);
+    }
+    return told == mark;
+  }
+
+  /// What is left of a remembered [mark] once [job] stands as it does: nothing when everything came (a later failure or stop is new), the
+  /// lower number when fewer songs are missing than were told of.
+  static String? settledMark(String mark, CardJob job) {
+    final failure = mark.startsWith(_partly);
+    if (job.phase == CardPhase.ready) {
+      return failure || mark == 'stopped' ? null : mark;
+    }
+    if (job.phase == CardPhase.partly && failure) {
+      final told = int.tryParse(mark.substring(_partly.length)) ?? 0;
+      if (job.failed < told) return '$_partly${job.failed}';
+    }
+    return mark;
+  }
+
+  static const _partly = 'partly:';
+
+  /// Whether a remembered [mark] is of a download (and not of an import).
+  static bool isDownloadMark(String mark) =>
+      mark.startsWith(_partly) ||
+      mark == 'stopped' ||
+      mark.startsWith('${CardResultKind.downloadReady}|');
 }
 
 /// A result as plain data, for a card that outlives the app (the one result card waits in the shade while the app is not running):
@@ -266,15 +302,28 @@ CardResult cardResultFromJson(Map<String, Object?> json) => CardResult(
 
 /// Where the one result card's contents wait between runs of the app. The card is the phone's, the app can be killed and started
 /// again, and the next result must add to what it names, not replace it.
+///
+/// It also keeps what the person has already been TOLD, job by job ([CardResult.mark]): a swiped card is gone from the screen, not forgotten.
+/// [clear] forgets the card's contents only.
 abstract interface class ResultCardStore {
   Future<Map<String, CardResult>> read();
   Future<void> write(Map<String, CardResult> results);
   Future<void> clear();
+  Future<Map<String, String>> readTold();
+  Future<void> writeTold(Map<String, String> told);
 }
 
 /// For tests and previews (and a run with nowhere to keep it).
 class InMemoryResultCardStore implements ResultCardStore {
   Map<String, CardResult> kept = {};
+  Map<String, String> told = {};
+
+  @override
+  Future<Map<String, String>> readTold() async => Map.of(told);
+
+  @override
+  Future<void> writeTold(Map<String, String> told) async =>
+      this.told = Map.of(told);
 
   @override
   Future<Map<String, CardResult>> read() async => Map.of(kept);

@@ -76,6 +76,11 @@ GET /encore/api/v1/catalogue/genres catalogue_genres routes.catalogue
 GET /encore/api/v1/catalogue/genres/{genre_id} catalogue_genre routes.catalogue
 GET /encore/api/v1/music/{call} music_read routes.music
 GET /encore/api/v1/recs/radio radio routes.recs
+GET /encore/api/v1/recs/home home routes.recs
+GET /encore/api/v1/recs/pool pool routes.recs
+GET /encore/api/v1/recs/feedback said_no routes.recs
+POST /encore/api/v1/recs/feedback say_no routes.recs
+DELETE /encore/api/v1/recs/feedback/{entry_id} undo_no routes.recs
 GET /encore/api/v1/admin/session admin_session routes.admin_site
 GET /encore/api/v1/admin/start admin_start routes.admin_site
 GET /encore/api/v1/admin/addons list_addons routes.admin_addons
