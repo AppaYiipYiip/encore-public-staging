@@ -128,7 +128,7 @@ async def picture(request: Request) -> Response:
         svc.stream_key, person, COVER_PASS_SCOPE, expires, sig
     ):
         raise ApiError("unauthorized", "This picture address has expired. Ask the app for it again.")
-    content = await request.app.state.picture_turns.run(lambda: fetch_cover(at_size(url, size))) if len(url) <= 2000 else None
+    content = await request.app.state.picture_turns.run(lambda: fetch_picture(url, size)) if len(url) <= 2000 else None
     kind = image_kind(content) if content is not None else None
     if content is None or kind is None:
         raise ApiError("not_found", "There is no such picture.")
@@ -159,6 +159,26 @@ def at_size(url: str, size: int | None) -> str:
     if host.endswith((".googleusercontent.com", ".ggpht.com")):
         return _TAIL_SIZE.sub(f"=s{size}", url)
     return url
+
+
+#: A video's thumbnail in one of YouTube's small shapes: `mqdefault` (320x180) leaves a 180 px square after the app's crop.
+_VIDEO_PICTURE = re.compile(
+    r"https://i\.ytimg\.com/vi/([A-Za-z0-9_-]{11})/(?:default|mqdefault|hqdefault|sddefault|hq720)\.jpg(?:\?.*)?"
+)
+
+
+def picture_addresses(url: str, size: int | None) -> list[str]:
+    """The addresses to ask for the picture at [url], best first. A big ask of a video's thumbnail tries the 1280x720 ones, which not every video has (YouTube
+    answers 404, and `fetch_cover` takes nothing from that), and ends with the address itself. Never `sddefault`: it has black bars."""
+    video = _VIDEO_PICTURE.fullmatch(url) if size is not None and size > 320 else None
+    if video is None:
+        return [at_size(url, size)]
+    base = f"https://i.ytimg.com/vi/{video.group(1)}"
+    return [f"{base}/maxresdefault.jpg", f"{base}/hq720.jpg", url]
+
+
+def fetch_picture(url: str, size: int | None) -> bytes | None:
+    return next((content for address in picture_addresses(url, size) if (content := fetch_cover(address)) is not None), None)
 
 
 def image_kind(content: bytes) -> str | None:
