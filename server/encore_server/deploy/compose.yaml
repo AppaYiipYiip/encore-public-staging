@@ -74,6 +74,8 @@ services:
         conf=$$app/encore-slskd.yml
         pid=""
         running=""
+        # time is counted in turns of the loop (2 s each), not read from the clock: a clock set back would stall the restart
+        tick=0
         began=0
         again=0
         wait_s=5
@@ -88,6 +90,7 @@ services:
         }
         trap 'stop; exit 0' TERM INT
         while :; do
+          tick=$$((tick + 1))
           want=""
           if [ -f "$$conf" ]; then want=$$(sha256sum "$$conf" | cut -d' ' -f1); fi
           if [ "$$want" != "$$running" ]; then
@@ -99,18 +102,18 @@ services:
           if [ -n "$$pid" ] && ! kill -0 "$$pid" 2>/dev/null; then
             wait "$$pid" 2>/dev/null
             pid=""
-            if [ $$((SECONDS - began)) -ge 600 ]; then wait_s=5; fi
-            again=$$((SECONDS + wait_s))
+            if [ $$((tick - began)) -ge 300 ]; then wait_s=5; fi
+            again=$$((tick + (wait_s + 1) / 2))
             echo "encore: the Soulseek program stopped; it starts again in $$wait_s seconds"
             wait_s=$$((wait_s * 2 > 600 ? 600 : wait_s * 2))
           fi
-          if [ -n "$$want" ] && [ -z "$$pid" ] && [ "$$SECONDS" -ge "$$again" ]; then
+          if [ -n "$$want" ] && [ -z "$$pid" ] && [ "$$tick" -ge "$$again" ]; then
             mkdir -p "$$app/downloads" "$$app/incomplete"
             # each run of the program writes a log of its own, so that the server reads why THIS sign-in ended
             find "$$app/logs" -type f -name '*.log' -delete 2>/dev/null
             SLSKD_APP_DIR="$$app" "$$program" --config "$$conf" &
             pid=$$!
-            began=$$SECONDS
+            began=$$tick
           fi
           # the server reads this to tell whether the program is here at all; a folder that is not yet ours is waited for
           if [ -w "$$app" ]; then

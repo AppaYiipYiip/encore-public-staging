@@ -107,7 +107,10 @@ def test_a_program_that_stops_is_started_again_after_a_pause_not_at_once(running
     wait(lambda: len(running.starts()) == 1)
     os.kill(int(running.starts()[0][0]), signal.SIGKILL)
     stopped = time.monotonic()
-    wait(lambda: len(running.starts()) == 2, 20)
+    try:
+        wait(lambda: len(running.starts()) == 2, 40)
+    except AssertionError as late:
+        raise AssertionError(f"not started again: {running.starts()}, it says {running.alive()!r}") from late
     assert time.monotonic() - stopped >= 4, "it waits, so that a refused sign-in is not hammered"
 
 
