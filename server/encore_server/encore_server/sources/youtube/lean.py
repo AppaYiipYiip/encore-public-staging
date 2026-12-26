@@ -287,13 +287,6 @@ class _Heard:
         log.info("yt-dlp: %s", message[-300:])
 
 
-def _hear_again(ydl: Any) -> None:
-    """yt-dlp says a warning once per video and extractor, and the extractor is kept between songs: without this, the second look at a gated video
-    would not hear of the gate."""
-    for extractor in getattr(ydl, "_ies_instances", {}).values():
-        getattr(extractor, "_printed_messages", set()).clear()
-
-
 def _for_adults(found: Any) -> bool:
     return isinstance(found, dict) and (found.get("age_limit") or 0) >= 18
 
@@ -377,7 +370,6 @@ class InProcessExtractor:
 
         ydl, heard = self._extractor(cookiefile, clients)
         heard.age_gate = False
-        _hear_again(ydl)
         found: Any = None
         try:
             # In two steps, so that what is known about the video is still at hand when no stream can be chosen.
