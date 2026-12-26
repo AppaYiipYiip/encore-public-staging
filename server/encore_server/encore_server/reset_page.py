@@ -19,7 +19,8 @@ HEADERS = {
 #: A constant, so it is byte for byte the same whatever was asked.
 DEAD_PAGE = join_page.shell(
     "This link did not open",
-    "<h2>This link did not open</h2><p>That link is not valid any more. Ask for a new one.</p>",
+    "<h2>This link did not open</h2><p>That link is not valid any more. Ask for a new one.</p>"
+    "<p>If you have just saved a new password here, sign in with it.</p>",
 )
 
 DONE_PAGE = join_page.shell(

@@ -170,6 +170,6 @@
     {"name": "The terminal installer (T-01)", "stage": "built", "date": "2026-12-23"},
     {"name": "Join page in a browser (W-05)", "stage": "built", "date": "2026-12-23"},
     {"name": "Jam link page in a browser (W-11)", "stage": "built", "date": "2026-12-23"},
-    {"name": "Password reset page (W-10)", "stage": "drawn", "date": "2026-12-23"}
+    {"name": "Password reset page (W-10)", "stage": "built", "date": "2026-12-26"}
   ]
 }

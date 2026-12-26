@@ -50,6 +50,14 @@ def test_the_link_sets_a_new_password_once_and_signs_the_devices_out(rig: Rig, c
     assert code not in ours and PASSWORD not in ours
 
 
+def test_an_oversized_form_is_not_read_and_spends_nothing(rig: Rig) -> None:
+    code = link(rig)
+
+    assert send(rig, code, "x" * 9000).status_code == 400
+    assert rig.admin.passwords == []
+    assert rig.client.get(f"/encore/reset/{code}").status_code == 200
+
+
 def test_every_dead_link_gets_the_very_same_page(rig: Rig) -> None:
     replaced = link(rig)
     locked = link(rig)

@@ -312,6 +312,9 @@ def _reset_from_form(code: str, request: Request, password: str, again: str) -> 
 
 async def reset_link_send(code: str, request: Request) -> Response:
     """The page's own form: the same reset as `POST auth/reset`, under the same limit, answered as a page. No device is made: the person signs in in the app."""
-    fields = parse_qs((await request.body()).decode("utf-8", "replace"), keep_blank_values=True)
+    body = await request.body()
+    # Public: two passwords fit in far less than this, and a huge form is not worth parsing.
+    text = body.decode("utf-8", "replace") if len(body) <= 8192 else ""
+    fields = parse_qs(text, keep_blank_values=True)
     password, again = (fields.get(name, [""])[0] for name in ("password", "again"))
     return await run_in_threadpool(_reset_from_form, code, request, password, again)
