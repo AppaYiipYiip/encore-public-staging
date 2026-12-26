@@ -205,7 +205,10 @@ def test_a_rerun_of_a_working_install_is_only_warned(tmp_path: Path) -> None:
 
 def test_a_new_install_writes_nothing_into_files_until_somebody_has_read_the_warning() -> None:
     """Real albums stamps the person's files for good. The settings a new install writes leave it off; only its card, with the warning, turns it on."""
-    block = INSTALL[INSTALL.index('    {\n        echo "# Written by the Encore installer') : INSTALL.index('    } >"$DIR/.env"')] + "    }\n"
+    block = (
+        INSTALL[INSTALL.index('    {\n        echo "# Written by the Encore installer') : INSTALL.index('    } >"$DIR/.env"')]
+        + "    }\n"
+    )
     values = "IMAGE=i TAG=t PORT=1 MUSIC_DIR=/m SERVER_NAME=n"
     body = "\n".join(["set -Eeuo pipefail", 'env_line() { printf \'%s=%s\\n\' "$1" "$2"; }', values, block])
     done = subprocess.run([BASH, "-c", body], capture_output=True, text=True, encoding="utf-8", check=True, timeout=60)
