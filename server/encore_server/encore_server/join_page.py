@@ -72,6 +72,8 @@ h2{font-size:1.6rem;line-height:1.2;margin:0 0 .5rem}
 h3{font-size:1rem;margin:2rem 0 .5rem}
 p{margin:0 0 1rem}
 .muted{color:var(--muted)}
+input{box-sizing:border-box;width:100%;min-height:48px;padding:.6rem;border:1px solid var(--line);border-radius:.6rem;background:var(--bg);color:var(--fg);font:inherit}
+button.btn{border:0;font:600 1rem system-ui,sans-serif;cursor:pointer}
 .btn{display:inline-block;box-sizing:border-box;min-height:48px;padding:.8rem 1.2rem;border-radius:.6rem;background:var(--accent);color:var(--ink);font-weight:600;text-decoration:none}
 .btn.quiet{background:transparent;color:var(--accent);border:1px solid var(--accent)}
 ol{padding-left:1.3rem;margin:0 0 1rem}

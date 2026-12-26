@@ -105,6 +105,27 @@ function removeSheet(person, onDone) {
   );
 }
 
+// A password link (W-03): one hour, one use. The owner sends it; the person chooses the password, and the owner never learns it.
+async function passwordLink(person, report) {
+  try {
+    const made = (await api("POST", `/people/${person.id}/reset`)).reset;
+    const { base } = await invitationBase();
+    sheet(
+      `Password link for ${person.name}`,
+      el(
+        "div",
+        {},
+        el("p", {}, `${person.name} chooses a new password with this link. The old one keeps working until then; after that, all of ${person.name}'s devices are signed out.`),
+        linkField(`${base}/encore/reset/${made.code}`),
+        el("p", { class: "faint" }, "A new link cancels this one. It works once, for 1 hour. Send it by message: Encore sends nothing by itself."),
+      ),
+      [{ label: "Done", kind: "primary" }],
+    );
+  } catch (error) {
+    report(problemText(error));
+  }
+}
+
 async function setLocked(person, locked, onDone, report) {
   try {
     await api("PATCH", `/people/${person.id}`, { locked });
@@ -138,6 +159,15 @@ function rowOf(person, me, ctx) {
       menu.hidden = true;
       removeSheet(person, ctx.reload);
     });
+    // Members only, and not while locked: a locked account gets no link, and another owner has the server computer (encore reset-password).
+    if (person.role !== "owner" && !person.locked) {
+      const reset = choice("copy", "New password link", `For a forgotten password. ${person.name} chooses the new one.`);
+      reset.addEventListener("click", () => {
+        menu.hidden = true;
+        passwordLink(person, ctx.report);
+      });
+      menu.append(reset);
+    }
     menu.append(lock, remove);
   } else {
     menu.append(el("p", { class: "faint" }, "This is you."));
