@@ -485,8 +485,18 @@ def leave(state: State, person: Ident, *, now_ms: int) -> Outcome:
 # ------------------------------------------------------------------------------------------------ commands
 
 
-def apply(state: State, person: Ident, device: Ident, command: dict[str, Any], *, base_rev: int, now_ms: int) -> Outcome:
-    """One command from a person's attached device. [base_rev] is the revision that device had seen when the person pressed."""
+def apply(
+    state: State,
+    person: Ident,
+    device: Ident,
+    command: dict[str, Any],
+    *,
+    base_rev: int,
+    now_ms: int,
+    speaker_elsewhere: bool = False,
+) -> Outcome:
+    """One command from a person's attached device. [base_rev] is the revision that device had seen when the person pressed.
+    [speaker_elsewhere]: another of the person's devices makes the Jam's sound and is connected right now."""
 
     def work(after: State) -> bool:
         _alive(after)
@@ -505,7 +515,7 @@ def apply(state: State, person: Ident, device: Ident, command: dict[str, Any], *
         seen = _count(base_rev)
         if op in PRESSES and seen < after["transportRev"]:
             return False  # a late press never wins
-        moved = handler(after, command, _Who(of["person"], mine["device"], seen, host=of["role"] == "host"), now_ms)
+        moved = handler(after, command, _Who(of["person"], mine["device"], seen, host=of["role"] == "host", speaker_elsewhere=speaker_elsewhere), now_ms)
         if moved and op in PRESSES:
             after["failedInARow"] = 0
         return moved
@@ -520,6 +530,7 @@ class _Who:
     base_rev: int
     #: The person started the Jam: the host alone moves songs and clears, and removes others' songs (REQ-JAM-13).
     host: bool
+    speaker_elsewhere: bool = False
 
 
 def _play(state: State, command: dict[str, Any], who: _Who, now_ms: int) -> bool:
@@ -592,8 +603,8 @@ def _queued_end(state: State) -> int:
 
 def _sound_where_added(state: State, who: _Who) -> None:
     """A person alone in their own Jam adds its first song: the device they add it on plays it, whatever made that device a remote meanwhile
-    (playing on another device does)."""
-    if not who.host or len(state["members"]) != 1:
+    (playing on another device does). A speaker the person chose that is there to be heard keeps the sound."""
+    if not who.host or len(state["members"]) != 1 or who.speaker_elsewhere:
         return
     of = state["members"][0]
     mine = _device(of, who.device)

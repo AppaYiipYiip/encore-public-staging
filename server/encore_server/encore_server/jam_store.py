@@ -572,7 +572,13 @@ def _finish(conn: sqlite3.Connection, place: Place, before: dict[str, Any], done
 
 
 def command(
-    conn: sqlite3.Connection, place: Place, jam_id: str, person: str, device: str, body: dict[str, Any]
+    conn: sqlite3.Connection,
+    place: Place,
+    jam_id: str,
+    person: str,
+    device: str,
+    body: dict[str, Any],
+    connected: Callable[[str, str], bool] = lambda person, device: False,
 ) -> tuple[dict[str, Any], str | None, Told]:
     """One command. Returns the Jam as it is after it, a new code when one was asked for, and what to tell."""
     _device_row(conn, person, device)
@@ -595,7 +601,18 @@ def command(
     asked = {key: value for key, value in sent.items() if key not in ("song", "ref") or sent.get("op") != "add"}
     if sent.get("op") == "add":
         asked["ref"], asked["song"] = _description_of(conn, place, sent.get("ref"))
-    done = jam.apply(before, place.ident(person), place.ident(device), asked, base_rev=base_rev, now_ms=now_ms())  # type: ignore[arg-type]
+    # Not _sounding_here: before the first song an empty Jam counts no speaker there, and this is exactly that moment.
+    speakers = {d["id"] for d in jam.sounding(before) if d["server"] == place.server_id}
+    elsewhere = any(d in speakers and d != device and p == person and connected(p, d) for p, d in attached_here(place, before))
+    done = jam.apply(
+        before,
+        place.ident(person),
+        place.ident(device),
+        asked,
+        base_rev=base_rev,  # type: ignore[arg-type]
+        now_ms=now_ms(),
+        speaker_elsewhere=elsewhere,
+    )
     state = _finish(conn, place, before, done, told)
     already = set(jam.coming(before))
     told.coming = [ref for ref in jam.coming(state) if ref not in already]

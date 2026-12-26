@@ -647,3 +647,26 @@ def test_a_state_lost_to_a_full_queue_does_not_hold_back_the_next(state_first: b
     others = [{"type": "other", "n": n} for n in range(200)]
     piled = [state(1), *others] if state_first else [*others, state(1)]
     assert on_a_slow_device(piled, later=[state(2)]) == [state(2)]
+
+
+@pytest.mark.parametrize("tablet_listening", [True, False])
+def test_the_first_song_added_leaves_a_chosen_speaker_that_is_there(client: TestClient, tablet_listening: bool) -> None:
+    """The tablet was chosen to play; a song added from the phone must not take the sound away from it. A tablet that is gone plays nothing:
+    then the phone, where the song was added, plays."""
+    phone, tablet = sign_in(client, device="Phone"), sign_in(client, device="Tablet")
+    ids = devices(client, phone)
+    jm = start(client, phone)["jam"]["id"]
+    assert client.post(f"{V1}/jams/{jm}/me", headers=tablet, json=SPEAKER).status_code == 200
+
+    def add() -> dict[str, bool]:
+        rev = current(client, phone)["jam"]["rev"]
+        added = press(client, phone, jm, rev, "add", ref=two_songs(client)[0], at="end", queued=True)
+        assert added.status_code == 200, added.text
+        return {d["device"]["id"]: d["plays"] for d in added.json()["jam"]["members"][0]["devices"]}
+
+    if tablet_listening:
+        with ear(client, tablet):
+            plays = add()
+        assert plays == {ids["Phone"]: False, ids["Tablet"]: True}
+    else:
+        assert add() == {ids["Phone"]: True, ids["Tablet"]: False}
