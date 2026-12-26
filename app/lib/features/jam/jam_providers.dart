@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../app/navigation.dart';
 import '../../app/providers.dart';
@@ -216,8 +217,22 @@ class JamSession {
   /// THIS device is in the Jam.
   bool get inJam => phase == JamPhase.active && _attached;
 
+  /// The Jam has a song or a second person. One that has neither is only a code on the Jam page: opening the page makes such a Jam, and it
+  /// must change nothing that plays.
+  bool get inUse {
+    final snapshot = jam;
+    return snapshot != null &&
+        (snapshot.queue.isNotEmpty || snapshot.members.length > 1);
+  }
+
+  /// The Jam has this phone's player: in it and in use. What plays, what the buttons press and what a menu says follow this.
+  bool get live => inJam && inUse;
+
+  /// Alone in an empty Jam of one's own: it can be given up for a friend's.
+  bool get ownEmpty => inJam && isHost && !inUse;
+
   /// This device is in it as a speaker, sounding now or not.
-  bool get speaks => inJam && (myDevice?.plays ?? false);
+  bool get speaks => live && (myDevice?.plays ?? false);
 
   /// The person is in a Jam on another device.
   bool get elsewhere => phase == JamPhase.active && !_attached;
@@ -248,7 +263,14 @@ class JamSession {
         jam: jam ?? this.jam,
         deviceId: deviceId,
         you: you,
-        code: identical(code, _keep) ? this.code : code as String?,
+        // A code replaced elsewhere is not shown again.
+        code: identical(code, _keep)
+            ? (jam != null &&
+                    this.jam != null &&
+                    jam.codeRev != this.jam!.codeRev
+                ? null
+                : this.code)
+            : code as String?,
         reconnecting: reconnecting ?? this.reconnecting,
         message: identical(message, _keep) ? this.message : message as String?,
         why: why,
@@ -324,6 +346,11 @@ class JamController extends Notifier<JamSession> {
   /// Somebody else was in it at some time.
   bool _company = false;
 
+  /// It has had a song or a second person while this phone was in it: only such a Jam has an ending worth a page.
+  bool _used = false;
+
+  bool _opening = false;
+
   /// While this phone is in the Jam and cannot hear it: since when. An end learned afterwards may have come at any time since.
   DateTime? _unheardSince;
 
@@ -343,6 +370,11 @@ class JamController extends Notifier<JamSession> {
     });
     listenSelf((before, next) {
       if ((before?.inJam ?? false) != next.inJam) _holdTheLine();
+      final code = next.code;
+      final id = next.jam?.id;
+      if (code != null && id != null && code != before?.code) {
+        unawaited(_keepCode(id, code, next.jam!.codeRev));
+      }
       if (next.speaks != _held) {
         _held = next.speaks;
         ref.read(jamForegroundProvider)(_held);
@@ -481,6 +513,7 @@ class JamController extends Notifier<JamSession> {
     final current = jam.current;
     if (current != null) _wasCurrent.add(current.entry);
     if (jam.members.length > 1) _company = true;
+    if (state.inUse) _used = true;
   }
 
   /// Another Jam, or this one entered anew: nothing noted before is about it.
@@ -488,6 +521,7 @@ class JamController extends Notifier<JamSession> {
     _wasCurrent.clear();
     _since = null;
     _company = false;
+    _used = false;
     _unheardSince = null;
   }
 
@@ -519,7 +553,9 @@ class JamController extends Notifier<JamSession> {
       jam: newest,
       deviceId: ref.read(jamDeviceIdProvider)(),
       you: answer.you ?? (same ? state.you : null),
-      code: code ?? answer.code ?? (same ? state.code : null),
+      code: code ??
+          answer.code ??
+          (same && state.jam!.codeRev == newest.codeRev ? state.code : null),
       message: state.message,
     );
     // The server has just said the Jam goes on.
@@ -547,6 +583,11 @@ class JamController extends Notifier<JamSession> {
     _clock?.stop();
     if (state.elsewhere) {
       state = JamSession(message: state.message);
+      return;
+    }
+    // A Jam nobody ever used (the page made it) just stops being there.
+    if (!_used && !(last?.queue.isNotEmpty ?? false)) {
+      state = const JamSession();
       return;
     }
     state = JamSession(
@@ -592,19 +633,135 @@ class JamController extends Notifier<JamSession> {
   // ------------------------------------------------------------ what a person does
 
   /// Starts an empty Jam this phone hosts: nothing of this phone's own queue, playlist or current song goes into it (P4-02 R1).
-  Future<void> start() => _enter(
-      (server) async => server.start(plays: true, ready: true, can: kJamCan));
+  Future<void> start() => _enter(_startOne);
 
-  /// Joins the Jam [code], however it is typed.
-  Future<void> join(String code) {
+  Future<Result<JamAnswer>> _startOne(JamServer server) =>
+      server.start(plays: true, ready: true, can: kJamCan);
+
+  /// The Jam page was opened: the person sees their Jam with its code, an empty one if they have none. Nothing that plays is touched until
+  /// the Jam is in use (see [JamSession.live]). An empty Jam has nothing to follow, so the shared clock is not waited for.
+  Future<void> open() async {
+    if (_opening) return;
+    _opening = true;
+    try {
+      if (await ref.read(jamServerProvider.future) == null) return;
+      if (state.phase == JamPhase.none) {
+        // The person may be in one already, on this device or another.
+        await refresh();
+        if (!ref.mounted) return;
+        if (state.phase == JamPhase.none) {
+          await _enter(_startOne, awaitClock: false);
+          return;
+        }
+      }
+      // A Jam nobody uses, made on the person's other device: this one steps into it instead of asking about it.
+      // Empty, so there is no music to keep step with: the shared clock is not waited for.
+      if (state.elsewhere && !state.inUse) {
+        final id = state.jam!.id;
+        await _enter(
+            (server) =>
+                server.attach(id, plays: true, ready: true, can: kJamCan),
+            fromElsewhere: true,
+            awaitClock: false);
+      }
+      if (ref.mounted) await _findCode();
+    } finally {
+      _opening = false;
+    }
+  }
+
+  static const _codeKey = 'jam.code';
+
+  /// The server keeps only a code's fingerprint, so the phone that made or typed a code keeps it: it is still shown after the app was
+  /// closed, and a code already given to a friend goes on working.
+  Future<void> _keepCode(String jam, String code, int codeRev) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setStringList(_codeKey, [jam, code, '$codeRev']);
+    } on Object catch (error) {
+      Log.debug('jam', 'the code could not be kept: $error');
+    }
+  }
+
+  Future<String?> _keptCode(String jam, int codeRev) async {
+    try {
+      final kept =
+          (await SharedPreferences.getInstance()).getStringList(_codeKey);
+      return kept != null &&
+              kept.length == 3 &&
+              kept[0] == jam &&
+              kept[2] == '$codeRev'
+          ? kept[1]
+          : null;
+    } on Object catch (error) {
+      Log.debug('jam', 'the code could not be read: $error');
+      return null;
+    }
+  }
+
+  /// Shows the code this phone kept. One it does not have (the Jam was made on another device) is never replaced by itself: the one
+  /// given out must keep working, so the page says where it is and offers a new one.
+  Future<void> _findCode() async {
+    final jam = state.jam;
+    if (!state.inJam || jam == null || state.code != null) return;
+    final kept = await _keptCode(jam.id, jam.codeRev);
+    if (!ref.mounted || state.jam?.id != jam.id || state.code != null) return;
+    if (kept != null) state = state.copyWith(code: kept);
+  }
+
+  /// Why there is no server to ask about a Jam: one that has not answered is not one without Jam.
+  String _noServer() => ref.read(jamUnansweredProvider)
+      ? 'Your server has not answered yet.'
+      : 'Your server does not have Jam yet. It needs an update.';
+
+  /// Joins the Jam [code], however it is typed. `null` when that worked, else why not.
+  Future<String?> join(String code) {
     final typed = code.trim();
     if (typed.isEmpty) {
-      state = state.copyWith(message: 'Type the Jam\'s code.');
-      return Future.value();
+      const why = 'Type the Jam\'s code.';
+      state = state.copyWith(message: why);
+      return Future.value(why);
     }
+    if (state.ownEmpty) return _joinFromOwnEmpty(typed);
     return _enter(
         (server) => server.join(typed, plays: true, ready: true, can: kJamCan),
         code: jamCodeShown(typed));
+  }
+
+  /// From one's own empty Jam into a friend's. The server is asked first: it says "you are already in a Jam" only of a code that would let
+  /// the person in, so a wrong code costs nothing. Only then is the own one given up.
+  Future<String?> _joinFromOwnEmpty(String typed) async {
+    final own = state.jam!.id;
+    final server = await ref.read(jamServerProvider.future);
+    if (server == null) return _noServer();
+    if (_entering) return 'Still joining.';
+    _entering = true;
+    try {
+      Future<Result<JamAnswer>> ask() =>
+          server.join(typed, plays: true, ready: true, can: kJamCan);
+      var result = await ask();
+      final refused = result.failureOrNull;
+      if (refused is ServerFailure && refused.code == 'conflict') {
+        final left = await server.leave(own);
+        if (left.failureOrNull == null) {
+          result = await ask();
+          // Their Jam went away in between: the own one is gone too, and the page offers a new one.
+          if (result.valueOrNull == null && ref.mounted) {
+            state = const JamSession();
+          }
+        }
+      }
+      if (!ref.mounted) return null;
+      final answer = result.valueOrNull;
+      if (answer == null) return result.failureOrNull!.message;
+      _forget();
+      state = const JamSession();
+      _take(answer, code: jamCodeShown(typed));
+      if (state.inJam) _since = _now();
+      return null;
+    } finally {
+      _entering = false;
+    }
   }
 
   /// This device joins the Jam the person is in on another one: as a remote unless asked to play.
@@ -616,12 +773,15 @@ class JamController extends Notifier<JamSession> {
         fromElsewhere: true);
   }
 
-  Future<void> _enter(
+  Future<String?> _enter(
     Future<Result<JamAnswer>> Function(JamServer server) call, {
     String? code,
     bool fromElsewhere = false,
+    bool awaitClock = true,
   }) async {
-    if (_entering || state.inJam) return;
+    // Said, never silent: the join dialog reads "nothing to say" as "joined".
+    if (_entering) return 'Still joining.';
+    if (state.inJam) return 'You are already in a Jam. Leave it first.';
     _entering = true;
     final before = state;
     try {
@@ -630,18 +790,18 @@ class JamController extends Notifier<JamSession> {
       }
       final server = await ref.read(jamServerProvider.future);
       if (server == null) {
-        state = const JamSession(
-            message: 'Your server does not have Jam yet. It needs an update.');
-        return;
+        final why = _noServer();
+        state = JamSession(message: why);
+        return why;
       }
       // The clock first, so that a Jam joined while it plays can be followed at once.
       final clock = _clock;
       if (clock != null) {
         clock.start();
-        await clock.whenReady(kJamClockWait);
+        if (awaitClock) await clock.whenReady(kJamClockWait);
       }
       final result = await call(server);
-      if (!ref.mounted) return;
+      if (!ref.mounted) return null;
       final answer = result.valueOrNull;
       if (answer == null) {
         clock?.stop();
@@ -655,12 +815,13 @@ class JamController extends Notifier<JamSession> {
                 failure is ServerFailure && failure.code == 'forbidden')) {
           unawaited(refresh());
         }
-        return;
+        return failure.message;
       }
       _forget();
       state = const JamSession();
       _take(answer, code: code);
       if (state.inJam) _since = _now();
+      return null;
     } finally {
       _entering = false;
     }
@@ -675,6 +836,10 @@ class JamController extends Notifier<JamSession> {
     Log.debug('jam', 'press ${command.op} rev ${jam.rev}');
     final server = await ref.read(jamServerProvider.future);
     if (server == null) return false;
+    // A person's song into an empty Jam starts it (a list still arriving, `queued: false`, does not).
+    final starts = command.op == 'add' &&
+        command.json['queued'] != false &&
+        jam.queue.isEmpty;
     final press = server.press(command, baseRev: jam.rev);
     var result = await server.send(jam.id, press);
     if (result.failureOrNull is NetworkFailure) {
@@ -688,7 +853,15 @@ class JamController extends Notifier<JamSession> {
       if (failure is NotFoundFailure) unawaited(refresh());
       return false;
     }
-    if (state.jam?.id == jam.id) _take(answer);
+    if (state.jam?.id == jam.id) {
+      _take(answer);
+      // A server from before it starts such a song itself leaves it paused: Play is pressed for the person.
+      // Removal: when the oldest server the app supports has the rule (board note on P4-02).
+      final now = state.jam;
+      if (starts && now != null && now.queue.isNotEmpty && !now.playing) {
+        await send(JamCommand.play());
+      }
+    }
     return true;
   }
 

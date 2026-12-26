@@ -134,7 +134,7 @@ class ServerRadio implements RadioSource {
 final radioOfferedProvider = Provider<bool>((ref) =>
     ref.watch(serverKindProvider) == ServerKind.encore &&
     (ref.watch(serverFeaturesProvider).value?.contains('radio') ?? false) &&
-    !ref.watch(jamControllerProvider).inJam);
+    !ref.watch(jamControllerProvider).live);
 
 /// The tap on "Start radio". [messenger] is the screen's: the menu is gone by the time anything is to be said.
 Future<void> startSongRadio(ProviderContainer container,
