@@ -14,6 +14,8 @@ import '../../data/repos/downloads_repository.dart' show SongDownload;
 import '../../design/tokens.dart';
 import '../../domain/artwork_color.dart';
 import '../../domain/lyrics.dart';
+import '../ai/ai_label.dart';
+import '../ai/ai_providers.dart';
 import '../common/artist_line.dart';
 import '../common/artwork_color.dart';
 import '../common/connection_banner.dart';
@@ -359,6 +361,7 @@ class _TitleRow extends ConsumerWidget {
     final onPhone =
         ref.watch(downloadedIdsProvider).value?.contains(songId) ?? false;
     final download = onPhone ? null : ref.watch(songDownloadProvider(songId));
+    final ai = ref.watch(songAiProvider(songId)).value;
 
     return Row(
       children: [
@@ -414,6 +417,7 @@ class _TitleRow extends ConsumerWidget {
                         color: c.onBgMuted, fontWeight: FontWeight.w400),
                   ),
                 ),
+              if (ai != null) AiNotice(ai),
               if (onPhone || download != null)
                 _PlayerDownload(songId: songId, state: download),
             ],

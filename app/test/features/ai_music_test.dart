@@ -51,6 +51,24 @@ void main() {
     expect(server.noAiMusic, isTrue);
   });
 
+  test('the player is told of a reported song it has from the library',
+      () async {
+    final server = FakeEncoreServer();
+    final id = server.addRef('Far Lantern', 'Ida Fenn');
+    server.refs[id]!['ai'] = {'source': 'list'};
+    final container = ProviderContainer(overrides: [
+      aiApiProvider.overrideWithValue(EncoreApi(
+        dio: Dio()..httpClientAdapter = server.adapter,
+        baseUrl: () => Uri.parse('http://home.test:4540'),
+        auth: () => {'u': 'tester', 't': 'tok', 's': 'salt'},
+        deviceId: null,
+      )),
+    ]);
+    addTearDown(container.dispose);
+    container.listen(songAiProvider(id), (_, __) {});
+    expect((await container.read(songAiProvider(id).future))?.source, 'list');
+  });
+
   test('an artist and a song the person has are never folded away', () {
     const report = AiReport(source: 'list');
     final page = assembleSearch('lantern',

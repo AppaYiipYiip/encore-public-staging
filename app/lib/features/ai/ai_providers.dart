@@ -4,6 +4,7 @@ import '../../app/connection.dart';
 import '../../app/providers.dart';
 import '../../app/server_kind.dart';
 import '../../core/result.dart';
+import '../../data/catalogue/catalogue_models.dart';
 import '../../data/encore/encore_api.dart';
 import '../../data/sync/sync_state_store.dart';
 import '../recs/recs_providers.dart';
@@ -17,6 +18,15 @@ final aiApiProvider = Provider<EncoreApi?>((ref) {
     return null;
   }
   return ref.watch(sessionProvider).value?.encoreApi;
+});
+
+/// What the server says of one song it knows (`GET refs/{id}`): the player asks for the song it shows, because the phone's library
+/// rows carry no flag. `null` for no report, another kind of id, or an ask that failed.
+final songAiProvider =
+    FutureProvider.autoDispose.family<AiReport?, String>((ref, id) async {
+  final api = ref.watch(aiApiProvider);
+  if (api == null || !id.startsWith('sr_')) return null;
+  return (await api.ref(id)).valueOrNull?.ai;
 });
 
 /// The person's "No AI music" as the server holds it; `null` where there is no such switch or the server could not be asked.
