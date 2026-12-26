@@ -225,7 +225,7 @@ class _SearchResultsViewState extends ConsumerState<SearchResultsView> {
 
 AiReport? _reportOf(SearchHit hit) => switch (hit) {
       final SongHit h => h.ai,
-      final ArtistHit h => h.catalogue?.ai,
+      final ArtistHit h => h.ai,
       final AlbumHit h => h.ai,
     };
 
@@ -817,7 +817,7 @@ class _ArtistRow extends ConsumerWidget {
     return _Row(
       leading: _artistArt(hit, pending: pending),
       title: hit.name,
-      subtitle: aiFirst(catalogue?.ai, parts).join(' - '),
+      subtitle: aiFirst(hit.ai, parts).join(' - '),
       onTap: () => _open(context, ref, hit, onOpen),
       trailing: catalogue != null && owned
           ? Chip(

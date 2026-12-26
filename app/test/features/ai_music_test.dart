@@ -1,5 +1,6 @@
 import 'package:dio/dio.dart';
 import 'package:encore/data/catalogue/catalogue_models.dart';
+import 'package:encore/data/db/app_database.dart';
 import 'package:encore/data/encore/encore_api.dart';
 import 'package:encore/data/encore/encore_instant.dart';
 import 'package:encore/features/ai/ai_providers.dart';
@@ -81,6 +82,28 @@ void main() {
         ),
         hideReported: true);
     expect([page.top, ...page.artists], isNot(everyElement(isNull)));
+  });
+
+  test('a library row is never labelled because a catalogue name matches', () {
+    const report = AiReport(source: 'list');
+    final page = assembleSearch('luna',
+        local: const SearchResults(artists: [
+          ArtistRow(
+              serverId: 1,
+              id: 'ar9',
+              name: 'Luna',
+              albumCount: 1,
+              fingerprint: 'f',
+              syncRun: 1)
+        ]),
+        catalogue: const CatalogueResults(
+          artists: [
+            CatalogueArtist(id: '9', name: 'Luna', ai: report, albumCount: 1)
+          ],
+          ownedArtists: {'9': 'ar9'},
+        ));
+    final rows = [page.top, ...page.artists].whereType<ArtistHit>().toSet();
+    expect(rows.map((r) => r.ai), [null]);
   });
 
   testWidgets('a reported song is folded away in search, and labelled on Show',
