@@ -81,15 +81,26 @@ class Config:
     start: int = 0
 
 
+def writable_name(name: str) -> bool:
+    """Linux keeps names that are not UTF-8 (old libraries have Latin-1 ones). They cannot go into slskd's settings, the database or an answer."""
+    try:
+        name.encode("utf-8")
+    except UnicodeEncodeError:
+        return False
+    return True
+
+
 def folders_below(music_dir: Path, shares: tuple[str, ...]) -> tuple[str, ...]:
     """The shared folders and every folder below them, as slskd sees them (the music folder is `/music` there). Hidden ones and links are left out, as slskd
-    leaves them out."""
+    leaves them out, and so is a folder whose name cannot be written, with all below it (not named, it is not offered)."""
     found: set[str] = set()
     for share in shares:
         found.add(share)
         root = music_dir.joinpath(*share.removeprefix("/music").strip("/").split("/"))
         for folder, names, _ in os.walk(root):
-            names[:] = [n for n in names if not n.startswith(".") and not os.path.islink(os.path.join(folder, n))]
+            names[:] = [
+                n for n in names if not n.startswith(".") and writable_name(n) and not os.path.islink(os.path.join(folder, n))
+            ]
             below = Path(folder).relative_to(root).as_posix()
             here = share if below == "." else f"{share}/{below}"
             found.update(f"{here}/{n}" for n in names)

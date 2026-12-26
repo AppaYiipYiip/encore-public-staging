@@ -46,7 +46,7 @@ from ..textnorm import fold, mentions_version, title_key, words
 from .album_tags import album_tags
 from .deliver import PART_PREFIX, LibraryProblem, add_to_library
 from .folders import holds_more_than_downloads
-from .managed import ADDRESS, RESCAN_MIN, Config, Folder, folders_below
+from .managed import ADDRESS, RESCAN_MIN, Config, Folder, folders_below, writable_name
 from .slskd import Busy, NotAllowed, Slskd, SlskdProblem, Unreachable, clean_address, clean_key
 from .slskd import Refused as KeyRefused
 from .sound import fingerprint, same_sound
@@ -117,6 +117,9 @@ PAUSED = {
     "ban": "Soulseek paused this account for 30 minutes because of too many searches. Encore waits, then continues by itself.",
     "silent": "Soulseek is not answering. It may be down, or it may have blocked this account for a while. Encore waits 30 minutes, then tries again.",
 }
+NOT_WRITTEN = (
+    "The Soulseek program's settings could not be written on this computer, so it is stopped. The server's log says why."
+)
 NOBODY = "Nobody online has this right now. Soulseek also hides some artists. You can ask again later."
 
 NO_OWN_COPY = "Encore could not read your own copy of this song, so a new one could not be compared with it. Nothing was added."
@@ -356,7 +359,8 @@ class Lossless:
         #: since when a sign-in has been tried without an answer
         self._trying_since: float | None = None
         self._writing = threading.Lock()
-        self._complained = False
+        #: the settings for slskd could not be written the last time
+        self._broken = False
         self._navidrome = navidrome
         self._on_changed = on_changed
         self._slskd = slskd_factory or Slskd
@@ -538,7 +542,12 @@ class Lossless:
             raise ApiError("validation", "Choose the folder to share.")
         parts = folder.strip("/").split("/")
         outside = "That folder is not in your music folder."
-        if len(folder) > 500 or "\\" in folder or any(p in ("", ".", "..") or p.startswith(".") for p in parts):
+        if (
+            len(folder) > 500
+            or "\\" in folder
+            or not writable_name(folder)
+            or any(p in ("", ".", "..") or p.startswith(".") for p in parts)
+        ):
             raise ApiError("validation", outside)
         found = self._music.joinpath(*parts)
         if not found.is_dir() or self._music.resolve() not in found.resolve().parents:
@@ -552,7 +561,10 @@ class Lossless:
                 names = [
                     e.name
                     for e in entries
-                    if e.is_dir(follow_symlinks=False) and not e.name.startswith(".") and e.name != KEPT_FOLDER
+                    if e.is_dir(follow_symlinks=False)
+                    and not e.name.startswith(".")
+                    and e.name != KEPT_FOLDER
+                    and writable_name(e.name)
                 ]
         except OSError:
             return []
@@ -682,7 +694,8 @@ class Lossless:
 
     def reconcile(self) -> None:
         """Makes slskd's settings file say what the Host chose: there while "runs" is on and accepted and no pause is asked for, gone otherwise. Only the server
-        calls this."""
+        calls this. **If the chosen settings cannot be made or written, there are none**: slskd stops, and is never left on an older choice (a share that was
+        taken back)."""
         if self._own is None:
             return
         with self._writing:
@@ -690,33 +703,43 @@ class Lossless:
                 stored = HostSettings(self._db).get_many(*RUN_KEYS)
                 ready = all(stored.get(key) for key in (RUN_NAME, RUN_PASSWORD, RUN_KEY))
                 if self.mode() == RUNS and self.accepted() and ready and self._pause() is None and not self._elsewhere():
-                    share = stored.get(RUN_SHARE, "nothing")
-                    if share == "downloads":
-                        with contextlib.suppress(OSError):  # a library that cannot be written is said on the page
-                            (self._music / KEPT_FOLDER / FROM_SOULSEEK).mkdir(parents=True, exist_ok=True)
-                    shares = share_dirs(share, stored.get(RUN_FOLDER, ""))
-                    changed = self._own.write(
-                        Config(
-                            username=stored[RUN_NAME],
-                            password=stored[RUN_PASSWORD],
-                            api_key=stored[RUN_KEY],
-                            web_user=stored.get(RUN_WEB_USER, "") or secrets.token_urlsafe(12),
-                            web_password=stored.get(RUN_WEB_PASSWORD, "") or secrets.token_urlsafe(24),
-                            shares=shares,
-                            folders=self._folders_of(shares),
-                            server=self._server_override,
-                            start=int(stored.get(RUN_STARTS) or "0"),
-                        )
-                    )
-                    if changed:
-                        self._requeue()  # slskd starts again: what it was doing is asked again
+                    self._write_settings(stored)
                 else:
                     self._own.remove()
-                self._complained = False
-            except OSError as error:
-                if not self._complained:
-                    log.warning("the Soulseek program's folder could not be written (%s)", error.strerror)
-                    self._complained = True
+                self._broken = False
+            except Exception as error:  # noqa: BLE001 - whatever it is, a full disk or a name that cannot be written: stop slskd
+                with contextlib.suppress(OSError):
+                    self._own.remove()
+                if not self._broken:
+                    log.warning(
+                        "the Soulseek program's settings could not be written, so it is stopped (%s)",
+                        type(error).__name__,
+                        exc_info=True,
+                    )
+                    self._broken = True
+
+    def _write_settings(self, stored: dict[str, str]) -> None:
+        assert self._own is not None
+        share = stored.get(RUN_SHARE, "nothing")
+        if share == "downloads":
+            with contextlib.suppress(OSError):  # a library that cannot be written is said on the page
+                (self._music / KEPT_FOLDER / FROM_SOULSEEK).mkdir(parents=True, exist_ok=True)
+        shares = share_dirs(share, stored.get(RUN_FOLDER, ""))
+        changed = self._own.write(
+            Config(
+                username=stored[RUN_NAME],
+                password=stored[RUN_PASSWORD],
+                api_key=stored[RUN_KEY],
+                web_user=stored.get(RUN_WEB_USER, "") or secrets.token_urlsafe(12),
+                web_password=stored.get(RUN_WEB_PASSWORD, "") or secrets.token_urlsafe(24),
+                shares=shares,
+                folders=self._folders_of(shares),
+                server=self._server_override,
+                start=int(stored.get(RUN_STARTS) or "0"),
+            )
+        )
+        if changed:
+            self._requeue()  # slskd starts again: what it was doing is asked again
 
     # ------------------------------------------------------------ what the page and the command say
 
@@ -735,6 +758,8 @@ class Lossless:
             return Check(False, ELSEWHERE, "elsewhere")
         if mode == RUNS and (pause := self._pause()) is not None:
             return Check(False, PAUSED[pause], "paused")
+        if mode == RUNS and self._broken:
+            return Check(False, NOT_WRITTEN, "missing")
         client = self._client()
         if client is None:
             return Check(False, "Not connected yet: enter slskd's address and key.", "unset")
