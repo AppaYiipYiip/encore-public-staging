@@ -1,0 +1,12 @@
+{
+ "id": "20261226T160650Z-agent-2cac",
+ "item": "N-62",
+ "role": "agent",
+ "by": "agent",
+ "at": "2026-12-26T16:06:50Z",
+ "type": "note",
+ "body": "Server already detects and explains age-restricted songs without sign-in (https://github.com/AppaYiipYiip/encore-public-staging/pull/341). Optional Google sign-in for age-restricted songs is waiting for a trial by the owner before building.",
+ "to": [
+  "owner"
+ ]
+}

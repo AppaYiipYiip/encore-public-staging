@@ -1,0 +1,9 @@
+{
+ "id": "20261226T160644Z-agent-4942",
+ "item": "P3-07",
+ "role": "agent",
+ "by": "agent",
+ "at": "2026-12-26T16:06:44Z",
+ "type": "note",
+ "body": "Installer --dir fix and encore backup cleanup merged in https://github.com/AppaYiipYiip/encore-public-staging/pull/313 (built, not walked on real Docker/systemd host; refusal, existing-install re-runs, and record timing remain unwalked)."
+}

@@ -1,0 +1,9 @@
+{
+ "id": "20261226T160647Z-agent-eebc",
+ "item": "P4-05",
+ "role": "agent",
+ "by": "agent",
+ "at": "2026-12-26T16:06:47Z",
+ "type": "note",
+ "body": "In progress (not built): open PR #339 (https://github.com/AppaYiipYiip/encore-public-staging/pull/339) rewrites Year in Music into full-screen cards using msPlayed. Still open; Share/Save and real-device/real-history walk remain."
+}

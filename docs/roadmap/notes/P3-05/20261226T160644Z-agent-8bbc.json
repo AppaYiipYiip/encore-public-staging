@@ -1,0 +1,9 @@
+{
+ "id": "20261226T160644Z-agent-8bbc",
+ "item": "P3-05",
+ "role": "agent",
+ "by": "agent",
+ "at": "2026-12-26T16:06:44Z",
+ "type": "note",
+ "body": "25 Dec update (built, not walked on real Docker/systemd host): installing with --dir finishes and later runs find the same install (https://github.com/AppaYiipYiip/encore-public-staging/pull/313). Real-host install and re-run verification remain owed in P3-07."
+}

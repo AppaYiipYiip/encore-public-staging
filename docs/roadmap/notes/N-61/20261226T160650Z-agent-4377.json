@@ -1,0 +1,9 @@
+{
+ "id": "20261226T160650Z-agent-4377",
+ "item": "N-61",
+ "role": "agent",
+ "by": "agent",
+ "at": "2026-12-26T16:06:50Z",
+ "type": "note",
+ "body": "Server test job recently needed a higher time limit in https://github.com/AppaYiipYiip/encore-public-staging/pull/326. This item tracks finding and trimming slow or low-value automatic tests."
+}

@@ -1,0 +1,9 @@
+{
+ "id": "20261226T160646Z-agent-b271",
+ "item": "P1-04",
+ "role": "agent",
+ "by": "agent",
+ "at": "2026-12-26T16:06:46Z",
+ "type": "note",
+ "body": "26 Dec update (built, not walked): rapid Next/Previous presses now load only the song stopped on (https://github.com/AppaYiipYiip/encore-public-staging/pull/342). Left: real phone walk, lyrics still fetched ahead per passed song."
+}
