@@ -423,6 +423,8 @@ def test_setup_can_use_your_own_away_address_and_backup_folder(tmp_path: Path) -
         away = put(client, owner, "away", state="yours", address="https://music.example")
         assert away.status_code == 200 and away.json()["addon"]["state"] == "yours"
         assert away.json()["addon"]["restartNeeded"] is True
+        refused_place = put(client, owner, "backups", state="yours", path="/etc")
+        assert refused_place.status_code == 400 and "cannot hold" in refused_place.json()["error"]["message"]
         backups = put(client, owner, "backups", state="yours", path="/mnt/backups")
         assert backups.status_code == 200 and backups.json()["addon"]["state"] == "yours"
         listed = items(client, owner)

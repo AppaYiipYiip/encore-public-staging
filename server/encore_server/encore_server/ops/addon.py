@@ -198,13 +198,40 @@ def _read_first(addon: AddOn) -> ApiError:
     )
 
 
-def _clean_backup_place(value: object) -> str:
+_SYSTEM_BACKUP_PREFIXES = (
+    "/etc",
+    "/usr",
+    "/bin",
+    "/sbin",
+    "/lib",
+    "/lib64",
+    "/boot",
+    "/dev",
+    "/proc",
+    "/sys",
+    "/run",
+    "/root",
+    "/var",
+    "/opt/encore",
+)
+
+
+def _under(path: str, root: str) -> bool:
+    return path == root or path.startswith(root.rstrip("/") + "/")
+
+
+def _clean_backup_place(value: object, *, forbidden: tuple[str, ...] = ()) -> str:
     if not isinstance(value, str):
         raise ApiError("validation", "Enter the folder where the backups should go.")
     path = value.strip()
     if not path.startswith("/") or path == "/" or ".." in path.split("/") or "\n" in path or "\r" in path:
         raise ApiError("validation", "Enter a folder on this computer, starting with /.")
-    return path.rstrip("/") or path
+    path = path.rstrip("/") or path
+    for root in (*_SYSTEM_BACKUP_PREFIXES, *forbidden):
+        cleaned = root.rstrip("/")
+        if cleaned and _under(path, cleaned):
+            raise ApiError("validation", "That folder cannot hold Encore backups.")
+    return path
 
 
 def set_state(
@@ -238,7 +265,8 @@ def set_state(
                 raise ApiError("validation", "Enter the address phones should use away from home, such as https://music.example.")
             settings.put(AWAY_ADDRESS, cleaned, by)
         elif addon.id == "backups":
-            place = _clean_backup_place(path)
+            forbidden = tuple(str(p) for p in (data_dir,) if p is not None)
+            place = _clean_backup_place(path, forbidden=forbidden)
             settings.put(BACKUP_PLACE, place, by)
             if data_dir is not None:
                 data_dir.mkdir(parents=True, exist_ok=True)
