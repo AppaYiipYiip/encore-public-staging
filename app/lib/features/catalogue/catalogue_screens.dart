@@ -10,6 +10,7 @@ import '../../core/perf.dart';
 import '../../data/catalogue/catalogue_models.dart';
 import '../../data/repos/downloads_repository.dart';
 import '../../design/tokens.dart';
+import '../ai/ai_label.dart';
 import '../common/away_words.dart';
 import '../common/cover_art.dart';
 import '../common/download_button.dart';
@@ -386,6 +387,7 @@ class CatalogueAlbumScreen extends ConsumerWidget {
           ),
         ),
         if (meta.isNotEmpty) Text(meta, style: context.text.bodyMedium),
+        if (album.ai != null) AiNotice(album.ai!),
         // How far the two stages have got, once the server confirmed the save and the person asked for the phone too (docs/design S-17).
         if (saves != null &&
             saves.phase == ReleasePhase.saved &&
@@ -554,6 +556,7 @@ class CatalogueArtistScreen extends ConsumerWidget {
       subtitleLines: [
         if (artist.fans != null && artist.fans! > 0)
           Text(formatFans(artist.fans!), style: context.text.bodyMedium),
+        if (artist.ai != null) AiNotice(artist.ai!),
       ],
       actions: Row(
         children: [

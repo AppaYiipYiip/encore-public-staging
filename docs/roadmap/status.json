@@ -465,5 +465,11 @@
   "evidence": "Built in part (not walked): same Flutter app runs in a browser served at /encore/play/ with device-token auth, cover/font proxy, and playback/handover verified in headless Brave (https://github.com/AppaYiipYiip/encore-public-staging/pull/338). Bundling into the server image is in progress in open PR #346. Left: wide-screen desktop layouts, Jam/search/likes/playlist editing/lyrics/settings verified in browser, Firefox/Safari, real-phone handover, public HTTPS check, and browser test suite.",
   "at": "2026-12-26T16:06:41Z",
   "by": "agent"
+ },
+ "N-60": {
+  "state": "built",
+  "evidence": "Server #344; phone: label, switch and the song number; app tests pass; not walked on a phone",
+  "at": "2026-12-26T17:14:31Z",
+  "by": "agent"
  }
 }

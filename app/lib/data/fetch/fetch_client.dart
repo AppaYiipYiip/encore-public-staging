@@ -38,7 +38,11 @@ class FetchRequest {
     this.bulk = false,
     this.videoId,
     this.official = false,
+    this.deezerId,
   });
+
+  /// The catalogue's number of this song, when it came from there: an Encore server needs it to tell whether its artist is reported as AI.
+  final String? deezerId;
 
   final String artist;
   final String title;

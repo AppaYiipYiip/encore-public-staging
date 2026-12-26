@@ -2,6 +2,29 @@ import 'package:flutter/foundation.dart';
 
 import '../../domain/text_match.dart';
 
+/// Who reports something as made with AI (docs/17 "Reported as AI"). No report, no object: that never means people made it.
+@immutable
+class AiReport {
+  const AiReport({required this.source, this.evidence, this.date});
+
+  /// `list` (shipped with the server), `server` (its owner) or `you`.
+  final String source;
+  final String? evidence;
+  final String? date;
+
+  static AiReport? fromJson(Object? json) {
+    if (json is! Map) return null;
+    final source = json['source'];
+    if (source is! String) return null;
+    final evidence = json['evidence'];
+    final date = json['date'];
+    return AiReport(
+        source: source,
+        evidence: evidence is String ? evidence : null,
+        date: date is String ? date : null);
+  }
+}
+
 /// An artist in the public music catalogue (not necessarily in the library).
 @immutable
 class CatalogueArtist {
@@ -11,8 +34,10 @@ class CatalogueArtist {
     this.imageUrl,
     this.fans,
     this.albumCount,
+    this.ai,
   });
 
+  final AiReport? ai;
   final String id;
   final String name;
   final String? imageUrl;
@@ -47,8 +72,10 @@ class CatalogueAlbum {
     this.year,
     this.recordType,
     this.releaseDate,
+    this.ai,
   });
 
+  final AiReport? ai;
   final String id;
   final String title;
   final String artistName;
@@ -63,6 +90,9 @@ class CatalogueAlbum {
   /// `album` | `ep` | `single` | `compile`.
   final String? recordType;
 }
+
+/// The catalogue's own number of a song, when [id] is one: ids are Deezer's, digits only (docs/17); an imported line's (`import:...`) is not.
+String? deezerSongId(String id) => RegExp(r'^\d+$').hasMatch(id) ? id : null;
 
 @immutable
 class CatalogueTrack {
@@ -80,8 +110,10 @@ class CatalogueTrack {
     this.discNumber,
     this.videoId,
     this.officialVideo = false,
+    this.ai,
   });
 
+  final AiReport? ai;
   final String id;
   final String title;
   final String artistName;
@@ -150,6 +182,27 @@ class CatalogueResults {
   final Map<String, String> ownedArtists;
 
   bool get isEmpty => artists.isEmpty && albums.isEmpty && tracks.isEmpty;
+
+  int get length => artists.length + albums.length + tracks.length;
+
+  /// The same answer with nothing of an artist reported as AI.
+  CatalogueResults withoutReportedAsAi() => CatalogueResults(
+        artists: [
+          for (final a in artists)
+            if (a.ai == null) a,
+        ],
+        albums: [
+          for (final a in albums)
+            if (a.ai == null) a,
+        ],
+        tracks: [
+          for (final t in tracks)
+            if (t.ai == null) t,
+        ],
+        ownedArtists: ownedArtists,
+        unavailable: unavailable,
+        trouble: trouble,
+      );
 }
 
 /// What is on top in one genre: the songs, artists and albums people play.

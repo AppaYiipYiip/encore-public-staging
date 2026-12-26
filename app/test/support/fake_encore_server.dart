@@ -51,14 +51,20 @@ class FakeEncoreServer {
           : _ok({'report': migrationReport});
     };
     _handlers['/encore/api/v1/playlists'] = _playlistsRoot;
-    _handlers['/encore/api/v1/me'] = (r) => _ok({
-          'id': 'pn_me',
-          'name': user,
-          'username': user,
-          'role': myRole,
-          'explicitOk': true,
-          'federationOk': true,
-        });
+    _handlers['/encore/api/v1/me'] = (r) {
+      if (r.method == 'PATCH') {
+        noAiMusic = (jsonDecode(r.body) as Map)['noAiMusic'] == true;
+      }
+      return _ok({
+        'id': 'pn_me',
+        'name': user,
+        'username': user,
+        'role': myRole,
+        'explicitOk': true,
+        'federationOk': true,
+        'noAiMusic': noAiMusic,
+      });
+    };
     _handlers['/encore/api/v1/invites'] = _invitesRoot;
     _handlers['/encore/api/v1/imports'] = _importsRoot;
     _handlers['/encore/api/v1/people'] = (r) => _ok({'items': people});
@@ -462,6 +468,9 @@ class FakeEncoreServer {
   }
 
   // ------------------------------------------------------------ made for you
+
+  /// The person's "No AI music", as `PATCH me` last set it.
+  bool noAiMusic = false;
 
   /// Lists the feature `recs`.
   bool hasRecs = false;

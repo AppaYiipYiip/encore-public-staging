@@ -4,6 +4,7 @@ library;
 
 import 'package:flutter_riverpod/misc.dart' show ProviderListenable;
 
+import '../../data/catalogue/catalogue_models.dart';
 import '../../data/db/app_database.dart';
 import '../../data/encore/encore_api.dart';
 import '../../domain/album_names.dart';
@@ -16,7 +17,7 @@ typedef Reader = T Function<T>(ProviderListenable<T> provider);
 typedef JamWanted = ({String? ref, Map<String, Object?> song});
 
 Map<String, Object?> _described(String title, String? artist,
-        {String? album, int? durationSec, String? videoId}) =>
+        {String? album, int? durationSec, String? videoId, String? deezerId}) =>
     {
       'title': title,
       'artists': [artist ?? 'Unknown artist'],
@@ -24,6 +25,7 @@ Map<String, Object?> _described(String title, String? artist,
       if (durationSec != null && durationSec >= 5)
         'durationMs': durationSec * 1000,
       if (videoId != null) 'videoId': videoId,
+      if (deezerId != null) 'deezerId': deezerId,
     };
 
 JamWanted wantedRow(TrackRow t) => (
@@ -39,7 +41,8 @@ JamWanted wantedStreamed(StreamedTrack t) => (
       song: _described(t.title, t.artist,
           album: t.album,
           durationSec: t.duration?.inSeconds,
-          videoId: t.videoId),
+          videoId: t.videoId,
+          deezerId: deezerSongId(t.id)),
     );
 
 /// The refs of [wanted], in order; `null` when the server cannot be asked.

@@ -137,6 +137,7 @@ class InstantPlayService {
         coverUrl: t.coverUrl,
         videoId: t.videoId,
         official: t.officialVideo,
+        deezerId: deezerSongId(t.id),
       );
 
   /// Has the service look [track] up now, so a tap in the next minute starts
