@@ -55,6 +55,8 @@ class Facts:
     helper: str = "missing"
     #: What the latest request from each active signed-in device proved about the way this server saw it (P3-34). Never an address.
     peer_visibility: PeerVisibility | None = None
+    #: The Host's storage limit (P3-13): `ok`, `nearly` or `full`.
+    storage: str = "ok"
 
 
 def _row(row_id: str, title: str, state: str, words: str, detail: str = "", **more: Any) -> dict[str, Any]:
@@ -126,6 +128,16 @@ def build(f: Facts) -> dict[str, Any]:
                 "Is the disk or folder with your music plugged in and switched on? Nothing was removed, and when the music is back everything is as it was. A song that stays missing for a day, while the rest is there, is removed.",
             )
         )
+
+    # -- the Host's storage limit (P3-13): not the disk, which has its own row
+    if f.storage != "ok":
+        words = "Encore's storage limit is reached." if f.storage == "full" else "Encore's storage limit is nearly reached."
+        detail = (
+            "No more songs are kept until you raise the limit. Nothing is removed, and music still plays."
+            if f.storage == "full"
+            else "When it is full, no more songs are kept until you raise the limit. Nothing is removed."
+        )
+        needs.append(_need("storage", words, detail, "storage"))
 
     # -- songs from YouTube
     if f.youtube_state == "off":

@@ -108,6 +108,8 @@ GET /encore/api/v1/admin/soulseek/folders soulseek_folders routes.admin_soulseek
 GET /encore/api/v1/admin/soulseek/account soulseek_account routes.admin_soulseek
 GET /encore/api/v1/admin/soulseek/songs soulseek_songs routes.admin_soulseek
 POST /encore/api/v1/admin/soulseek/get soulseek_get routes.admin_soulseek
+GET /encore/api/v1/admin/storage get_storage routes.admin_storage
+PUT /encore/api/v1/admin/storage put_storage routes.admin_storage
 GET /encore/api/v1/setup/state setup_state routes.setup
 POST /encore/api/v1/setup/owner setup_owner routes.setup
 GET,HEAD /encore/stream/{ref_id} stream routes.media
