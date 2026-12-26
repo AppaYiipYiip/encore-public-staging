@@ -387,3 +387,19 @@ def _until(done: Callable[[], bool], seconds: float = 20.0) -> None:
     while not done():
         assert time.monotonic() < end, "it never got there"
         time.sleep(0.02)
+
+
+def test_a_big_ask_of_a_video_picture_tries_the_sharp_one_and_falls_back(monkeypatch: pytest.MonkeyPatch) -> None:
+    small = "https://i.ytimg.com/vi/abcdefghijk/mqdefault.jpg"
+    asked: list[str] = []
+
+    def fetch(address: str) -> bytes | None:
+        asked.append(address.rsplit("/", 1)[1])
+        return b"picture" if address == small else None  # a video without a 1280x720 one
+
+    monkeypatch.setattr(media, "fetch_cover", fetch)
+    assert media.fetch_picture(small, 768) == b"picture"
+    assert asked == ["maxresdefault.jpg", "hq720.jpg", "mqdefault.jpg"]
+    asked.clear()
+    assert media.fetch_picture(small, 256) == b"picture"
+    assert asked == ["mqdefault.jpg"]
