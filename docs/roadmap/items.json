@@ -1420,12 +1420,13 @@
  },
  "N-65": {
   "kind": "feature",
-  "title": "Home has playlists by mood, made from your own listening",
-  "note": "Like Spotify's made-up playlists. They respect blocked artists and \"No AI music\". Today only Made for you 1 to 3, New from artists you love and Rediscover exist.",
-  "size": "L",
+  "title": "Home shows ready-made playlists by mood",
+  "note": "Calm, Energetic, Sad and Focus, made from the person's own listening and library.",
+  "proposal": true,
+  "size": "M",
   "needs": [],
   "from": "owner",
-  "proposal": true
+  "judge": true
  },
  "N-66": {
   "kind": "feature",

@@ -61,7 +61,7 @@
 | N-62 | an optional Google sign-in path for age-restricted songs | The server already detects and reports age-restricted songs cleanly; optional sign-in waits for a trial by the owner before building | S | Now |
 | N-63 | a clean landscape layout for the full player screen | Keeps controls, cover art, and lyrics easy to reach when a phone is rotated | S | Now |
 | N-64 | faster Soulseek downloads for whole albums | Builds on the lossless tier to fetch and upgrade full albums quickly instead of one song at a time | M | Now, after P4-04 |
-| N-65 | playlists by mood on Home, made from my own listening, like Spotify's made-up playlists, never with blocked artists or (with "No AI music") reported ones | Home has only Made for you 1 to 3, New from artists you love and Rediscover | L | Now |
+| N-65 | ready-made playlists by mood on Home (Calm, Energetic, Sad, Focus) | The owner asked for Home to show mood playlists like a familiar music app, made from the person's own listening | M | Now |
 | N-66 | as a Host, to be offered "connect what you already run" at setup wherever an add-on can use mine | Only your own slskd can be connected today (a line under its card now says where); your own backup place and away access are not built, your own music server is P3-11 | M | Now |
 | N-67 | to connect every other program I already run (Lidarr, for example) | Future work | L | Later |
 
