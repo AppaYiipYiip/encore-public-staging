@@ -102,30 +102,27 @@ void main() {
       play('s4', at(2, 25)),
     ];
 
-    test('songs are ranked by plays, ties broken by the one heard first', () {
+    test('songs are ranked by the time they were heard, plays beside it', () {
       final stats =
           YearInMusic.compute(listens: listens, songs: songs, period: year);
 
       expect(stats.topSongs.map((r) => (r.song.title, r.plays)), [
-        ('Small Worlds', 5),
-        ('Pigs on the Wing 1', 3),
-        ('Dogs', 2),
-        ('Spiritual Healing', 1),
+        ('Dogs', 2), // 34 min
+        ('Small Worlds', 5), // 14 min 35
+        ('Spiritual Healing', 1), // 4 min 30
+        ('Pigs on the Wing 1', 3), // 4 min 15
       ]);
     });
 
-    test('artists are ranked by plays and carry the minutes too', () {
+    test('artists are ranked by time heard, and carry the plays', () {
       final stats =
           YearInMusic.compute(listens: listens, songs: songs, period: year);
 
-      expect(stats.topArtists.first.name, 'Mac Miller');
-      expect(stats.topArtists.first.plays, 5);
-      final floyd = stats.topArtists.firstWhere((a) => a.name == 'Pink Floyd');
+      expect(stats.topArtists.map((a) => a.name),
+          ['Pink Floyd', 'Mac Miller', 'Death']);
+      final floyd = stats.topArtists.first;
       expect(floyd.plays, 5);
       expect(floyd.minutes, ((3 * 85 + 2 * 1020) / 60).round());
-      expect(stats.topArtists.map((a) => a.name),
-          ['Mac Miller', 'Pink Floyd', 'Death'],
-          reason: 'five plays each: the one heard first goes first');
     });
 
     test('albums and genres are ranked too, and at most five are listed', () {
@@ -145,9 +142,9 @@ void main() {
       final withGenres =
           YearInMusic.compute(listens: listens, songs: songs, period: year);
       expect(
-          withGenres.topGenres.map((g) => g.name), ['Hip-Hop', 'Rock', 'Metal'],
-          reason: 'five plays each: the one heard first goes first');
-      expect(withGenres.topAlbums.first.name, 'Swimming');
+          withGenres.topGenres.map((g) => g.name), ['Rock', 'Hip-Hop', 'Metal'],
+          reason: 'Rock was heard the longest');
+      expect(withGenres.topAlbums.first.name, 'Animals');
     });
   });
 
@@ -202,7 +199,7 @@ void main() {
       expect(stats.longestStreak, 5);
     });
 
-    test('the listening clock counts plays in each hour of the day', () {
+    test('the listening clock adds the time heard in each hour of the day', () {
       final stats = YearInMusic.compute(
         listens: [
           play('s3', at(6, 1, 7, 15)),
@@ -213,9 +210,9 @@ void main() {
         period: year,
       );
 
-      expect(stats.clock[7], 2);
-      expect(stats.clock[23], 1);
-      expect(stats.clock.fold<int>(0, (a, b) => a + b), 3);
+      expect(stats.clock[7], 2 * 175000);
+      expect(stats.clock[23], 175000);
+      expect(stats.clock.fold<int>(0, (a, b) => a + b), 3 * 175000);
     });
 
     test('the first and the last song of the period', () {
@@ -359,6 +356,89 @@ void main() {
 
       expect(stats.personality.kind, Personality.steady);
     });
+  });
+
+  group('the time really heard', () {
+    Listen heard(String id, DateTime when, int seconds) =>
+        Listen(id, when, heard: Duration(seconds: seconds));
+
+    test('a song left half-way counts half, not its whole length', () {
+      final stats = YearInMusic.compute(
+        listens: [heard('s2', at(2, 1), 510)], // a 17 minute song
+        songs: songs,
+        period: year,
+      );
+
+      expect(stats.time, const Duration(seconds: 510));
+      expect(stats.estimated, isFalse);
+    });
+
+    test('a song the library no longer knows still adds its time', () {
+      final stats = YearInMusic.compute(
+        listens: [heard('gone', at(2, 1), 600), heard('s3', at(2, 1), 60)],
+        songs: songs,
+        period: year,
+      );
+
+      expect(stats.minutes, 11);
+    });
+
+    test('the artist heard longest is first even with fewer plays', () {
+      final stats = YearInMusic.compute(
+        listens: [
+          for (var i = 0; i < 6; i++) heard('s3', at(2, 1 + i), 90),
+          for (var i = 0; i < 2; i++) heard('s4', at(2, 10 + i), 300),
+        ],
+        songs: songs,
+        period: year,
+      );
+
+      expect(stats.topArtists.map((a) => a.name), ['Death', 'Mac Miller']);
+      expect(stats.topSongs.first.song.id, 's4');
+      expect(stats.topSongs.first.time, const Duration(seconds: 600));
+    });
+
+    test('a history without heard times counts lengths and says it guessed',
+        () {
+      final stats = YearInMusic.compute(
+          listens: [play('s3', at(2, 1))], songs: songs, period: year);
+
+      expect(stats.time, const Duration(seconds: 175));
+      expect(stats.estimated, isTrue);
+    });
+
+    test('since is the first play ever, also from before the period', () {
+      final stats = YearInMusic.compute(
+        listens: [play('s3', at(11, 6)), play('s1', DateTime(2025, 3, 2))],
+        songs: songs,
+        period: year,
+      );
+
+      // Stamped at midnight as it ended: it began 85 seconds earlier.
+      expect(stats.since, DateTime(2025, 3, 1, 23, 58, 35));
+    });
+  });
+
+  test('a play is stamped when it ends: its time lies before the stamp', () {
+    const long = Duration(hours: 3);
+    final evening = YearInMusic.compute(
+      listens: [Listen('s2', at(3, 2, 22, 30), heard: long)],
+      songs: songs,
+      period: year,
+    );
+    expect(evening.clock[19], const Duration(minutes: 30).inMilliseconds);
+    expect(evening.clock[22], const Duration(minutes: 30).inMilliseconds);
+    expect(evening.clock[23], 0);
+
+    // Over New Year: the play belongs to the evening it began.
+    final newYear = YearInMusic.compute(
+      listens: [Listen('s2', DateTime(2027, 1, 1, 1), heard: long)],
+      songs: songs,
+      period: year,
+    );
+    expect(newYear.plays, 1);
+    expect(newYear.busiestDay!.day, DateTime(2026, 12, 31));
+    expect(newYear.busiestDay!.time, const Duration(hours: 2));
   });
 
   group('periods', () {

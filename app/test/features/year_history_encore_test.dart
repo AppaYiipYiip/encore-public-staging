@@ -112,6 +112,10 @@ void main() {
     final listens = await container().read(playHistoryProvider.future);
 
     expect([for (final l in listens) l.trackId], ['al1-t2', 'al1-t1']);
+    // How long each was heard comes through, so the page does not count whole
+    // song lengths.
+    expect([for (final l in listens) l.heard],
+        everyElement(const Duration(milliseconds: 200000)));
     expect(door.nativeCalls, isEmpty,
         reason: 'no /auth/login and no /api/scrobble through the gateway');
     expect(encore.myPlaysCursors, [null]);

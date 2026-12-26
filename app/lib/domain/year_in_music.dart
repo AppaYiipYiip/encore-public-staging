@@ -5,14 +5,20 @@
 /// every play, per person, or the app's own log) or how it is drawn.
 library;
 
-/// One completed play of a song.
+/// One counted play of a song (half of it, or four minutes, was heard).
 class Listen {
-  const Listen(this.trackId, this.at);
+  const Listen(this.trackId, this.at, {this.heard});
+
+  /// How long it was really heard, pauses left out. Null where the history does
+  /// not say (a music server's own list): the song's length stands in, and the
+  /// page says "about".
+  final Duration? heard;
 
   final String trackId;
 
-  /// When it was played, in the person's own time zone (days and hours are
-  /// counted as the person lived them).
+  /// The history's stamp: when the play ended (the song was left), in the
+  /// person's own time zone (days and hours are counted as the person lived
+  /// them).
   final DateTime at;
 }
 
@@ -76,12 +82,13 @@ class Period {
   int get hashCode => Object.hash(start, end);
 }
 
-/// A song and how often it was played.
+/// A song, how long it was heard and how often.
 class RankedSong {
-  const RankedSong(this.song, this.plays);
+  const RankedSong(this.song, this.plays, this.time);
 
   final SongFacts song;
   final int plays;
+  final Duration time;
 }
 
 /// An artist, an album or a genre and how much it was played.
@@ -89,7 +96,7 @@ class RankedName {
   const RankedName({
     required this.name,
     required this.plays,
-    required this.minutes,
+    required this.time,
     this.artist,
     this.coverArt,
     this.id,
@@ -97,7 +104,12 @@ class RankedName {
 
   final String name;
   final int plays;
-  final int minutes;
+
+  /// How long it was heard; lists are ranked by this.
+  final Duration time;
+
+  /// The time heard in whole minutes.
+  int get minutes => (time.inMilliseconds / 60000).round();
 
   /// The artist of an album (two artists can have an album of the same name).
   final String? artist;
@@ -145,7 +157,9 @@ class YearInMusic {
   const YearInMusic._({
     required this.period,
     required this.plays,
-    required this.minutes,
+    required this.time,
+    required this.since,
+    required this.estimated,
     required this.distinctSongs,
     required this.distinctArtists,
     required this.topSongs,
@@ -164,30 +178,43 @@ class YearInMusic {
   final Period period;
   final int plays;
 
-  /// Minutes of the songs played, each counted whole: the server records that
-  /// a song was played, not for how long (ADR-064).
-  final int minutes;
+  /// How long was really heard, over the counted plays (a skipped song is not
+  /// a play and its seconds are not in here).
+  final Duration time;
+
+  /// The first play the history holds at all, in this period or before it: a
+  /// history does not start before the server did, and the page says so.
+  final DateTime? since;
+
+  /// At least one play did not say how long it was heard, so its song's whole
+  /// length stands in.
+  final bool estimated;
   final int distinctSongs;
   final int distinctArtists;
   final List<RankedSong> topSongs;
   final List<RankedName> topArtists;
   final List<RankedName> topAlbums;
   final List<RankedName> topGenres;
-  final ({DateTime day, int plays})? busiestDay;
+
+  /// The day with the most listening.
+  final ({DateTime day, int plays, Duration time})? busiestDay;
 
   /// The most days in a row with at least one play.
   final int longestStreak;
 
-  /// Plays in each hour of the day (24 numbers).
+  /// Milliseconds heard in each hour of the day (24 numbers).
   final List<int> clock;
   final PlayedSong? firstSong;
   final PlayedSong? lastSong;
 
-  /// Artists first heard in this period, the most played first.
+  /// Artists first heard in this period, the longest heard first.
   final List<RankedName> newArtists;
   final PersonalityResult personality;
 
   bool get isEmpty => plays == 0;
+
+  /// The time heard in whole minutes.
+  int get minutes => (time.inMilliseconds / 60000).round();
 
   /// How many of each list are kept.
   static const top = 5;
@@ -199,7 +226,16 @@ class YearInMusic {
     required Map<String, SongFacts> songs,
     required Period period,
   }) {
-    final all = [...listens]..sort((a, b) => a.at.compareTo(b.at));
+    // A play is stamped when it ends: from here on it stands at when it began,
+    // and what was heard runs forward from there.
+    final all = [
+      for (final l in listens)
+        Listen(
+            l.trackId,
+            l.at.subtract(
+                Duration(milliseconds: _heardMs(l, songs[l.trackId]))),
+            heard: l.heard)
+    ]..sort((a, b) => a.at.compareTo(b.at));
     final inPeriod = [
       for (final l in all)
         if (period.contains(l.at)) l
@@ -217,36 +253,36 @@ class YearInMusic {
     final genrePlays = _Tally<String>();
     final albumFacts = <String, SongFacts>{};
     final artistFacts = <String, SongFacts>{};
-    final days = <DateTime, int>{};
+    final dayTally = _Tally<DateTime>();
     final clock = List<int>.filled(24, 0);
     final distinctTracks = <String>{};
-    var seconds = 0;
+    var total = 0;
+    var estimated = false;
     PlayedSong? first;
     PlayedSong? last;
 
     for (final l in inPeriod) {
       distinctTracks.add(l.trackId);
-      final day = DateTime(l.at.year, l.at.month, l.at.day);
-      days[day] = (days[day] ?? 0) + 1;
-      clock[l.at.hour]++;
       final song = songs[l.trackId];
+      final ms = _heardMs(l, song);
+      if (l.heard == null) estimated = true;
+      total += ms;
+      _spread(l.at, ms, period, clock, dayTally);
       if (song == null) continue;
-      final length = song.durationSec ?? 0;
-      seconds += length;
-      songPlays.add(l.trackId, l.at, length);
+      songPlays.add(l.trackId, l.at, ms);
       final artist = song.artist;
       if (artist != null) {
-        artistPlays.add(artist, l.at, length);
+        artistPlays.add(artist, l.at, ms);
         artistFacts.putIfAbsent(artist, () => song);
       }
       final album = song.album;
       if (album != null) {
         final key = '${artist ?? ''}|$album';
-        albumPlays.add(key, l.at, length);
+        albumPlays.add(key, l.at, ms);
         albumFacts.putIfAbsent(key, () => song);
       }
       final genre = song.genre;
-      if (genre != null) genrePlays.add(genre, l.at, length);
+      if (genre != null) genrePlays.add(genre, l.at, ms);
       first ??= PlayedSong(song, l.at);
       last = PlayedSong(song, l.at);
     }
@@ -256,7 +292,7 @@ class YearInMusic {
         RankedName(
           name: album ? (facts?.album ?? key) : key,
           plays: c.plays,
-          minutes: (c.seconds / 60).round(),
+          time: Duration(milliseconds: c.ms),
           artist: album ? facts?.artist : null,
           coverArt: facts?.coverArt,
           id: facts == null ? null : (album ? facts.albumId : facts.artistId),
@@ -272,11 +308,7 @@ class YearInMusic {
             named(e.key, e.value, facts: artistFacts[e.key]),
     ];
 
-    final dayList = days.entries.toList()
-      ..sort((a, b) {
-        final byPlays = b.value.compareTo(a.value);
-        return byPlays != 0 ? byPlays : a.key.compareTo(b.key);
-      });
+    final dayList = dayTally.ranked();
 
     final topArtists = [
       for (final e in artistPlays.ranked().take(top))
@@ -286,12 +318,15 @@ class YearInMusic {
     return YearInMusic._(
       period: period,
       plays: inPeriod.length,
-      minutes: (seconds / 60).round(),
+      time: Duration(milliseconds: total),
+      since: all.isEmpty ? null : all.first.at,
+      estimated: estimated,
       distinctSongs: distinctTracks.length,
       distinctArtists: artistPlays.length,
       topSongs: [
         for (final e in songPlays.ranked().take(top))
-          RankedSong(songs[e.key]!, e.value.plays),
+          RankedSong(
+              songs[e.key]!, e.value.plays, Duration(milliseconds: e.value.ms)),
       ],
       topArtists: topArtists,
       topAlbums: [
@@ -303,8 +338,12 @@ class YearInMusic {
       ],
       busiestDay: dayList.isEmpty
           ? null
-          : (day: dayList.first.key, plays: dayList.first.value),
-      longestStreak: _longestStreak(days.keys),
+          : (
+              day: dayList.first.key,
+              plays: dayList.first.value.plays,
+              time: Duration(milliseconds: dayList.first.value.ms),
+            ),
+      longestStreak: _longestStreak(dayList.map((e) => e.key)),
       clock: clock,
       firstSong: first,
       lastSong: last,
@@ -318,6 +357,33 @@ class YearInMusic {
         newArtists: newArtists.length,
       ),
     );
+  }
+
+  /// What a play adds to the time: what was heard, else the song's length.
+  static int _heardMs(Listen l, SongFacts? song) =>
+      l.heard?.inMilliseconds ?? (song?.durationSec ?? 0) * 1000;
+
+  /// Puts [ms] of listening that began at [from] into the hours and days it
+  /// ran through. A day counts the play when any of it was heard on it.
+  static void _spread(DateTime from, int ms, Period period, List<int> clock,
+      _Tally<DateTime> days) {
+    final end = from.add(Duration(milliseconds: ms));
+    var at = from;
+    DateTime? counted;
+    do {
+      var next = DateTime(at.year, at.month, at.day, at.hour + 1);
+      // The hour a clock change repeats.
+      if (!next.isAfter(at)) next = at.add(const Duration(hours: 1));
+      if (next.isAfter(end)) next = end;
+      final part = next.difference(at).inMilliseconds;
+      clock[at.hour] += part;
+      final day = DateTime(at.year, at.month, at.day);
+      if (period.contains(day)) {
+        days.add(day, from, part, play: day != counted);
+        counted = day;
+      }
+      at = next;
+    } while (at.isBefore(end));
   }
 
   static int _longestStreak(Iterable<DateTime> days) {
@@ -351,35 +417,36 @@ class YearInMusic {
   }) {
     const steady = PersonalityResult(
         Personality.steady, 'No habit stands out in your listening yet.');
-    final plays = inPeriod.length;
-    if (plays < _minPlays) return steady;
+    final total = clock.fold<int>(0, (a, b) => a + b);
+    if (inPeriod.length < _minPlays || total == 0) return steady;
     int percent(int part, int whole) => (100 * part / whole).round();
 
     final night = [22, 23, 0, 1, 2, 3].fold<int>(0, (a, h) => a + clock[h]);
-    if (night / plays >= 0.35) {
+    if (night / total >= 0.35) {
       return PersonalityResult(Personality.nightOwl,
-          '${percent(night, plays)}% of your listening was between 10 pm and 4 am.');
+          '${percent(night, total)}% of your listening was between 10 pm and 4 am.');
     }
     final morning = [5, 6, 7, 8].fold<int>(0, (a, h) => a + clock[h]);
-    if (morning / plays >= 0.35) {
+    if (morning / total >= 0.35) {
       return PersonalityResult(Personality.earlyBird,
-          '${percent(morning, plays)}% of your listening was between 5 and 9 in the morning.');
+          '${percent(morning, total)}% of your listening was between 5 and 9 in the morning.');
     }
 
     final lastDay = period.end.subtract(const Duration(days: 1));
     var old = 0;
     int? oldest;
     for (final l in inPeriod) {
-      final year = songs[l.trackId]?.year;
+      final song = songs[l.trackId];
+      final year = song?.year;
       if (year == null) continue;
       if (lastDay.year - year > 20) {
-        old++;
+        old += _heardMs(l, song);
         if (oldest == null || year < oldest) oldest = year;
       }
     }
-    if (old / plays > 0.5) {
+    if (old / total > 0.5) {
       return PersonalityResult(Personality.timeTraveller,
-          '${percent(old, plays)}% of what you played was more than 20 years old; the oldest is from $oldest.');
+          '${percent(old, total)}% of your listening was music more than 20 years old; the oldest is from $oldest.');
     }
 
     if (distinctArtists >= 3 && newArtists / distinctArtists >= 0.5) {
@@ -395,24 +462,26 @@ class _Count {
 
   final DateTime firstAt;
   int plays = 0;
-  int seconds = 0;
+  int ms = 0;
 }
 
-/// Counts plays per key and ranks them: most plays first, and of equal plays
-/// the one heard first (a fair, explainable rule).
+/// Counts time and plays per key and ranks them: longest heard first, then most
+/// plays, then the one heard first (a fair, explainable rule).
 class _Tally<K> {
   final Map<K, _Count> _counts = {};
 
   int get length => _counts.length;
 
-  void add(K key, DateTime at, int seconds) {
+  void add(K key, DateTime at, int ms, {bool play = true}) {
     final c = _counts.putIfAbsent(key, () => _Count(at));
-    c.plays++;
-    c.seconds += seconds;
+    if (play) c.plays++;
+    c.ms += ms;
   }
 
   List<MapEntry<K, _Count>> ranked() => _counts.entries.toList()
     ..sort((a, b) {
+      final byTime = b.value.ms.compareTo(a.value.ms);
+      if (byTime != 0) return byTime;
       final byPlays = b.value.plays.compareTo(a.value.plays);
       return byPlays != 0
           ? byPlays
