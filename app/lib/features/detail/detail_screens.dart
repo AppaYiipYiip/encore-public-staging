@@ -17,6 +17,7 @@ import '../../domain/album_names.dart';
 import '../../domain/artwork_color.dart';
 import '../catalogue/artist_sections.dart';
 import '../catalogue/catalogue_providers.dart';
+import '../catalogue/catalogue_screens.dart' show playAllOfArtist;
 import '../catalogue/catalogue_widgets.dart';
 import '../common/artist_art.dart';
 import '../common/artwork_color.dart';
@@ -879,6 +880,19 @@ class ArtistScreen extends ConsumerWidget {
               artist: catalogueArtist,
               sourceId: popularSource,
               libraryTracks: tracks),
+          // Play above stays your own songs; this one adds everything the artist released.
+          SliverToBoxAdapter(
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton.icon(
+                icon: const Icon(Icons.play_circle_outline_rounded),
+                label: const Text('Play all releases'),
+                onPressed: () => unawaited(playAllOfArtist(
+                    ref, catalogueArtist.id, catalogueArtist.name,
+                    sourceId: popularSource)),
+              ),
+            ),
+          ),
           if (releases != null)
             ArtistReleaseSections(releases: withLibraryAlbums(releases, albums))
           else if (releasesAsync.hasError)
