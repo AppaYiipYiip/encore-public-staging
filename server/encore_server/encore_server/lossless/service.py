@@ -42,6 +42,7 @@ from ..navidrome import NavidromeClient, file_meta
 from ..ops import addon as ops_addon
 from ..place import on_disk
 from ..real_paths import Places
+from ..storage import Limits, folder_bytes
 from ..textnorm import fold, mentions_version, title_key, words
 from .album_tags import album_tags
 from .deliver import PART_PREFIX, LibraryProblem, add_to_library
@@ -343,6 +344,7 @@ class Lossless:
         slskd_server: str = "",
         resolves: Callable[[str], bool] = _resolves,
         spectrum_: Callable[[Path], str] = verdict_of_file,
+        limits: Callable[[], Limits] | None = None,
     ) -> None:
         self._db = db
         self._music = music_dir
@@ -367,6 +369,8 @@ class Lossless:
         self._clock = clock
         self._check_file = check_file
         self._min_free_gb = min_free_gb
+        #: The Host's limits on what Encore keeps, as they are now (P3-13).
+        self._limits = limits
         #: The music server's native API: where a library file really lies (its other API builds a path from the tags, N-53).
         self._places = places
         #: What the download folder must not hold, and where the two folders lie on the computer (`folders.py`).
@@ -984,6 +988,16 @@ class Lossless:
                 )
         return next(r for r in self.requests(1000) if r["ref"] == ref_id)
 
+    def _room(self, size: int) -> None:
+        """Refuses a file of [size] bytes that passes the Host's limits. Nothing is ever removed to make room."""
+        if self._limits is None:
+            return
+        limits = self._limits()
+        if size > limits.max_song_mb * 1024 * 1024:
+            raise LibraryProblem("This file is bigger than the biggest song this server keeps. The limit is on the Storage page.")
+        if limits.max_kept_bytes is not None and folder_bytes(self._music / KEPT_FOLDER) + size > limits.max_kept_bytes:
+            raise LibraryProblem("The storage limit you set for Encore is reached. It can be raised on the Storage page.")
+
     def sweep(self) -> None:
         """Removes the hidden half copies a stop in the middle left anywhere in Encore's folder (when the worker starts, so nothing is being made)."""
         for folder, _, names in os.walk(self._music / KEPT_FOLDER, followlinks=False):
@@ -1009,6 +1023,12 @@ class Lossless:
         ref_id, state = str(row["ref"]), str(row["state"])
         try:
             detail = json.loads(row["detail"])
+            if state == "queued":
+                try:
+                    self._room(1)  # already full: nobody is asked for a file that could not be kept
+                except LibraryProblem as problem:
+                    self._set(ref_id, "failed", str(problem), detail)
+                    return True
             if not self.on() and state != "adding":
                 self._cancel(detail)
                 said = (
@@ -1327,6 +1347,7 @@ class Lossless:
                 cover=self._cover(ref),
                 album=album_tags(original),
                 min_free_gb=self._min_free_gb,
+                room=self._room,
             )
         except LibraryProblem as problem:
             self._set(row["ref"], "failed", str(problem), detail)

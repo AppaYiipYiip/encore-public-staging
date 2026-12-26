@@ -58,6 +58,7 @@ from ..scanner import LibraryLinker
 from ..scheduler import Scheduler
 from ..sources.youtube.source import YoutubeSource
 from ..sources.youtube.updater import Tools
+from ..storage import Meter
 from ..video_repair import VideoRepair
 
 log = logging.getLogger("encore_server.api")
@@ -142,6 +143,8 @@ class Services:
     catalogue: Catalogue | None = None
     #: Higher-quality songs from the Host's own slskd (P4-04); the add-on says whether it is on.
     lossless: Lossless | None = None
+    #: The count of what is on the disk, for the Storage page (P3-13).
+    storage: Meter | None = None
     #: Lyrics of a song, from one outside source asked once for everybody (REQ-PLR-15); `None` when the Host has the add-on off.
     lyrics: LyricsService | None = None
     #: Makes the "Made for you" shelves (rec_worker.py); `None` when the Host has the add-on off.

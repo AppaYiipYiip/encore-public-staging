@@ -18,6 +18,8 @@ from ..health import Facts, build
 from ..ids import now_ms
 from ..link_listing import held_back
 from ..peer_visibility import RECENT_OBSERVATION_MS, summarize
+from ..storage import read_limits
+from .admin_storage import fullness
 from .common import API_PREFIX, Services, _ok, _youtube_status, get_principal, refuse_public, require_owner, services
 
 log = logging.getLogger("encore_server.api")
@@ -70,7 +72,10 @@ def collect(svc: Services) -> Facts:
     tools_state = (svc.tools.status().get("ytDlp") or {}).get("state") if svc.tools is not None else None
     resting = status.get("state") == "resting"
     room = disk_room(svc)
+    meter = svc.storage
+    counted = meter.last if meter is not None else None
     return Facts(
+        storage=fullness(svc, read_limits(svc.db, svc.settings), counted["kept"] if counted else None),
         now=now,
         music_answers=music.ping() if music is not None and music.configured else None,
         youtube_state=str(status.get("state", "off")),

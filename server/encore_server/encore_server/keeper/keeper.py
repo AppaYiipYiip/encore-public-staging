@@ -28,6 +28,7 @@ from ..navidrome import NavidromeClient, file_meta
 from ..scheduler import GiveUp, Retry, WorkItem
 from ..sources.youtube.errors import DownloadError
 from ..sources.youtube.source import Wanted, wanted_from_ref
+from ..storage import PLACING, Limits, folder_bytes
 from ..textnorm import is_unknown_artist
 from ..video_lookup import playlist_video_was_gone, saved_video
 from .covers import fetch_cover, write_folder_picture
@@ -116,6 +117,9 @@ RESTING = "YouTube is being given a rest"
 NOT_ANSWERING_BEFORE = "YouTube is not answering ("
 LOW_DISK_BEFORE = "less than "
 LOW_DISK_AFTER = " GB free, so nothing more is kept for now"
+STORAGE_FULL = "the storage limit is reached, so nothing more is kept for now"
+#: What a song is taken to weigh before it is fetched (160 kbit/s), so that a nearly full server does not fetch what it then cannot keep.
+_BYTES_PER_SECOND = 20_000
 
 
 class Source(Protocol):
@@ -132,6 +136,8 @@ class KeepSettings:
     #: Only keeping is limited; playing any song, of any length, is never refused for it.
     max_file_mb: int = 250
     max_minutes: int = 150
+    #: The Host's limits as they are now (the Storage page changes them while the server runs); `None`: the two numbers above and no storage limit.
+    limits: Callable[[], Limits] | None = None
     #: How long to wait for the music server to find a file it was just given.
     scan_wait_s: float = 45.0
     scan_poll_s: float = 0.5
@@ -139,6 +145,9 @@ class KeepSettings:
     @property
     def root(self) -> Path:
         return self.music_dir / KEPT_FOLDER
+
+    def now(self) -> Limits:
+        return self.limits() if self.limits is not None else Limits(None, self.max_file_mb, self.max_minutes)
 
 
 class Keeper:
@@ -180,6 +189,8 @@ class Keeper:
         self._on_changed = on_changed
         self._sleep = sleep
         self._clock = clock
+        #: The real size of a fetched song that did not fit the storage limit: it is not fetched again until it would fit.
+        self._did_not_fit: dict[str, int] = {}
 
     # ------------------------------------------------------------------ the scheduler's handler
 
@@ -275,11 +286,16 @@ class Keeper:
         if resting > 0:
             raise Retry(RESTING, after_s=resting)
         duration_ms = ref.get("durationMs")
-        if isinstance(duration_ms, int) and duration_ms > s.max_minutes * 60_000:
-            raise GiveUp(f"{TOO_LONG_BEFORE}{s.max_minutes}{TOO_LONG_AFTER}")
+        limits = s.now()
+        if isinstance(duration_ms, int) and duration_ms > limits.max_song_minutes * 60_000:
+            raise GiveUp(f"{TOO_LONG_BEFORE}{limits.max_song_minutes}{TOO_LONG_AFTER}")
         s.root.mkdir(parents=True, exist_ok=True)
         if free_gb(s.root) < s.min_free_gb:
             raise Retry(f"{LOW_DISK_BEFORE}{s.min_free_gb:g}{LOW_DISK_AFTER}", after_s=1800)
+        estimate = self._did_not_fit.get(ref["id"]) or (
+            duration_ms // 1000 * _BYTES_PER_SECOND if isinstance(duration_ms, int) else 1
+        )
+        self._need_room(max(1, estimate))
         ref = self._with_saved_video(ref)
         stem = self._work / f"keep-{item.id}"
         downloaded = self._download(ref, stem)
@@ -288,6 +304,12 @@ class Keeper:
         finally:
             for leftover in stem.parent.glob(stem.name + ".*"):
                 leftover.unlink(missing_ok=True)
+
+    def _need_room(self, size: int) -> None:
+        """Raises a wait (never a failure) when [size] more bytes would pass the Host's storage limit. Nothing is ever removed to make room."""
+        most = self._settings.now().max_kept_bytes
+        if most is not None and folder_bytes(self._settings.root) + size > most:
+            raise Retry(STORAGE_FULL, after_s=1800)
 
     def _with_saved_video(self, ref: dict[str, Any]) -> dict[str, Any]:
         """A song without a video takes the one its import saved (`video_repair`), so that it is never searched by name while the playlist's own video
@@ -304,7 +326,7 @@ class Keeper:
     def _download(self, ref: dict[str, Any], stem: Path) -> Path:
         self._work.mkdir(parents=True, exist_ok=True)
         try:
-            return self._source.download(wanted_from_ref(ref), stem, max_bytes=self._settings.max_file_mb * 1024 * 1024)
+            return self._source.download(wanted_from_ref(ref), stem, max_bytes=self._settings.now().max_song_mb * 1024 * 1024)
         except DownloadError as error:
             if error.code == "not_found" and not ref.get("videoId"):
                 with self._db.read() as conn:
@@ -361,7 +383,14 @@ class Keeper:
         )
         if already is not None:
             return already  # the same song was put there while this ran: that one stays
-        with RESERVATIONS.exclusive():  # placed and reserved in one step: no other keep can look in between
+        size = audio.stat().st_size
+        with PLACING, RESERVATIONS.exclusive():  # room asked, placed and reserved in one step: no other keep can look in between
+            try:
+                self._need_room(size)
+            except Retry:
+                self._did_not_fit[ref["id"]] = size
+                raise
+            self._did_not_fit.pop(ref["id"], None)
             placed = place_file(audio, placement, self._settings.music_dir)
             RESERVATIONS.claim(placed, ref["id"])
         if cover and picture and cover_url == picture:
