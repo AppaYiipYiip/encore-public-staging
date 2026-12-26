@@ -45,6 +45,7 @@ def fullness(svc: Services, limits: Limits, kept: int | None) -> str:
 
 def _answer(svc: Services) -> JSONResponse:
     meter = svc.storage
+    assert meter is not None  # create_app makes one
     meter.refresh_if_old()
     limits = read_limits(svc.db, svc.settings)
     body = meter.report()

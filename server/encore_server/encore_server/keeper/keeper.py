@@ -120,6 +120,7 @@ LOW_DISK_AFTER = " GB free, so nothing more is kept for now"
 STORAGE_FULL = "the storage limit is reached, so nothing more is kept for now"
 #: What a song is taken to weigh before it is fetched (160 kbit/s), so that a nearly full server does not fetch what it then cannot keep.
 _BYTES_PER_SECOND = 20_000
+_KEPT_SEEN_S = 60.0
 
 
 class Source(Protocol):
@@ -191,6 +192,8 @@ class Keeper:
         self._clock = clock
         #: The real size of a fetched song that did not fit the storage limit: it is not fetched again until it would fit.
         self._did_not_fit: dict[str, int] = {}
+        #: (when, bytes) of the last look at the kept folder. A full server has hundreds of keeps waiting, and each must not walk it again.
+        self._kept_seen: tuple[float, int] | None = None
 
     # ------------------------------------------------------------------ the scheduler's handler
 
@@ -305,10 +308,15 @@ class Keeper:
             for leftover in stem.parent.glob(stem.name + ".*"):
                 leftover.unlink(missing_ok=True)
 
-    def _need_room(self, size: int) -> None:
+    def _need_room(self, size: int, *, fresh: bool = False) -> None:
         """Raises a wait (never a failure) when [size] more bytes would pass the Host's storage limit. Nothing is ever removed to make room."""
         most = self._settings.now().max_kept_bytes
-        if most is not None and folder_bytes(self._settings.root) + size > most:
+        if most is None:
+            return
+        seen = self._kept_seen
+        if fresh or seen is None or self._clock() - seen[0] >= _KEPT_SEEN_S:
+            seen = self._kept_seen = (self._clock(), folder_bytes(self._settings.root))
+        if seen[1] + size > most:
             raise Retry(STORAGE_FULL, after_s=1800)
 
     def _with_saved_video(self, ref: dict[str, Any]) -> dict[str, Any]:
@@ -386,12 +394,13 @@ class Keeper:
         size = audio.stat().st_size
         with PLACING, RESERVATIONS.exclusive():  # room asked, placed and reserved in one step: no other keep can look in between
             try:
-                self._need_room(size)
+                self._need_room(size, fresh=True)
             except Retry:
                 self._did_not_fit[ref["id"]] = size
                 raise
             self._did_not_fit.pop(ref["id"], None)
             placed = place_file(audio, placement, self._settings.music_dir)
+            self._kept_seen = None
             RESERVATIONS.claim(placed, ref["id"])
         if cover and picture and cover_url == picture:
             # The album's picture is the folder's too, so the music server shows the album with it from its first scan: only a picture of the catalogue (never a video's
