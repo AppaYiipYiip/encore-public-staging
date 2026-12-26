@@ -223,3 +223,21 @@ final catalogueArtistReleasesProvider = FutureProvider.autoDispose
           libraryAlbumId: owned[i]?.id, libraryCoverArt: owned[i]?.coverArt),
   ];
 });
+
+/// Every song in an artist's catalogue releases, newest release first, each release in its own order, each song once. Asked a few releases at
+/// a time, of the Encore server only. A release the server could not answer is left out.
+///
+/// STOP-GAP (N-33): one request per release, so an artist with very many releases can reach the server's limit per minute and play only part.
+/// The remedy is one server route that lists an artist's songs; it replaces this function.
+Future<List<CatalogueTrack>> catalogueArtistTracks(
+    CatalogueClient client, String artistId, String artistName) async {
+  final releases = await client.artistAlbums(artistId, artistName: artistName);
+  final seen = <String>{};
+  final tracks = <CatalogueTrack>[];
+  for (var i = 0; i < releases.length; i += 4) {
+    final batch = await Future.wait(
+        [for (final r in releases.skip(i).take(4)) client.albumTracks(r.id)]);
+    tracks.addAll(batch.expand((t) => t).where((t) => seen.add(t.id)));
+  }
+  return tracks;
+}
