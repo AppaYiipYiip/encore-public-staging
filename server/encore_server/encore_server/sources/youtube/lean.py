@@ -263,6 +263,40 @@ _GONE_VIDEO = re.compile(
     re.IGNORECASE,
 )
 
+#: What yt-dlp warns a visitor when any YouTube client it asked wants an age check ("This video is age-restricted; ...").
+_AGE_GATE = "age-restricted"
+
+
+class _Heard:
+    """yt-dlp's logger for one kept extractor: of what it says only errors are logged, and whether the look-up met an age check is kept."""
+
+    def __init__(self) -> None:
+        self.age_gate = False
+
+    def debug(self, message: str) -> None:
+        pass
+
+    def info(self, message: str) -> None:
+        pass
+
+    def warning(self, message: str) -> None:
+        if _AGE_GATE in message:
+            self.age_gate = True
+
+    def error(self, message: str) -> None:
+        log.info("yt-dlp: %s", message[-300:])
+
+
+def _hear_again(ydl: Any) -> None:
+    """yt-dlp says a warning once per video and extractor, and the extractor is kept between songs: without this, the second look at a gated video
+    would not hear of the gate."""
+    for extractor in getattr(ydl, "_ies_instances", {}).values():
+        getattr(extractor, "_printed_messages", set()).clear()
+
+
+def _for_adults(found: Any) -> bool:
+    return isinstance(found, dict) and (found.get("age_limit") or 0) >= 18
+
 
 class InProcessExtractor:
     """`yt_dlp` as a library: one extractor per thread, kept between songs (player code, solver and cookies stay loaded).
@@ -296,17 +330,18 @@ class InProcessExtractor:
         self._resting_until = 0.0
         self._local = threading.local()
 
-    def _extractor(self, cookiefile: str | None, clients: tuple[str, ...] = ()) -> Any:
-        """This thread's extractor for [cookiefile] and [clients] (none = a visitor, yt-dlp's own choice). Kept between songs, so the
-        player code is loaded once."""
+    def _extractor(self, cookiefile: str | None, clients: tuple[str, ...] = ()) -> tuple[Any, _Heard]:
+        """This thread's extractor for [cookiefile] and [clients] (none = a visitor, yt-dlp's own choice) and what it hears. Kept between
+        songs, so the player code is loaded once."""
         by_kind = getattr(self._local, "by_kind", None)
         if by_kind is None:
             by_kind = self._local.by_kind = {}
         key = (cookiefile, clients)
-        ydl = by_kind.get(key)
-        if ydl is None:
+        kept = by_kind.get(key)
+        if kept is None:
             import yt_dlp  # imported late: the fake mode and most tests never need it
 
+            heard = _Heard()
             options: dict[str, Any] = {
                 "quiet": True,
                 "no_warnings": True,
@@ -314,6 +349,11 @@ class InProcessExtractor:
                 "noplaylist": True,
                 "format": FORMAT,
                 "socket_timeout": self._timeout,
+                "logger": heard,
+                # yt-dlp solves YouTube's puzzles with a JavaScript engine and scripts of ONE version. The image has the ones that fit its yt-dlp;
+                # after the server has updated yt-dlp by itself (updater.py) they may not, and yt-dlp then fetches the fitting scripts from its
+                # own GitHub releases and checks them against the hashes it carries.
+                "remote_components": ["ejs:github"],
             }
             if self._cache is not None:
                 options["cachedir"] = str(self._cache)
@@ -321,30 +361,50 @@ class InProcessExtractor:
                 options["cookiefile"] = cookiefile
             if clients:
                 options["extractor_args"] = {"youtube": {"player_client": list(clients)}}
-            ydl = by_kind[key] = yt_dlp.YoutubeDL(options)
-        return ydl
+            kept = by_kind[key] = (yt_dlp.YoutubeDL(options), heard)
+        return kept
 
     def _fast_allowed(self, cookiefile: str | None) -> bool:
         return bool(self._fast) and not cookiefile and self._clock() >= self._resting_until
 
-    def extract(self, video_id: str, info: Path, cookiefile: str | None = None) -> None:
+    def _look_up(self, url: str, cookiefile: str | None, clients: tuple[str, ...] = ()) -> tuple[Any, Any]:
+        """One look at YouTube: `(the extractor used, what it found)`, or a `DownloadError`.
+
+        **An age check is a fact about the video, whatever the words of the failure.** With its JavaScript engine yt-dlp goes on past the check, and
+        may then fail on something else ("Requested format is not available", "Video unavailable") or get a stream from the embedded player. A
+        visitor gets neither: the answer is `age_restricted`, so the song is never recorded as gone and is not played to somebody who was not asked."""
         import yt_dlp
 
+        ydl, heard = self._extractor(cookiefile, clients)
+        heard.age_gate = False
+        _hear_again(ydl)
+        found: Any = None
+        try:
+            # In two steps, so that what is known about the video is still at hand when no stream can be chosen.
+            found = ydl.extract_info(url, download=False, process=False)
+            if heard.age_gate and not cookiefile:
+                raise DownloadError("age_restricted", "YouTube asks a visitor for an age check")
+            return ydl, ydl.process_ie_result(found, download=False)
+        except yt_dlp.utils.YoutubeDLError as error:
+            text = str(error)
+            code = classify_failure(text)
+            if code != "blocked" and (heard.age_gate or (not cookiefile and _for_adults(found))):
+                code = "age_restricted"
+            raise DownloadError(code, text[-300:]) from error
+
+    def extract(self, video_id: str, info: Path, cookiefile: str | None = None) -> None:
         url = f"https://music.youtube.com/watch?v={video_id}"
         data: Any = None
         used: Any = None
         if self._fast_allowed(cookiefile):
             try:
-                used = self._extractor(None, self._fast)
-                data = used.extract_info(url, download=False)
+                used, data = self._look_up(url, None, self._fast)
                 self._failures = 0
-            except yt_dlp.utils.DownloadError as error:
-                text = str(error)
-                code = classify_failure(text)
-                if code == "blocked" or _GONE_VIDEO.search(text):
-                    # About the server or the video, not the client: a second look-up would only repeat it. ("Requested format is not
-                    # available" is about the client, and gets the second look-up.)
-                    raise DownloadError(code, text[-300:]) from error
+            except DownloadError as error:
+                if error.code in ("blocked", "age_restricted") or _GONE_VIDEO.search(str(error.__cause__)):
+                    # About the server or the video, not the client: a second look-up would only repeat it, and it says nothing against the fast
+                    # client. ("Requested format is not available" is about the client, and gets the second look-up.)
+                    raise
                 self._failures += 1
                 if self._failures >= self._breaker_after:
                     self._resting_until = self._clock() + self._breaker_s
@@ -354,12 +414,7 @@ class InProcessExtractor:
                         int(self._breaker_s),
                     )
         if data is None:
-            try:
-                used = self._extractor(cookiefile)
-                data = used.extract_info(url, download=False)
-            except yt_dlp.utils.DownloadError as error:
-                text = str(error)
-                raise DownloadError(classify_failure(text), text[-300:]) from error
+            used, data = self._look_up(url, cookiefile)
         info.parent.mkdir(parents=True, exist_ok=True)
         info.write_text(json.dumps(used.sanitize_info(data)), encoding="utf-8")
 

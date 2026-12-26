@@ -271,7 +271,13 @@ class FakeYtDlp:
     """A stand-in for the yt_dlp module with the two names the extractor uses."""
 
     class utils:
-        class DownloadError(Exception):
+        class YoutubeDLError(Exception):
+            pass
+
+        class DownloadError(YoutubeDLError):
+            pass
+
+        class ExtractorError(YoutubeDLError):
             pass
 
     created = 0
@@ -281,21 +287,40 @@ class FakeYtDlp:
     fast_error: str | None = None
     #: The player clients each look-up was asked for (`()` = yt-dlp's own choice).
     asked: list = []
+    #: YouTube asks a visitor for an age check: yt-dlp warns of it and goes on to what it can still get.
+    gate = False
+    #: What comes of choosing a stream from the answer.
+    format_error: str | None = None
 
     class YoutubeDL:
         def __init__(self, options):
             FakeYtDlp.created += 1
             self.options = options
 
-        def extract_info(self, url, download):
+        def extract_info(self, url, download, process=True):
             assert download is False
+            logger = self.options.get("logger")
+            if FakeYtDlp.gate and logger:
+                logger.warning(
+                    "[youtube] x: This video is age-restricted; some (or all) formats may be missing without authentication."
+                )
             clients = tuple(self.options.get("extractor_args", {}).get("youtube", {}).get("player_client", ()))
             FakeYtDlp.asked.append(clients)
             if FakeYtDlp.fast_error and clients:
                 raise FakeYtDlp.utils.DownloadError(FakeYtDlp.fast_error)
             if FakeYtDlp.error:
                 raise FakeYtDlp.utils.DownloadError(FakeYtDlp.error)
-            return FakeYtDlp.answer
+            if not process:
+                return FakeYtDlp.answer
+            try:
+                return self.process_ie_result(FakeYtDlp.answer, download=False)
+            except FakeYtDlp.utils.ExtractorError as error:
+                raise FakeYtDlp.utils.DownloadError(str(error)) from error
+
+        def process_ie_result(self, answer, download):
+            if FakeYtDlp.format_error:
+                raise FakeYtDlp.utils.ExtractorError(FakeYtDlp.format_error)
+            return answer
 
         def sanitize_info(self, info):
             return info
@@ -348,6 +373,7 @@ class FastClientTest(unittest.TestCase):
         FakeYtDlp.created, FakeYtDlp.answer, FakeYtDlp.error = 0, {"id": "abcdefghijk", "url": "https://x"}, None
         FakeYtDlp.asked = []
         FakeYtDlp.fast_error = None
+        FakeYtDlp.gate, FakeYtDlp.format_error = False, None
         patcher = mock.patch.dict(sys.modules, {"yt_dlp": FakeYtDlp, "yt_dlp.utils": FakeYtDlp.utils})
         patcher.start()
         self.addCleanup(patcher.stop)
@@ -373,11 +399,6 @@ class FastClientTest(unittest.TestCase):
         self.extractor().extract("abcdefghijk", self.info)
         self.assertEqual(FakeYtDlp.asked, [("visionos",), ()])
         self.assertIn("url", self.info.read_text(encoding="utf-8"))
-
-    def test_an_age_gate_on_the_fast_client_gets_the_other_one_a_chance(self):
-        FakeYtDlp.fast_error = "ERROR: [youtube] x: Sign in to confirm your age"
-        self.extractor().extract("abcdefghijk", self.info)
-        self.assertEqual(FakeYtDlp.asked, [("visionos",), ()])
 
     def test_a_block_is_not_looked_up_twice(self):
         FakeYtDlp.fast_error = "ERROR: [youtube] x: Sign in to confirm you're not a bot"
@@ -421,6 +442,71 @@ class FastClientTest(unittest.TestCase):
         FakeYtDlp.asked.clear()
         ex.extract("abcdefghijk", self.info)
         self.assertEqual(FakeYtDlp.asked[0], ("visionos",), "two failures, a success, two more: not three in a row")
+
+
+NO_AUDIO = "[youtube] x: Requested format is not available. Use --list-formats for a list of available formats"
+
+
+class AgeCheckTest(unittest.TestCase):
+    """A visitor who is asked for an age check is told exactly that: never that the song is gone, and it is nothing against the fast client."""
+
+    def setUp(self):
+        self._tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self._tmp.cleanup)
+        self.info = Path(self._tmp.name) / "job.info.json"
+        FakeYtDlp.created, FakeYtDlp.answer, FakeYtDlp.error = 0, {"id": "abcdefghijk", "url": "https://x"}, None
+        FakeYtDlp.asked, FakeYtDlp.fast_error = [], None
+        FakeYtDlp.gate, FakeYtDlp.format_error = False, None
+        patcher = mock.patch.dict(sys.modules, {"yt_dlp": FakeYtDlp, "yt_dlp.utils": FakeYtDlp.utils})
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
+    def refused(self, extractor=None):
+        with self.assertRaises(DownloadError) as caught:
+            (extractor or InProcessExtractor()).extract("abcdefghijk", self.info)
+        return caught.exception.code
+
+    def test_a_gated_video_with_no_audio_stream_needs_an_age_check(self):
+        FakeYtDlp.gate, FakeYtDlp.format_error = True, NO_AUDIO
+        self.assertEqual(self.refused(), "age_restricted")
+
+    def test_a_gated_video_is_not_called_gone_because_it_cannot_be_embedded(self):
+        FakeYtDlp.gate = True
+        FakeYtDlp.error = "ERROR: [youtube] x: Video unavailable. Playback on other websites has been disabled by the video owner"
+        self.assertEqual(self.refused(), "age_restricted")
+        self.assertEqual(FakeYtDlp.asked, [("visionos",)])
+
+    def test_a_gated_video_that_offers_a_stream_is_not_played_to_a_visitor(self):
+        FakeYtDlp.gate = True
+        self.assertEqual(self.refused(), "age_restricted")
+        self.assertFalse(self.info.exists())
+
+    def test_an_account_is_left_to_play_what_it_is_given(self):
+        FakeYtDlp.gate = True
+        InProcessExtractor().extract("abcdefghijk", self.info, "/secret/cookies.txt")
+        self.assertTrue(self.info.exists())
+
+    def test_a_video_marked_18_that_gave_no_stream_needs_an_age_check(self):
+        """Should yt-dlp word its warning another way one day."""
+        FakeYtDlp.answer, FakeYtDlp.format_error = {"id": "abcdefghijk", "age_limit": 18}, NO_AUDIO
+        self.assertEqual(self.refused(), "age_restricted")
+
+    def test_a_video_marked_18_that_youtube_serves_to_anybody_still_plays(self):
+        FakeYtDlp.answer = {"id": "abcdefghijk", "age_limit": 18, "url": "https://x"}
+        InProcessExtractor().extract("abcdefghijk", self.info)
+        self.assertTrue(self.info.exists())
+
+    def test_an_age_check_is_not_asked_twice_and_never_rests_the_fast_client(self):
+        FakeYtDlp.fast_error = "ERROR: [youtube] x: Sign in to confirm your age"
+        extractor = InProcessExtractor(breaker_after=3)
+        for _ in range(5):
+            self.assertEqual(self.refused(extractor), "age_restricted")
+        self.assertEqual(FakeYtDlp.asked, [("visionos",)] * 5)
+
+    def test_a_refusal_of_the_server_is_still_a_block(self):
+        FakeYtDlp.gate = True
+        FakeYtDlp.error = "ERROR: [youtube] x: Sign in to confirm you're not a bot"
+        self.assertEqual(self.refused(), "blocked")
 
 
 if __name__ == "__main__":
