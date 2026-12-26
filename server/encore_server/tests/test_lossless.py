@@ -19,6 +19,7 @@ import sys
 import time
 from collections.abc import Iterator
 from pathlib import Path
+from types import SimpleNamespace
 from typing import Any
 
 import httpx
@@ -36,6 +37,8 @@ from encore_server.lossless.service import ADDRESS_KEY, SECRET_KEY, Lossless, ca
 from encore_server.lossless.slskd import Slskd
 from encore_server.lossless.verify import Refused, Wanted, check_same_song, read_stream_info
 from encore_server.ops import cli
+from encore_server.routes.admin_storage import _try_again
+from encore_server.storage import SONG_MB_KEY, read_limits
 from tests.conftest import FakeVerifier, says
 from tests.slskd_fake import KEY, FakeSlskd
 
@@ -942,3 +945,35 @@ def test_a_person_who_says_no_is_counted(rig: Rig) -> None:
     done = rig.run(8)
     assert done["state"] == "failed" and done["words"].startswith("1 person would not send this.")
     assert rig.service.activity()["refusals"] == 1
+
+
+def test_a_song_limit_nobody_chose_does_not_refuse_a_lossless_file_and_a_chosen_one_is_asked_before_downloading(
+    rig: Rig, tmp_path: Path
+) -> None:
+    settings = Settings(data_dir=tmp_path / "data", music_dir=rig.music, navidrome_url="http://navidrome.invalid", max_file_mb=1)
+    rig.service._limits = lambda: read_limits(rig.db, settings)  # noqa: SLF001
+    big = flac_bytes() + bytes(2 * 1024 * 1024)
+    rig.slskd.shares("peer-one", REMOTE, big, length=LENGTH_S)
+
+    HostSettings(rig.db).put(SONG_MB_KEY, "1", "test")
+    rig.service.want(rig.ref, by="pn_owner")
+    refused = rig.run()
+    assert refused["state"] == "failed" and "biggest song" in refused["words"], refused
+    assert list(rig.downloads.rglob("*.flac")) == [], "nothing was downloaded"
+
+    before = read_limits(rig.db, settings)
+    HostSettings(rig.db).put(SONG_MB_KEY, "5", "test")
+    _try_again(SimpleNamespace(db=rig.db, scheduler=None, lossless=rig.service), before, read_limits(rig.db, settings))  # type: ignore[arg-type]
+    rig.run()
+    rig.clock.now += 10 * 60  # the same search is not made twice within ten minutes
+    again = rig.run()
+    assert again["state"] == "done", again["words"]
+
+
+def test_with_no_song_limit_chosen_a_lossless_file_over_the_keepers_default_is_added(rig: Rig, tmp_path: Path) -> None:
+    settings = Settings(data_dir=tmp_path / "data", music_dir=rig.music, navidrome_url="http://navidrome.invalid", max_file_mb=1)
+    rig.service._limits = lambda: read_limits(rig.db, settings)  # noqa: SLF001
+    rig.slskd.shares("peer-one", REMOTE, flac_bytes() + bytes(2 * 1024 * 1024), length=LENGTH_S)
+    rig.service.want(rig.ref, by="pn_owner")
+    done = rig.run()
+    assert done["state"] == "done", done

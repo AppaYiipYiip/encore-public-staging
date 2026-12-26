@@ -59,7 +59,7 @@ from .imports.service import ImportService
 from .imports.watch import ImportWatch
 from .jam_live import JamWatch
 from .keep_watch import KeepWatch
-from .keeper.keeper import Keeper, KeepSettings
+from .keeper.keeper import KEPT_FOLDER, Keeper, KeepSettings
 from .live import Hub
 from .login_vouch import SqliteVouchStore
 from .lossless.service import Lossless, LosslessWorker
@@ -79,6 +79,7 @@ from .routes import admin_health as admin_health_routes
 from .routes import admin_helper as admin_helper_routes
 from .routes import admin_site as admin_site_routes
 from .routes import admin_soulseek as admin_soulseek_routes
+from .routes import admin_storage as admin_storage_routes
 from .routes import ai as ai_routes
 from .routes import catalogue as catalogue_routes
 from .routes import imports as imports_routes
@@ -116,6 +117,7 @@ from .sources.youtube.source import YoutubeSource
 from .sources.youtube.tools import Active, ToolStore
 from .sources.youtube.updater import Tools, create_tools
 from .stopping import LIFESPAN_STOP_S, MIN_JOIN_S
+from .storage import Meter, read_limits
 from .tombstone_purge import TombstonePurge
 from .verdicts import RefVerdicts
 from .video_repair import VideoRepair
@@ -208,7 +210,9 @@ def _background(
             database,
             youtube,
             client,
-            KeepSettings(music_dir=settings.music_dir, min_free_gb=settings.min_free_gb),
+            KeepSettings(
+                music_dir=settings.music_dir, min_free_gb=settings.min_free_gb, limits=lambda: read_limits(database, settings)
+            ),
             settings.data_dir / "work",
             on_changed=tell,
             find_cover_=deezer_lookup,
@@ -342,6 +346,7 @@ def create_app(
         client,
         on_changed=told,
         min_free_gb=settings.min_free_gb,
+        limits=lambda: read_limits(database, settings),
         places=music_admin,
         data_dir=settings.data_dir,
         host_downloads=settings.slskd_downloads_host,
@@ -491,6 +496,7 @@ def create_app(
         lyrics=lyrics_service,
         suggestions=suggestions,
         lossless=lossless,
+        storage=Meter(settings.music_dir, settings.data_dir, settings.music_dir / KEPT_FOLDER),
         make_owner_account=make_owner_account or default_owner_account,
         helper=helper or HelperClient.from_settings(settings),
     )
@@ -521,6 +527,7 @@ def create_app(
         admin_health_routes,
         admin_helper_routes,
         admin_soulseek_routes,
+        admin_storage_routes,
         setup_routes,
     ):
         app.include_router(group.router)

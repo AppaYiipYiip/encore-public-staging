@@ -12,7 +12,7 @@ const ORDER = ["library", "seen-address", "music-server", "youtube", "away", "ba
 const NO_TILE = new Set(["encore", "helper"]);
 const ONLY_WHEN_WRONG = new Set(["seen-address"]);
 // Where a tile leads, when there is a page about it.
-const LEADS_TO = { people: "people", away: "away", backup: "backups" };
+const LEADS_TO = { disk: "storage", people: "people", away: "away", backup: "backups" };
 
 function when(ms) {
   const d = new Date(ms);

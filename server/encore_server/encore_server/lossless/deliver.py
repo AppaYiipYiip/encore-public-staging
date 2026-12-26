@@ -31,6 +31,7 @@ from typing import Any
 
 from ..keeper.placement import inside, plan_for_ref
 from ..keeper.tagging import Tags, tags_of
+from ..storage import PLACING
 from .album_tags import NAMES
 from .verify import MAX_BYTES, Refused
 
@@ -196,6 +197,7 @@ def add_to_library(
     cover: bytes | None = None,
     album: dict[str, list[str]] | None = None,
     min_free_gb: float = 0.0,
+    room: Callable[[int], None] | None = None,
 ) -> Path:
     """The whole way in. [check] raises [Refused] for a file that must not be added; [ref] is the song as `refs.get_ref(..., facts=True)` gives it."""
     placement = plan_for_ref(kept_root, ref, ".flac")
@@ -206,6 +208,9 @@ def add_to_library(
     if not inside(music_dir, placement.path):
         raise LibraryProblem("That song's folder leads outside the music folder, so nothing was written.")
     try:
+        PLACING.acquire()  # from "is there room?" until the file is in place: no keep takes the same last room meanwhile
+        if room is not None:
+            room(size)
         placement.folder.mkdir(parents=True, exist_ok=True)
         if not inside(music_dir, placement.folder):
             raise LibraryProblem("That song's folder leads outside the music folder, so nothing was written.")
@@ -222,3 +227,5 @@ def add_to_library(
     except OSError as error:
         log.info("a lossless copy could not be written: %s", error.strerror)
         raise LibraryProblem("Encore could not write into its folder in your music folder.") from None
+    finally:
+        PLACING.release()
