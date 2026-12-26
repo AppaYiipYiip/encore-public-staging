@@ -43,13 +43,18 @@ signs_in() {
         -d "$(jq -nc --arg p "$PASSWORD" '{username:"riley",password:$p,deviceName:"ci",deviceKind:"phone"}')" | jq -e '.person.role == "owner"' >/dev/null
 }
 dc() { docker compose --project-directory "$DIR" "$@"; }
-publish() { # publish SERVER_FOLDER: its image is what the registry holds under the tag
-    local before
-    before="$(docker image inspect --format '{{.Id}}' "$IMAGE:$TAG" 2>/dev/null || true)"
-    docker build -q -t "$IMAGE:$TAG" "$1" >/dev/null
-    docker push -q "$IMAGE:$TAG" >/dev/null
-    # as on a Host's computer: the new version is out there, and here the tag still names what was installed, until the update pulls it
-    [ -z "$before" ] || docker tag "$before" "$IMAGE:$TAG"
+PUBLISHED=0
+# publish SERVER_FOLDER: its image becomes what the registry holds under the tag. The tag on THIS computer is not touched: on a Host's computer it keeps naming
+# what was installed until `encore update` pulls, and the pull is what this test must be like.
+publish() {
+    PUBLISHED=$((PUBLISHED + 1))
+    local next="next-$PUBLISHED" host="${IMAGE%%/*}" repository="${IMAGE#*/}" kind
+    local accept="application/vnd.oci.image.index.v1+json, application/vnd.oci.image.manifest.v1+json, application/vnd.docker.distribution.manifest.list.v2+json, application/vnd.docker.distribution.manifest.v2+json"
+    docker build -q -t "$IMAGE:$next" "$1" >/dev/null
+    docker push -q "$IMAGE:$next" >/dev/null
+    kind="$(curl -fsS -D - -o "$WORK/manifest.json" -H "Accept: $accept" "http://$host/v2/$repository/manifests/$next" | tr -d '\r' | sed -n 's/^[Cc]ontent-[Tt]ype: //p')"
+    curl -fsS -X PUT -H "Content-Type: $kind" --data-binary "@$WORK/manifest.json" "http://$host/v2/$repository/manifests/$TAG" >/dev/null
+    docker rmi "$IMAGE:$next" >/dev/null 2>&1 || true
 }
 broken() { # a copy of this change whose Soulseek program is an image that does not exist
     rm -rf "$WORK/broken"
