@@ -54,7 +54,7 @@ def line(item: dict[str, Any]) -> str:
     else:
         note = ""
     wait = " (waits for a restart)" if item["restartNeeded"] else ""
-    return f"{item['id']:<16} {item['state']:<6} {item['title']}{note}{wait}"
+    return f"{item['id']:<16} {item['state'] or '?':<6} {item['title']}{note}{wait}"
 
 
 def command(
