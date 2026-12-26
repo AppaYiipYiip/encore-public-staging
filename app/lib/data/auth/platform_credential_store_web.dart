@@ -37,7 +37,9 @@ class _TabCredentialStore implements CredentialStore {
           if (key.startsWith('encore.server.') && key.endsWith('.password'))
             key,
     ];
-    old.forEach(storage.removeItem);
+    for (final key in old) {
+      storage.removeItem(key);
+    }
   }
 
   // A browser keeps no password: there is nothing to read, and nothing is written.
