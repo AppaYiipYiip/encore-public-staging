@@ -18,11 +18,13 @@ import '../instant/radio.dart';
 import '../instant/release_save.dart';
 import '../instant/song_marks.dart';
 import '../providers.dart';
+import '../recs/recs_actions.dart';
+import '../recs/recs_providers.dart';
 import 'cover_art.dart';
 import 'encore_sheet.dart';
 import 'format.dart';
 import 'open_artist.dart';
-import 'playability.dart' show kNotAvailableWords;
+import 'playability.dart' show markWords;
 import 'playlist_actions.dart';
 import 'queue_words.dart';
 import 'track_swipe.dart' show sayQueued;
@@ -182,7 +184,7 @@ class _TrackMenu extends ConsumerWidget {
                             style: context.text.titleMedium),
                         Text(
                           mark != null
-                              ? kNotAvailableWords
+                              ? markWords(mark)
                               : [
                                   if (track.artist != null) track.artist!,
                                   if (quality.isNotEmpty) quality,
@@ -368,6 +370,25 @@ class _TrackMenu extends ConsumerWidget {
                   Nav.artist(parent, track.artistId!);
                 },
               ),
+            // "Made for you": say no to this song or its artist, only on a server with the feature.
+            if (ref.watch(recsOfferedProvider))
+              for (final a in recsMenuActions(
+                ProviderScope.containerOf(parent),
+                ScaffoldMessenger.of(parent),
+                ref: track.isRef ? track.id : null,
+                title: track.title,
+                artists: artists.isNotEmpty
+                    ? artists
+                    : [if (track.artist != null) track.artist!],
+              ))
+                _Action(
+                  icon: a.icon,
+                  label: a.label,
+                  onTap: () {
+                    close();
+                    a.onTap();
+                  },
+                ),
             for (final a in extraActions)
               _Action(
                 icon: a.icon,

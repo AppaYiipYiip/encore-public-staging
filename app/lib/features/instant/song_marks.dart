@@ -5,7 +5,9 @@ import '../../data/catalogue/catalogue_models.dart';
 import '../../data/db/app_database.dart' show TrackRow;
 import '../../data/encore/encore_instant.dart';
 import '../../data/encore/encore_models.dart';
+import '../../domain/blocked_artists.dart';
 import '../providers.dart' show downloadedIdsProvider;
+import '../recs/recs_providers.dart' show blockedArtistsProvider;
 import 'instant_controller.dart';
 import 'instant_play.dart';
 import 'song_refusals.dart';
@@ -37,11 +39,30 @@ final songMarkProvider = Provider.family<EncoreUnavailable?, String>((ref, id) {
 
 /// What a library row needs to know to be marked: its ref id, and whether the server keeps a file of it (or it is not a ref at all: a plain music
 /// server's row), which can never be unavailable.
-typedef LibraryMarkKey = ({String id, bool hasFile});
+typedef LibraryMarkKey = ({
+  String id,
+  bool hasFile,
+  String? artist,
+  String? artistsJson
+});
+
+/// The reason of the mark of a song by an artist the person blocked.
+const String kBlockedReason = 'blocked';
+
+/// The mark of such a song: like the server's own, a tap says why and a list play leaves it out.
+final EncoreUnavailable kBlockedMark = EncoreUnavailable(
+    reason: kBlockedReason,
+    message: 'You blocked this artist.',
+    retryAfter: DateTime.utc(9999));
 
 extension LibraryMarkOfTrack on TrackRow {
   /// A row with a file on the server, or of a plain music server, is never asked about and never marked: it plays.
-  LibraryMarkKey get markKey => (id: id, hasFile: fileId != null || !isRef);
+  LibraryMarkKey get markKey => (
+        id: id,
+        hasFile: fileId != null || !isRef,
+        artist: artist,
+        artistsJson: artistsJson
+      );
 
   /// Whether this row is one the server may not be able to get: a ref of an Encore server with no file (and, to be asked, not on the phone either:
   /// see [libraryMarkProvider]).
@@ -53,6 +74,12 @@ extension LibraryMarkOfTrack on TrackRow {
 /// (a file may arrive inside the server's window; the server clears its memory then, the phone learns it at its next question).
 final libraryMarkProvider =
     Provider.autoDispose.family<EncoreUnavailable?, LibraryMarkKey>((ref, row) {
+  // A blocked artist's song is marked wherever it is, with a file or downloaded (docs/17 "Made for you").
+  final blocked = ref.watch(blockedArtistsProvider);
+  if (byBlockedArtist(blocked.keys.toSet(),
+      artist: row.artist, artistsJson: row.artistsJson)) {
+    return kBlockedMark;
+  }
   if (row.hasFile) return null;
   final downloaded = ref.watch(downloadedIdsProvider
       .select((ids) => ids.value?.contains(row.id) ?? false));

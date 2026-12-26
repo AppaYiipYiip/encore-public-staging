@@ -461,6 +461,55 @@ class FakeEncoreServer {
     });
   }
 
+  // ------------------------------------------------------------ made for you
+
+  /// Lists the feature `recs`.
+  bool hasRecs = false;
+
+  /// What `GET recs/home` answers, without the songs the person said no to (the fake drops a `{ref}` item whose id they named).
+  List<Map<String, Object?>> recsShelves = [];
+  final List<Map<String, Object?>> recsNo = [];
+  int _recsIds = 0;
+
+  FakeResponse _recs(RecordedRequest r) {
+    final path = r.uri.path;
+    if (!hasRecs) return _error(404, 'not_found');
+    if (path.endsWith('/recs/home')) {
+      final gone = {for (final n in recsNo) n['ref']};
+      List<Object?> keep(List<Object?> items) => [
+            for (final item in items)
+              if (item is! Map || item['ref'] == null)
+                item is Map && item['items'] != null
+                    ? {
+                        ...item,
+                        'items': keep(item['items'] as List<Object?>),
+                      }
+                    : item
+              else if (!gone.contains((item['ref'] as Map)['id']))
+                item,
+          ];
+      return _ok({
+        'state': 'ready',
+        'message': '',
+        'shelves': [
+          for (final shelf in recsShelves)
+            {...shelf, 'items': keep(shelf['items']! as List<Object?>)},
+        ],
+      });
+    }
+    if (r.method == 'DELETE') {
+      recsNo.removeWhere((n) => n['id'] == path.split('/').last);
+      return _ok({'changed': true});
+    }
+    if (r.method == 'POST') {
+      final body = (jsonDecode(r.body) as Map).cast<String, Object?>();
+      final item = {'id': 'fb_${++_recsIds}', ...body};
+      recsNo.insert(0, item);
+      return _ok({'item': item});
+    }
+    return _ok({'items': recsNo});
+  }
+
   /// How many requests of each route were made (`PUT /likes/...` is counted under `PUT likes`).
   final Map<String, int> calls = {};
 
@@ -676,6 +725,7 @@ class FakeEncoreServer {
       if (body['locked'] != null) row['locked'] = body['locked'];
       return _ok(row);
     }
+    if (path.startsWith('/encore/api/v1/recs/')) return _recs(r);
     if (path == '/encore/api/v1/covers/pass') {
       return _ok({
         'pass': {'p': 'pn_x', 'e': 9999999999, 'sig': 'coversig'},
@@ -1080,6 +1130,7 @@ class FakeEncoreServer {
           if (hasCatalogue) 'catalogue',
           if (artistPhotos.isNotEmpty) 'artist-photos',
           if (hasPlaylistEdit) 'playlist-edit',
+          if (hasRecs) 'recs',
         ],
         'youtube': {'state': youtubeState, 'resumesInSec': 0},
         'catalogue': {

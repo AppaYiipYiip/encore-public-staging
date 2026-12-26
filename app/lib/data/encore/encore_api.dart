@@ -350,6 +350,34 @@ class EncoreApi {
           query: {'seed': seed, 'page': page},
           receiveTimeout: const Duration(seconds: 6)));
 
+  // ------------------------------------------------------------------ made for you
+
+  /// `GET recs/home`: the person's shelves (docs/17 "Made for you"). Asked only of a server that lists the feature `recs`.
+  Future<Result<Map<String, dynamic>>> recsHome() =>
+      guard(() async => _send('GET', '/recs/home'));
+
+  /// `GET recs/feedback`: what this person said no to, newest first.
+  Future<Result<List<Map<String, dynamic>>>> recsFeedback() => guard(() async =>
+      readObjectList((await _send('GET', '/recs/feedback'))['items']));
+
+  /// `POST recs/feedback`: [kind] is `song`, `artist` or `block`; a song is named by [ref], or by [artist] and [title]. Answers the entry.
+  Future<Result<Map<String, dynamic>>> addRecsFeedback(String kind,
+          {String? ref, String? artist, String? title}) =>
+      guard(() async {
+        final body = await _send('POST', '/recs/feedback', body: {
+          'kind': kind,
+          if (ref != null) 'ref': ref,
+          if (artist != null) 'artist': artist,
+          if (title != null) 'title': title,
+        });
+        return readMap(body['item']) ?? const <String, dynamic>{};
+      });
+
+  /// `DELETE recs/feedback/{id}`: takes one back.
+  Future<Result<void>> deleteRecsFeedback(String id) => guard(() async {
+        await _send('DELETE', '/recs/feedback/${Uri.encodeComponent(id)}');
+      });
+
   // ------------------------------------------------------------------ songs
 
   /// Gives songs a ref each (finds the one the server already has: same recording, same ref for everybody). In the order asked.

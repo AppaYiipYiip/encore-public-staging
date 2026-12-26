@@ -25,6 +25,7 @@ import '../features/player/lyrics_screen.dart';
 import '../features/player/now_playing_screen.dart';
 import '../features/profiles/profiles_screen.dart';
 import '../features/providers.dart';
+import '../features/recs/mix_screen.dart';
 import '../features/search/search_screen.dart';
 import '../features/settings/equalizer_screen.dart';
 import '../features/settings/household_settings_screen.dart';
@@ -93,6 +94,9 @@ List<RouteBase> _detailRoutes() => [
       GoRoute(path: 'jam', builder: (_, __) => const JamScreen()),
       GoRoute(path: 'news', builder: (_, __) => const NewsScreen()),
       GoRoute(path: 'year', builder: (_, __) => const YearInMusicScreen()),
+      GoRoute(
+          path: 'mix/:id',
+          builder: (_, s) => MixScreen(mixId: s.pathParameters['id']!)),
       GoRoute(
         path: 'downloaded',
         builder: (_, __) => const DownloadedScreen(),
