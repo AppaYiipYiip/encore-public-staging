@@ -178,3 +178,21 @@ def test_the_picture_route_is_no_way_to_fetch_any_address(client: TestClient, mo
     monkeypatch.setattr(httpx, "stream", no_request)
     ticket = _ticket(client)
     assert client.get("/encore/picture", params={**ticket, "u": url}).status_code == 404
+
+
+@pytest.mark.parametrize(
+    ("url", "asked"),
+    [
+        (
+            "https://cdn-images.dzcdn.net/images/cover/ab/1000x1000-000000-80-0-0.jpg",
+            "https://cdn-images.dzcdn.net/images/cover/ab/256x256-000000-80-0-0.jpg",
+        ),
+        ("https://yt3.googleusercontent.com/abc=s1200", "https://yt3.googleusercontent.com/abc=s256"),
+        ("https://lh3.googleusercontent.com/abc=w544-h544-l90-rj", "https://lh3.googleusercontent.com/abc=s256"),
+        ("https://i.ytimg.com/vi/abc/mqdefault.jpg", "https://i.ytimg.com/vi/abc/mqdefault.jpg"),
+        ("https://dzcdn.net.example.com/1000x1000-a.jpg", "https://dzcdn.net.example.com/1000x1000-a.jpg"),
+    ],
+)
+def test_a_picture_is_asked_at_the_size_on_screen(url: str, asked: str) -> None:
+    assert media.at_size(url, 256) == asked
+    assert media.at_size(url, None) == url

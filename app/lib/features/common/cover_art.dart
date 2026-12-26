@@ -1,6 +1,8 @@
 import 'dart:io';
 
 import 'package:cached_network_image/cached_network_image.dart';
+import 'package:cached_network_image_platform_interface/cached_network_image_platform_interface.dart'
+    show ImageRenderMethodForWeb;
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter_cache_manager/flutter_cache_manager.dart';
@@ -146,6 +148,7 @@ class CoverArt extends ConsumerWidget {
               imageUrl: url,
               cacheKey: 'url:$url',
               cacheManager: coverCacheManager,
+              imageRenderMethodForWeb: ImageRenderMethodForWeb.HttpGet,
               fit: fit,
               memCacheWidth: CoverArtResolver.bucket(px),
               fadeInDuration: const Duration(milliseconds: 150),
@@ -159,7 +162,9 @@ class CoverArt extends ConsumerWidget {
         final wanted = imageUrl;
         final direct = !kIsWeb || wanted == null || wanted.isEmpty
             ? wanted
-            : resolver?.outside(wanted)?.toString();
+            : resolver
+                ?.outside(wanted, size: CoverArtResolver.bucket(px))
+                ?.toString();
         final hasDirect = direct != null && direct.isNotEmpty;
         Widget library(Widget Function() fallback) {
           if (id == null || id.isEmpty || resolver == null) return fallback();
@@ -174,6 +179,7 @@ class CoverArt extends ConsumerWidget {
             imageUrl: r.url.toString(),
             cacheKey: r.cacheKey,
             cacheManager: coverCacheManager,
+            imageRenderMethodForWeb: ImageRenderMethodForWeb.HttpGet,
             fit: fit,
             memCacheWidth: CoverArtResolver.bucket(px),
             fadeInDuration: const Duration(milliseconds: 150),
@@ -281,13 +287,17 @@ class _CatalogueCover extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     var url = ref.watch(coverFallbackProvider((artist, title))).value;
     if (kIsWeb && url != null) {
-      url = ref.watch(coverArtResolverProvider)?.outside(url)?.toString();
+      url = ref
+          .watch(coverArtResolverProvider)
+          ?.outside(url, size: CoverArtResolver.bucket(px))
+          ?.toString();
     }
     if (url == null) return placeholder;
     return CachedNetworkImage(
       imageUrl: url,
       cacheKey: 'url:$url',
       cacheManager: coverCacheManager,
+      imageRenderMethodForWeb: ImageRenderMethodForWeb.HttpGet,
       fit: fit,
       memCacheWidth: CoverArtResolver.bucket(px),
       fadeInDuration: const Duration(milliseconds: 150),

@@ -65,6 +65,7 @@ dependencies:
 
   # --- the browser app (P6-02); only the files named *_web.dart import it -------
   web: ^1.1.0
+  cached_network_image_platform_interface: ^4.1.1 # how a browser loads a picture (through the cover cache)
 
 dev_dependencies:
   flutter_test:

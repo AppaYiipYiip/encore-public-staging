@@ -878,7 +878,9 @@ class ServerSession {
   /// either way. A plain music server is asked with its own login, as before.
   Uri? coverArtUrl(String id, {int size = 300}) {
     // A browser loads nothing from anywhere but its server: an outside picture is asked through it (ADR-R38).
-    if (kIsWeb && id.startsWith('https://')) return covers.urlForOutside(id);
+    if (kIsWeb && id.startsWith('https://')) {
+      return covers.urlForOutside(id, size: size);
+    }
     if (!_encoreMode || id.startsWith('https://')) {
       return client.coverArtUrl(id, size: size);
     }

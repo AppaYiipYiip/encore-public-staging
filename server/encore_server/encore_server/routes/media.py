@@ -3,8 +3,10 @@
 from __future__ import annotations
 
 import logging
+import re
 import time
 from typing import Any
+from urllib.parse import urlparse
 
 from fastapi import Request
 from fastapi.responses import JSONResponse, Response, StreamingResponse
@@ -78,14 +80,17 @@ def picture(request: Request) -> Response:
     query = request.query_params
     try:
         expires = int(query.get("e", "0"))
+        size = int(query["size"]) if query.get("size") else None
     except ValueError:
         raise ApiError("validation", "That address is not right.") from None
+    if size is not None and not 16 <= size <= 2000:
+        raise ApiError("validation", "A picture is asked for between 16 and 2000 pixels.")
     person, sig, url = query.get("p", ""), query.get("sig", ""), query.get("u", "")
     with svc.db.read() as conn:
         still_here = person_may_listen(conn, person)
     if not still_here or not valid_stream_signature(svc.stream_key, person, COVER_PASS_SCOPE, expires, sig):
         raise ApiError("unauthorized", "This picture address has expired. Ask the app for it again.")
-    content = fetch_cover(url) if len(url) <= 2000 else None
+    content = fetch_cover(at_size(url, size)) if len(url) <= 2000 else None
     kind = image_kind(content) if content is not None else None
     if content is None or kind is None:
         raise ApiError("not_found", "There is no such picture.")
@@ -98,6 +103,24 @@ def picture(request: Request) -> Response:
             "Content-Security-Policy": "default-src 'none'",
         },
     )
+
+
+#: How the picture hosts write the size into an address: `/1000x1000-000000-80-0-0.jpg` (Deezer), `=s1200` or `=w544-h544-l90-rj` (Google).
+_PATH_SIZE = re.compile(r"/[0-9]{2,4}x[0-9]{2,4}(?=-)")
+_TAIL_SIZE = re.compile(r"=[swh][0-9]{2,4}[A-Za-z0-9-]*$")
+
+
+def at_size(url: str, size: int | None) -> str:
+    """The same picture at [size] pixels, where the host's addresses say the size; else the address as it is. A list asks for hundreds of small
+    pictures: at full size each took seconds and they held up the song behind them."""
+    if size is None:
+        return url
+    host = (urlparse(url).hostname or "").lower()
+    if host.endswith(".dzcdn.net") or host == "dzcdn.net":
+        return _PATH_SIZE.sub(f"/{size}x{size}", url, count=1)
+    if host.endswith((".googleusercontent.com", ".ggpht.com")):
+        return _TAIL_SIZE.sub(f"=s{size}", url)
+    return url
 
 
 def image_kind(content: bytes) -> str | None:

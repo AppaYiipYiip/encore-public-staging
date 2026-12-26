@@ -161,8 +161,8 @@ class CoverPassHolder {
   }
 
   /// The address of a picture that lives outside [url] (a catalogue's cover), asked through the server with the same ticket: a browser's
-  /// page loads nothing from anywhere else (ADR-R38). `null` while there is no usable ticket.
-  Uri? urlForOutside(String url) {
+  /// page loads nothing from anywhere else (ADR-R38), at [size] pixels where the picture's host can. `null` while there is no usable ticket.
+  Uri? urlForOutside(String url, {int? size}) {
     final pass = _pass;
     if (pass == null || !_usable) return null;
     final base = _baseUrl();
@@ -170,6 +170,7 @@ class CoverPassHolder {
       path: '${base.path.replaceAll(RegExp(r'/+$'), '')}/encore/picture',
       queryParameters: {
         'u': url,
+        if (size != null) 'size': '$size',
         'p': pass.person,
         'e': '${pass.expires}',
         'sig': pass.signature,
