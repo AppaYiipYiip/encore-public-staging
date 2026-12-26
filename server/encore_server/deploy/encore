@@ -4,7 +4,7 @@
 #   encore status               is it running, at which address, which version
 #   encore logs [service]       what the server has been saying (Ctrl-C to stop)
 #   encore start | stop | restart
-#   encore update [--skip-backup]   a backup, then the newest version, then check it answers
+#   encore update [--skip-backup]   a backup, then the newest version; one that does not start is undone by itself
 #   encore funnel on|off|status   let phones reach it away from home (through the Tailscale on this computer)
 #   encore backup               a locked copy of the accounts, playlists and likes (kept in /opt/encore/backups, the newest 7)
 #   encore restore FILE         put such a copy back (asks for the backup key; what is here now is set aside, not deleted)
@@ -163,8 +163,8 @@ ts_wait() { if [ "${ENCORE_HELPER:-}" = 1 ]; then timeout "${HELPER_TS_TIMEOUT:-
 need_root() { [ "$(id -u)" = 0 ] || die "This needs the administrator: use  sudo encore $1"; }
 
 answers() { [ "$(curl -s -m 5 -o /dev/null -w '%{http_code}' "http://127.0.0.1:${PORT}/encore/api/v1/info" 2>/dev/null)" = 200 ]; }
-wait_answers() {
-    for _ in $(seq 1 90); do answers && return 0; sleep 2; done
+wait_answers() { # 90 turns of 2 seconds (fewer in a test)
+    for _ in $(seq 1 "${ENCORE_UPDATE_WAIT_TRIES:-90}"); do answers && return 0; sleep 2; done
     return 1
 }
 # The version is a nicety, never a reason to stop: a server that does not answer (stopped, starting) gives an EMPTY version and status 0. Under `set -Eeuo pipefail` a failing curl here ended
@@ -581,9 +581,103 @@ make_new_way_back() {
     return 0
 }
 
+# The way back an update takes by itself (P3-14). The backup cannot serve: a locked one is opened only by a key that is not on this computer. So, with the two servers
+# stopped and just before the new version starts, their databases are copied into a private folder here (plain, as the live ones are). Any way out of the update
+# between that stop and the proof that the new version is healthy (it did not start, did not answer, the person pressed Ctrl-C) goes through undo_update.
+UNDO_DIR="$DIR/.update-undo"
+UPDATE_UNDONE="$DIR/update-undone"
+UNDO_DATABASES="data/encore.db navidrome/navidrome.db"
+UNDO_ARMED=0
+
+# Healthy: it answers, and goes on answering from a container that is not restarting (a crashing server answers now and then).
+healthy() {
+    wait_answers || return 1
+    for _ in 1 2 3; do server_answers_stably && return 0; done
+    return 1
+}
+
+# Stops the two servers and copies what they hold. A copy of a running database could be half of one, so nothing is copied unless they stopped.
+keep_data_for_undo() {
+    local db suffix
+    UNDO_COPIED=0
+    dc stop encore-server navidrome >/dev/null 2>&1 || return 1
+    for db in $UNDO_DATABASES; do
+        mkdir -p "$UNDO_DIR/$(dirname "$db")" || return 1
+        for suffix in "" -wal -shm; do
+            if [ -e "$DIR/$db$suffix" ]; then cp -p -- "$DIR/$db$suffix" "$UNDO_DIR/$db$suffix" || return 1; fi
+        done
+    done
+    UNDO_COPIED=1
+}
+
+# Puts the data, the settings and the deployment file of before the update back. What the new version wrote is moved into $1, not deleted: a "-wal" file left
+# beside an older database would damage it. Each step is checked here: "set -e" does not apply inside a call written after "||".
+put_back_data() {
+    local aside=$1 db suffix
+    for db in $UNDO_DATABASES; do
+        mkdir -p "$aside/$(dirname "$db")" || return 1
+        for suffix in "" -wal -shm; do
+            if [ -e "$DIR/$db$suffix" ]; then mv -f -- "$DIR/$db$suffix" "$aside/$db$suffix" || return 1; fi
+            if [ -e "$UNDO_DIR/$db$suffix" ]; then mv -f -- "$UNDO_DIR/$db$suffix" "$DIR/$db$suffix" || return 1; fi
+        done
+    done
+}
+
+# The EXIT trap of the part of an update that can be undone.
+undo_update() {
+    local status=$? aside
+    trap - EXIT
+    # A second Ctrl-C, or a terminal that has gone, must not stop the way back half way.
+    trap '' HUP INT TERM PIPE
+    set +e
+    [ "$UNDO_ARMED" = 1 ] || exit "$status"
+    UNDO_ARMED=0
+    [ "$status" != 0 ] || status=1
+    rm -f -- "$ENCORE_BIN.new" "$DIR/compose.yaml.new"
+    if [ "$UNDO_COPIED" != 1 ]; then
+        # nothing was replaced yet: only what was stopped is started again
+        cp -p -- "$UNDO_DIR/env" "$DIR/.env"
+        rm -rf -- "$UNDO_DIR"
+        dc_up
+        printf '  The update stopped before anything was replaced.\n' >&2
+        exit "$status"
+    fi
+    printf '\n  … The update did not work: going back to the version from before it\n' >&2
+    aside="$DIR/failed-update-$(date -u +%Y%m%d-%H%M%S)"
+    mkdir -p "$aside" && chmod 700 "$aside"
+    dc logs --no-color --tail 200 encore-server navidrome >"$aside/logs.txt" 2>&1
+    if dc down >/dev/null 2>&1 \
+        && put_back_data "$aside" \
+        && cp -p -- "$UNDO_DIR/env" "$DIR/.env" \
+        && cp -p -- "$UNDO_DIR/compose.yaml" "$DIR/compose.yaml" \
+        && { [ "$UNDO_HAD_MARK" = 1 ] || rm -f -- "$KEY_MARK"; } \
+        && docker tag "$UNDO_IMAGE" "$UNDO_REF" >/dev/null 2>&1 \
+        && dc_up && healthy; then
+        rm -rf -- "$UNDO_DIR"
+        forget_way_back
+        # the admin Home says so until an update works (health.py)
+        date +%s >"$UPDATE_UNDONE"
+        write_host_status
+        printf '\n  %s✗ The update did not work, so Encore went back by itself to the version it had%s, with its accounts, playlists and likes as they were just before. It answers again.%s\n' \
+            "$RED" "${UNDO_WAS:+ ($UNDO_WAS)}" "$OFF" >&2
+        printf '  What the new version left, and what it said (logs.txt), is in %s. Delete that folder when you no longer need it.\n\n' "$aside" >&2
+    else
+        local kept="The data from just before the update is back in its place."
+        if [ -e "$UNDO_DIR/data/encore.db" ] || [ -e "$UNDO_DIR/navidrome/navidrome.db" ]; then kept="Data from just before the update is still in $UNDO_DIR."; fi
+        printf '\n  %s✗ The update did not work, and going back by itself did not work either.%s %s What the new version left is in %s. %s\n\n' \
+            "$RED" "$OFF" "$kept" "$aside" "$(way_back)" >&2
+    fi
+    exit "$status"
+}
+
+# Why an update failed. When it will be undone, the way back by hand is not printed: undo_update says what happened.
+update_failed() {
+    if [ "$UNDO_ARMED" = 1 ]; then die "$1"; else die "$1 $(way_back)"; fi
+}
+
 cmd_update() {
     need_root update
-    local before after image tag skip_backup=0 arg pulled running backup_file="" said check_image made_key=0
+    local before after image tag skip_backup=0 arg pulled running backup_file="" said check_image made_key=0 undo=0
     for arg in "$@"; do
         case "$arg" in
             --skip-backup) skip_backup=1 ;;
@@ -641,6 +735,16 @@ cmd_update() {
     if [ -n "$running" ] && [ "$pulled" = "$running" ]; then UPDATE_NOTHING_NEW=1; fi
     # The deployment files travel in the image: take the ones that match what was just downloaded.
     docker run --rm --entrypoint cat "$image:$tag" /app/deploy/compose.yaml >"$DIR/compose.yaml.new" 2>/dev/null || die "The new version has no deployment files."
+    # An update that replaces the program keeps what it needs to undo itself, but not after --skip-backup (the person chose no way back to the data), nor while an
+    # earlier update is unfinished (what runs now may be the broken one). The settings are copied before the key below can change them.
+    if [ "$UPDATE_NOTHING_NEW" != 1 ] && [ "$skip_backup" != 1 ] && [ -n "$running" ] && ! way_back_unfinished; then
+        undo=1
+        rm -rf -- "$UNDO_DIR"
+        { mkdir -p "$UNDO_DIR" && chmod 700 "$UNDO_DIR" && cp -p -- "$DIR/.env" "$UNDO_DIR/env" && cp -p -- "$DIR/compose.yaml" "$UNDO_DIR/compose.yaml"; } \
+            || die "The update stopped before changing anything: no copy to go back to could be made in $DIR."
+        UNDO_HAD_MARK=0; [ ! -f "$KEY_MARK" ] || UNDO_HAD_MARK=1
+        UNDO_IMAGE="$running"; UNDO_REF="$image:$tag"; UNDO_WAS="$before"
+    fi
     # The new deployment file hands the music server this install's own password key (P3-30). The key is made (or refused, in words) BEFORE anything is replaced.
     if grep -q ND_PASSWORDENCRYPTIONKEY "$DIR/compose.yaml.new"; then
         if [ "$(password_key_state)" = none ]; then made_key=1; fi
@@ -655,12 +759,23 @@ cmd_update() {
             make_new_way_back || die "The way back could not be recorded, so the update stopped before changing anything. To update anyway, without a way back: sudo encore update --skip-backup"
         fi
     fi
+    if [ "$undo" = 1 ]; then
+        UNDO_ARMED=1; UNDO_COPIED=0
+        trap undo_update EXIT
+        keep_data_for_undo || die "The servers could not be stopped and their data copied (is the disk full?)."
+    fi
     mv "$DIR/compose.yaml.new" "$DIR/compose.yaml"
     chmod 755 "$ENCORE_BIN.new"
     refresh_home_url
-    dc_up || die "The new version could not be started. $(way_back)"
-    wait_answers || die "The new version did not answer in 3 minutes. See: encore logs. $(way_back)"
-    if grep -q ND_PASSWORDENCRYPTIONKEY "$DIR/compose.yaml"; then prove_and_confirm_password_key; fi
+    dc_up || update_failed "The new version could not be started."
+    healthy || update_failed "The new version did not start and answer properly. See: encore logs."
+    if grep -q ND_PASSWORDENCRYPTIONKEY "$DIR/compose.yaml" && [ ! -f "$KEY_MARK" ]; then
+        prove_password_key || update_failed "The music server did not accept its own administrator's login with the key of this install, so the key was NOT marked as the right one. See: encore logs."
+        confirm_password_key
+    fi
+    # The new version is healthy: from here nothing is undone.
+    UNDO_ARMED=0
+    rm -rf -- "$UNDO_DIR"
     if [ "$made_key" = 1 ]; then note "The music server's passwords are now locked with a key of this install (in $DIR/.env, and in every backup)."; fi
     if ! backup_is_locked; then note "Your backups are not locked yet: run  sudo encore secure  once to lock them and to get the key that opens them."; fi
     after="$(server_version)"
@@ -670,6 +785,7 @@ cmd_update() {
     # Whatever record is here when the update succeeded is finished now: an unfinished one is never left to be offered later
     # with data older than the update that came after it (a --skip-backup or nothing-new run included).
     mark_update_finished || note "The update record could not be marked finished; the next update will keep this way back."
+    rm -f -- "$UPDATE_UNDONE"
     write_host_status || true
 }
 
@@ -1332,7 +1448,7 @@ tidy_setup_code() {
 # cannot know when the last backup was made, when the away address's key ends or whether the backup key was made. It holds no secret and no path outside the install, and the
 # server reads it as untrusted input (host_status.py): an old or odd file says "this computer has not told Encore yet", never "all good".
 write_host_status() {
-    local out="$DIR/data/host-status.json" nightly tmp now backup at="" bytes="" locked=false address key="" made="" expiry
+    local out="$DIR/data/host-status.json" nightly tmp now backup at="" bytes="" locked=false address key="" made="" expiry undone=""
     [ -d "$DIR/data" ] || return 0
     now="$(date +%s)000"
     backup="$(newest_backup)"
@@ -1351,6 +1467,7 @@ write_host_status() {
     if [ -s "$BACKUP_PUB" ]; then made="$(stat -c %Y "$BACKUP_PUB")000"; fi
     # the nightly backup, as `encore autobackup` last left it (nothing when it was never set: nobody can say)
     case "$(env_value ENCORE_AUTOBACKUP)" in 1) nightly=true ;; 0) nightly=false ;; *) nightly="" ;; esac
+    if [ -f "$DIR/update-undone" ]; then undone="$(head -1 "$DIR/update-undone" | tr -cd '0-9')"; fi
     # the temporary file is made in the install's own (root-only) folder and renamed into data/: a folder the container can write is never where root creates or chmods a file
     tmp="$(mktemp "$DIR/.host-status-XXXXXX")" || return 0
     {
@@ -1359,6 +1476,7 @@ write_host_status() {
         if [ -n "$address" ]; then printf ',"away":{"address":"%s"%s}' "$address" "${key:+,\"keyExpiresAt\":$key}"; fi
         if [ -n "$made" ]; then printf ',"backupKey":{"madeAt":%s}' "$made"; fi
         if [ -n "$nightly" ]; then printf ',"nightlyBackup":%s' "$nightly"; fi
+        if [ -n "$undone" ]; then printf ',"updateUndoneAt":%s000' "$undone"; fi
         printf '}\n'
     } >"$tmp"
     if chmod 644 "$tmp" && mv -f -- "$tmp" "$out"; then :; else rm -f -- "$tmp"; fi

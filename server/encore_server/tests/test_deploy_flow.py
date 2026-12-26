@@ -103,6 +103,10 @@ if [ "${1:-}" = compose ]; then
             rm -f "$state/stopped"
             set_ref "$ref" "$(resolve "$ref")" 2>/dev/null || true
             resolve "$ref" >"$state/container"
+            if [ "$(container)" = "${FAKE_BROKEN_IMAGE:-none}" ]; then
+                echo migrated >"$ENCORE_DIR/data/encore.db"; echo migrated >"$ENCORE_DIR/data/encore.db-wal"
+                echo migrated >"$ENCORE_DIR/navidrome/navidrome.db"
+            fi
             if [ "${FAKE_FAIL:-}" = up ]; then log "docker:compose up"; exit 1; fi
             ;;
         stop) [ -f "$state/container" ] && : >"$state/stopped" ;;
@@ -216,7 +220,7 @@ exec "$FAKE_PYTHON" "${args[@]}"
 FAKE_CURL = r"""#!/usr/bin/env bash
 case " $* " in
     *"/rest/ping"*) if [ "${FAKE_PING:-ok}" = ok ]; then printf '{"subsonic-response":{"status":"ok","version":"1.16.1"}}'; else printf '{"subsonic-response":{"status":"failed","error":{"code":40}}}'; fi ;;
-    *" -w "*) if [ "${FAKE_NO_ANSWER:-}" = 1 ]; then printf 000; else printf 200; fi ;;
+    *" -w "*) if [ "${FAKE_NO_ANSWER:-}" = 1 ] || [ "$(cat "$FAKE_DOCKER_STATE/container" 2>/dev/null)" = "${FAKE_BROKEN_IMAGE:-none}" ]; then printf 000; else printf 200; fi ;;
     *) printf '{"serverVersion":"9.9.9"}' ;;
 esac
 """
@@ -718,6 +722,36 @@ def test_update_of_an_install_whose_key_was_changed_is_refused_too(tmp_path: Pat
     assert f"ENCORE_PASSWORD_KEY={KEY_B}" in install.env
 
 
+def test_a_new_version_that_does_not_answer_is_undone_with_the_data_and_settings_from_before(tmp_path: Path) -> None:
+    """A locked backup and an install from before keys: the undo needs neither the backup key nor a person."""
+    install = Install(tmp_path, None, "undo", compose=OLD_COMPOSE)
+    install.lock_with(new_key()[0])
+    env_before = install.env
+    broken = {"FAKE_BROKEN_IMAGE": "sha256:image1", "ENCORE_UPDATE_WAIT_TRIES": "1"}
+    result = install.encore("update", extra_env=broken)
+    assert result.returncode != 0 and "went back by itself" in result.stderr, result.stdout + result.stderr
+    assert install.container_image() == OLD_ID and install.image_of(REF) == OLD_ID
+    assert (install.root / "compose.yaml").read_text(encoding="utf-8") == OLD_COMPOSE
+    assert install.env == env_before and not install.mark.exists(), "the key made for the new version is gone again"
+    assert marker_of(install.root / "data" / "encore.db") == "encore-undo"
+    assert marker_of(install.root / "navidrome" / "navidrome.db") == "navidrome-undo"
+    assert not (install.root / "data" / "encore.db-wal").exists(), "the new version's log beside the old database would damage it"
+    assert list(install.root.glob("failed-update-*/data/encore.db")), "what the new version left is set aside, not deleted"
+    assert not (install.root / ".update-undo").exists() and not install.record()
+    assert "updateUndoneAt" in (install.root / "data" / "host-status.json").read_text(encoding="utf-8")
+    again = install.encore("update")
+    assert again.returncode == 0, "the next update needs no editing: " + again.stdout + again.stderr
+    assert "updateUndoneAt" not in (install.root / "data" / "host-status.json").read_text(encoding="utf-8")
+
+
+def test_when_going_back_does_not_answer_either_the_way_back_by_hand_is_kept_and_printed(tmp_path: Path) -> None:
+    install = Install(tmp_path, None, "undofails")
+    result = install.encore("update", extra_env={"FAKE_NO_ANSWER": "1", "ENCORE_UPDATE_WAIT_TRIES": "1"})
+    assert result.returncode != 0 and "did not work either" in result.stderr, result.stdout + result.stderr
+    assert install.record()["backup"] in result.stderr and "sudo encore restore" in result.stderr
+    assert marker_of(install.root / "data" / "encore.db") == "encore-undofails"
+
+
 def test_when_the_new_version_does_not_start_the_way_back_names_the_old_program_the_old_file_and_the_backup(
     tmp_path: Path,
 ) -> None:
@@ -967,7 +1001,9 @@ def test_an_update_interrupted_after_the_tag_changed_keeps_its_way_back_on_the_n
     record = install.record()
     assert "finished" not in record, "a failed update is not marked finished"
     assert install.image_of(record["image"]) == OLD_ID
-    assert install.container_image() != OLD_ID, "the failed start already moved the container to the new program"
+    # as after a power cut, which nothing undoes: the new program is what the tag names and what the container runs
+    install.set_ref(REF, "sha256:image1")
+    install.set_container("sha256:image1")
     second = install.encore("update")
     assert second.returncode == 0, second.stdout + second.stderr
     again = install.record()
