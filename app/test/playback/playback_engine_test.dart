@@ -25,6 +25,9 @@ class FakeResolver implements SourceResolver {
   final Set<String> local = {};
   int resolveCount = 0;
 
+  /// The songs whose address was asked for, in order.
+  final List<String> asked = [];
+
   /// The server does not answer: the address of a song that is not a file cannot be made (the real resolver throws this).
   bool serverAway = false;
 
@@ -47,6 +50,7 @@ class FakeResolver implements SourceResolver {
   @override
   Future<AudioSourceSpec> resolve(QueueItem item) async {
     resolveCount++;
+    asked.add(item.id);
     final held = holds[item.id];
     if (held != null) await held.future;
     final direct = item.directUri;
@@ -171,6 +175,8 @@ class Harness {
     Future<TrackRow?> Function(String artist, String title, String? album)?
         findByName,
     Duration lookupBudget = const Duration(seconds: 4),
+    // Off here: most tests press Next again at once and look at what it did. The burst tests turn it on.
+    Duration skipSettle = Duration.zero,
   }) async {
     final h = Harness._();
     h.backend = FakeAudioBackend();
@@ -194,6 +200,7 @@ class Harness {
       replayGain: () => h.replayGain,
       moreComing: () => h.moreComing,
       loadTimeout: loadTimeout,
+      skipSettle: skipSettle,
       seekTimeout: seekTimeout,
       lookTimeout: lookTimeout,
       // The harness keeps its four facts and builds the ONE state from them, the way the app does (docs/31 section 2a).
