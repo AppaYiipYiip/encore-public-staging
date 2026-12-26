@@ -33,6 +33,7 @@ INTERNAL = {
     "ENCORE_SLSKD_DOWNLOADS": "written by the compose override `encore soulseek downloads` makes",
     "ENCORE_SLSKD_DOWNLOADS_HOST": "written by the same override: the folder's place on the computer",
     "ENCORE_MUSIC_HOST": "written by the same override: the music folder's place on the computer",
+    "ENCORE_WEB_APP_DIR": "where the built browser app lies: the image will carry it in the package; only tests and development name another folder",
     "ENCORE_FAULT": "test fault injection, never an install",
     "ENCORE_SLSKD_DIR": "set in the image: where compose mounts the folder shared with the Soulseek program",
     "ENCORE_SLSKD_SERVER": "a test's stand-in for the Soulseek server, never an install",

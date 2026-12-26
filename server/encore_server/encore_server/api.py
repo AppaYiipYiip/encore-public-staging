@@ -30,8 +30,10 @@ from . import (
     netaddr,
     refs,
     textnorm,
+    web_app,
 )
 from .accounts import Accounts, Limiter
+from .ai_artists import SongArtistWorker
 from .album_pass import AlbumFinder, KeepAsker
 from .artist_finder import ArtistFinder, ArtistLookup
 from .artist_photos import ArtistPhotos, ArtistPhotoWorker
@@ -77,6 +79,7 @@ from .routes import admin_health as admin_health_routes
 from .routes import admin_helper as admin_helper_routes
 from .routes import admin_site as admin_site_routes
 from .routes import admin_soulseek as admin_soulseek_routes
+from .routes import ai as ai_routes
 from .routes import catalogue as catalogue_routes
 from .routes import imports as imports_routes
 from .routes import info as info_routes
@@ -86,6 +89,7 @@ from .routes import library as library_routes
 from .routes import live as live_routes
 from .routes import lyrics as lyrics_routes
 from .routes import media as media_routes
+from .routes import music as music_routes
 from .routes import people as people_routes
 from .routes import playback as playback_routes
 from .routes import playlists as playlists_routes
@@ -93,6 +97,7 @@ from .routes import recs as recs_routes
 from .routes import refs as refs_routes
 from .routes import session as session_routes
 from .routes import setup as setup_routes
+from .routes import web_app_site as web_app_routes
 from .routes.common import (
     API_PREFIX,
     HomeLoginGuard,
@@ -271,6 +276,8 @@ def create_app(
     lyrics_service = LyricsService(database, lyrics_client) if settings.lyrics else None
     # "Made for you" (shelves.py): a pass of its own makes each person's shelves, so that opening Home never waits on the catalogue.
     suggestions = SuggestionWorker(database, catalogue, youtube=youtube is not None) if settings.recommendations else None
+    # Which artist each held song with a catalogue number is by, for the songs' "reported as AI" (ai_artists.py).
+    song_artists = SongArtistWorker(database, catalogue, settings.music_dir)
     # The ONE gate to the catalogue: every look-up of this server that has no client of its own (the cover finder, the artist finder, the keeper's cover and its album question)
     # goes through it, and so do the routes. Taken away again when the server stops (a test makes many apps in one process). Made BEFORE the keeper, which asks through it.
     deezer.install(catalogue.client)
@@ -409,6 +416,7 @@ def create_app(
             lossless_worker.start()
             if suggestions is not None:
                 suggestions.start()
+            song_artists.start()
             if artist_photo_worker is not None:
                 artist_photo_worker.start()
         # The Host's sign of life in the log: uvicorn's own start and stop lines are kept out with its handshake lines, which name the caller (__main__).
@@ -428,6 +436,7 @@ def create_app(
                 artist_photo_worker.ask_to_stop()  # waited for below, with the others that ask the catalogue
             if suggestions is not None:
                 suggestions.ask_to_stop()  # likewise
+            song_artists.ask_to_stop()  # likewise
             jam_watch.stop(timeout=room())
             if import_watch is not None:
                 import_watch.stop(timeout=room())
@@ -444,6 +453,7 @@ def create_app(
                 artist_photo_worker.stop(timeout=max(0.0, deadline - time.monotonic()))
             if suggestions is not None:
                 suggestions.stop(timeout=max(0.0, deadline - time.monotonic()))  # likewise only what is left
+            song_artists.stop(timeout=max(0.0, deadline - time.monotonic()))  # likewise only what is left
             # After the threads that ask the catalogue (the errands, the keeper, the artist photos) have stopped, not before: a look-up in flight would find its client closed.
             if deezer.installed() is catalogue.client:
                 deezer.install(None)
@@ -503,7 +513,9 @@ def create_app(
         playback_routes,
         jam_routes,
         catalogue_routes,
+        music_routes,
         recs_routes,
+        ai_routes,
         admin_site_routes,
         admin_addons_routes,
         admin_health_routes,
@@ -514,6 +526,9 @@ def create_app(
         app.include_router(group.router)
     app.add_api_route("/encore/stream/{ref_id}", media_routes.stream, methods=["GET", "HEAD"])
     app.add_api_route("/encore/cover/{cover_id}", media_routes.cover, methods=["GET", "HEAD"])
+    app.state.library_access = music_routes.LibraryAccess(music_admin)
+    app.state.picture_turns = media_routes.Turns(at_once=8, waiting=64)
+    app.add_api_route("/encore/picture", media_routes.picture, methods=["GET", "HEAD"])
     # Before the music server's catch-all below: an invitation link must never reach it (D-39).
     app.add_api_route("/encore/join/{code}", people_routes.join_page, methods=["GET", "HEAD"], include_in_schema=False)
     # The same for a Jam's link (P4-02): public, and it looks nothing up.
@@ -524,6 +539,16 @@ def create_app(
     app.add_api_route("/admin", admin_site_routes.short_admin, methods=["GET", "HEAD"], include_in_schema=False)
     app.add_api_route("/encore/setup", setup_routes.setup_page, methods=["GET", "HEAD"], include_in_schema=False)
     app.add_api_route("/setup", setup_routes.short_setup, methods=["GET", "HEAD"], include_in_schema=False)
+    # The app in a browser (P6-02): public like the join page, because the player is used from outside too.
+    app.state.web_app = web_app.WebApp(settings.web_app_dir, settings.data_dir / "web_gz")
+    app.state.fallback_fonts = web_app.FallbackFonts(settings.data_dir / "web_fonts", app.state.web_app.folder)
+    app.add_api_route("/encore/play", web_app_routes.short_play, methods=["GET", "HEAD"], include_in_schema=False)
+    app.add_api_route("/play", web_app_routes.short_play, methods=["GET", "HEAD"], include_in_schema=False)
+    app.add_api_route("/encore/play/", web_app_routes.app_page, methods=["GET", "HEAD"], include_in_schema=False)
+    app.add_api_route(
+        "/encore/play/fallback-fonts/{path:path}", web_app_routes.fallback_font, methods=["GET", "HEAD"], include_in_schema=False
+    )
+    app.add_api_route("/encore/play/{path:path}", web_app_routes.app_file, methods=["GET", "HEAD"], include_in_schema=False)
     app.add_api_websocket_route("/encore/live", live_routes.live)
     gateway.mount(
         app,

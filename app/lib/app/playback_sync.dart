@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 
 import '../core/logger.dart';
 import '../core/result.dart';
+import '../core/safe_int.dart';
 import '../data/db/app_database.dart';
 import '../data/encore/encore_api.dart';
 import '../data/encore/encore_live.dart';
@@ -586,8 +587,9 @@ class PlaybackSync {
     if (localAt == null || serverTime == null) return false;
     final localAge = _ageSince(localAt, _pendingAtSteady);
     if (localAge == null) return false;
-    final serverAge = (serverTime - remote.updatedAt).clamp(0, 1 << 53).toInt();
-    return localAge.clamp(0, 1 << 53) < serverAge;
+    final serverAge =
+        (serverTime - remote.updatedAt).clamp(0, maxSafeInt).toInt();
+    return localAge.clamp(0, maxSafeInt) < serverAge;
   }
 
   /// This device's id, only on a server with the one-device rules: without them nobody is ever paused for what a state says about a holder.
@@ -809,7 +811,7 @@ class PlaybackSync {
         startedAt == null ? null : _ageSince(startedAt, _startedAtSteady);
     return since == null
         ? const Duration(days: 365)
-        : Duration(milliseconds: since.clamp(0, 1 << 53));
+        : Duration(milliseconds: since.clamp(0, maxSafeInt));
   }
 
   /// A definite no (this device is not signed in there, no such call): nothing to wait for. Out of reach or struggling is not one.
@@ -1080,8 +1082,8 @@ class PlaybackSync {
     final word = state.updatedAt > state.activeSince
         ? state.updatedAt
         : state.activeSince;
-    final left =
-        holderFreshFor - Duration(milliseconds: (now - word).clamp(0, 1 << 53));
+    final left = holderFreshFor -
+        Duration(milliseconds: (now - word).clamp(0, maxSafeInt));
     return left > Duration.zero ? left : null;
   }
 
@@ -1125,7 +1127,7 @@ class PlaybackSync {
     if (lengthSec == null || lengthSec <= 0 || at <= lengthSec * 1000 - 1000) {
       return at;
     }
-    return (lengthSec * 1000 - 1000).clamp(0, 1 << 53);
+    return (lengthSec * 1000 - 1000).clamp(0, maxSafeInt);
   }
 
   void _notePlaced() {
@@ -1346,7 +1348,7 @@ class PlaybackSync {
     final queue = _player.queue;
     return EncorePlaybackState(
       ref: snapshot.track?.id,
-      positionMs: _position.inMilliseconds.clamp(0, 1 << 53).toInt(),
+      positionMs: _position.inMilliseconds.clamp(0, maxSafeInt).toInt(),
       queue: [for (final item in queue.items) item.id],
       index: queue.currentIndex < 0 ? 0 : queue.currentIndex,
       context: snapshot.sourceId,

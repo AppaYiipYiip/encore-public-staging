@@ -84,3 +84,21 @@ The contract is `17` "Made for you"; the code is `taste.py`, `shelves.py`, `rec_
 | Rows | As section 3; all are remade together (20 hours, or 20 new plays). No bell entry for a new release |
 | "Not in your library yet" | Not built: with YouTube off a song the server does not have is not shown |
 | How we know it is good (6) | Not measured |
+
+## 9. Artists reported as AI
+
+The research is the AI music study of 26 December 2026; what is built is the first, small slice of it (`17` "Reported as AI"; `ai_artists.py`).
+
+**What is shipped.** `server/encore_server/encore_server/data/ai_artists.json`: for each artist the catalogue (Deezer) artist number, one link that shows it, and the date it was checked. No names. It travels with the server, so no home asks anybody which artists are AI.
+
+**What it takes to be on it** (every rule must hold):
+
+1. The artist is on [Soul Over AI](https://github.com/xoundbyte/soul-over-ai) (CC BY 4.0), has releases listed for Apple Music there, and is not marked as using AI for only part of their work.
+2. **The right artist:** exactly one Deezer page of that name has most of its releases (at least two, and three in five) among the ones Apple lists for them.
+3. **Two signals:** a plain song upload (not a music video) from the artist's own listed YouTube channel, of one of those releases, carries YouTube's own "Made with AI" label. The label alone never marks anybody, and neither does the list alone, also where the list says the artist said so themselves (stricter than the study).
+4. **Brakes:** an artist with 10,000 or more Deezer fans, one Deezer gives a full radio, one whose Deezer page holds a release from before 2024, or one whose page number is much older than its releases (an older act's page can get new songs under its name, also after its own were taken down) is held back. Deezer gives numbers in order: pages below 270,000,000 were mostly releasing before 2024, so none of them is on the list without a person looking.
+
+The rules miss many AI artists, on purpose: the cheaper mistake. **A missing label does not mean that people made the music.** YouTube is asked from the machine that prepares the file, at most ten look-ups in a run, spaced; no server does it. A wrong entry is taken off the file, and until then "not AI" (the person's or the owner's) takes the label away.
+
+**Not built:** a scheduled job or a download of the list (it changes with a server update), YouTube's label for songs as they are played, other lists, and any listening to the sound.
+

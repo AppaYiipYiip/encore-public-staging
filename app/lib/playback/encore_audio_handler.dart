@@ -221,8 +221,9 @@ class EncoreAudioHandler extends BaseAudioHandler with SeekHandler {
       _taken = false; // the library gives its service up with this
       return;
     }
+    // Not in a browser: its media controls would fetch an outside address themselves (ADR-R38).
     final direct =
-        track.imageUrl == null ? null : Uri.tryParse(track.imageUrl!);
+        kIsWeb || track.imageUrl == null ? null : Uri.tryParse(track.imageUrl!);
     final cover = track.coverArt == null ? direct : null;
     final duration = s.duration > Duration.zero ? s.duration : track.duration;
     final item = MediaItem(

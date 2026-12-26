@@ -23,7 +23,7 @@ from ..auth import (
 from ..errors import ApiError
 from ..ids import now_ms
 from ..jam_live import tell
-from ..migration import SubsonicUser, migrate_from_navidrome
+from ..migration import SubsonicUser, bring_over_once
 from ..music_names import music_user_key, people_of_music_user
 from ..notifications import DEFAULT_PAGE, MAX_PAGE
 from .common import (
@@ -216,6 +216,11 @@ def update_me(request: Request, body: dict[str, Any] = Depends(json_body), p: Pr
             raise ApiError("validation", "explicitOk is true or false.")
         sets.append("explicit_ok = ?")
         values.append(1 if body["explicitOk"] else 0)
+    if "noAiMusic" in body:
+        if not isinstance(body["noAiMusic"], bool):
+            raise ApiError("validation", "noAiMusic is true or false.")
+        sets.append("no_ai_music = ?")
+        values.append(1 if body["noAiMusic"] else 0)
     if sets:
         with services(request).db.tx() as conn:
             conn.execute(f"UPDATE person SET {', '.join(sets)} WHERE id = ?", (*values, p.person_id))  # noqa: S608 - column names are fixed above
@@ -227,13 +232,13 @@ def migrate_navidrome(
     request: Request, body: dict[str, Any] = Depends(json_body), p: Principal = Depends(get_principal)
 ) -> JSONResponse:
     """Brings the person's likes, saved albums, followed artists and playlists over from the music server, asked as them with the sign-in the
-    phone sends in the body (`u`, `t`, `s`). Safe to run again, and from a second phone."""
+    phone sends in the body (`u`, `t`, `s`). Done once per person: asked again (every browser sign-in, a second phone) it brings nothing."""
     svc = services(request)
     user, token, salt = str(body.get("u", "")), str(body.get("t", "")), str(body.get("s", ""))
     if music_user_key(user) != music_user_key(p.navidrome_user) or not svc.verifier.verify(user, token, salt):
         raise ApiError("unauthorized", "The music server did not accept that login.")
     make = svc.music_as or (lambda u, t, s: SubsonicUser(svc.settings.navidrome_url, u, t, s))
-    report = migrate_from_navidrome(svc.db, p.person_id, p.navidrome_user, make(user, token, salt))
+    report = bring_over_once(svc.db, p.person_id, p.navidrome_user, make(user, token, salt))
     with svc.db.read() as conn:
         _changed(svc, p, library.latest_cursor(conn, p.person_id))
     return _ok({"report": report})

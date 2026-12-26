@@ -127,6 +127,10 @@ class PlayHistoryClient {
   }
 
   Future<String> _login(Uri base) async {
+    // Never an empty password (a browser holds none): the music server counts it as a wrong guess.
+    if (_credentials.password.isEmpty) {
+      throw const AuthFailure('Not signed in to the music server');
+    }
     final Response<Object?> response;
     try {
       response = await _dio.postUri<Object?>(

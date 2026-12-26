@@ -3,7 +3,7 @@ import 'dart:convert';
 
 import 'package:dio/dio.dart';
 import 'package:drift/drift.dart';
-import 'package:flutter/foundation.dart' show ValueNotifier;
+import 'package:flutter/foundation.dart' show ValueNotifier, kIsWeb;
 
 import '../core/clock.dart';
 import '../core/logger.dart';
@@ -22,6 +22,8 @@ import '../data/encore/encore_models.dart';
 import '../data/encore/encore_mutations.dart';
 import '../data/encore/encore_sync.dart';
 import '../data/encore/encore_upgrade.dart';
+import '../data/encore/platform_live_socket.dart'
+    if (dart.library.js_interop) '../data/encore/platform_live_socket_web.dart';
 import '../data/encore/signed_addresses.dart';
 import '../data/navidrome/play_history_client.dart';
 import '../data/repos/library_repository.dart';
@@ -135,6 +137,9 @@ class ServerSession {
     CredentialStore? credentialStore,
     String? appVersion,
 
+    /// A browser (docs/36 section 2): the session is made of the device key alone ([password] is empty and never sent).
+    bool tokenOnly = false,
+
     /// Whether an address must prove it is this server before anything is sent to it (docs/11 ADR-R40). On in the app; the tests that
     /// are not about it switch it off.
     bool verifyAddresses = true,
@@ -153,6 +158,13 @@ class ServerSession {
     // other, they are only used once they have proved who they are.
     for (final e in learnedAddresses(server)) {
       if (!candidates.any((c) => c.url == e.url)) candidates.add(e);
+    }
+    // In a browser there is one address, the page's own: its policy lets nothing else be asked (ADR-R38).
+    if (kIsWeb) {
+      final origin = canonicalBaseUrl(Uri.parse(Uri.base.origin));
+      candidates
+        ..clear()
+        ..add(ServerEndpoint(label: 'Server', url: origin));
     }
     final credentials =
         SubsonicCredentials(username: server.username, password: password);
@@ -229,11 +241,21 @@ class ServerSession {
       },
     );
 
-    final client = OpenSubsonicClient(
-      dio: http,
-      baseUrl: () => endpoints.currentUrl,
-      credentials: credentials,
-    );
+    // Filled in below, once there is a device sign-in to read and someone to tell.
+    EncoreDevice? device;
+    void Function() keyRefused = () {};
+    final client = tokenOnly
+        ? OpenSubsonicClient.asDevice(
+            dio: http,
+            baseUrl: () => endpoints.currentUrl,
+            deviceKey: () async => device?.savedToken(),
+            onRefused: () => keyRefused(),
+          )
+        : OpenSubsonicClient(
+            dio: http,
+            baseUrl: () => endpoints.currentUrl,
+            credentials: credentials,
+          );
     final playHistory = PlayHistoryClient(
       dio: http,
       baseUrl: () => endpoints.currentUrl,
@@ -258,7 +280,8 @@ class ServerSession {
         return;
       }
       final found = <ServerEndpoint>[];
-      for (final a in told.addresses) {
+      // (A browser keeps to the page's own address; the server's name below is still remembered.)
+      for (final a in told.addresses.where((_) => !kIsWeb)) {
         final url = canonicalBaseUrl(a.url);
         if (cleartextProblem(url) != null) continue;
         found.add(ServerEndpoint(
@@ -293,7 +316,6 @@ class ServerSession {
 
     // The live channel: the server tells this phone when something changed, so another phone's edit shows within a second or two.
     EncoreLive? live;
-    EncoreDevice? device;
     // A device the server ended (revoked, or its person locked) is never replaced by the app itself: one prompt to sign in again.
     final ended = ValueNotifier<int>(0);
     var endedTold = false;
@@ -304,6 +326,7 @@ class ServerSession {
       unawaited(live?.stop());
     }
 
+    keyRefused = noteEnded;
     if (encoreMode && credentialStore != null) {
       final phone = EncoreDevice(
         api: encore,
@@ -312,20 +335,23 @@ class ServerSession {
         username: server.username,
         password: password,
         appVersion: appVersion,
+        tokenOnly: tokenOnly,
       );
       device = phone;
       encore
-        ..deviceAuth = (() => features.contains('device-auth'))
+        ..deviceOnly = tokenOnly
+        // A browser makes no call with a login, also before the server's words are read.
+        ..deviceAuth = (() => tokenOnly || features.contains('device-auth'))
         ..deviceToken = phone.token
         ..savedDeviceToken = phone.savedToken
         ..deviceRefused = ((token) => phone.forget(refused: token))
         ..deviceRevoked = (() async => noteEnded());
       live = EncoreLive(
-        open: liveOpener ?? IoLiveSocket.open,
+        open: liveOpener ?? openLiveSocket,
         baseUrl: () => endpoints.currentUrl,
         deviceToken: phone.token,
         tokenRefused: (reason, token) async {
-          if (reason == 'device-revoked') {
+          if (reason == 'device-revoked' || tokenOnly) {
             noteEnded();
             return;
           }
@@ -406,6 +432,9 @@ class ServerSession {
         return (await query.getSingle()).read(count) ?? 0;
       },
     );
+
+    // A browser's profile is made an Encore one as it signs in; one that is not (made by an older build) signs in again.
+    if (tokenOnly && !encoreMode) noteEnded();
 
     return ServerSession._(
       server: server,
@@ -867,6 +896,10 @@ class ServerSession {
   /// until the ticket has arrived (a second after the app starts): the image cache is keyed by picture and size, so a cached cover shows
   /// either way. A plain music server is asked with its own login, as before.
   Uri? coverArtUrl(String id, {int size = 300}) {
+    // A browser loads nothing from anywhere but its server: an outside picture is asked through it (ADR-R38).
+    if (kIsWeb && id.startsWith('https://')) {
+      return covers.urlForOutside(id, size: size);
+    }
     if (!_encoreMode || id.startsWith('https://')) {
       return client.coverArtUrl(id, size: size);
     }

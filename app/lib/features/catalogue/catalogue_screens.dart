@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -144,6 +145,8 @@ class _CatalogueDownloadButton extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    // Nothing is kept for offline in a browser.
+    if (kIsWeb) return const SizedBox.shrink();
     if (encore) return _encoreButton(ref);
     final statuses = ref.watch(instantControllerProvider);
     final mine = [for (final t in tracks) statuses[t.id]];

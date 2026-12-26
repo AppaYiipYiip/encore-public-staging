@@ -11,6 +11,8 @@ import '../../core/server_url.dart';
 import '../api/opensubsonic/models.dart';
 import '../api/opensubsonic/opensubsonic_client.dart';
 import '../db/app_database.dart';
+import '../device_name.dart';
+import '../encore/encore_api.dart';
 import '../encore/encore_device.dart';
 import '../sync/endpoint_resolver.dart';
 import '../sync/server_identity.dart';
@@ -49,12 +51,20 @@ class ServerSetupService {
     Dio Function()? dioFactory,
     Clock clock = const SystemClock(),
     ServerIdentityProbe? identity,
-  })  : _db = db,
+    bool tokenOnly = false,
+    Future<String> Function() deviceName = phoneName,
+  })  : _tokenOnly = tokenOnly,
+        _deviceName = deviceName,
+        _db = db,
         _credentials = credentials,
         _dioFactory = dioFactory ?? _defaultDio,
         _clock = clock,
         _identity = identity ??
             ServerIdentityProbe(dioFactory: dioFactory ?? _defaultDio);
+
+  /// A browser (docs/36 section 2): the password is used here, at sign-in, and kept nowhere; what stays is the device key.
+  final bool _tokenOnly;
+  final Future<String> Function() _deviceName;
 
   final AppDatabase _db;
   final CredentialStore _credentials;
@@ -247,6 +257,10 @@ class ServerSetupService {
     String? deviceToken,
     String? deviceId,
   }) async {
+    final device = _tokenOnly
+        ? (await _signInDevice(endpoints.first.url, username, password))
+            .getOrThrow()
+        : null;
     return _db.transaction(() async {
       final id = await _db.into(_db.servers).insert(ServersCompanion.insert(
             name: cleanServerName(name) ?? defaultServerName,
@@ -257,15 +271,18 @@ class ServerSetupService {
               if (ping?.serverVersion != null) 'version': ping!.serverVersion,
               'openSubsonic': ping?.openSubsonic ?? false,
               if (serverId != null) 'serverId': serverId,
+              // Already the Encore way: the move a phone makes later was made by signing in.
+              if (device != null) 'encore': true,
             })),
             createdAtMs: _clock.now().millisecondsSinceEpoch,
             // The person who has just signed in is the one listening now.
             lastUsedAtMs: Value(_clock.now().millisecondsSinceEpoch),
           ));
-      await _credentials.writePassword(id, password);
-      if (deviceToken != null) {
+      if (device == null) await _credentials.writePassword(id, password);
+      final token = device?.token ?? deviceToken;
+      if (token != null) {
         await _credentials.writeSecret(EncoreDevice.secretKey(id),
-            EncoreDevice.encode(deviceToken, deviceId));
+            EncoreDevice.encode(token, device?.id ?? deviceId));
       }
       return id;
     });
@@ -287,9 +304,49 @@ class ServerSetupService {
       expectedId: pinnedKeyOf(server),
     );
     if (checked case Err(:final failure)) return Result.err(failure);
+    if (_tokenOnly) {
+      final at = checked.valueOrNull!.reachableEndpoints.first.url;
+      final device = await _signInDevice(at, server.username, password);
+      if (device case Err(:final failure)) return Result.err(failure);
+      final made = device.getOrThrow();
+      await _credentials.writeSecret(EncoreDevice.secretKey(server.id),
+          EncoreDevice.encode(made.token, made.id));
+      return const Result.ok(null);
+    }
     await _credentials.writePassword(server.id, password);
     return const Result.ok(null);
   }
+
+  /// A browser's sign-in: a device with an end (docs/36 section 2), and, while the password is in hand, the person's likes and
+  /// playlists brought over from the music server (safe to repeat; the music server's login travels in the body, not the address).
+  Future<Result<({String token, String? id})>> _signInDevice(
+          Uri url, String username, String password) =>
+      guard(() async {
+        final music = OpenSubsonicClient(
+          dio: _dioFactory(),
+          baseUrl: () => url,
+          credentials:
+              SubsonicCredentials(username: username, password: password),
+        );
+        final api = EncoreApi(
+            dio: _dioFactory(), baseUrl: () => url, auth: music.authQuery);
+        final signed = (await api.login(
+          username: username,
+          password: password,
+          deviceName: await _deviceName(),
+        ))
+            .getOrThrow();
+        if (signed.deviceToken.isEmpty) {
+          throw const ServerFailure(
+              'The server gave no sign-in for this device');
+        }
+        api
+          ..deviceId = signed.deviceId
+          ..deviceAuth = (() => true)
+          ..savedDeviceToken = (() async => signed.deviceToken);
+        (await api.migrateFromNavidrome()).getOrThrow();
+        return (token: signed.deviceToken, id: signed.deviceId);
+      });
 
   /// Replaces the address list of a saved server. At least one address is
   /// kept; the network session is rebuilt by the change.

@@ -68,6 +68,8 @@ class _ServerAddressesSectionState
       {bool quiet = false}) async {
     // With no network at all every address would "not answer": that says nothing about the addresses.
     if (ref.read(networkKindProvider).value == NetworkKind.none) return;
+    // A browser is at the one address its page came from, and holds no password to try another with.
+    if (ref.read(tokenOnlyProvider)) return;
     final password =
         await ref.read(credentialStoreProvider).readPassword(server.id);
     if (!mounted) return;
