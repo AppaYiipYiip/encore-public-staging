@@ -320,7 +320,7 @@ class JamStageState extends ConsumerState<JamStage>
     });
     final media = MediaQuery.of(context);
     final height = math.min((media.size.height * 0.42).clamp(296.0, 344.0),
-        math.max(widget.room, 220.0));
+        math.max(widget.room, 160.0));
     final ids = [
       ...model.ring,
       // Those on their way out are still drawn.

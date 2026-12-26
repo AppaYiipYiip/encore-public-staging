@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../app/navigation.dart';
 import '../../app/providers.dart';
@@ -362,6 +363,11 @@ class JamController extends Notifier<JamSession> {
     });
     listenSelf((before, next) {
       if ((before?.inJam ?? false) != next.inJam) _holdTheLine();
+      final code = next.code;
+      final id = next.jam?.id;
+      if (code != null && id != null && code != before?.code) {
+        unawaited(_keepCode(id, code));
+      }
       if (next.speaks != _held) {
         _held = next.speaks;
         ref.read(jamForegroundProvider)(_held);
@@ -626,18 +632,79 @@ class JamController extends Notifier<JamSession> {
   /// The Jam page was opened: the person sees their Jam with its code, an empty one if they have none. Nothing that plays is touched until
   /// the Jam is in use (see [JamSession.live]). An empty Jam has nothing to follow, so the shared clock is not waited for.
   Future<void> open() async {
-    if (_opening || state.phase != JamPhase.none) return;
+    if (_opening) return;
     _opening = true;
     try {
       if (await ref.read(jamServerProvider.future) == null) return;
-      // The person may be in one already, on this device or another.
-      await refresh();
-      if (!ref.mounted || state.phase != JamPhase.none) return;
-      await _enter(_startOne, awaitClock: false);
+      if (state.phase == JamPhase.none) {
+        // The person may be in one already, on this device or another.
+        await refresh();
+        if (!ref.mounted) return;
+        if (state.phase == JamPhase.none) {
+          await _enter(_startOne, awaitClock: false);
+          return;
+        }
+      }
+      // A Jam nobody uses, made on the person's other device: this one steps into it instead of asking about it.
+      // Empty, so there is no music to keep step with: the shared clock is not waited for.
+      if (state.elsewhere && !state.inUse) {
+        final id = state.jam!.id;
+        await _enter(
+            (server) =>
+                server.attach(id, plays: true, ready: true, can: kJamCan),
+            fromElsewhere: true,
+            awaitClock: false);
+      }
+      if (ref.mounted) await _findCode();
     } finally {
       _opening = false;
     }
   }
+
+  static const _codeKey = 'jam.code';
+
+  /// The server keeps only a code's fingerprint, so the phone that made or typed a code keeps it: it is still shown after the app was
+  /// closed, and a code already given to a friend goes on working.
+  Future<void> _keepCode(String jam, String code) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setStringList(_codeKey, [jam, code]);
+    } on Object catch (error) {
+      Log.debug('jam', 'the code could not be kept: $error');
+    }
+  }
+
+  Future<String?> _keptCode(String jam) async {
+    try {
+      final kept =
+          (await SharedPreferences.getInstance()).getStringList(_codeKey);
+      return kept != null && kept.length == 2 && kept[0] == jam
+          ? kept[1]
+          : null;
+    } on Object catch (error) {
+      Log.debug('jam', 'the code could not be read: $error');
+      return null;
+    }
+  }
+
+  Future<void> _findCode() async {
+    final jam = state.jam;
+    if (!state.inJam || jam == null || state.code != null) return;
+    final kept = await _keptCode(jam.id);
+    if (!ref.mounted || state.jam?.id != jam.id || state.code != null) return;
+    if (kept != null) {
+      state = state.copyWith(code: kept);
+    } else if (state.ownEmpty) {
+      // This phone never had it (the Jam was made on another device). A new one is made so that there is one to show; one copied on
+      // that other device stops working.
+      await newCode();
+    }
+  }
+
+  /// Why there is no server to ask about a Jam: one that has not answered is not one without Jam.
+  String _noServer() => ref.read(jamUnansweredProvider)
+      ? 'Your server has not answered yet.'
+      : 'Your server does not have Jam yet. It needs an update.';
 
   /// Joins the Jam [code], however it is typed. `null` when that worked, else why not.
   Future<String?> join(String code) {
@@ -658,7 +725,7 @@ class JamController extends Notifier<JamSession> {
   Future<String?> _joinFromOwnEmpty(String typed) async {
     final own = state.jam!.id;
     final server = await ref.read(jamServerProvider.future);
-    if (server == null) return 'Your server has not answered yet.';
+    if (server == null) return _noServer();
     if (_entering) return 'Still joining.';
     _entering = true;
     try {
@@ -704,7 +771,9 @@ class JamController extends Notifier<JamSession> {
     bool fromElsewhere = false,
     bool awaitClock = true,
   }) async {
-    if (_entering || state.inJam) return null;
+    // Said, never silent: the join dialog reads "nothing to say" as "joined".
+    if (_entering) return 'Still joining.';
+    if (state.inJam) return 'You are already in a Jam. Leave it first.';
     _entering = true;
     final before = state;
     try {
@@ -713,8 +782,8 @@ class JamController extends Notifier<JamSession> {
       }
       final server = await ref.read(jamServerProvider.future);
       if (server == null) {
-        const why = 'Your server does not have Jam yet. It needs an update.';
-        state = const JamSession(message: why);
+        final why = _noServer();
+        state = JamSession(message: why);
         return why;
       }
       // The clock first, so that a Jam joined while it plays can be followed at once.

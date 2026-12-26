@@ -695,4 +695,30 @@ void main() {
       expect([for (final p in server.sent) p.command.op], ['add']);
     });
   });
+
+  group('why a friend\'s code did not work', () {
+    test('an unanswered server is not said to lack Jam', () async {
+      final quiet = ProviderContainer(overrides: [
+        jamServerProvider.overrideWith((ref) async => null),
+        jamUnansweredProvider.overrideWithValue(true),
+        jamDeviceIdProvider.overrideWithValue(() => 'dv_me'),
+      ]);
+      addTearDown(quiet.dispose);
+      quiet.listen(jamControllerProvider, (_, __) {});
+      final why =
+          await quiet.read(jamControllerProvider.notifier).join('ABCDE-FGHJK');
+      expect(why, 'Your server has not answered yet.');
+    });
+
+    test('somebody came into your own Jam meanwhile: said, not silent',
+        () async {
+      final company = snapshot(
+          entries: const [],
+          devices: [device('pn_me', 'dv_me'), device('pn_nina', 'dv_n')]);
+      server.replies.add(Result.ok(answerOf(company)));
+      await controller().start();
+      final why = await controller().join('ABCDE-FGHJK');
+      expect(why, 'You are already in a Jam. Leave it first.');
+    });
+  });
 }

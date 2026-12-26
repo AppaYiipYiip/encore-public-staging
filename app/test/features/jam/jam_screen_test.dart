@@ -72,10 +72,13 @@ class _Fresh extends FakeJamServer {
   final List<Result<JamAnswer>> joins = [];
   bool refuses = false;
 
+  /// The Jam the server says the person is in already, if any.
+  JamSnapshot? mine;
+
   @override
   Future<Result<JamAnswer>> current() async {
     calls.add('current');
-    return Result.ok(answerOf(null));
+    return Result.ok(answerOf(mine));
   }
 
   @override
@@ -115,6 +118,8 @@ void main() {
   String? clipboard;
 
   setUp(() {
+    // A code one test kept must not be found by the next.
+    SharedPreferences.setMockInitialValues({});
     did = [];
     clipboard = null;
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
@@ -182,8 +187,9 @@ void main() {
 
   /// The page with the real controller over the app's own player (a fake engine), against a server that has no Jam for this person yet.
   Future<({AppDatabase db, FakePlaybackFacade facade})> openJam(
-      WidgetTester tester, _Fresh server) async {
-    SharedPreferences.setMockInitialValues({});
+      WidgetTester tester, _Fresh server,
+      {Map<String, Object> kept = const {}}) async {
+    SharedPreferences.setMockInitialValues(kept);
     final app = await pumpApp(tester,
         size: const Size(390, 1800),
         playing: samplePlaying(),
@@ -216,6 +222,51 @@ void main() {
     await container.read(playbackFacadeProvider).togglePlayPause();
     expect(app.facade.calls, ['toggle']);
     expect(server.sent, isEmpty);
+    await closeApp(tester, app.db);
+  });
+
+  testWidgets('the code is still there after the app was closed',
+      (tester) async {
+    var app = await openJam(tester, _Fresh());
+    await closeApp(tester, app.db);
+    final kept =
+        (await SharedPreferences.getInstance()).getStringList('jam.code');
+    expect(kept, ['jm_1', 'ABCDE-FGHJK']);
+
+    // Opened again: the server says which Jam, never its code.
+    final again = _Fresh()..mine = snapshot(entries: const []);
+    app = await openJam(tester, again, kept: {'jam.code': kept!});
+    expect(find.text('ABCDE-FGHJK'), findsOneWidget);
+    expect(again.sent, isEmpty, reason: 'a code given out keeps working');
+    await closeApp(tester, app.db);
+  });
+
+  testWidgets('an empty Jam of your own with no code kept gets a new one',
+      (tester) async {
+    final server = _Fresh()
+      ..mine = snapshot(entries: const [])
+      ..now =
+          answerOf(snapshot(rev: 2, entries: const []), code: 'NEWCD-NEWCD');
+    final app = await openJam(tester, server);
+    expect(find.text('NEWCD-NEWCD'), findsOneWidget);
+    expect([for (final p in server.sent) p.command.op], ['newCode']);
+    await closeApp(tester, app.db);
+  });
+
+  testWidgets('an unused Jam made on your other device opens here too',
+      (tester) async {
+    final here = snapshot(
+        rev: 2,
+        entries: const [],
+        devices: [device('pn_me', 'dv_other'), device('pn_me', 'dv_me')]);
+    final server = _Fresh()
+      ..mine =
+          snapshot(entries: const [], devices: [device('pn_me', 'dv_other')])
+      ..now = answerOf(here, code: 'NEWCD-NEWCD');
+    final app = await openJam(tester, server);
+    expect(find.text('This phone is not in your Jam yet'), findsNothing);
+    expect(find.text('NEWCD-NEWCD'), findsOneWidget);
+    expect(server.calls, contains('attach jm_1 plays=true'));
     await closeApp(tester, app.db);
   });
 

@@ -7,6 +7,7 @@ import 'package:encore/data/jam/jam_server.dart';
 import 'package:encore/features/jam/jam_faces.dart';
 import 'package:encore/features/jam/jam_faces_model.dart';
 import 'package:encore/features/jam/jam_providers.dart';
+import 'package:encore/features/player/playback_facade.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -78,14 +79,16 @@ void main() {
   late _Shows jam;
 
   Future<AppDatabase> open(WidgetTester tester, JamSession session,
-      {bool still = false, Size size = const Size(390, 844)}) async {
+      {bool still = false,
+      Size size = const Size(390, 844),
+      PlaybackSnapshot? playing}) async {
     if (still) {
       tester.platformDispatcher.accessibilityFeaturesTestValue =
           const FakeAccessibilityFeatures(disableAnimations: true);
       addTearDown(
           tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
     }
-    final app = await pumpApp(tester, size: size, overrides: [
+    final app = await pumpApp(tester, size: size, playing: playing, overrides: [
       jamServerProvider.overrideWith((ref) async => FakeJamServer()),
       jamControllerProvider.overrideWith(() => jam = _Shows(session)),
       powerProbeProvider.overrideWithValue(power),
@@ -300,8 +303,9 @@ void main() {
       testWidgets(
           '$many on a ${size.width.round()}x${size.height.round()} screen: every name is whole and in sight',
           (tester) async {
+        // With a song on, as in a Jam that plays: the small player takes its place at the bottom.
         final db = await open(tester, _with([for (var i = 0; i < many; i++) i]),
-            size: size);
+            size: size, playing: samplePlaying());
         await run(tester, 2000);
         final page = tester.getRect(find.ancestor(
             of: find.byType(JamStage), matching: find.byType(ListView)));
