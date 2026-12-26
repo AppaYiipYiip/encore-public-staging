@@ -22,7 +22,6 @@ from fastapi.responses import JSONResponse
 
 from . import (
     __version__,
-    artist_repair,
     deezer,
     gateway,
     jam_live,
@@ -262,8 +261,6 @@ def create_app(
     # cannot be undone and is judged on files the music server still lists, which only a COMPLETE pass of the library link can show (`refmerge.repair(db, listing)`, called at
     # the end of every such pass in `scanner.link_library`); the keys are already new by then, so the tombstones a merge writes carry them.
     keyrepair.repair(database)
-    # Songs imported before the artist rule still carry the uploader as the artist (N-26 slice 5). Re-read once, after a copy.
-    artist_repair.repair(database)
     if youtube is None and settings.youtube:
         youtube = _default_youtube(settings, database)
     if isinstance(youtube, YoutubeSource) and youtube.verdicts is None:
