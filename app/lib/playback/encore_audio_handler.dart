@@ -67,6 +67,10 @@ class EncoreAudioHandler extends BaseAudioHandler with SeekHandler {
   final Map<String, Uri> _queueArt = {};
   static const int _coversAtOnce = 8;
 
+  // The same for the playing song: it moves when the server may have changed, and ids of two servers can be equal.
+  int _artGeneration = 0;
+  int _itemGeneration = 0;
+
   int? _inWindow(int absolute) {
     // No queue published yet (just attached): report the plain index.
     if (_windowLength == 0) return absolute < 0 ? null : absolute;
@@ -166,6 +170,7 @@ class EncoreAudioHandler extends BaseAudioHandler with SeekHandler {
     _subs.clear();
     _facade = null;
     _queueGeneration++;
+    _artGeneration++;
     _queueArt.clear(); // another server's ids may follow
   }
 
@@ -177,6 +182,7 @@ class EncoreAudioHandler extends BaseAudioHandler with SeekHandler {
   }) {
     if (coverArt != null) {
       _coverArt = coverArt;
+      _artGeneration++;
       _queueArt.clear();
     }
     _setBrowser(browser);
@@ -247,9 +253,11 @@ class EncoreAudioHandler extends BaseAudioHandler with SeekHandler {
       },
     );
     final previous = mediaItem.valueOrNull;
-    if (previous?.id != item.id || previous?.duration != item.duration) {
+    final same = previous?.id == item.id && _itemGeneration == _artGeneration;
+    if (!same || previous?.duration != item.duration) {
       // Keep the artwork we already resolved for the same track.
-      mediaItem.add(previous?.id == item.id && previous?.artUri != null
+      _itemGeneration = _artGeneration;
+      mediaItem.add(same && previous?.artUri != null
           ? item.copyWith(artUri: previous!.artUri)
           : item);
     }
@@ -341,8 +349,10 @@ class EncoreAudioHandler extends BaseAudioHandler with SeekHandler {
   Future<void> _attachArt(String trackId, String coverArtId) async {
     final resolve = _coverArt;
     if (resolve == null) return;
+    final generation = _artGeneration;
     final uri = await resolve(coverArtId);
     final current = mediaItem.valueOrNull;
+    if (generation != _artGeneration) return;
     if (uri == null || current == null || current.id != trackId) return;
     if (current.artUri == uri) return;
     mediaItem.add(current.copyWith(artUri: uri));

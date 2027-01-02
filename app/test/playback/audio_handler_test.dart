@@ -292,6 +292,50 @@ void main() {
     });
   });
 
+  // Two servers can use the same track id: nothing of the old one's may stay under the new one's.
+  group('after a switch to another server', () {
+    PlaybackSnapshot playing(String title) => PlaybackSnapshot(
+          track: NowPlayingTrack(
+            id: 't1',
+            title: title,
+            duration: const Duration(minutes: 3),
+            coverArt: 'al1',
+          ),
+          isPlaying: true,
+          duration: const Duration(minutes: 3),
+        );
+
+    Future<void> switchTo(String title) async {
+      handler.attach(FakePlaybackFacade()..emit(playing(title)),
+          coverArt: (id) async => Uri.file('/new/$id'));
+      await pumpEventQueue();
+    }
+
+    test('a slow cover of the old server does not replace the new one',
+        () async {
+      final old = Completer<Uri?>();
+      handler.attach(facade, coverArt: (_) => old.future);
+      facade.emit(playing('Old Song'));
+      await pumpEventQueue();
+      await switchTo('New Song');
+      old.complete(Uri.file('/old/al1'));
+      await pumpEventQueue();
+
+      expect(handler.mediaItem.value?.artUri, Uri.file('/new/al1'));
+    });
+
+    test('a cover and title already shown are not kept for the same id',
+        () async {
+      handler.attach(facade, coverArt: (id) async => Uri.file('/old/$id'));
+      facade.emit(playing('Old Song'));
+      await pumpEventQueue();
+      await switchTo('New Song');
+
+      expect(handler.mediaItem.value?.title, 'New Song');
+      expect(handler.mediaItem.value?.artUri, Uri.file('/new/al1'));
+    });
+  });
+
   group('covers on the queue of the car', () {
     QueueItem song(String id) =>
         QueueItem(uid: id.codeUnits.first, id: id, title: id, coverArt: id);
