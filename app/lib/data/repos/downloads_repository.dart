@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 
 import '../../core/clock.dart';
 import '../../domain/audio_quality.dart';
+import '../../domain/download_line.dart' show kServerCouldNotGet;
 import '../db/app_database.dart';
 import '../downloads/download_planner.dart';
 import '../sync/legacy_key_columns.dart';
@@ -234,6 +235,67 @@ SELECT p.target_id AS id, ${DownloadState.queued} AS state FROM pins p
               },
         };
       });
+
+  /// The songs whose row says the server cannot get them and that it still has no file of (REQ-DLD-03), newest first, live. Read from the phone:
+  /// it is what a song downloaded on its own leaves behind, and it is still there with no connection.
+  Stream<List<FailedSong>> watchCannotSongs() => _db
+      .customSelect(
+        '''
+SELECT t.id AS id, t.title AS title, t.artist AS artist, d.last_error AS error
+  FROM downloads d JOIN tracks t ON t.server_id = d.server_id AND t.id = d.track_id
+ WHERE d.server_id = ?1 AND d.orphaned_at_ms IS NULL AND d.state = ${DownloadState.failed}
+   AND t.file_id IS NULL AND t.deleted_at_ms IS NULL AND d.last_error LIKE ?2
+ ORDER BY d.updated_at_ms DESC
+''',
+        variables: [
+          Variable.withInt(serverId),
+          Variable.withString('$kServerCouldNotGet [%'),
+        ],
+        readsFrom: {_db.downloads, _db.tracks},
+      )
+      .watch()
+      .map((rows) => [
+            for (final r in rows)
+              FailedSong(
+                ref: r.read<String>('id'),
+                title: r.read<String>('title'),
+                artist: r.readNullable<String>('artist') ?? '',
+                error: r.readNullable<String>('error'),
+              )
+          ]);
+
+  /// Where each of these songs is, by name: Liked Songs first, then the person's playlists that hold it.
+  Stream<Map<String, List<String>>> watchSongPlaces(List<String> trackIds) {
+    if (trackIds.isEmpty) return Stream.value(const {});
+    final marks = List.filled(trackIds.length, '?').join(',');
+    return _db
+        .customSelect(
+          '''
+SELECT t.id AS id, 'Liked Songs' AS name, 0 AS rank FROM tracks t
+ WHERE t.server_id = ? AND t.starred_at_ms IS NOT NULL AND t.id IN ($marks)
+UNION
+SELECT e.track_id AS id, p.name AS name, 1 AS rank FROM playlist_entries e
+  JOIN playlists p ON p.server_id = e.server_id AND p.id = e.playlist_id AND p.deleted_at_ms IS NULL
+ WHERE e.server_id = ? AND e.track_id IN ($marks)
+ ORDER BY rank, name
+''',
+          variables: [
+            Variable.withInt(serverId),
+            for (final id in trackIds) Variable.withString(id),
+            Variable.withInt(serverId),
+            for (final id in trackIds) Variable.withString(id),
+          ],
+          readsFrom: {_db.tracks, _db.playlists, _db.playlistEntries},
+        )
+        .watch()
+        .map((rows) {
+          final places = <String, List<String>>{};
+          for (final r in rows) {
+            (places[r.read<String>('id')] ??= []).add(r.read<String>('name'));
+          }
+          return places;
+        });
+  }
 
   /// Live state of one "Download" toggle.
   Stream<PinState> watchPinState(PinTargetType type, String targetId) {
@@ -578,7 +640,8 @@ SELECT t.id AS id, t.title AS title, t.artist AS artist, d.last_error AS error
       if (type == null) continue;
       final quality = AudioQuality.byId(pin.quality);
       final rows = await _db.customSelect(
-        'SELECT m.id AS id, t.audio_key AS audio_key, ${legacyKeyColumns()} '
+        'SELECT m.id AS id, t.audio_key AS audio_key, '
+        '(t.is_ref AND t.file_id IS NULL) AS no_server_file, ${legacyKeyColumns()} '
         'FROM (${_membersSql(type)}) m '
         'JOIN tracks t ON t.server_id = ?1 AND t.id = m.id '
         'AND t.deleted_at_ms IS NULL AND t.missing = 0',
@@ -601,6 +664,7 @@ SELECT t.id AS id, t.title AS title, t.artist AS artist, d.last_error AS error
           // The old-formula key of the same columns: what a copy made before the server served keys is compared with (N-38).
           legacyAudioKey: legacyKeyOfRow(row),
           held: held.contains(id),
+          noServerFile: row.read<bool>('no_server_file'),
         );
       }
     }

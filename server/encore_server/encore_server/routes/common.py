@@ -43,7 +43,7 @@ from ..ids import is_id, now_ms
 from ..imports.service import ImportService
 from ..imports.watch import ImportWatch
 from ..keep_watch import KeepWatch
-from ..keeper.failures import describe_failure, describe_wait
+from ..keeper.failures import cannot_code, describe_failure, describe_wait
 from ..keeper.keeper import Keeper
 from ..keeper.triggers import want_kept as _want_kept
 from ..live import Hub
@@ -558,7 +558,8 @@ def _keep_state(svc: Services, conn: Any, ref_id: str, *, host: bool = False) ->
     state = {"queued": "queued", "running": "keeping", "failed": "failed"}.get(str(item["state"]), "queued")
     error = str(item["error"]) if item["error"] else None
     reason = describe_failure(error, host=host).reason if state == "failed" else describe_wait(error, host=host)
-    return {"state": state, **({"reason": reason} if reason else {})}
+    cannot = cannot_code(error) if state == "failed" else None
+    return {"state": state, **({"reason": reason} if reason else {}), **({"cannot": cannot} if cannot else {})}
 
 
 _COVER_ID = re.compile(r"^[A-Za-z0-9._-]{1,80}$")

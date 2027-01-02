@@ -33,6 +33,7 @@ import '../common/playlist_actions.dart';
 import '../common/track_menu.dart';
 import '../common/track_swipe.dart';
 import '../common/widgets.dart';
+import '../downloads/cannot_download.dart';
 import '../downloads/download_line_providers.dart';
 import '../downloads/download_notifications_prompt.dart';
 import '../downloads/download_providers.dart';
@@ -1364,6 +1365,8 @@ class DownloadedScreen extends ConsumerWidget {
     final downloaded = ref.watch(downloadedTracksProvider);
     final tracks = downloaded.value ?? const [];
     final storage = ref.watch(storageSummaryProvider).value;
+    final nothingCannot =
+        ref.watch(cannotDownloadProvider.select((list) => list.songs.isEmpty));
     final c = context.colors;
     return CollectionScaffold(
       title: 'Downloaded',
@@ -1392,6 +1395,7 @@ class DownloadedScreen extends ConsumerWidget {
       ),
       slivers: [
         const SliverToBoxAdapter(child: DownloadsPausedBanner()),
+        const SliverToBoxAdapter(child: CannotDownloadSection()),
         if (downloaded.hasError && !downloaded.hasValue)
           SliverFillRemaining(
             hasScrollBody: false,
@@ -1408,7 +1412,7 @@ class DownloadedScreen extends ConsumerWidget {
             hasScrollBody: false,
             child: Center(child: CircularProgressIndicator()),
           )
-        else if (tracks.isEmpty)
+        else if (tracks.isEmpty && nothingCannot)
           const SliverFillRemaining(
             hasScrollBody: false,
             child: EmptyState(
@@ -1417,7 +1421,7 @@ class DownloadedScreen extends ConsumerWidget {
               message: 'Tap the download arrow on any album or playlist.',
             ),
           )
-        else
+        else if (tracks.isNotEmpty)
           _TrackList(
             tracks: tracks,
             sourceName: 'Downloaded',

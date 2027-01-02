@@ -195,6 +195,19 @@ class DownloadLine {
 /// failure.)
 const String kDownloadStoppedReason = 'The download was stopped';
 
+/// What a song's row records when the server says it cannot get the song, and its code when asking again cannot change that (docs/17 "Keep
+/// progress": `cannot`).
+const String kServerCouldNotGet = 'The server could not get this song';
+
+String serverCouldNotGetError(String? cannot) =>
+    cannot == null ? kServerCouldNotGet : '$kServerCouldNotGet [$cannot]';
+
+/// The code in [recorded] (`age_restricted`, `removed`, `not_found`, `other`), or `null` for every other failure.
+String? cannotCodeOf(String? recorded) =>
+    RegExp('^$kServerCouldNotGet \\[([a-z_]+)\\]\$')
+        .firstMatch(recorded ?? '')
+        ?.group(1);
+
 /// Why the phone could not take a song, in plain words. [recorded] is what the downloader wrote down (an exception class, a path, an HTTP status): it
 /// is read to pick the sentence and is never shown.
 String phoneFailureWords(String? recorded) {

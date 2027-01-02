@@ -37,7 +37,7 @@ class LooseSongAsker {
       return;
     }
     _again.remove(refId);
-    if (keep.isFailed) throw const ServerCouldNotGetSong();
+    if (keep.isFailed) throw ServerCouldNotGetSong(keep.cannot);
   }
 
   /// Pinned as a song, and not as a part of a release the phone downloads.
