@@ -62,6 +62,11 @@ class EncoreAudioHandler extends BaseAudioHandler with SeekHandler {
   int _windowStart = 0;
   int _windowLength = 0;
 
+  // Each queue published gets a number: covers that arrive for an older one are remembered, never published.
+  int _queueGeneration = 0;
+  final Map<String, Uri> _queueArt = {};
+  static const int _coversAtOnce = 8;
+
   int? _inWindow(int absolute) {
     // No queue published yet (just attached): report the plain index.
     if (_windowLength == 0) return absolute < 0 ? null : absolute;
@@ -160,6 +165,8 @@ class EncoreAudioHandler extends BaseAudioHandler with SeekHandler {
     }
     _subs.clear();
     _facade = null;
+    _queueGeneration++;
+    _queueArt.clear(); // another server's ids may follow
   }
 
   /// Updates browsing without touching playback (server switched, or the
@@ -168,7 +175,10 @@ class EncoreAudioHandler extends BaseAudioHandler with SeekHandler {
     LibraryBrowser? browser, {
     Future<Uri?> Function(String coverArtId)? coverArt,
   }) {
-    if (coverArt != null) _coverArt = coverArt;
+    if (coverArt != null) {
+      _coverArt = coverArt;
+      _queueArt.clear();
+    }
     _setBrowser(browser);
   }
 
@@ -274,8 +284,11 @@ class EncoreAudioHandler extends BaseAudioHandler with SeekHandler {
     if (_held && !_taken) _sayPlayingOnce();
   }
 
-  Future<void> _showQueue(List<QueueItem> items) async {
-    queue.add([
+  /// The queue is published at once, so that it and its highlight always agree, with the covers already known; the others follow,
+  /// a few at a time. A newer queue ends the work on this one.
+  void _showQueue(List<QueueItem> items) {
+    final generation = ++_queueGeneration;
+    final shown = [
       for (final i in items)
         MediaItem(
           id: i.id,
@@ -283,14 +296,46 @@ class EncoreAudioHandler extends BaseAudioHandler with SeekHandler {
           artist: i.artist,
           album: i.album,
           duration: i.duration,
-          artUri: await _artOf(i.coverArt ?? i.imageUrl),
+          artUri: _queueArt[i.coverArt ?? i.imageUrl],
         ),
-    ]);
+    ];
+    queue.add(shown);
+    unawaited(_addCovers(generation, items, [...shown]));
+  }
+
+  Future<void> _addCovers(
+      int generation, List<QueueItem> items, List<MediaItem> shown) async {
+    for (var from = 0; from < items.length; from += _coversAtOnce) {
+      final batch = items.skip(from).take(_coversAtOnce);
+      final uris = await Future.wait(
+          [for (final i in batch) _artOf(i.coverArt ?? i.imageUrl)]);
+      if (generation != _queueGeneration) return;
+      var changed = false;
+      for (var i = 0; i < uris.length; i++) {
+        final uri = uris[i];
+        if (uri == null || uri == shown[from + i].artUri) continue;
+        shown[from + i] = shown[from + i].copyWith(artUri: uri);
+        changed = true;
+      }
+      if (changed) queue.add([...shown]);
+    }
   }
 
   Future<Uri?> _artOf(String? coverArtId) async {
-    if (coverArtId == null || coverArtId.isEmpty) return null;
-    return _coverArt?.call(coverArtId);
+    final resolve = _coverArt;
+    if (resolve == null || coverArtId == null || coverArtId.isEmpty) {
+      return null;
+    }
+    try {
+      final uri = await resolve(coverArtId);
+      if (uri != null && identical(resolve, _coverArt)) {
+        _queueArt[coverArtId] = uri;
+      }
+      return uri;
+    } on Object catch (error) {
+      Log.debug('art', 'cover $coverArtId was not read: $error');
+      return null;
+    }
   }
 
   Future<void> _attachArt(String trackId, String coverArtId) async {
@@ -310,7 +355,7 @@ class EncoreAudioHandler extends BaseAudioHandler with SeekHandler {
     final items = q.items.skip(start).take(window).toList();
     _windowStart = start;
     _windowLength = items.length;
-    unawaited(_showQueue(items));
+    _showQueue(items);
     // The window moved: point the highlight at the same song inside it.
     final facade = _facade;
     final shown = facade == null ? null : _inWindow(facade.snapshot.queueIndex);
