@@ -1,6 +1,7 @@
 import 'dart:math';
 
 import '../../domain/audio_quality.dart';
+import '../../domain/download_line.dart' show cannotCodeOf;
 import '../db/app_database.dart';
 import '../sync/fingerprint.dart';
 
@@ -23,6 +24,7 @@ class DesiredDownload {
     this.audioKey = '',
     this.legacyAudioKey = '',
     this.held = false,
+    this.noServerFile = false,
   });
 
   final String trackId;
@@ -40,6 +42,9 @@ class DesiredDownload {
   /// Every pin that wants this song is stopped by the person (N-39): the song stays desired, so it is never orphaned and its file is never deleted, but
   /// it is not queued, refreshed or tried again until a pin that wants it goes on.
   final bool held;
+
+  /// The Encore server keeps no file of this song.
+  final bool noServerFile;
 }
 
 /// The set of changes needed to make local files match what is pinned.
@@ -164,7 +169,13 @@ DownloadPlan planDownloads({
       case DownloadState.failed:
         // A held song that did not come stays failed and counted (S-16: "7 of 10 on this phone · 3 songs did not come"); Resume lets the back-off
         // do its work again.
-        if (!want.held && nowMs - row.updatedAtMs >= backoffMs(row.attempts)) {
+        // A song the server said it cannot get is left alone (REQ-DLD-03): nothing asks about it again by itself. The person's "Try again" asks,
+        // and a file the server gets some other way is fetched.
+        final leftAlone =
+            want.noServerFile && cannotCodeOf(row.lastError) != null;
+        if (!want.held &&
+            !leftAlone &&
+            nowMs - row.updatedAtMs >= backoffMs(row.attempts)) {
           toQueue.add(id);
         }
       case DownloadState.queued:
