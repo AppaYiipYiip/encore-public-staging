@@ -298,6 +298,8 @@ def delete_playlist(conn: sqlite3.Connection, person: str, playlist_id: str) -> 
         return remove_member(conn, person, playlist_id, person)
     conn.execute("UPDATE playlist SET deleted_at = ?, updated_at = ? WHERE id = ?", (now_ms(), now_ms(), playlist_id))
     conn.execute("DELETE FROM playlist_invite WHERE playlist = ?", (playlist_id,))
+    for member in members(conn, playlist_id):
+        _hand_over_asks(conn, playlist_id, member, person)
     _tell(conn, playlist_id, "playlist", playlist_id)
     return True
 
@@ -319,10 +321,25 @@ def remove_member(conn: sqlite3.Connection, person: str, playlist_id: str, who: 
         return False
     if who != person:
         conn.execute("DELETE FROM playlist_invite WHERE playlist = ?", (playlist_id,))
+    _hand_over_asks(conn, playlist_id, who, str(row["owner"]))
     _count_shared(conn, playlist_id)
     _touch(conn, who, "playlist", playlist_id)  # answered to them as gone (`changes`)
     _tell(conn, playlist_id, "playlist", playlist_id)
     return True
+
+
+def _hand_over_asks(conn: sqlite3.Connection, playlist_id: str, member: str, maker: str) -> None:
+    """What [member] asked the server to work on among this playlist's songs (a download of it, a play) is the maker's ask from now on.
+
+    A person is told of the files of songs they asked for ([_VISIBLE]), so the ask of somebody who is out of the playlist must not stay
+    theirs. The work itself goes on: the songs are still in the maker's playlist. Songs taken out of it earlier count too."""
+    asked = (
+        "SELECT wp.item AS item FROM work_item_person wp JOIN work_item wi ON wi.id = wp.item"
+        " WHERE wp.person = :member AND wi.ref IN (SELECT ref FROM playlist_entry WHERE playlist = :playlist)"
+    )
+    names = {"member": member, "maker": maker, "playlist": playlist_id}
+    conn.execute(f"INSERT OR IGNORE INTO work_item_person (item, person) SELECT item, :maker FROM ({asked})", names)  # noqa: S608 - fixed text
+    conn.execute(f"DELETE FROM work_item_person WHERE person = :member AND item IN ({asked})", names)  # noqa: S608 - fixed text
 
 
 def _count_shared(conn: sqlite3.Connection, playlist_id: str) -> None:
@@ -656,7 +673,8 @@ FILES_PAGE = 500
 #: What makes a file change the person's to see (the privacy matrix of docs/21 section 2: another member's library, likes and what they play
 #: are private - "the Host cannot see what I play either", US-41). The household's own library files are no person's save, and a song the
 #: person's own like, saved release (`saved_album_ref`: a save's target is the ALBUM's id, never a song's), playlist, import, active keep,
-#: playing song or queue names is theirs. A song only ANOTHER person's save made is not told to them: the files stay shared (D-2) and the
+#: playing song or queue names is theirs. Somebody else's playlist (N-56) counts only while the person is in it and the song is; who
+#: added a song never says who may hear of it. A song only ANOTHER person's save made is not told to them: the files stay shared (D-2) and the
 #: song still plays from search, but its save is not announced. A ref with no file at all is told to everybody: "this song's file is gone"
 #: says nothing about anybody, and a phone that is not told keeps a row that looks playable. `play_event` is left out on purpose: nothing
 #: indexes its ref, and one person's plays can be hundreds of thousands of rows to read for every song.
@@ -665,8 +683,9 @@ _VISIBLE = """
     OR EXISTS (SELECT 1 FROM song_file f WHERE f.ref = :ref AND f.source = 'library')
     OR EXISTS (SELECT 1 FROM library_item li WHERE li.person = :person AND li.kind = 'like' AND li.target = :ref)
     OR EXISTS (SELECT 1 FROM saved_album_ref s WHERE s.person = :person AND s.ref = :ref)
-    OR EXISTS (SELECT 1 FROM playlist_entry pe JOIN playlist pl ON pl.id = pe.playlist WHERE pe.ref = :ref AND (pe.added_by = :person OR pl.owner = :person))
-    OR EXISTS (SELECT 1 FROM playlist_member pm JOIN playlist_entry pe ON pe.playlist = pm.playlist WHERE pm.person = :person AND pm.removed_at IS NULL AND pe.ref = :ref)
+    OR EXISTS (SELECT 1 FROM playlist_entry pe JOIN playlist pl ON pl.id = pe.playlist WHERE pe.ref = :ref AND pl.owner = :person)
+    OR EXISTS (SELECT 1 FROM playlist_member pm JOIN playlist pl ON pl.id = pm.playlist JOIN playlist_entry pe ON pe.playlist = pm.playlist
+        WHERE pm.person = :person AND pm.removed_at IS NULL AND pl.deleted_at IS NULL AND pe.deleted_at IS NULL AND pe.ref = :ref)
     OR EXISTS (SELECT 1 FROM import_entry ie JOIN import im ON im.id = ie.import WHERE ie.ref = :ref AND im.person = :person)
     OR EXISTS (SELECT 1 FROM work_item wi JOIN work_item_person wp ON wp.item = wi.id WHERE wi.ref = :ref AND wp.person = :person)
     OR EXISTS (SELECT 1 FROM playback_state ps WHERE ps.person = :person AND (ps.ref = :ref OR instr(ps.queue, :ref) > 0))

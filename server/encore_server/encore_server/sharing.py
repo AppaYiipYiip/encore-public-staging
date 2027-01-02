@@ -16,7 +16,7 @@ from .ids import now_ms
 
 INVITE_TTL_MS = 7 * 24 * 3600 * 1000
 
-#: Live links one playlist keeps; making one more ends the oldest. The app makes one each time the maker opens "Invite collaborators".
+#: Live links one playlist holds. A link that still works is never ended to make room: at this many, a new one is refused in words.
 MAX_LIVE_INVITES = 100
 
 
@@ -27,11 +27,11 @@ def create_invite(conn: sqlite3.Connection, person: str, playlist_id: str) -> di
     conn.execute(
         "DELETE FROM playlist_invite WHERE playlist = ? AND (expires_at <= ? OR revoked_at IS NOT NULL)", (playlist_id, now)
     )
-    conn.execute(
-        "DELETE FROM playlist_invite WHERE playlist = ? AND code_hash NOT IN"
-        " (SELECT code_hash FROM playlist_invite WHERE playlist = ? ORDER BY created_at DESC, rowid DESC LIMIT ?)",
-        (playlist_id, playlist_id, MAX_LIVE_INVITES - 1),
-    )
+    live = conn.execute("SELECT COUNT(*) AS n FROM playlist_invite WHERE playlist = ?", (playlist_id,)).fetchone()["n"]
+    if live >= MAX_LIVE_INVITES:
+        raise ApiError(
+            "conflict", "This playlist has too many links that still work. Turn off the links you sent, then make a new one."
+        )
     code = new_code()
     expires = now + INVITE_TTL_MS
     conn.execute(

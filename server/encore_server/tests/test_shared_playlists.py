@@ -3,17 +3,20 @@ what two people's changes made without a connection come to, and that nobody els
 
 from __future__ import annotations
 
+from contextlib import suppress
 from typing import Any
 
 import pytest
 from fastapi.testclient import TestClient
 
-from encore_server import library, sharing
+from encore_server import library, sharing, taste
 from encore_server.accounts import Accounts
 from encore_server.db import Database
 from encore_server.errors import ApiError
-from encore_server.ids import new_id
+from encore_server.ids import new_id, now_ms
 from tests.conftest import creds, resolve, song
+from tests.test_files_feed import feed, kept
+from tests.test_keep_triggers import Rig, rig  # noqa: F401 - `rig` is a fixture: a server that keeps songs
 from tests.test_library import make_ref
 
 V1 = "/encore/api/v1"
@@ -260,3 +263,98 @@ def test_removing_a_persons_account_keeps_what_they_added_to_other_peoples_playl
         assert hers in [e["id"] for e in told["entries"]]
         with pytest.raises(ApiError):
             library.get_playlist(conn, maker, theirs)
+
+
+def _files(client: TestClient, who: str) -> set[str]:
+    return {r["id"] for r in feed(client, user=who)["refs"]}
+
+
+def test_the_file_feed_says_nothing_of_a_shared_playlist_to_somebody_who_is_not_in_it_any_more(client: TestClient) -> None:
+    """The files are the server's own, but which of them somebody hears about is theirs to know (docs/21): a song they added to another
+    person's playlist is not theirs once it is out of it, or once they are."""
+    db: Database = client.app.state.services.db  # type: ignore[attr-defined]
+    first, second, third = kept(db, 1), kept(db, 2), kept(db, 3)
+    shared, gone = new_id("pl"), new_id("pl")
+    with db.tx() as conn:
+        maker, friend = _person(conn, "nina"), _person(conn, "mia")
+        for playlist in (shared, gone):
+            library.create_playlist(conn, maker, playlist, "Shared")
+            sharing.join(conn, friend, sharing.create_invite(conn, maker, playlist)["code"])
+        library.add_entries(conn, friend, shared, [{"ref": first}])
+        (taken,) = library.add_entries(conn, friend, shared, [{"ref": second}])
+        library.add_entries(conn, friend, gone, [{"ref": third}])
+    assert _files(client, "mia") == {first, second, third}
+
+    with db.tx() as conn:
+        library.remove_entries(conn, maker, shared, [taken])
+    assert _files(client, "mia") == {first, third}, "a song taken out of the playlist"
+    with db.tx() as conn:
+        library.delete_playlist(conn, maker, gone)
+    assert _files(client, "mia") == {first}, "a playlist its maker deleted"
+    with db.tx() as conn:
+        assert library.remove_member(conn, maker, shared, friend)
+    assert _files(client, "mia") == set(), "taken out of the playlist"
+
+
+def test_on_a_server_that_keeps_songs_the_feed_is_silent_too(rig: Rig) -> None:  # noqa: F811 - the fixture
+    """Adding a song, or downloading the playlist, asks the server to keep it. That request must not outlive the place in the playlist."""
+    client = rig.client
+    for who in ("nina", "mia"):
+        client.get(f"{V1}/playlists", params=creds(who))
+    added, downloaded = [str(r["id"]) for r in resolve(client, "nina", song("Made Up One"), song("Made Up Two"))]
+    playlist = new_id("pl")
+    client.post(f"{V1}/playlists", params=creds("nina"), json={"id": playlist, "name": "Road trip"})
+    code = client.post(f"{V1}/playlists/{playlist}/invite", params=creds("nina")).json()["code"]
+    assert client.post(f"{V1}/playlists/join", params=creds("mia"), json={"code": code}).status_code == 200
+
+    def add(who: str, ref: str) -> None:
+        answer = client.post(
+            f"{V1}/playlists/{playlist}/entries", params=creds(who), json={"songs": [{"ref": ref, "id": new_id("pe")}]}
+        )
+        assert answer.status_code == 201, answer.text
+
+    add("mia", added)
+    add("nina", downloaded)
+    asked = client.post(f"{V1}/keep/ask", params=creds("mia"), json={"groups": [{"kind": "playlist", "id": playlist}]})
+    assert asked.status_code == 200, asked.text
+    rig.drain()
+    assert _files(client, "mia") == {added, downloaded} == _files(client, "nina")
+
+    mia = str(client.get(f"{V1}/me", params=creds("mia")).json()["id"])
+    assert client.delete(f"{V1}/playlists/{playlist}/people/{mia}", params=creds("nina")).json()["removed"] is True
+    assert _files(client, "mia") == set()
+    assert _files(client, "nina") == {added, downloaded}
+
+
+def test_a_playlist_somebody_is_not_in_any_more_does_not_feed_their_suggestions(db: Database) -> None:
+    ref = make_ref(db, 1)
+    playlist = new_id("pl")
+    with db.tx() as conn:
+        maker, friend = _person(conn, "nina"), _person(conn, "mia")
+        library.create_playlist(conn, maker, playlist, "Road trip")
+        sharing.join(conn, friend, sharing.create_invite(conn, maker, playlist)["code"])
+        library.add_entries(conn, friend, playlist, [{"ref": ref}])
+    with db.read() as conn:
+        assert taste.profile(conn, friend, now_ms(), taste.Hidden()).artists, "while in it, what they added says what they like"
+    with db.tx() as conn:
+        library.remove_member(conn, maker, playlist, friend)
+    with db.read() as conn:
+        assert not taste.profile(conn, friend, now_ms(), taste.Hidden()).artists
+
+
+def test_a_link_that_still_works_is_never_dropped_to_make_room_for_another(db: Database) -> None:
+    playlist = new_id("pl")
+    with db.tx() as conn:
+        maker, friend = _person(conn, "nina"), _person(conn, "mia")
+        library.create_playlist(conn, maker, playlist, "Road trip")
+        first = sharing.create_invite(conn, maker, playlist)["code"]
+        for _ in range(sharing.MAX_LIVE_INVITES - 1):
+            sharing.create_invite(conn, maker, playlist)
+    # One more than the playlist keeps: whatever the server answers, the first link must go on working.
+    with suppress(ApiError), db.tx() as conn:
+        sharing.create_invite(conn, maker, playlist)
+    with db.tx() as conn:
+        assert sharing.join(conn, friend, first)[1] is True
+    with pytest.raises(ApiError) as refused, db.tx() as conn:
+        sharing.create_invite(conn, maker, playlist)
+    assert refused.value.code == "conflict", "the maker is told, not given a link at another's cost"

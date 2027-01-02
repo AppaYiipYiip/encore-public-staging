@@ -131,13 +131,14 @@ A real response is a fixture: `app/test/fixtures/server/library-changes-with-pur
 | `PATCH` (name, description, picture), invite, withdraw, take a person out | yes | `forbidden` | `not_found` |
 | `DELETE playlists/{pl}` | deletes it for everybody | leaves it | success, nothing changes |
 
-* `POST playlists/{pl}/invite` answers `{code, expiresAt}`. The code works for **7 days**, for as many people of the server as it reaches; only its hash is kept. A playlist keeps at most 100 live codes (a further one ends the oldest). `DELETE playlists/{pl}/invite` ends all of them.
+* `POST playlists/{pl}/invite` answers `{code, expiresAt}`. The code works for **7 days**, for as many people of the server as it reaches; only its hash is kept. A playlist holds at most 100 live codes; a code that still works is never ended to make room, so a further one is refused (`conflict`) until the maker turns the links off. `DELETE playlists/{pl}/invite` ends all of them.
 * The link an app sends is `<server>/encore/playlist/{code}?id=<server key>`. The page a browser shows for it looks nothing up: it names neither the playlist nor whether the link still works.
 * `POST playlists/join {code}` (signed in; limited per person, per address and for the whole server) answers the playlist. Every dead code is one `not_found`. The maker is told in the bell.
 * `DELETE playlists/{pl}/people/{pn}`: the maker takes a person out, or a member leaves (their own id). The songs they added stay. Being **taken out** ends every live code of the playlist and is told in the bell; leaving does not.
 * A playlist carries `role` (`owner` or `editor`, of the person asking), `ownerName`, `collaborative` (somebody besides the maker is in) and `people` (`{id, name, role}`, the maker first; empty unless shared). An entry carries `addedBy {id, name}`. These are display names; a person who never chose one has their sign-in name as display name, so the others in the playlist see that.
 * **The change feed.** Everybody in a playlist gets every change of it under their own cursor. On joining, the playlist is logged first and then each entry, so a paged read never shows a song of a playlist the phone does not know. A new order logs every entry it named for the person who sent it, moved or not (their phone showed its own order meanwhile); the app names only the stretch a drag touched. A person who left or was taken out is answered `{id, deleted: true}` for the playlist and nothing else.
 * **A removed account** (`DELETE people/{pn}`): songs that person added to other people's playlists stay and count as the maker's; their own playlists go, and their members are told.
+* **Which files a member hears of** (`GET library/files`): a shared playlist's songs only while the person is in it, it exists and the song is in it; who added a song gives no claim. A keep that a member's add asks for is queued as the maker's; what a member asked for among those songs (a download, a play) passes to the maker when they leave, are taken out, or the playlist is deleted.
 
 ### Song radio
 

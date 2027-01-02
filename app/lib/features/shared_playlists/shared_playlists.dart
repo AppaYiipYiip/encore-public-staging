@@ -87,27 +87,23 @@ Future<bool> _ask(BuildContext context,
 }
 
 /// The list of who can edit [playlistId]. The maker takes people out and hands out the link there; anybody else may leave.
-/// With [makeLink] the maker's link is made as the list opens. [onLeft] runs after this person left.
+/// Opening it makes no link: one is made when the maker asks for it. [onLeft] runs after this person left.
 Future<void> showPlaylistPeople(
   BuildContext context, {
   required String playlistId,
-  bool makeLink = false,
   VoidCallback? onLeft,
 }) {
   return showEncoreSheet<void>(
     context: context,
     useRootNavigator: true,
-    builder: (_) => _PeopleSheet(
-        playlistId: playlistId, makeLink: makeLink, onLeft: onLeft),
+    builder: (_) => _PeopleSheet(playlistId: playlistId, onLeft: onLeft),
   );
 }
 
 class _PeopleSheet extends ConsumerStatefulWidget {
-  const _PeopleSheet(
-      {required this.playlistId, required this.makeLink, this.onLeft});
+  const _PeopleSheet({required this.playlistId, this.onLeft});
 
   final String playlistId;
-  final bool makeLink;
   final VoidCallback? onLeft;
 
   @override
@@ -128,7 +124,6 @@ class _PeopleSheetState extends ConsumerState<_PeopleSheet> {
   void initState() {
     super.initState();
     unawaited(_learn());
-    if (widget.makeLink) unawaited(Future.microtask(_makeLink));
   }
 
   Future<void> _learn() async {
