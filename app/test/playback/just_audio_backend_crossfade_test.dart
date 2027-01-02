@@ -106,9 +106,17 @@ void main() {
     expect(platform.of('first').log.last, 'volume 1.00');
   });
 
+  test('both players take calls and unplugged headphones', () async {
+    await playFirst();
+
+    await fadeToSecond();
+
+    expect(interruptions, [true, true]);
+  });
+
   test(
-      'the second player takes calls and headphones, and has the equalizer and '
-      'the boost, before and after it takes over', () async {
+      'the second player has the equalizer and the boost, before and after it '
+      'takes over', () async {
     await playFirst();
     final bands = (await backend.equalizer!.parameters).bands;
     await backend.equalizer!.setEnabled(true);
@@ -116,11 +124,12 @@ void main() {
 
     await fadeToSecond();
 
-    expect(interruptions, [true, true]);
     final second = platform.of('second');
     expect(
         second.effects.keys, {'AndroidEqualizer', 'AndroidLoudnessEnhancer'});
     expect(second.effects['AndroidEqualizer']!['enabled'], isTrue);
+    expect(second.effects['AndroidLoudnessEnhancer']!['enabled'], isTrue,
+        reason: "the incoming song's own boost");
     expect(second.log, contains('band 0 0.60'));
     expect(
         second.log.indexOf('band 0 0.60'), lessThan(second.log.indexOf('play')),
@@ -132,8 +141,6 @@ void main() {
     expect(second.log, contains('band 1 0.30'));
 
     // And after the second player has taken over.
-    expect(second.effects['AndroidLoudnessEnhancer']!['enabled'], isTrue,
-        reason: "the incoming song's own boost");
     await backend.finishCrossfade();
     await bands[2].setGain(0.9);
     await backend.setLoudnessBoost(2);
@@ -142,6 +149,24 @@ void main() {
     expect(second.log.where((l) => l.startsWith('boost')), isNotEmpty);
     expect(
         platform.of('first').log.where((l) => l.startsWith('boost')), isEmpty);
+  });
+
+  test('a stream that fails as the next song takes over is not lost', () async {
+    await playFirst();
+    await fadeToSecond();
+    final second = platform.of('second');
+    final gate = second.volumeGate = Completer<void>();
+
+    final handover = backend.finishCrossfade();
+    await settle();
+    second.fail(PlatformException(code: '0', message: 'Source error'));
+    await settle();
+    gate.complete();
+    await handover;
+
+    expect(errors.single.incomingUid, isNull,
+        reason: 'it is the song that plays by now');
+    expect(errors.single.loadAttempt, 1);
   });
 
   test('a pause while the next song loads: it never starts', () async {

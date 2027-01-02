@@ -549,14 +549,16 @@ class JustAudioBackend implements AudioBackend, AudioEffects {
     _fadeStarted = null;
     if (!_crossfading) return;
     final outgoing = _active;
+    // The incoming player is the player from here, with no gap: an error it
+    // reports meanwhile must belong to somebody.
     _crossfading = false;
     _incoming = null;
+    _usingOverlap = !_usingOverlap;
     try {
-      await _idle.setVolume(_fadeTo);
+      await _active.setVolume(_fadeTo);
     } on Object catch (error) {
       Log.debug('audio', 'crossfade incoming volume: $error');
     }
-    _usingOverlap = !_usingOverlap;
     try {
       await outgoing.stop();
     } on Object catch (error) {

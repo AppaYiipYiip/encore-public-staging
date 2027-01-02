@@ -2,6 +2,8 @@
 // ignore_for_file: depend_on_referenced_packages
 import 'dart:async';
 
+import 'package:flutter/services.dart' show PlatformException;
+
 import 'package:just_audio_platform_interface/just_audio_platform_interface.dart';
 
 /// The platform side of `just_audio`, so the app's real backend (both of its
@@ -51,6 +53,9 @@ class FakePlatformPlayer extends AudioPlayerPlatform {
   String uri = '';
   bool disposed = false;
 
+  /// When set, a volume change is answered only when it completes.
+  Completer<void>? volumeGate;
+
   final _events = StreamController<PlaybackEventMessage>.broadcast();
   final _data = StreamController<PlayerDataMessage>.broadcast();
 
@@ -94,7 +99,7 @@ class FakePlatformPlayer extends AudioPlayerPlatform {
       if (uri.contains(hold.key)) await hold.value.future;
     }
     if (platform.broken.any(uri.contains)) {
-      throw Exception('Source error');
+      throw PlatformException(code: '0', message: 'Source error');
     }
     scheduleMicrotask(_ready);
     return LoadResponse(duration: const Duration(minutes: 3));
@@ -115,6 +120,7 @@ class FakePlatformPlayer extends AudioPlayerPlatform {
   @override
   Future<SetVolumeResponse> setVolume(SetVolumeRequest request) async {
     log.add('volume ${request.volume.toStringAsFixed(2)}');
+    await volumeGate?.future;
     return SetVolumeResponse();
   }
 

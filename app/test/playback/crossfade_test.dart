@@ -150,6 +150,31 @@ void main() {
     await h.dispose();
   });
 
+  test('a next song with no address is not asked for at every tick', () async {
+    final h = await Harness.start(tracks: 3);
+    h.resolver.noAddress.add('t2');
+    await h.engine.setCrossfadeSeconds(6);
+    await h.engine.playTracks([
+      trackRow('t1', albumId: 'alb-1'),
+      trackRow('t2', albumId: 'alb-2'),
+    ]);
+    await h.settle();
+    int asked() => h.resolver.asked.where((id) => id == 't2').length;
+
+    h.backend.emitPosition(_nearEnd);
+    await h.settle();
+    final once = asked();
+    for (var ms = 500; ms < 2500; ms += 500) {
+      h.backend.emitPosition(_nearEnd + Duration(milliseconds: ms));
+      await h.settle();
+    }
+
+    expect(asked(), once);
+    expect(h.engine.snapshot.track!.id, 't1');
+    expect(h.backend.setSourcesCount, 1);
+    await h.dispose();
+  });
+
   test('a next song that fails during the overlap leaves this one to its end',
       () async {
     final h = await fading();

@@ -1287,13 +1287,18 @@ class PlaybackEngine implements PlaybackFacade {
       spec = await _resolver.resolve(next);
     } on Object catch (error) {
       Log.warn('playback', 'crossfade: next song has no address', error);
+      // Not asked again at every tick: the load at the end judges the song.
+      _failedFade = (current.uid, next.uid);
       _crossfadeStarting = false;
       return;
     }
     _crossfadeStarting = false;
     if (_disposed || !_loaded || _crossfading) return;
     if (_queue.current?.uid != current.uid) return;
-    if (!spec.isLocal && !_canReach()) return;
+    if (!spec.isLocal && !_canReach()) {
+      _failedFade = (current.uid, next.uid);
+      return;
+    }
     if (!_backend.state.playing || _queue.peekNext?.uid != next.uid) return;
 
     _crossfading = true;
