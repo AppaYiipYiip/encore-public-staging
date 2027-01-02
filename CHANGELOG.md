@@ -2,10 +2,13 @@
 
 User-visible changes, newest first. One line per change, in plain words.
 
+**A new change is a new file in [`changelog/`](changelog/), not a line here** (every pull request writing at the same place conflicted). `python tools/changelog.py` prints them newest first; they move below at a release.
+
 ## Unreleased
 
-* **The phone tells you when an import stops somewhere else or finishes while you were away.** One quiet card, once; a stop you pressed yourself stays quiet. The import page says when nothing has changed for 30 minutes, and the first Import asks for notifications in its own words. (Phone; built, not walked.)
 Everything below is built and tested but **not yet walked on a phone** (`docs/tasks/RELEASE-CANDIDATE.md`, the definition of pass); nothing here is released.
+
+<!-- new entries are files in changelog/ ; the list below is from before that, or folded in at a release -->
 
 * **The Soulseek program is downloaded only if you use Encore's own.** With your own slskd, or no Soulseek at all, nothing of it is fetched. Choosing Encore's own, on a page or at the computer, downloads it then (about 105 MB). An existing server keeps what it has. (Server; built, not tried on a real install.)
 * **What the server keeps is readable by the server only.** Its data folders are closed to the other accounts on the computer it runs on; the administrator still reads them. New installs start that way and `sudo encore update` does it for yours; what an earlier `encore restore` set aside is closed at the next backup. Your music, backup and download folders are left as they are. (Server; built, not walked.)

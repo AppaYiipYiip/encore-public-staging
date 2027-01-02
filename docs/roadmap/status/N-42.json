@@ -1,0 +1,6 @@
+{
+ "state": "built",
+ "evidence": "app/test/features/download_card_presenter_test.dart (group N-42), import_watch_test.dart, import_stalled_test.dart; not walked",
+ "at": "2027-01-02T19:51:13Z",
+ "by": "worker (Claude Sonnet 5.6)"
+}

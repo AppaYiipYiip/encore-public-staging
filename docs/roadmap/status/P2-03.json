@@ -1,0 +1,6 @@
+{
+ "state": "walked",
+ "evidence": "7 Nov 2026, docs/evidence/README.md#e04 and #e05: playing is not saving: the music server's library did not change after 13 streamed songs (e04) nor after a 13-song catalogue album played to its end with Next 12 times (395 songs before and after, e05); all 13 songs in order, Next enabled throughout, one song of the album already kept by the server played in the same run; a liked streamed song showed in Liked Songs at once and the server kept it (e04). Not walked: the 'played on 2 different days is kept' clock (a unit test, test_keep_triggers.py) and 'two people keeping one song make one file' (unit tests).",
+ "at": "2026-11-07T11:50:41Z",
+ "by": "Claude (Sonnet 5.5)"
+}

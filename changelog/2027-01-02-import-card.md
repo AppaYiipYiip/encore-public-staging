@@ -1,0 +1,1 @@
+* **The phone tells you when an import stops somewhere else or finishes while you were away.** One quiet card, once; a stop you pressed yourself stays quiet. The import page says when nothing has changed for 30 minutes, and the first Import asks for notifications in its own words. (Phone; built, not walked.)

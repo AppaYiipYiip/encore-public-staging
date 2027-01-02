@@ -1,0 +1,6 @@
+{
+ "state": "walked",
+ "evidence": "7 Nov 2026, docs/evidence/README.md#e03: pair: server image 579dfea (VM 108; updated from the clean install of 9c09a7a) + APK build 131 from the same commit, emulators B and A and the owner's Samsung A35. A like made on one emulator showed on the other, same account, in 1.29 s (unlike and like again; the figure includes the poll). The upgrade: build 40 over its own database on the A35, then 130, then 131: the playlist 'Upgrade test' with its song and the liked songs are still there on the A35 and the emulators.",
+ "at": "2026-11-07T05:16:20Z",
+ "by": "Claude (Sonnet 5.5)"
+}
