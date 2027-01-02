@@ -80,6 +80,8 @@ FEATURES = [
     "my-plays",
     "jam",
     "jam-link",
+    #: `join-code`: the server has the page where an invitation's code is typed (`/join`).
+    "join-code",
     "device-auth",
     #: `playlist-edit`: a playlist carries a `comment` (its page's description) that a create and a PATCH take
     #: (docs/17 "A playlist's comment"). An app that does not find it shows no description field.

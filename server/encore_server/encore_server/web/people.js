@@ -15,12 +15,41 @@ async function invitationBase() {
   }
 }
 
-function linkField(link) {
+// Names and numbers that mean "inside a home network" (the same rule as the app's).
+function atHome(host) {
+  const h = host.toLowerCase().replace(/^\[|\]$/g, "");
+  if (h.includes(":")) return h === "::1" || /^(fe[89ab]|f[cd])/.test(h);
+  const v4 = h.match(/^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/);
+  if (v4) {
+    const [a, b] = [Number(v4[1]), Number(v4[2])];
+    return a === 10 || a === 127 || (a === 169 && b === 254) || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168) || (a === 100 && b >= 64 && b <= 127);
+  }
+  return h === "localhost" || !h.includes(".") || [".local", ".lan", ".home", ".internal", ".home.arpa", ".localdomain", ".ts.net"].some((end) => h.endsWith(end));
+}
+
+// What is sent for an invitation. With an https address a web link; at home only, the app's own link, and what to type for somebody with only a browser.
+function invitationFor(base, serverId, code) {
+  const url = new URL(base);
+  if (url.protocol === "https:" || !atHome(url.hostname) || !serverId) {
+    const link = `${base}/encore/join/${code}` + (serverId ? `?id=${encodeURIComponent(serverId)}` : "");
+    return { link, message: link, typed: null };
+  }
+  const link = `encore://join/${code}?id=${encodeURIComponent(serverId)}&home=${encodeURIComponent(base)}`;
+  const typed = `${url.host}${url.pathname.replace(/\/+$/, "")}/join`;
+  const message = [
+    `Join me on Encore: ${link}`,
+    'Tap the link, or copy this whole message and paste it in Encore ("Got a setup link? Paste it").',
+    `With only a browser: on my home Wi-Fi, type ${typed} into it and enter the code ${code}.`,
+  ].join("\n");
+  return { link, message, typed };
+}
+
+function linkField(link, copied = link) {
   const field = el("input", { type: "text", class: "linkfield", readonly: true, value: link, "aria-label": "The link", spellcheck: "false" });
   const note = el("span", { class: "faint", role: "status" });
   const copy = el("button", { type: "button", class: "small" }, icon("copy"), el("span", {}, "Copy link"));
   copy.addEventListener("click", async () => {
-    note.textContent = (await copyText(link, field)) ? "Copied." : "Select the link and copy it.";
+    note.textContent = (await copyText(copied, field)) ? "Copied." : "Select the link and copy it.";
   });
   field.addEventListener("focus", () => field.select());
   return el("div", { class: "row" }, field, copy, note);
@@ -51,12 +80,13 @@ function invitationSheet(onMade) {
         try {
           const made = (await api("POST", "/invites", { note: note.value.trim() || null })).invite;
           const { base, serverId } = await invitationBase();
-          const link = `${base}/encore/join/${made.code}` + (serverId ? `?id=${encodeURIComponent(serverId)}` : "");
+          const sent = invitationFor(base, serverId, made.code);
           const who = made.note ? " for " + made.note : "";
           body.replaceChildren(
             el("p", { class: "good" }, icon("check"), ` Invitation made${who}.`),
             el("p", {}, "Copy it now: the code is shown only once. Valid for 7 days."),
-            linkField(link),
+            linkField(sent.link, sent.message),
+            sent.typed ? el("p", {}, `With only a browser: on your home Wi-Fi, type ${sent.typed} into it and enter the code ${made.code}.`) : null,
             el("p", { class: "faint" }, "Send it by message. Encore sends nothing by itself."),
           );
           dialog.querySelectorAll(".row.end button").forEach((b) => (b.hidden = true));

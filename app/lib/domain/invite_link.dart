@@ -111,10 +111,35 @@ final RegExp _serverKey = RegExp(r'^[a-z2-7]{26}$');
 final RegExp _publicForm = RegExp('$_front/people/join/$_code');
 final RegExp _homeForm = RegExp('$_front/join/$_code');
 
+/// The app link of a home-only invitation: `encore://join/<code>?id=<server key>&home=<address>`. It is no web address, so nothing is
+/// loaded when it is tapped; the app checks the server's key before it sends anything.
+const _appStart = 'encore://join/';
+final RegExp _appForm =
+    RegExp('$_appStart$_code' r'\?id=([^\s&#]*)&home=([^\s&#]*)');
+
+/// The app link of an invitation made for a server that is reached at home only.
+Uri appInviteLink(Uri home, String code, String serverId) =>
+    Uri.parse('$_appStart$code?id=${Uri.encodeQueryComponent(serverId)}'
+        '&home=${Uri.encodeQueryComponent('$home')}');
+
 /// The invitation link inside [text] (a pasted message, a shared link, a link
 /// that was tapped), or `null`. A link over plain http to an address on the
 /// internet is refused: the page takes a password.
 InviteLink? findInviteLink(String text) {
+  if (text.contains(_appStart)) {
+    // The whole of it or nothing: a bad one is never passed over for another address in the same text.
+    final m = _appForm.firstMatch(text);
+    final home = _homeAddress(m?.group(3));
+    if (m == null || home == null || !_serverKey.hasMatch(m.group(2)!)) {
+      return null;
+    }
+    return InviteLink(
+        server: home,
+        code: m.group(1)!,
+        behindPeoplePrefix: false,
+        encore: true,
+        serverId: m.group(2));
+  }
   for (final (pattern, prefixed, encore) in [
     (_encoreForm, false, true),
     (_publicForm, true, false),

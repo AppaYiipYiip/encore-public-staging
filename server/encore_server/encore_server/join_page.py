@@ -224,6 +224,24 @@ def join_form(*, problem: str | None = None, username: str = "") -> str:
     )
 
 
+def entry_page(*, refused: bool = False) -> str:
+    """Where a code is typed by somebody with only a browser (`/join`). It names no server and no person, and never shows what was typed."""
+    said = (
+        '<p role="alert"><strong>That code did not open an invitation. Check it, or ask for a new one.</strong></p>'
+        if refused
+        else ""
+    )
+    return shell(
+        "Join with a code",
+        "<h2>Join with a code</h2><p>Type the code of your invitation.</p>"
+        + said
+        + '<form method="post" action="/encore/join">'
+        + '<p><label for="code">Code</label><br><input type="text" id="code" name="code" autocomplete="off" '
+        'autocapitalize="characters" spellcheck="false" maxlength="40" required></p>'
+        + '<p><button class="btn" type="submit">Continue</button></p></form>',
+    )
+
+
 def done_page(
     *,
     server_name: str,

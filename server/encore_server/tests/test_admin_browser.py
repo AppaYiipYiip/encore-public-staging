@@ -217,7 +217,9 @@ def test_the_sign_in_the_people_page_an_invitation_a_lock_and_a_removal_in_a_rea
         dialog = browser.text("dialog")
         assert "Invitation made for Sara." in dialog and "the code is shown only once" in dialog and "Valid for 7 days" in dialog
         link = browser.js("document.querySelector('dialog .linkfield').value")
-        assert link.startswith(f"{server.base}/encore/join/") and "?id=" in link, link
+        # this server is reached at home only: the app link, and what to type without the app
+        assert link.startswith("encore://join/") and "?id=" in link and "&home=" in link, link
+        assert "/join into it and enter the code" in browser.text("dialog")
         browser.click("dialog button", "Done")
         browser.wait("!document.querySelector('dialog')")
         browser.wait(

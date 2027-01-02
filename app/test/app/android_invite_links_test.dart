@@ -47,4 +47,11 @@ void main() {
         reason: 'no other http link may be offered to Encore');
     expect(http.single, isNot(contains('android:pathPattern')));
   });
+
+  test('the app link of a home-only invitation opens Encore, only join', () {
+    final own = filters.where((f) => f.contains('android:scheme="encore"'));
+    expect(own, hasLength(1));
+    expect(own.single, contains('android:host="join"'));
+    expect(own.single, isNot(contains('android:scheme="http')));
+  });
 }

@@ -142,4 +142,41 @@ void main() {
       expect(link.serverId, isNull);
     });
   });
+
+  group('the app link of a home-only invitation', () {
+    const knownId = 'mw3am46w5weex4a4fqrc3avnua';
+    const home = 'http%3A%2F%2F192.168.1.50%3A4540';
+    const app = 'encore://join/ABCD-EFGH-JKLM?id=$knownId&home=$home';
+
+    test('carries the address, the key and the code', () {
+      final link = findInviteLink(app)!;
+
+      expect(link.server, Uri.parse('http://192.168.1.50:4540'));
+      expect((link.code, link.serverId, link.encore),
+          ('ABCD-EFGH-JKLM', knownId, true));
+    });
+
+    test('is found inside the whole message that was sent', () {
+      final link = findInviteLink('Join me on Encore: $app\n'
+          'With only a browser: on my home Wi-Fi, type 192.168.1.50:4540/join '
+          'into it and enter the code ABCD-EFGH-JKLM.')!;
+
+      expect(link.server.host, '192.168.1.50');
+    });
+
+    test(
+        'is refused without a key, with a bad one, or to a public http address',
+        () {
+      for (final bad in [
+        'encore://join/ABCD-EFGH-JKLM?home=$home',
+        'encore://join/ABCD-EFGH-JKLM?id=short&home=$home',
+        'encore://join/ABCD-EFGH-JKLM?id=$knownId',
+        'encore://join/ABCD-EFGH-JKLM?id=$knownId&home=http%3A%2F%2Fmusic.example.org',
+        // a bad app link is never passed over for another address in the text
+        'encore://join/ABCD-EFGH-JKLM https://music.example/encore/join/OTHER',
+      ]) {
+        expect(findInviteLink(bad), isNull, reason: bad);
+      }
+    });
+  });
 }

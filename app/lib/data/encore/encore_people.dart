@@ -1,6 +1,7 @@
 import '../../core/network_policy.dart' show cleartextProblem, isPrivateHost;
 import '../../core/result.dart';
 import '../../core/server_url.dart';
+import '../../domain/invite_link.dart';
 import '../people/people_client.dart';
 import 'encore_api.dart';
 
@@ -117,6 +118,33 @@ class EncorePeopleApi implements PeopleApi {
   @override
   Future<Result<CreatedInvite>> createInvite(
       {PersonRole role = PersonRole.guest}) async {
+    // What the server says of its addresses and key, asked before an invitation is made: without an address on the internet the link
+    // cannot be shared without them.
+    var key = _serverId?.call();
+    var server = _address();
+    Uri? home;
+    final told = (await _api.server()).valueOrNull;
+    if (told != null &&
+        (key == null || told.serverId == null || told.serverId == key)) {
+      key ??= told.serverId;
+      for (final a in told.addresses) {
+        final url = canonicalBaseUrl(a.url);
+        if (cleartextProblem(url) != null) continue;
+        if (a.kind == 'home') home = url;
+        if (a.kind == 'away') server = invitationAddress([url], server);
+      }
+    }
+    // Without https the invitation is for home only: the home address the server names, in an app link.
+    if (server.scheme != 'https') server = home ?? server;
+    final web = server.scheme == 'https';
+    if (!web && !isPrivateHost(server.host)) {
+      return const Result.err(ServerFailure(
+          'An invitation needs an https address, or your phone on the server\'s home Wi-Fi.'));
+    }
+    if (!web && key == null) {
+      return const Result.err(ServerFailure(
+          'Your phone could not check your server just now. Try again in a moment.'));
+    }
     final result = await _api.createInvite(role: _wire(role));
     final made = result.valueOrNull;
     final code = made?.code;
@@ -124,26 +152,26 @@ class EncorePeopleApi implements PeopleApi {
       return Result.err(result.failureOrNull ??
           const ServerFailure('The server made no invitation.'));
     }
-    final key = _serverId?.call();
-    var server = _address();
-    Uri? home;
-    if (key != null) {
-      // What the server says its addresses are now: the phone may not have learned a new one yet.
-      final told = (await _api.server()).valueOrNull;
-      if (told != null && (told.serverId == null || told.serverId == key)) {
-        for (final a in told.addresses) {
-          final url = canonicalBaseUrl(a.url);
-          if (cleartextProblem(url) != null) continue;
-          if (a.kind == 'home') home = url;
-          if (a.kind == 'away') server = invitationAddress([url], server);
-        }
+    String url;
+    String? typed;
+    if (web) {
+      url = joinLink(server, code, serverId: key, home: home).toString();
+    } else {
+      url = appInviteLink(server, code, key!).toString();
+      final info = (await _api.info()).valueOrNull;
+      if (info?.hasJoinCode ?? false) {
+        final front = server.path.replaceAll(RegExp(r'/+$'), '');
+        typed = '${server.authority}$front/join';
       }
     }
     return Result.ok(CreatedInvite(
       id: made.id,
-      url: joinLink(server, code, serverId: key, home: home).toString(),
+      url: url,
       expiresAt: _time(made.expiresAtMs),
       role: _role(made.role),
+      home: web ? null : server,
+      code: web ? null : code,
+      typed: typed,
     ));
   }
 

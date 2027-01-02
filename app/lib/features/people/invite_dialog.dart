@@ -88,19 +88,21 @@ class _ServiceInviteState extends ConsumerState<ServiceInviteDialog> {
     if (mounted) await _load();
   }
 
-  /// The server's Away from home page, where the address is set up (REQ-ACC-14). [invitation] is a home-only link here, so its address
-  /// is the server at home, where alone the admin pages answer.
-  Future<void> _openAwayPage(Uri invitation) async {
+  /// The server's Away from home page, where the address is set up (REQ-ACC-14). [server] is the server at home, where alone the admin
+  /// pages answer: the address of an app link, or a home-only web link.
+  Future<void> _openAwayPage(Uri server) async {
     String? note;
     if (ref.read(networkKindProvider).value == NetworkKind.mobile) {
       note = 'The admin pages open only on your home Wi-Fi.';
     } else {
+      final front = server.path
+          .replaceFirst(RegExp(r'/encore/join/.*$'), '')
+          .replaceAll(RegExp(r'/+$'), '');
       final page = Uri(
-        scheme: invitation.scheme,
-        host: invitation.host,
-        port: invitation.hasPort ? invitation.port : null,
-        path: invitation.path
-            .replaceFirst(RegExp(r'/encore/join/.*$'), '/encore/admin'),
+        scheme: server.scheme,
+        host: server.host,
+        port: server.hasPort ? server.port : null,
+        path: '$front/encore/admin',
         fragment: '/away',
       );
       if (!await ref.read(pageOpenerProvider)(page)) {
@@ -210,8 +212,9 @@ class _ServiceInviteState extends ConsumerState<ServiceInviteDialog> {
                   style: context.text.bodySmall?.copyWith(color: c.onBgMuted)),
               // A link with a home-network address opens only for somebody on that network: say so before it is sent, in the order a
               // person needs it - what is the matter, what fixes it, how - and not as an error: nothing is wrong with the link (F39).
-              if (!EncorePeopleApi.worksAway(
-                  Uri.tryParse(made.url) ?? Uri())) ...[
+              if (made.home != null ||
+                  !EncorePeopleApi.worksAway(
+                      Uri.tryParse(made.url) ?? Uri())) ...[
                 const SizedBox(height: Space.md),
                 Column(
                   key: const Key('invite-home-only'),
@@ -255,12 +258,20 @@ class _ServiceInviteState extends ConsumerState<ServiceInviteDialog> {
                     ),
                     if (encore)
                       TextButton(
-                        onPressed: () =>
-                            unawaited(_openAwayPage(Uri.parse(made.url))),
+                        onPressed: () => unawaited(
+                            _openAwayPage(made.home ?? Uri.parse(made.url))),
                         child: const Text('Open Away from home'),
                       ),
                     if (_pageNote != null)
                       SelectableText(_pageNote!, style: context.text.bodySmall),
+                    if (made.typed != null) ...[
+                      const SizedBox(height: Space.sm),
+                      SelectableText(
+                        'With only a browser: on this Wi-Fi, type ${made.typed} '
+                        'into it and enter the code ${made.code}.',
+                        style: context.text.bodyMedium,
+                      ),
+                    ],
                   ],
                 ),
               ],
@@ -272,7 +283,9 @@ class _ServiceInviteState extends ConsumerState<ServiceInviteDialog> {
               const SizedBox(height: Space.xs),
               Center(
                 child: Text(
-                  'Or let them scan this with their camera.',
+                  made.home == null
+                      ? 'Or let them scan this with their camera.'
+                      : 'Or let them scan this with their camera, if they have Encore.',
                   style: context.text.bodySmall?.copyWith(color: c.onBgMuted),
                 ),
               ),
@@ -315,22 +328,24 @@ class _ServiceInviteState extends ConsumerState<ServiceInviteDialog> {
           TextButton.icon(
             onPressed: () async {
               final messenger = ScaffoldMessenger.of(context);
-              await Clipboard.setData(ClipboardData(text: made.url));
+              // An app link needs the words around it, for a phone that cannot tap it.
+              await Clipboard.setData(ClipboardData(
+                  text: made.home == null ? made.url : made.message));
               if (!context.mounted) return;
               Navigator.of(context).pop();
-              messenger.showSnackBar(const SnackBar(
-                content: Text('Link copied.'),
+              messenger.showSnackBar(SnackBar(
+                content: Text(
+                    made.home == null ? 'Link copied.' : 'Message copied.'),
               ));
             },
             icon: const Icon(Icons.copy_rounded, size: 18),
-            label: const Text('Copy link'),
+            label: Text(made.home == null ? 'Copy link' : 'Copy message'),
           ),
           FilledButton.icon(
             onPressed: () async {
               final messenger = ScaffoldMessenger.of(context);
-              final opened = await ref
-                  .read(shareOutProvider)
-                  .text('Join me on Encore: ${made.url}');
+              final opened =
+                  await ref.read(shareOutProvider).text(made.message);
               if (opened || !context.mounted) return;
               // No share sheet on this phone: the link can still be copied.
               messenger.showSnackBar(const SnackBar(

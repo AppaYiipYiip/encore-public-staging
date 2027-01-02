@@ -98,6 +98,16 @@
                       android:host="*"
                       android:pathPrefix="/encore/join/"/>
             </intent-filter>
+            <!-- The app link of a home-only invitation
+                 (encore://join/<code>?id=<key>&home=<address>): no web page
+                 behind it. -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <category android:name="android.intent.category.BROWSABLE"/>
+                <data android:scheme="encore"
+                      android:host="join"/>
+            </intent-filter>
         </activity>
 
         <service

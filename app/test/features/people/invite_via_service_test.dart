@@ -241,6 +241,57 @@ void main() {
     await closeApp(tester, db);
   });
 
+  testWidgets(
+      'a home-only invitation says what to type, and Copy and Share give the whole message',
+      (tester) async {
+    final shared = <String>[];
+    final made = CreatedInvite(
+      id: '1',
+      url: 'encore://join/ABCD-EFGH-JK1?id=mw3am46w5weex4a4fqrc3avnua'
+          '&home=http%3A%2F%2F192.168.50.133%3A4540',
+      expiresAt: DateTime(2026, 10, 24),
+      home: Uri.parse('http://192.168.50.133:4540'),
+      code: 'ABCD-EFGH-JK1',
+      typed: '192.168.50.133:4540/join',
+    );
+    final api = FakePeopleApi(me_: owner)..createAnswer = Result.ok(made);
+    final app = await pumpApp(tester, size: const Size(390, 1800), overrides: [
+      peopleApiProvider.overrideWith((ref) async => api),
+      encorePeopleApiProvider.overrideWith((ref) async => api),
+      shareOutProvider.overrideWithValue(_Out(shared)),
+    ]);
+    final element = tester.element(find.byType(Scaffold).first);
+    unawaited(GoRouter.of(element).push<void>('/settings/server'));
+    await settle(tester);
+    await tester.scrollUntilVisible(find.text('Invite someone'), 200,
+        scrollable: find.byType(Scrollable).first);
+    await settle(tester);
+    await tester.tap(find.text('Invite someone'));
+    await settle(tester);
+    await tester.tap(find.text('Create invitation link'));
+    await settle(tester);
+
+    expect(
+        find.textContaining(
+            'type 192.168.50.133:4540/join into it and enter the code ABCD-EFGH-JK1'),
+        findsOneWidget);
+    expect(find.byKey(const Key('invite-home-only')), findsOneWidget);
+    expect(tester.widget<LinkCode>(find.byType(LinkCode)).data, made.url);
+
+    await tester.ensureVisible(find.text('Share'));
+    await tester.tap(find.text('Share'));
+    await settle(tester);
+    expect(shared.single, made.message);
+    expect(made.message, contains(made.url));
+    expect(made.message, contains('Got a setup link? Paste it'));
+    expect(made.message, isNot(contains('http://')));
+
+    await tester.tap(find.text('Copy message'));
+    await settle(tester);
+    expect(clipboard, made.message);
+    await closeApp(tester, app.db);
+  });
+
   testWidgets('a link with an address on the internet carries no warning',
       (tester) async {
     final api = FakePeopleApi(me_: owner);

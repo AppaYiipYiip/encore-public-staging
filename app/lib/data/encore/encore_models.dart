@@ -673,6 +673,9 @@ class EncoreInfo {
   /// because of what it says about a holder.
   bool get hasPlaybackClaim => features.contains('playback-claim');
 
+  /// The server has the page where an invitation's code is typed (`/join`, feature `join-code`).
+  bool get hasJoinCode => features.contains('join-code');
+
   /// The server keeps Jams itself (docs/17, feature `jam`).
   bool get hasJam => features.contains('jam');
 

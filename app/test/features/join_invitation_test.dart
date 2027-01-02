@@ -188,6 +188,34 @@ void main() {
   });
 
   testWidgets(
+      'an app link to an address that does not prove the key sends neither the '
+      'code nor a password', (tester) async {
+    const knownId = 'mw3am46w5weex4a4fqrc3avnua';
+    final appLink = findInviteLink('encore://join/ABCD-EFGH-JKLM?id=$knownId'
+        '&home=http%3A%2F%2F192.168.1.50%3A4540')!;
+    final sent = <Uri>[];
+    adapter = FakeHttpAdapter(routes: {})
+      ..fallback = (r) {
+        sent.add(r.uri);
+        return const FakeResponse.json({});
+      };
+    final app = await pumpApp(tester, seeded: false, overrides: [
+      peopleJoinClientProvider
+          .overrideWith((ref) => PeopleJoinClient(dio: fakeDio(adapter))),
+      serverIdentityProbeProvider.overrideWithValue(FakeIdentityProbe(
+          verdict: EndpointVerdict.verified, serverId: 'a' * 26)),
+    ]);
+    final element = tester.element(find.byType(Scaffold).first);
+    GoRouter.of(element).go('/join', extra: appLink);
+    await wait(tester);
+
+    expect(find.textContaining('This is not the server that invited you'),
+        findsOneWidget);
+    expect(sent, isEmpty);
+    await closeApp(tester, app.db);
+  });
+
+  testWidgets(
       'an invitation opened at home while the away address cannot be reached '
       'joins through the home one, and keeps both', (tester) async {
     const knownId = 'mw3am46w5weex4a4fqrc3avnua';

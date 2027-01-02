@@ -3,13 +3,14 @@
 from __future__ import annotations
 
 import logging
+import re
 import secrets
 from typing import Any
 from urllib.parse import parse_qs
 
 from fastapi import APIRouter, Depends, Query, Request
 from fastapi.concurrency import run_in_threadpool
-from fastapi.responses import HTMLResponse, JSONResponse, Response
+from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, Response
 
 from .. import (
     jam_store,
@@ -252,6 +253,35 @@ def migrate_navidrome(
     with svc.db.read() as conn:
         _changed(svc, p, library.latest_cursor(conn, p.person_id))
     return _ok({"report": report})
+
+
+def short_join() -> Response:
+    """`GET /join`: the address a person types. To the page where the code is typed."""
+    return RedirectResponse("/encore/join", status_code=302, headers={"Cache-Control": "no-store"})
+
+
+def code_page() -> Response:
+    """`GET /encore/join`: one field for the code."""
+    return HTMLResponse(join_pages.entry_page(), headers=join_pages.FORM_HEADERS)
+
+
+def _open_typed_code(request: Request, typed: str) -> Response:
+    limiter_of(request).refuse(f"join-address:{client_address(request)}", 10, 60)
+    code = re.sub(r"[^A-Za-z0-9]", "", typed).upper()
+    if _join_live(request, code) is None:
+        return HTMLResponse(join_pages.entry_page(refused=True), status_code=404, headers=join_pages.FORM_HEADERS)
+    # with this server's own key, so that "Open in Encore" on the page it leads to has the app check it
+    identity = services(request).identity
+    key = "" if identity is None else f"?id={identity.server_id}"
+    return RedirectResponse(f"/encore/join/{code}{key}", status_code=303, headers=join_pages.HEADERS)
+
+
+async def code_page_send(request: Request) -> Response:
+    """The code typed: on to its invitation's page, or the one answer for every code that lets nobody in."""
+    body = await request.body()
+    text = body.decode("utf-8", "replace") if len(body) <= 8192 else ""
+    typed = parse_qs(text, keep_blank_values=True).get("code", [""])[0]
+    return await run_in_threadpool(_open_typed_code, request, typed)
 
 
 def join_page(code: str, request: Request, key: str | None = Query(None, alias="id"), home: str | None = Query(None)) -> Response:

@@ -76,20 +76,38 @@ void main() {
         (PersonRole.guest, false, false));
   });
 
-  test(
-      'an invitation is a link to the server\'s own join address, with the code once',
+  test('a home-only invitation is an app link with the address, key and code',
       () async {
+    server
+      ..serverId = 'mw3am46w5weex4a4fqrc3avnua'
+      ..addresses.add(('home', 'http://192.168.50.133:4540'));
+
     final made = (await people.createInvite()).getOrThrow();
 
-    expect(made.url, 'http://192.168.50.133:4540/encore/join/ABCD-EFGH-JK1');
+    expect(
+        made.url,
+        'encore://join/ABCD-EFGH-JK1?id=mw3am46w5weex4a4fqrc3avnua'
+        '&home=http%3A%2F%2F192.168.50.133%3A4540');
+    expect(findInviteLink(made.url)!.server,
+        Uri.parse('http://192.168.50.133:4540'));
     expect(made.role, PersonRole.guest);
     expect(server.inviteRows.single['role'], 'member');
     expect(
         made.expiresAt.isAfter(DateTime.fromMillisecondsSinceEpoch(0)), isTrue);
   });
 
+  test(
+      'with no key to name, a home-only invitation is refused and none is made',
+      () async {
+    final refused = await people.createInvite();
+
+    expect(refused.isOk, isFalse);
+    expect(server.inviteRows, isEmpty);
+  });
+
   test('an owner can invite an owner, and the list shows state and who used it',
       () async {
+    server.serverId = 'mw3am46w5weex4a4fqrc3avnua';
     final first =
         (await people.createInvite(role: PersonRole.owner)).getOrThrow();
     await people.createInvite();
@@ -108,6 +126,7 @@ void main() {
   });
 
   test('an invitation can be taken back', () async {
+    server.serverId = 'mw3am46w5weex4a4fqrc3avnua';
     final made = (await people.createInvite()).getOrThrow();
 
     expect((await people.revokeInvite(made.id)).isOk, isTrue);

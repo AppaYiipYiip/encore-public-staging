@@ -149,11 +149,36 @@ class CreatedInvite {
     required this.url,
     required this.expiresAt,
     this.role = PersonRole.guest,
+    this.home,
+    this.code,
+    this.typed,
   });
 
   final String id;
+
+  /// What is sent: a web link, or the app link of a home-only invitation.
   final String url;
   final DateTime expiresAt;
+
+  /// For a home-only invitation (an app link): the server at home and the code.
+  final Uri? home;
+  final String? code;
+
+  /// What a person with only a browser types there (`192.168.1.10:4533/join`), when the server has that page.
+  final String? typed;
+
+  /// The whole message that is shared or copied.
+  String get message {
+    if (home == null) return 'Join me on Encore: $url';
+    const how =
+        'Tap the link, or copy this whole message and paste it in Encore '
+        '("Got a setup link? Paste it").';
+    final browser = typed == null
+        ? ''
+        : '\nWith only a browser: on my home Wi-Fi, type $typed into it and '
+            'enter the code $code.';
+    return 'Join me on Encore: $url\n$how$browser';
+  }
 
   /// What the person who opens it becomes.
   final PersonRole role;

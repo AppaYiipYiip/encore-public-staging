@@ -325,6 +325,9 @@ class FakeEncoreServer {
   /// P3-34 slice 0: `GET me/plays` and the feature word `my-plays`. Off, the server is one from before it (the route is unknown there).
   bool hasMyPlays = true;
 
+  /// The server has the page where a code is typed (`/join`).
+  bool hasJoinCode = true;
+
   /// How many pages of `GET me/plays` were asked for, and the cursors they carried.
   final List<String?> myPlaysCursors = [];
 
@@ -1137,6 +1140,7 @@ class FakeEncoreServer {
           if (hasDeviceAuth) 'device-auth',
           if (hasUnavailableIds) 'unavailable-ids',
           if (hasMyPlays) 'my-plays',
+          if (hasJoinCode) 'join-code',
           if (hasKeep) 'keep',
           if (hasKeep && hasKeepAsk) 'keep-ask',
           if (hasKeep && hasImportKept) 'import-kept',

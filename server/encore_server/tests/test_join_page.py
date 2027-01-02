@@ -392,3 +392,42 @@ def test_the_home_address_in_a_link_travels_on_only_when_it_is_this_servers_own(
 
         other = rig.client.get(join_url(code), params={"id": "abcDEF123", "home": "http://elsewhere.invalid"}).text
         assert "home=" not in other and "elsewhere.invalid" not in other
+
+
+# ------------------------------------------------------------------------------------------------ with only a browser: the address and the code
+
+
+def test_a_code_typed_at_the_address_opens_the_join_page_with_the_servers_key(rig: Rig) -> None:
+    code = rig.invite()["code"]
+    short = rig.client.get("/join", follow_redirects=False)
+    assert short.status_code == 302 and short.headers["location"] == "/encore/join"
+    form = rig.client.get("/encore/join")
+    assert form.status_code == 200 and 'name="code"' in form.text and "Our music" not in form.text
+
+    typed = f"  {code.lower().replace('-', ' ')} "
+    sent = rig.client.post("/encore/join", data={"code": typed}, follow_redirects=False)
+
+    assert sent.status_code == 303, sent.text
+    knownId = rig.client.get(f"{V1}/info").json()["serverId"]
+    assert sent.headers["location"] == f"/encore/join/{code.replace('-', '')}?id={knownId}"
+    page_ = rig.client.get(sent.headers["location"])
+    assert page_.status_code == 200 and "Invited by marwa" in page_.text
+
+
+def test_every_code_that_lets_nobody_in_is_answered_the_same_where_codes_are_typed(rig: Rig) -> None:
+    revoked = rig.invite()
+    rig.client.delete(f"{V1}/invites/{revoked['id']}", params=creds("marwa"))
+    answers = {
+        (r.status_code, r.text)
+        for r in (
+            rig.client.post("/encore/join", data={"code": typed}, follow_redirects=False)
+            for typed in (revoked["code"], "ABCD-EFGH-JKMN", "<script>", "")
+        )
+    }
+    assert len(answers) == 1, "one page for all"
+    ((status, body),) = answers
+    assert status == 404 and "<script>" not in body and 'name="code"' in body
+
+
+def test_the_server_says_it_has_a_page_for_typed_codes(rig: Rig) -> None:
+    assert "join-code" in rig.client.get(f"{V1}/info").json()["features"]
