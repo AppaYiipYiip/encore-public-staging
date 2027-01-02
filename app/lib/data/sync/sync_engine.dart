@@ -669,6 +669,71 @@ class SyncEngine {
   /// The phone is on mobile data (set by the scheduler): full library passes are spaced further apart.
   bool metered = false;
 
+  /// The server said it has new files (P3-35): pull the files feed now, then upsert artists and albums without waiting for
+  /// [SyncOptions.libraryPassGap]. This path only adds: a missing music disk can answer with an empty listing, and the shrink
+  /// guard does not trip below ten albums (P3-33). Removals stay with the ordinary library pass. The cheap probe never does this.
+  Future<void> takeNewFiles() async {
+    final encore = _encore;
+    if (encore == null) return;
+    if (_inFlight != null || _probeInFlight != null) return;
+    final done = Completer<void>();
+    _probeInFlight = done.future;
+    try {
+      if (!await _lease.tryAcquire(_leaseName, ttl: leaseTtl)) return;
+      try {
+        if (await _overtaken()) return;
+        final pulled = await encore.pullFiles();
+        if (pulled case Err(:final failure)) {
+          Log.warn(
+              'sync', 'the files feed could not be pulled: ${failure.message}');
+          return;
+        }
+        await _browseAddOnly();
+      } on AppFailure catch (failure) {
+        Log.warn('sync', 'taking new files failed: ${failure.message}');
+      } on _LeaseLost {
+        return;
+      } finally {
+        await _lease.release(_leaseName);
+      }
+    } finally {
+      _probeInFlight = null;
+      done.complete();
+    }
+  }
+
+  /// Artists and albums for the new-files path: write what the music server lists, remove nothing, and do not move the
+  /// ordinary pass's watermark, so a later full pass can still retire what is really gone.
+  Future<void> _browseAddOnly() async {
+    final runId = ((await _state.getInt(SyncStateStore.lastRunId)) ?? 0) + 1;
+    await _state.setInt(SyncStateStore.lastRunId, runId);
+    final artistsResult = await _client.getArtists();
+    if (artistsResult case Err(:final failure)) {
+      Log.warn('sync',
+          'the browse index could not be refreshed: ${failure.message}');
+      return;
+    }
+    await _writer.upsertArtists(serverId, runId, artistsResult.getOrThrow());
+    await _keepLease();
+    if (_cancelled) return;
+    for (var offset = 0;; offset += options.pageSize) {
+      final page = await _client.getAlbumList2(
+        size: options.pageSize,
+        offset: offset,
+      );
+      if (page case Err(:final failure)) {
+        Log.warn('sync',
+            'the browse index could not be refreshed: ${failure.message}');
+        return;
+      }
+      final albums = page.getOrThrow();
+      await _writer.upsertAlbums(serverId, runId, albums);
+      if (albums.length < options.pageSize) break;
+      await _keepLease();
+      if (_cancelled) return;
+    }
+  }
+
   Future<void>? _probeInFlight;
 
   /// The cheap check for changes made on other devices (ADR-071, layer L1):

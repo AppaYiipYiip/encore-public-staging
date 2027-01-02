@@ -513,5 +513,11 @@
   "evidence": "Settings Playback Crossfade Off or 1-12 seconds, off by default, kept on the phone; album tracks stay gapless; second player slot behind AudioBackend.crossfadeTo; crossfade_test.dart and playback_engine_test.dart passed on encore-tests; not walked",
   "at": "2026-12-26T22:36:46Z",
   "by": "Grok"
+ },
+ "P3-35": {
+  "state": "built",
+  "evidence": "Server tells every connected app when new files arrive (files.changed); the open app pulls the files feed and refreshes albums without the hourly gap. A music server whose last scan is older than five minutes is asked for a quick scan. Tests: tests/test_new_files.py, app/test/data/sync/new_files_sync_test.dart. Not walked on a phone.",
+  "at": "2026-12-26T21:40:01Z",
+  "by": "Claude"
  }
 }

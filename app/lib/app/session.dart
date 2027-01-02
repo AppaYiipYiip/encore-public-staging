@@ -737,6 +737,9 @@ class ServerSession {
       switch (event.type) {
         case 'hello' || 'library.changed' || 'resync':
           scheduler.liveEvent();
+          if (event.type != 'library.changed') scheduler.filesChanged();
+        case 'files.changed':
+          scheduler.filesChanged();
       }
     });
     _liveConnection ??= live.connection.listen(scheduler.setLive);
