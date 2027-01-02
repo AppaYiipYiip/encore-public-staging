@@ -256,6 +256,21 @@ class TestTheLibrary:
         client.post(f"{V1}/playlists", params=creds("marwa"), json={"id": pl, "name": "Mine"})
         assert client.get(f"{V1}/playlists/{pl}", params=creds("nina")).status_code == 404
 
+    def test_a_playlist_export_holds_no_address_and_is_the_owners_only(self, client: TestClient) -> None:
+        who = creds("marwa")
+        ref = resolve(client, "marwa", song("=Morning, Again"))[0]["id"]
+        pl = new_id("pl")
+        client.post(f"{V1}/playlists", params=who, json={"id": pl, "name": "صباح"})
+        client.post(f"{V1}/playlists/{pl}/entries", params=who, json={"songs": [{"ref": ref}]})
+
+        file = client.get(f"{V1}/playlists/{pl}/export", params=who)
+        assert file.status_code == 200 and file.headers["content-type"].startswith("text/csv")
+        assert file.text.startswith('title,artist,album,length\r\n"\'=Morning, Again",')
+        assert "http" not in file.text and "sig=" not in file.text and ref not in file.text
+
+        assert client.get(f"{V1}/playlists/{pl}/export", params=creds("nina")).status_code == 404
+        assert client.get(f"{V1}/playlists/{pl}/export", params={**who, "format": "m3u8"}).status_code == 400
+
     def test_a_play_that_is_reported_twice_is_one_play(self, client: TestClient) -> None:
         ref = resolve(client, "marwa", song())[0]["id"]
         play = {"id": "01JA0000000000000000000001", "ref": ref, "at": 1_700_000_000_000, "msPlayed": 200000}

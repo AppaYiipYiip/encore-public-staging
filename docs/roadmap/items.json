@@ -1430,16 +1430,20 @@
  },
  "N-66": {
   "kind": "feature",
-  "title": "Setup lets you connect the Soulseek program you already run",
-  "note": "Setup and the admin cards offer connecting the Host's own slskd with its address and API key, instead of installing a second one. Where this computer cannot run the program, connecting their own is still offered.",
-  "proposal": true,
-  "size": "S",
-  "needs": [
-   {
-    "id": "P4-04",
-    "mark": "d"
-   }
-  ],
-  "from": "owner"
+  "title": "Setup offers to connect what you already run",
+  "note": "Wherever an add-on can use yours (your own slskd, your own music server, your own backup place, your own away access), the setup cards offer it.",
+  "size": "M",
+  "needs": [],
+  "from": "owner",
+  "proposal": true
+ },
+ "N-67": {
+  "kind": "feature",
+  "title": "Connect every other program you already run, such as Lidarr",
+  "note": "Future work: every other program a person already runs, not only the ones Encore knows today.",
+  "size": "L",
+  "needs": [],
+  "from": "owner",
+  "proposal": true
  }
 }

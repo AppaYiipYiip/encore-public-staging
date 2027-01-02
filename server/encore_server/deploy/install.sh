@@ -60,7 +60,7 @@ Usage: sudo bash install.sh [options]
   --dir PATH             where Encore keeps its files (default /opt/encore)
   --image NAME           the server image (default ghcr.io/appayiipyiip/encore-server)
   --tag TAG              the image version (default main)
-  --with NAMES           switch these on (youtube, catalogue, lyrics, ... comma separated; a wrong name lists them)
+  --with NAMES           switch these on (youtube, lyrics, away, ... comma separated; a wrong name lists them)
   --without NAMES        switch these off
   --accept-responsibility with --with soulseek and nobody to ask: you accept the Soulseek warning
 
@@ -572,7 +572,7 @@ say "  … Downloading the Soulseek program (about 105 MB the first time)"
 if dc pull slskd >>"$LOG" 2>&1; then ok "Soulseek program downloaded"; else note "The Soulseek program could not be downloaded; Encore is installed without it for now. Run  sudo encore update  later."; fi
 log "soulseek program downloaded after $(since) s"
 say "  … Starting Encore"
-dc up -d >>"$LOG" 2>&1 || dc up -d navidrome encore-server >>"$LOG" 2>&1 || die "Encore could not be started. See the log."
+dc up -d >>"$LOG" 2>&1 || dc up -d navidrome encore-server encore-discovery >>"$LOG" 2>&1 || die "Encore could not be started. See the log."
 
 for _ in $(seq 1 90); do
     [ "$(curl -s -m 4 -o /dev/null -w '%{http_code}' "http://127.0.0.1:${PORT}/encore/api/v1/info" 2>/dev/null)" = 200 ] && break

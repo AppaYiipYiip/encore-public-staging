@@ -42,7 +42,6 @@ def test_every_add_on_offered_as_a_card_says_so_and_what_is_not_built_is_not(rig
     assert set(cards) == {
         "youtube",
         "lossless",
-        "catalogue",
         "album-pass",
         "lyrics",
         "away",
@@ -50,19 +49,8 @@ def test_every_add_on_offered_as_a_card_says_so_and_what_is_not_built_is_not(rig
         "recommendations",
         "music-web-page",
     }
-    assert cards["album-pass"]["page"] == cards["catalogue"]["page"] == 1
+    assert cards["album-pass"]["page"] == 1
     assert [i for i, c in cards.items() if c["folded"]] == ["music-web-page"]
-
-
-def test_switching_off_what_others_need_switches_them_off_with_it(rig: TestClient) -> None:
-    owner = token(rig, "marwa")
-    done = choose(rig, owner, {"catalogue": "off"})
-    assert done.status_code == 200, done.text
-    found = {i["id"]: i for i in done.json()["items"]}
-    assert [found[i]["state"] for i in ("catalogue", "album-pass")] == ["off"] * 2
-    assert found["recommendations"]["state"] == "runs", "the shelves can do without the catalogue"
-    assert done.json()["selfRestart"] is False and done.json()["restarting"] is False, "no server process here to restart"
-    assert found["catalogue"]["restartNeeded"] is True
 
 
 def test_nothing_is_stored_when_one_of_the_switches_cannot_be(rig: TestClient) -> None:
@@ -77,9 +65,6 @@ def test_nothing_is_stored_when_one_of_the_switches_cannot_be(rig: TestClient) -
         refused = choose(rig, owner, states)
         assert refused.status_code in (400, 404, 409, 422), (states, refused.text)
         assert items(rig, owner)["lyrics"]["state"] == "runs", states
-    choose(rig, owner, {"catalogue": "off"})
-    refused = choose(rig, owner, {"album-pass": "runs"}, riskTextVersions={"album-pass": 1})
-    assert refused.status_code == 409 and "Pictures, search and artist pages" in refused.text
 
 
 def test_a_risk_is_switched_on_only_with_the_words_that_were_shown(rig: TestClient) -> None:
@@ -104,29 +89,29 @@ def test_what_was_chosen_is_what_the_server_does_after_it_starts_again_whatever_
     with TestClient(app, client=PROXY) as client:
         owner = token(client, "marwa")
         assert app.state.services.lyrics is not None and app.state.services.settings.recommendations
-        choose(client, owner, {"catalogue": "off", "lyrics": "off"})
+        choose(client, owner, {"lyrics": "off"})
     for _ in range(2):  # and it survives a second start
         app = started()
         with TestClient(app, client=PROXY) as client:
             svc = app.state.services
             features = client.get(f"{V1}/info", headers=HOME).json()["features"]
-            assert not {"catalogue", "lyrics", "radio"} & set(features)
-            assert svc.lyrics is None and not svc.catalogue.enabled and not svc.settings.album_pass
+            assert "lyrics" not in features
+            assert svc.lyrics is None
             assert not any(i["restartNeeded"] for i in items(client, token(client, "marwa")).values())
     # .env says off, the Host says on
-    app = started(lyrics=False, catalogue=False, recommendations=False, album_pass=False)
+    app = started(lyrics=False, recommendations=False, album_pass=False)
     with TestClient(app, client=PROXY) as client:
         owner = token(client, "marwa")
         choose(
             client,
             owner,
-            {"catalogue": "runs", "lyrics": "runs", "recommendations": "runs", "album-pass": "runs", "youtube": "runs"},
+            {"lyrics": "runs", "recommendations": "runs", "album-pass": "runs", "youtube": "runs"},
             riskTextVersions={"album-pass": 1},
         )
-    app = started(lyrics=False, catalogue=False, recommendations=False, album_pass=False)
+    app = started(lyrics=False, recommendations=False, album_pass=False)
     with TestClient(app, client=PROXY) as client:
         features = client.get(f"{V1}/info", headers=HOME).json()["features"]
-        assert {"catalogue", "lyrics", "radio"} <= set(features)
+        assert {"lyrics", "radio"} <= set(features)
         assert app.state.services.settings.album_pass and app.state.services.settings.youtube
 
 
@@ -261,42 +246,14 @@ def stored(app: Any) -> dict[str, str]:
 
 
 def test_saving_with_nothing_changed_stores_nothing_that_nobody_chose(tmp_path: Path) -> None:
-    """`.env` has the pictures off; Real albums needs them. Nothing the Host did not change may be stored, or they stay off when `.env` is
-    turned back on."""
-    app = make_app(tmp_path, catalogue=False)[1]
+    """Nothing the Host did not change may be stored, or it stays that way when `.env` is changed back."""
+    app = make_app(tmp_path)[1]
     with TestClient(app, client=PROXY) as client:
         owner = token(client, "marwa")
         assert choose(client, owner, {}).status_code == 200
         assert stored(app) == {}
         assert choose(client, owner, {"lyrics": "off"}).status_code == 200
         assert stored(app) == {"lyrics": "off"}
-
-
-@pytest.mark.parametrize("door", ["the cards", "one switch"])
-def test_pictures_switched_on_later_do_not_start_real_albums_without_its_warning(tmp_path: Path, door: str) -> None:
-    app = make_app(tmp_path, catalogue=False)[1]
-    with TestClient(app, client=PROXY) as client:
-        owner = token(client, "marwa")
-        if door == "the cards":
-            answer = choose(client, owner, {"catalogue": "runs"})
-        else:
-            answer = client.put(f"{V1}/admin/addons/catalogue", json={"state": "runs"}, headers=owner)
-        assert answer.status_code == 200, answer.text
-    again = make_app(tmp_path, catalogue=False)[1]
-    with TestClient(again, client=PROXY) as client:
-        settings = client.app.state.services.settings  # type: ignore[attr-defined]
-        assert settings.catalogue and not settings.album_pass, "nothing is written into a file before its warning was accepted"
-
-
-def test_pictures_switched_on_with_the_warning_accepted_keep_real_albums(tmp_path: Path) -> None:
-    app = make_app(tmp_path, catalogue=False)[1]
-    with TestClient(app, client=PROXY) as client:
-        owner = token(client, "marwa")
-        done = choose(client, owner, {"catalogue": "runs", "album-pass": "runs"}, riskTextVersions={"album-pass": 1})
-        assert done.status_code == 200, done.text
-    again = make_app(tmp_path, catalogue=False)[1]
-    with TestClient(again, client=PROXY) as client:
-        assert client.app.state.services.settings.album_pass  # type: ignore[attr-defined]
 
 
 # ---------------------------------------------------------------------------------------------------------------------- a fetched yt-dlp and the restart

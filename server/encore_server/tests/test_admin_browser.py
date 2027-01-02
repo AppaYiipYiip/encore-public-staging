@@ -384,9 +384,9 @@ def first_run_cards(browser: Browser, server: Server) -> None:
     browser.wait("document.querySelector('dialog')")
     assert "I already run my own" in browser.text("dialog")
     browser.click("dialog button", "Cancel")
-    # what needs a card that is switched off goes with it
-    browser.click("[data-addon=catalogue]")
-    assert browser.js("document.querySelector('[data-addon=album-pass]')") is None
+    # the catalogue is no choice any more: no card; Real albums stands on its own
+    assert browser.js("document.querySelector('[data-addon=catalogue]')") is None
+    browser.click("[data-addon=album-pass]")
     browser.click("[data-addon=lyrics]")
     for width in (390, 1280):
         browser.call("Emulation.setDeviceMetricsOverride", width=width, height=800, deviceScaleFactor=1, mobile=width < 500)
@@ -409,7 +409,7 @@ def first_run_cards(browser: Browser, server: Server) -> None:
     browser.wait("document.querySelector('.keybox.addr') && document.body.innerText.includes('sudo encore restart')")
     token = browser.js("sessionStorage.getItem('encore.admin.token')")
     states = {i["id"]: i["state"] for i in server.api("GET", "/admin/addons", token=token)["items"]}
-    assert (states["catalogue"], states["album-pass"], states["lyrics"], states["music-web-page"]) == ("off",) * 4
+    assert (states["album-pass"], states["lyrics"], states["music-web-page"]) == ("off",) * 3
     browser.click(".wfoot button", "Continue")
 
 
@@ -770,20 +770,20 @@ def test_songs_from_soulseek_are_turned_on_by_tap_read_and_yes(own_server: tuple
 
 
 def test_skip_takes_back_what_was_switched_on_that_page(server: Server) -> None:
-    """Switching the pictures off and then skipping the page is not a "no": they are still on, and so is Suggestions on the next page."""
+    """Switching lyrics off and then skipping the page is not a "no": they are still on, and so is Suggestions on the next page."""
     with Browser(EXECUTABLE) as browser:  # type: ignore[arg-type]
         sign_in_page(browser, server, "marwa", "pw-marwa")
         browser.wait("document.querySelector('.arail')")
         browser.click(".arail button", "Features")
-        browser.wait("document.querySelector('[data-addon=catalogue]')")
-        browser.click("[data-addon=catalogue]")
-        assert browser.js("document.querySelector('[data-addon=catalogue]').getAttribute('aria-checked')") == "false"
+        browser.wait("document.querySelector('[data-addon=lyrics]')")
+        browser.click("[data-addon=lyrics]")
+        assert browser.js("document.querySelector('[data-addon=lyrics]').getAttribute('aria-checked')") == "false"
         browser.click(".wfoot button", "Skip")
         browser.wait("document.querySelector('[data-addon=backups]')")
         assert browser.js("document.querySelector('[data-addon=recommendations]').getAttribute('aria-checked')") == "true"
         browser.click(".wfoot button", "Back")
-        browser.wait("document.querySelector('[data-addon=catalogue]')")
-        assert browser.js("document.querySelector('[data-addon=catalogue]').getAttribute('aria-checked')") == "true"
+        browser.wait("document.querySelector('[data-addon=lyrics]')")
+        assert browser.js("document.querySelector('[data-addon=lyrics]').getAttribute('aria-checked')") == "true"
 
 
 def test_the_soulseek_card_asks_its_own_questions_and_switches_it_on_and_off(own_server: tuple[Server, Any, Path]) -> None:
@@ -835,22 +835,6 @@ def test_real_albums_already_on_shows_its_warning_on_its_card(own_server: tuple[
         assert browser.js("document.querySelector('[data-unread=album-pass]')") is None, "accepted: not shown again"
 
 
-def test_real_albums_once_accepted_does_not_show_off_and_then_come_on(own_server: tuple[Server, Any, Path]) -> None:
-    """Accepted earlier, and the pictures off: switching them on brings Real albums back, so its card must not have said Off all along."""
-    server, lossless, _ = own_server
-    store = HostSettings(lossless._db)  # noqa: SLF001
-    store.accept("album-pass", 1, "p_owner")
-    store.put("addon.catalogue", "off", "command")
-    with Browser(EXECUTABLE) as browser:  # type: ignore[arg-type]
-        sign_in_page(browser, server, "marwa", "pw-marwa")
-        browser.wait("document.querySelector('.arail')")
-        browser.click(".arail button", "Features")
-        browser.wait("document.querySelector('[data-addon=catalogue]')")
-        browser.click("[data-addon=catalogue]")
-        browser.wait("document.querySelector('[data-addon=album-pass]')")
-        assert browser.js("document.querySelector('[data-addon=album-pass]').getAttribute('aria-checked')") == "true"
-
-
 @pytest.fixture()
 def their_slskd() -> Iterator[str]:
     """The Host's own slskd, played by the fake over real HTTP on this computer. Yields its address."""
@@ -894,7 +878,7 @@ def test_connecting_your_own_slskd_from_the_card(server: Server, their_slskd: st
         browser.wait("document.querySelector('.arail')")
         browser.click(".arail button", "Features")
         browser.wait(card)
-        browser.js(f"{card}.click()")
+        browser.click("[data-yours=lossless]")
         browser.wait("document.getElementById('slskd-own-key')")
         send("a-wrong-made-up-key")
         browser.wait("document.querySelector('dialog.sheet .error').textContent.includes('did not accept the key')")

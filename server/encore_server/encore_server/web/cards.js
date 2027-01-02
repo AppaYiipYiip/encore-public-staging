@@ -71,10 +71,10 @@ export async function renderCards(root, { onDone, openPage = null, doneLabel = "
   }
 
   // Soulseek's warning and questions are built once, in soulseek_ask.js: Encore runs it, or the Host connects the slskd they already run.
-  async function askSoulseek() {
+  async function askSoulseek(own = false) {
     try {
       const sheets = await import("/encore/web/soulseek_ask.js");
-      sheets.askSoulseekCard({
+      (own ? sheets.askOwnSlskd : sheets.askSoulseekCard)({
         onDone: async () => {
           listing = await api("GET", "/admin/addons");
           draft.delete(SOULSEEK);
@@ -206,6 +206,14 @@ export async function renderCards(root, { onDone, openPage = null, doneLabel = "
     );
   }
 
+  // "Connect what you already run": the card asks which way; this goes straight to the Host's own slskd.
+  function yours(item) {
+    if (item.id !== SOULSEEK || !item.states.includes("yours")) return null;
+    const own = button("Use your own", "small", () => askSoulseek(true));
+    own.setAttribute("data-yours", item.id);
+    return own;
+  }
+
   // One cell per card that stands alone, with what needs it under it.
   function grid(list) {
     const mine = new Set(list.map((i) => i.id));
@@ -217,6 +225,7 @@ export async function renderCards(root, { onDone, openPage = null, doneLabel = "
           "div",
           { class: "cell" },
           card(item),
+          yours(item),
           ...children.map((c) => el("div", { class: "under" }, card(c, true))),
         );
       });

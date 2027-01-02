@@ -182,6 +182,10 @@ class SyncScheduler {
 
   /// The server said something changed while a probe or a pass was working: ask again as soon as it is done.
   bool _probeAgain = false;
+
+  /// The server said it has new files while a probe or a pass was working: pull them as soon as it is done.
+  bool _filesAgain = false;
+  bool _takingFiles = false;
   int _quietProbes = 0;
   DateTime? _lastProbeAt;
 
@@ -218,6 +222,7 @@ class SyncScheduler {
     // Whatever changed while the app was away is found at once.
     _quietProbes = 0;
     _scheduleProbe(Duration.zero);
+    filesChanged();
   }
 
   void onBackground() {
@@ -283,6 +288,34 @@ class SyncScheduler {
     _scheduleProbe(Duration.zero);
   }
 
+  /// The server said it has new files: pull them now, while the app is open. A phone in the background is not woken.
+  void filesChanged() {
+    if (!liveProbe || _disposed || !_foreground || !_status.initialSyncDone) {
+      return;
+    }
+    if (_takingFiles || _probing || _engine.isRunning || _status.isSyncing) {
+      _filesAgain = true;
+      return;
+    }
+    unawaited(_takeNewFiles());
+  }
+
+  Future<void> _takeNewFiles() async {
+    if (_disposed || !_foreground || _takingFiles) return;
+    if (!_online || !_status.initialSyncDone) return;
+    _takingFiles = true;
+    try {
+      await _engine.takeNewFiles();
+      if (!_probeUpdated.isClosed) _probeUpdated.add(null);
+    } finally {
+      _takingFiles = false;
+    }
+    if (_filesAgain) {
+      _filesAgain = false;
+      filesChanged();
+    }
+  }
+
   bool get isProbing => _probing;
 
   Duration get _probeDelay => _live
@@ -345,6 +378,14 @@ class SyncScheduler {
     } else {
       _scheduleProbe(_nextProbeDelay());
     }
+    _drainFilesAgain();
+  }
+
+  /// A files.changed that arrived while a pass or a probe was working is pulled now that the work has ended, cancelled or not.
+  void _drainFilesAgain() {
+    if (!_filesAgain) return;
+    _filesAgain = false;
+    filesChanged();
   }
 
   /// User/pull-to-refresh or after a local mutation.
@@ -409,14 +450,17 @@ class SyncScheduler {
         _scheduleNextForeground();
         _quietProbes = 0;
         _scheduleProbe(_nextProbeDelay());
+        _drainFilesAgain();
       case SyncCancelled():
         _setStatus(_status.copyWith(isSyncing: false, clearProgress: true));
+        _drainFilesAgain();
       case SyncBusy():
         // The other engine (the background job) is syncing: it writes the same
         // database, so the screen updates by itself. Keep the normal rhythm.
         _setStatus(_status.copyWith(isSyncing: false, clearProgress: true));
         _scheduleNextForeground();
         _scheduleProbe(_probeDelay);
+        _drainFilesAgain();
       case SyncFailed(:final failure, :final browseFailure, :final browseRan):
         _consecutiveFailures++;
         Log.info('scheduler',
@@ -446,6 +490,7 @@ class SyncScheduler {
           // (docs/23, B4).
           _scheduleNextForeground();
         }
+        _drainFilesAgain();
     }
   }
 

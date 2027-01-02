@@ -1,4 +1,10 @@
 {
+ "N-02": {
+  "state": "built",
+  "evidence": "a playlist's menu on the phone saves a CSV file; server and app tests pass; M3U and JSON not built, nothing in the browser; not walked",
+  "at": "2026-12-26T20:37:19Z",
+  "by": "Claude"
+ },
  "N-33": {
   "state": "built",
   "evidence": "Play/Shuffle of an unheld artist runs every release; held artists have Play all releases; one test of the list; blocked left out; not walked",
@@ -496,6 +502,12 @@
   "at": "2026-12-26T18:09:35Z",
   "by": "agent"
  },
+ "N-26": {
+  "state": "built",
+  "evidence": "PR: new imports drop with-Lyrics decorations; stored songs with no artist_basis are rewritten only when the title names the performer; likes playlists and history stay; cached no-lyrics dropped; undo table and database copy; tests with made-up names; not walked",
+  "at": "2026-12-26T21:24:42Z",
+  "by": "Grok 4.7"
+ },
  "N-65": {
   "state": "built",
   "evidence": "Built, not walked: Home mood playlists Calm, Energetic, Sad and Focus from the person's plays, likes and library genre tags; blocked artists and No AI music applied on read. Server tests test_recs_moods.py. Phone reuses the existing mix shelf.",
@@ -504,8 +516,20 @@
  },
  "N-66": {
   "state": "built",
-  "evidence": "Setup and admin cards offer connecting the Host's own slskd with address and key; built, not walked.",
-  "at": "2026-12-26T22:42:13Z",
-  "by": "Grok (4.7)"
+  "evidence": "Setup, admin cards and terminal connect your own slskd (address and key); backup place and away address already offered; own music server is P3-11; tests with a fake slskd, not walked",
+  "at": "2027-01-02T17:03:18Z",
+  "by": "Claude"
+ },
+ "P4-23": {
+  "state": "built",
+  "evidence": "Settings Playback Crossfade Off or 1-12 seconds, off by default, kept on the phone; album tracks stay gapless; second player slot behind AudioBackend.crossfadeTo; crossfade_test.dart and playback_engine_test.dart passed on encore-tests; not walked",
+  "at": "2026-12-26T22:36:46Z",
+  "by": "Grok"
+ },
+ "P3-35": {
+  "state": "built",
+  "evidence": "Server tells every connected app when new files arrive (files.changed); the open app pulls the files feed and refreshes albums without the hourly gap. A music server whose last scan is older than five minutes is asked for a quick scan. Tests: tests/test_new_files.py, app/test/data/sync/new_files_sync_test.dart. Not walked on a phone.",
+  "at": "2026-12-26T21:40:01Z",
+  "by": "Claude"
  }
 }

@@ -18,6 +18,7 @@
 #   encore apply                recreate the Encore server so that it reads the settings now in .env (the helper runs it after an away address change)
 #   encore helper install       let the admin pages make a backup and switch the away address (a socket only the Encore server can open; docs/36 section 3)
 #   encore reset-password NAME  a new password for somebody who cannot sign in (an owner is asked for the recovery key shown once at setup; none is allowed here)
+#   encore artist-repair [--apply|--undo]   list stored uploads whose title names the performer; --apply rewrites them; --undo puts the names back
 #   encore recovery-key [NAME]  a new recovery key for an owner (the old one stops working)
 #   encore secure [--check]     lock the music server's passwords and the backups with keys of this install (--check: is the key you saved the right one)
 #   encore uninstall [--everything]   remove it; the music is never touched
@@ -64,7 +65,7 @@ dc() {
 # Starts everything. The Soulseek program is the one service Encore does without: when it cannot be downloaded, the music server and Encore still start.
 dc_up() {
     dc up -d >/dev/null 2>&1 && return 0
-    dc up -d navidrome encore-server >/dev/null 2>&1 || return 1
+    dc up -d navidrome encore-server encore-discovery >/dev/null 2>&1 || return 1
     note "The Soulseek program could not be started (it may not have downloaded). Everything else runs. Run  sudo encore update  later to try again."
 }
 
@@ -1588,7 +1589,7 @@ choose_accept() { # TEXT
 choose_soulseek() {
     local -a extra=()
     local way="" address=""
-    local -a yes=()
+    local -a way_flags=()
     [ "$CHOOSE_ACCEPT" != 1 ] || extra+=(--accept-responsibility)
     [ -z "$CHOOSE_SHARE" ] || extra+=(--share "$CHOOSE_SHARE")
     if [ -n "$CHOOSE_TTY" ]; then
@@ -1600,8 +1601,8 @@ choose_soulseek() {
             address="$(choose_read 'Address of your slskd:')"
             [ -n "$address" ] || { note "Songs from Soulseek was left off."; return 0; }
             # no --share here: what their own program shares is set in that program
-            [ "$CHOOSE_ACCEPT" != 1 ] || yes+=(--accept-responsibility)
-            (cmd_soulseek connect "$address" ${yes[@]+"${yes[@]}"} <&7) || { note "Songs from Soulseek was left off."; return 0; }
+            [ "$CHOOSE_ACCEPT" != 1 ] || way_flags+=(--accept-responsibility)
+            (cmd_soulseek connect "$address" ${way_flags[@]+"${way_flags[@]}"} <&7) || { note "Songs from Soulseek was left off."; return 0; }
             # connect has just had the sentence typed (or it was accepted before): it is not asked for twice
             (cmd_soulseek on --accept-responsibility <&7) || { note "Songs from Soulseek was left off."; return 0; }
             note "For a song to arrive, Encore must also read slskd's download folder:  sudo encore soulseek downloads /path/to/slskd/downloads"
@@ -1632,6 +1633,8 @@ addon_choose() {
     done
     with="${with//,/ }"; without="${without//,/ }"
     [ -z "$with$without" ] || ask=0
+    # "catalogue" (pictures and search) is always on now: an old script that still names it is not refused
+    with=" $with "; with="${with// catalogue / }"; without=" $without "; without="${without// catalogue / }"
     CHOOSE_TTY="${ENCORE_TTY:-}"
     if [ "$nobody" = 1 ]; then
         CHOOSE_TTY=""
@@ -1816,6 +1819,23 @@ show_new_recovery_key() {
     say "        ${BOLD}${key}${OFF}"
     say ""
     say "  If it is lost, make a new one with:  sudo encore recovery-key"
+}
+
+cmd_artist_repair() {
+    need_root artist-repair
+    local apply="" undo=""
+    while [ $# -gt 0 ]; do
+        case "$1" in
+            --apply) apply=1; shift ;;
+            --undo) undo=1; shift ;;
+            *) die "Use:  encore artist-repair [--apply|--undo]" ;;
+        esac
+    done
+    [ -z "$apply" ] || [ -z "$undo" ] || die "Use one of --apply or --undo."
+    local args=()
+    [ -z "$apply" ] || args+=(--apply)
+    [ -z "$undo" ] || args+=(--undo)
+    dc exec -T encore-server python -m encore_server op artist-repair "${args[@]}" </dev/null
 }
 
 cmd_reset_password() {
@@ -2351,6 +2371,7 @@ case "${1:-help}" in
     helper) shift; cmd_helper "$@" ;;
     apply) cmd_apply ;;
     reset-password) shift; cmd_reset_password "$@" ;;
+    artist-repair) shift; cmd_artist_repair "$@" ;;
     recovery-key) shift; cmd_recovery_key "$@" ;;
     uninstall) shift; cmd_uninstall "$@" ;;
     version) server_version ;;

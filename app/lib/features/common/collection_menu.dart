@@ -1,10 +1,14 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/navigation.dart';
+import '../../app/playlist_file_saver.dart';
+import '../../app/providers.dart';
+import '../../app/server_kind.dart';
 import '../../core/logger.dart';
 import '../../data/db/app_database.dart';
 import '../../design/tokens.dart';
@@ -126,6 +130,36 @@ class _CollectionMenuState extends ConsumerState<_CollectionMenu> {
     String working(String label) =>
         _queueing ? '$label ($_queued of ${tracks.length})' : label;
 
+    Future<void> exportPlaylist() async {
+      final playlist = widget.playlist;
+      if (playlist == null) return;
+      Navigator.of(context).pop();
+      try {
+        final session = await ref.read(sessionProvider.future);
+        final api = session?.encoreApi;
+        if (api == null) throw StateError('Encore server unavailable');
+        final content = (await api.exportPlaylist(playlist.id)).getOrThrow();
+        final saved = await const PlaylistFileSaver().save(
+          name: '${playlist.name.replaceAll(RegExp(r'[\\/:*?"<>|]'), '_')}.csv',
+          mime: 'text/csv',
+          content: content,
+        );
+        // Closing the file picker is not a failure: say nothing.
+        if (!saved || !widget.parent.mounted) return;
+        ScaffoldMessenger.of(widget.parent).showSnackBar(
+          const SnackBar(content: Text('Playlist file saved.')),
+        );
+      } on Object catch (error) {
+        Log.warn('playlist-export', 'could not export playlist', error);
+        if (widget.parent.mounted) {
+          ScaffoldMessenger.of(widget.parent).showSnackBar(
+            const SnackBar(
+                content: Text('Could not export this playlist. Try again.')),
+          );
+        }
+      }
+    }
+
     return SafeArea(
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -167,6 +201,16 @@ class _CollectionMenuState extends ConsumerState<_CollectionMenu> {
                   suggestedName: widget.title,
                 ));
               },
+            ),
+          // The phone only so far: the browser has no way to save the file yet.
+          if (!kIsWeb &&
+              widget.playlist != null &&
+              ref.watch(serverKindProvider) == ServerKind.encore)
+            ListTile(
+              key: const Key('collection-export-playlist'),
+              leading: const Icon(Icons.file_download_outlined),
+              title: const Text('Export as CSV file'),
+              onTap: exportPlaylist,
             ),
           if (widget.playlist != null)
             ListTile(

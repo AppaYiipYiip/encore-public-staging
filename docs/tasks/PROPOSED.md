@@ -62,6 +62,7 @@
 | N-63 | a clean landscape layout for the full player screen | Keeps controls, cover art, and lyrics easy to reach when a phone is rotated | S | Now |
 | N-64 | faster Soulseek downloads for whole albums | Builds on the lossless tier to fetch and upgrade full albums quickly instead of one song at a time | M | Now, after P4-04 |
 | N-65 | ready-made playlists by mood on Home (Calm, Energetic, Sad, Focus) | The owner asked for Home to show mood playlists like a familiar music app, made from the person's own listening | M | Now |
-| N-66 | as a Host, at setup, to connect the Soulseek program I already run instead of installing another | The add-on already has a Yours state; setup should offer that path with the address and key, the way other programs do | S | Now, after P4-04 |
+| N-66 | as a Host, to be offered "connect what you already run" at setup wherever an add-on can use mine | Your own slskd is offered by its card and the terminal, your own backup place and away address by theirs; your own music server is P3-11 | M | Now |
+| N-67 | to connect every other program I already run (Lidarr, for example) | Future work | L | Later |
 
 Already planned, so **not** proposals: Android Auto search and a home-screen widget (P4-12), recommendations and radio (P4-01), collaborative playlists (N-56 on one server, P4-10 across servers), compare tastes (P4-17), "Wrong song?" (P4-14), more languages and accessibility options (the owner will ask after daily use, `P6-later.md`).
