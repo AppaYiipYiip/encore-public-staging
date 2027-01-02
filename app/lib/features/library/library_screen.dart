@@ -166,6 +166,14 @@ class LibraryScreen extends ConsumerWidget {
       entries.removeWhere((e) => e.kind != _Kind.liked);
     }
 
+    // Never said over a song, an album or a playlist that is on the screen.
+    final unreadable = libraryUnreadable(count) &&
+        liked.isEmpty &&
+        artists.isEmpty &&
+        albums.isEmpty &&
+        playlists.isEmpty &&
+        pinned.isEmpty;
+
     return SafeArea(
       bottom: false,
       child: CustomScrollView(
@@ -238,10 +246,10 @@ class LibraryScreen extends ConsumerWidget {
           ),
           if (filter == LibraryFilter.downloaded && entries.isEmpty)
             const SliverToBoxAdapter(child: _NothingDownloadedCard())
-          else if ((libraryUnreadable(count) && entries.length <= 1) ||
+          else if (unreadable ||
               (!sync.initialSyncDone && entries.length <= 1) ||
               (nothingOfMine && filter == null && away && count.value == 0))
-            const SliverToBoxAdapter(child: _FirstSyncCard())
+            SliverToBoxAdapter(child: _FirstSyncCard(unreadable: unreadable))
           else if (nothingOfMine && filter == null)
             const SliverToBoxAdapter(child: _NothingYetCard()),
           if (grid)
@@ -887,13 +895,14 @@ class _DownloadedFooter extends StatelessWidget {
 }
 
 class _FirstSyncCard extends ConsumerWidget {
-  const _FirstSyncCard();
+  const _FirstSyncCard({required this.unreadable});
+
+  final bool unreadable;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final status = ref.watch(syncStatusProvider).value ?? const SyncStatus();
     final p = status.progress;
-    final unreadable = libraryUnreadable(ref.watch(trackCountProvider));
     final load =
         unreadable ? LibraryLoad.failed : ref.watch(libraryLoadProvider);
     final syncing = status.isSyncing;
@@ -936,7 +945,7 @@ class _FirstSyncCard extends ConsumerWidget {
               borderRadius: BorderRadius.circular(Radii.pill),
             ),
           ],
-          LibraryWayOut(load: load),
+          LibraryWayOut(load: load, unreadable: unreadable),
         ],
       ),
     );

@@ -73,14 +73,22 @@ class _LibraryCountingState extends ConsumerState<LibraryCounting> {
   }
 }
 
+/// What the buttons ask to sync: the signed-in session's scheduler, when there is one.
+final librarySchedulerProvider = Provider<SyncScheduler?>(
+    (ref) => ref.watch(sessionProvider).value?.scheduler);
+
 /// The one button that fits a library with nothing to show (REQ-ONB-10): Home and Your Library offer the same one.
 ///
 /// Nothing here deletes anything: an unreadable copy on the phone is read again, never thrown away (it holds the downloads
 /// and the edits that were not sent yet).
 class LibraryWayOut extends ConsumerStatefulWidget {
-  const LibraryWayOut({super.key, required this.load});
+  const LibraryWayOut(
+      {super.key, required this.load, required this.unreadable});
 
   final LibraryLoad load;
+
+  /// The screen says it cannot read its music: only true when it has nothing to show (see [libraryUnreadable]).
+  final bool unreadable;
 
   /// How long a load may run before a button is offered with its sentence.
   static const patience = Duration(seconds: 3);
@@ -118,12 +126,11 @@ class _LibraryWayOutState extends ConsumerState<LibraryWayOut> {
     super.dispose();
   }
 
-  void _sync() =>
-      ref.read(sessionProvider).value?.scheduler.requestSync(force: false);
+  void _sync() => ref.read(librarySchedulerProvider)?.requestSync(force: false);
 
   @override
   Widget build(BuildContext context) {
-    final unreadable = libraryUnreadable(ref.watch(trackCountProvider));
+    final unreadable = widget.unreadable;
     final session = ref.watch(sessionProvider);
     final account = ref.watch(activeServerProvider);
     // A refused or missing login is not something to try again: the server counts wrong guesses and then locks everyone out.
@@ -160,7 +167,7 @@ class _LibraryWayOutState extends ConsumerState<LibraryWayOut> {
       label = 'Try again';
       onPressed = () {
         // The account or its session could not be read: read both again.
-        if (account.hasError || session.value == null) {
+        if (account.hasError || ref.read(librarySchedulerProvider) == null) {
           ref.invalidate(activeServerProvider);
           ref.invalidate(sessionProvider);
         } else {

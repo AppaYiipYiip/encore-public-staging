@@ -73,9 +73,15 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     final load = ref.watch(libraryLoadProvider);
     // With the count or the account unreadable it never comes: say so, do not
     // spin.
-    final uncountable = libraryUnreadable(count);
+    // A count that failed says nothing about the songs: what could be read is shown.
+    final anythingRead = recent.isNotEmpty ||
+        frequent.isNotEmpty ||
+        pool.isNotEmpty ||
+        groups.mine.isNotEmpty ||
+        groups.madeForMe.isNotEmpty;
+    final uncountable = libraryUnreadable(count) && !anythingRead;
     final counting = tracks == null &&
-        !uncountable &&
+        !count.hasError &&
         !ref.watch(activeServerProvider).hasError;
     // Friends who chose to share (needs the network; absent when the server
     // has no such service). Never blocks the rest of Home.
@@ -121,7 +127,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               hasScrollBody: false,
               child: LibraryCounting(),
             )
-          else if (tracks == null || tracks == 0)
+          else if (tracks == 0 || (tracks == null && !anythingRead))
             SliverFillRemaining(
               hasScrollBody: false,
               child: _EmptyLibrary(
@@ -609,7 +615,7 @@ class _EmptyLibrary extends ConsumerWidget {
                     style: context.text.bodyMedium)
               else if (!status.initialSyncDone)
                 Text('This only happens once.', style: context.text.bodyMedium),
-              LibraryWayOut(load: load),
+              LibraryWayOut(load: load, unreadable: false),
             ],
           ),
         ),
@@ -720,7 +726,7 @@ class _EmptyLibrary extends ConsumerWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           says,
-          LibraryWayOut(load: load),
+          LibraryWayOut(load: load, unreadable: unreadable),
           const SizedBox(height: Space.xxl),
         ],
       ),
