@@ -16,6 +16,9 @@ import sys
 from datetime import date
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from roadmap_plan import ANY_ID  # noqa: E402
+
 ROOT = Path(__file__).resolve().parent.parent
 TABLE = re.compile(r"<!-- order:begin.*?<!-- order:end -->", re.S)
 
@@ -31,6 +34,11 @@ def show(ref: str, path: str) -> str:
     return git("show", f"{ref}:{path}", ok=True) or ""
 
 
+def known_items(*refs: str) -> set[str]:
+    """The ids in items.json of the branch and of main that have the form of an id (a branch can write anything into its own items.json)."""
+    return {k for ref in refs for k in json.loads(show(ref, "docs/roadmap/items.json") or "{}") if re.fullmatch(ANY_ID, k)}
+
+
 def main(argv: list[str]) -> int:
     if len(argv) != 1 or not re.match(r"^[a-z0-9][a-z0-9-]*$", argv[0]):
         raise SystemExit(__doc__)
@@ -40,17 +48,20 @@ def main(argv: list[str]) -> int:
 
     old = "docs/roadmap/status.json"
     before, mine = (json.loads(show(ref, old) or "{}") for ref in (base, "HEAD"))
-    for item, entry in mine.items():
-        if before.get(item) != entry:
-            f = ROOT / "docs/roadmap/status" / f"{item}.json"
-            theirs = json.loads(f.read_text(encoding="utf-8")) if f.exists() else {}
-            if theirs.get("at", "") > entry.get("at", ""):
-                print(f"{item}: main marked it later; main's entry kept")
-                continue
-            f.parent.mkdir(parents=True, exist_ok=True)
-            f.write_text(json.dumps(entry, indent=1, ensure_ascii=False) + "\n", encoding="utf-8", newline="\n")
-            git("add", str(f))
-            print(f"{item}: written to docs/roadmap/status/{item}.json")
+    changed = {item: entry for item, entry in mine.items() if before.get(item) != entry}
+    unknown = sorted(set(changed) - known_items("HEAD", "MERGE_HEAD"))
+    if unknown:                                     # the key becomes a file name: refuse everything before anything is written
+        raise SystemExit(f"{old} of this branch has keys that are not roadmap items, nothing was written: {unknown!r}")
+    for item, entry in changed.items():
+        f = ROOT / "docs/roadmap/status" / f"{item}.json"
+        theirs = json.loads(f.read_text(encoding="utf-8")) if f.exists() else {}
+        if theirs.get("at", "") > entry.get("at", ""):
+            print(f"{item}: main marked it later; main's entry kept")
+            continue
+        f.parent.mkdir(parents=True, exist_ok=True)
+        f.write_text(json.dumps(entry, indent=1, ensure_ascii=False) + "\n", encoding="utf-8", newline="\n")
+        git("add", str(f))
+        print(f"{item}: written to docs/roadmap/status/{item}.json")
     git("rm", "-q", "-f", "--ignore-unmatch", old)
 
     had = set(show(base, "CHANGELOG.md").splitlines())

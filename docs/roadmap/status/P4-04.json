@@ -1,6 +1,6 @@
 {
  "state": "built",
- "evidence": "Built in part (not walked): first slice with own slskd for a picked song, chromaprint check, Higher quality page, and encore soulseek command (https://github.com/AppaYiipYiip/encore-public-staging/pull/331); Encore-managed slskd container, responsibility acceptance, sharing choices, upload limits, and search pacing/ban stops (https://github.com/AppaYiipYiip/encore-public-staging/pull/333). Left: never run against real Soulseek network, automatic/bulk mode and faster whole-album downloads (N-64), daily upload limit, retry lists, queue position, chromaprint calibration on real music, and real-device walk.",
- "at": "2026-12-26T16:06:40Z",
+ "evidence": "Built in part (not walked): first slice with own slskd for a picked song, chromaprint check, Higher quality page, and encore soulseek command (https://github.com/AppaYiipYiip/encore-public-staging/pull/331); Encore-managed slskd container, responsibility acceptance, sharing choices, upload limits, and search pacing/ban stops (https://github.com/AppaYiipYiip/encore-public-staging/pull/333). Left: never run against real Soulseek network, automatic/bulk mode and faster whole-album downloads (N-64), daily upload limit, retry lists, queue position, chromaprint calibration on real music, and real-device walk. Encore's slskd image is downloaded only when Encore's own is chosen, from the terminal or a page (server and script tests; not run on a real install; branch fix/slskd-image-only-when-chosen).",
+ "at": "2027-01-02T17:46:07Z",
  "by": "agent"
 }
