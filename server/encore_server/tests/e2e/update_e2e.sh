@@ -5,7 +5,8 @@
 # The install is made by the old installer from the old image, with the Host's own slskd saved and switched on. Then, in order:
 #   1. an update to a version whose Soulseek program cannot be downloaded: the old `encore` command stops and what runs keeps running;
 #   2. the update to this change: everything runs, the Soulseek program waits and publishes nothing, the saved slskd is still there, and the new warning is asked for;
-#   3. with the new `encore` command, an update whose Soulseek program cannot be downloaded goes through without it.
+#   3. with the new `encore` command, an update leaves the program alone where the Host runs their own; where Encore's own is chosen and the program cannot be
+#      downloaded, the update goes through without it.
 #
 #   sudo bash update_e2e.sh OLD_SERVER_FOLDER IMAGE TAG        (CI: the image is in a local registry, pulled the way a stranger's is)
 set -Eeuo pipefail
@@ -135,7 +136,10 @@ answers || fail "no answer after it"
 ok "an update leaves the program alone"
 
 step "and with Encore's own chosen, a program that cannot be downloaded stops nothing"
-encore soulseek setup --share nothing --accept-responsibility </dev/null >"$WORK/own.out" 2>&1 || { cat "$WORK/own.out"; fail "Encore's own could not be chosen"; }
+# Only the choice is stored, with no account: the server writes slskd no settings without one, so nothing here ever signs in to Soulseek. (`encore soulseek setup`
+# would also need the program, which the compose file of the step above cannot download.)
+dc exec -T encore-server python -c 'from encore_server.config import Settings; from encore_server.db import Database; from encore_server.host_settings import HostSettings, addon_key; HostSettings(Database(Settings.from_env().db_path)).put_many({addon_key("lossless"): "runs"}, "ci")'
+dc exec -T encore-server python -m encore_server op soulseek mode | grep -qx "mode=runs" || fail "Encore's own is not the choice"
 broken third
 encore update >"$WORK/update3.out" 2>&1 || { cat "$WORK/update3.out"; fail "the new update stopped over the Soulseek program"; }
 cat "$WORK/update3.out"
