@@ -1,0 +1,6 @@
+{
+ "state": "walked",
+ "evidence": "verified with gh api on 2026-11-04: ruleset 'protect main' (id 26569683) is active on the default branch, no bypass; blocks deletion and force push; a pull request is required (0 approvals); checks 'checks' and 'secrets' must pass",
+ "at": "2026-11-04T22:12:05Z",
+ "by": "Claude (Sonnet 5.5)"
+}

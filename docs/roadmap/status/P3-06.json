@@ -1,0 +1,6 @@
+{
+ "state": "built",
+ "evidence": "Built in part (not walked): bare address opens setup/sign-in, Home silent-server state, Android-only join link, and recovery-key prompt (https://github.com/AppaYiipYiip/encore-public-staging/pull/314); responsive Home, People, Away, and Backups pages (https://github.com/AppaYiipYiip/encore-public-staging/pull/324); post-setup feature cards, admin Features page, and self-restart on switches (https://github.com/AppaYiipYiip/encore-public-staging/pull/334). Left: helper-backed buttons for Update, Restore, and Away from home (folded to commands until P3-25), public password-reset page, pairing QR, Firefox/Safari and real-device checks, and owner judgement walk.",
+ "at": "2026-12-26T16:06:37Z",
+ "by": "agent"
+}

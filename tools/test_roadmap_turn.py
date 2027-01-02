@@ -76,7 +76,7 @@ class TurnTests(unittest.TestCase):
         self.assertEqual(code, 2, text)
         code, text = self.run_cli(root, "mark", "P1-01", "built", "--evidence", "built in #1", "--owner-step", "play one song and tell Claude")
         self.assertEqual(code, 0, text)
-        self.assertEqual(json.loads((root / "docs/roadmap/status.json").read_text(encoding="utf-8"))["P1-01"]["owner_step"], "play one song and tell Claude")
+        self.assertEqual(rp.read_status(root)["P1-01"]["owner_step"], "play one song and tell Claude")
         self.assertEqual(rp.validate(rp.load(root))[0], [])
 
 

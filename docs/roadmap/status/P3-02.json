@@ -1,0 +1,6 @@
+{
+ "state": "walked",
+ "evidence": "docs/evidence c01 (installer on a clean VM, the image pulled from the registry, five runs), c03, c06 (the guide on a bare VM, image :main), e03 (VM 108 updated with encore update on the release-candidate pair: 4.2 MB of code layers); measured 7 Nov 2026 from the registry's own manifest: amd64, 14 layers, 243.9 MB over the wire (the limit is 450 MB). 'Compose uses pinned tags' moved to P3-27 the same day.",
+ "at": "2026-11-07T21:07:13Z",
+ "by": "Claude (Sonnet 5.5)"
+}

@@ -7,12 +7,12 @@ Fails when:
   * a task has no `* **Order.** Needs: ...` line, no plain-words title, or is in no place of the plan (neither in order.json nor walked);
   * an item comes BEFORE something it hard-needs ([d] declared, [i] inferred), needs something unknown, or a walked item needs an unwalked one;
   * order.json has a duplicate, an unknown id, an entry that is not an id (an old milestone divider), a key besides "order", or lists something that is walked;
-  * status.json names a bad state, or says walked without evidence;
-  * the generated list in docs/08 is stale;
+  * a status file names a bad state, or says walked without evidence;
+  * the single docs/roadmap/status.json or a committed table in docs/08 is back (both made every open pull request conflict);
   * a note under docs/roadmap/notes is malformed, misnamed, points at nothing, or looks like a secret (a note about an item that left the plan only warns).
 Policy needs `[p]` (a rule the project chose, such as "tablet only after the public release") only WARN: the owner may override them knowingly.
 
-Usage:  python -I tools/check_order.py [--write] [--selftest]
+Usage:  python -I tools/check_order.py [--table] [--selftest]        --table prints the plan as tables (order, Later, Done); nothing is written
 """
 from __future__ import annotations
 
@@ -50,7 +50,7 @@ def selftest() -> int:
     expect(kit.tree(tasks=base.replace("* **Order.** Needs: none.", "no line")), "no `* **Order.**")
     expect(kit.tree(tasks=base.replace(" Why: it says so.", "")), "no `Why:`")
     expect(kit.tree(status={"P1-01": {"state": "walked"}}), "names no evidence")
-    expect(kit.tree(status=walked), "is walked, so it must leave the lists")
+    assert rp.load(kit.tree(status=walked)).order == ["P1-02", "P1-03"]                                      # a walked item leaves the list by itself
     expect(kit.tree(items={"P1-01": {"title": "A", "kind": "feature"}}), "no plain-words title")
     expect(kit.tree(proposed="| N-01 | x |\n"), "list different proposals")
     # a walked need satisfies a task that is no longer preceded by it in the list
@@ -92,19 +92,18 @@ def main(argv: list[str]) -> int:
     if "--selftest" in argv:
         return selftest()
     p = rp.load()
+    if "--table" in argv:
+        sys.stdout.reconfigure(encoding="utf-8")
+        print(rp.render_table(p))
+        return 0
     errors, warnings = rp.validate(p)
     note_errors, note_warnings = rn.validate_files(rp.ROOT, set(p.tasks) | set(p.items))      # docs/roadmap/notes: well-formed, no secret, replies point somewhere
     errors += note_errors
     warnings += note_warnings
-    ok, table = rp.refresh_roadmap(p)
-    road = (rp.ROOT / rp.ROADMAP).read_text(encoding="utf-8").replace("\r\n", "\n")
-    if not ok:
-        errors.append(f"{rp.ROADMAP}: the markers `{rp.BEGIN}` ... `{rp.END}` are missing")
-    elif "--write" in argv:
-        rp.write_generated_lists()
-        print("generated lists written to", rp.ROADMAP)
-    elif table != road:
-        errors.append(f"{rp.ROADMAP}: the generated lists are stale (run: python -I tools/check_order.py --write)")
+    if (rp.ROOT / rp.PLAN / "status.json").exists():
+        errors.append("docs/roadmap/status.json is back: the state is one file per item now (on a branch from before that, run: python tools/adopt_split_files.py)")
+    if "<!-- order:begin" in (rp.ROOT / rp.ROADMAP).read_text(encoding="utf-8"):
+        errors.append(f"{rp.ROADMAP}: a generated table is committed again; remove it (python -I tools/check_order.py --table prints it)")
     for w in warnings:
         print("  warning (a policy the owner may override):", w)
     if errors:

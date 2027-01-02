@@ -1,0 +1,6 @@
+{
+ "state": "built",
+ "evidence": "PR of N-44: scoring.plain_title_ok gates every plain (video) upload in lean.rank; tests/sources/test_plain_match_title.py: on the REAL uploads of tests/fixtures/ytm 1,468 pairs of two different songs of one artist at the same length were taken before, 6 after (one song spelled two ways and Pt. II vs Pt. 3, pinned); the audit's three runs; seven mutants red; MATCHER_REVISION unchanged (stricter only). Built, not walked.",
+ "at": "2026-11-26T08:34:24Z",
+ "by": "Claude"
+}

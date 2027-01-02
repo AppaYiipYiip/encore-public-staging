@@ -1,0 +1,6 @@
+{
+ "state": "walked",
+ "evidence": "7 Nov 2026, docs/evidence/README.md#e04: pair 2: server image 586bbba (VM 108) + APK build 132 from the same commit (build 133 from 620cbe8 for the lyrics recheck), emulators B and A and the owner's Samsung A35, emulator B. Airplane: no strip at +2 s, 'You're offline. Downloaded music still plays.' at +7 s, gone by +16 s, rows named 'not downloaded', a tap says 'Not downloaded. Connect to play it.', all gone by themselves after the network came back; stopped server: 'Can't reach your server.' at +2.2 s, a tap says 'Not downloaded. Can't reach your server.', gone 2.1 s after the server was back. The real phone and a network with no internet behind its Wi-Fi were not used.",
+ "at": "2026-11-07T06:05:29Z",
+ "by": "Claude (Sonnet 5.5)"
+}

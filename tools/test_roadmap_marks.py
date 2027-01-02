@@ -1,5 +1,5 @@
 """Tests of "done" (tools/roadmap_plan.py mark / owner_action): the owner's rules are that he is not the tester and that "built, not walked" is the word until an item is
-proven; so Claude marks items (the one writer of status.json), and what the owner does is a note, from which the state shown is derived."""
+proven; so Claude marks items (the one writer of the status files), and what the owner does is a note, from which the state shown is derived."""
 from __future__ import annotations
 
 import json
@@ -36,7 +36,7 @@ class MarkTests(unittest.TestCase):
         return kit.tree(**kw)
 
     def status(self, d: Path) -> dict:
-        return json.loads((d / "docs/roadmap/status.json").read_text(encoding="utf-8"))
+        return rp.read_status(d)
 
     def test_walked_needs_a_proof_and_takes_the_item_out_of_the_list_in_one_step(self) -> None:
         d = self.tree(tasks=FREE)
@@ -62,40 +62,14 @@ class MarkTests(unittest.TestCase):
             with self.assertRaises(rn.NoteError):
                 rp.mark(d, item, state, "x" * 20)
 
-    def lists(self, d: Path) -> str:
-        return (d / "docs/08-roadmap.md").read_text(encoding="utf-8").replace("\r\n", "\n")
-
-    def test_mark_regenerates_the_lists_in_docs_08_so_a_second_commit_is_never_needed(self) -> None:
-        """The cause of the "Hygiene failed" emails: a mark changed status.json and order.json but left docs/08's generated lists stale, and CI compares them."""
+    def test_mark_writes_only_that_items_file(self) -> None:
         d = self.tree(tasks=FREE)
-        self.assertNotIn("walked on the pair, record b12", self.lists(d))
-        r = rp.mark(d, "P1-03", "walked", "walked on the pair, record b12", by="Claude", now=iso(0))
-        self.assertTrue(r["lists_changed"])
-        self.assertIn("walked on the pair, record b12", self.lists(d), "the Done table of docs/08 shows the proof just recorded")
-        ok, fresh = rp.refresh_roadmap(rp.load(d), d)
-        self.assertTrue(ok)
-        self.assertEqual(self.lists(d), fresh, "exactly what check_order.py computes, so CI finds nothing stale")
-        rp.mark(d, "P1-03", "todo", "", now=iso(5))                              # reopening changes the lists back
-        ok, fresh = rp.refresh_roadmap(rp.load(d), d)
-        self.assertEqual(self.lists(d), fresh)
-        self.assertNotIn("walked on the pair, record b12", self.lists(d))
-
-    def test_marking_the_same_state_again_changes_nothing_in_the_lists(self) -> None:
-        d = self.tree()
+        order = (d / "docs/roadmap/order.json").read_bytes()
         rp.mark(d, "P1-02", "built", "built in #12; waits for the walk", now=iso(0))
-        before = self.lists(d)
-        r = rp.mark(d, "P1-02", "built", "built in #12; waits for the walk", now=iso(0))
-        self.assertFalse(r["lists_changed"])
-        self.assertEqual(self.lists(d), before)
-
-    def test_mark_refuses_before_changing_anything_when_docs_08_lost_its_markers(self) -> None:
-        d = self.tree(tasks=FREE, road="# roadmap, someone removed the generated block\n")
-        before = (d / "docs/roadmap/status.json").read_bytes()
-        with self.assertRaises(rn.NoteError) as cm:
-            rp.mark(d, "P1-03", "walked", "walked on the pair, record b12")
-        self.assertIn("markers", str(cm.exception))
-        self.assertEqual((d / "docs/roadmap/status.json").read_bytes(), before, "no state is recorded without its lists")
-        self.assertEqual(rp.load(d).order, ["P1-01", "P1-02", "P1-03"])
+        rp.mark(d, "P1-03", "walked", "walked on the pair, record b12", now=iso(0))
+        self.assertEqual(sorted(f.name for f in (d / "docs/roadmap/status").iterdir()), ["P1-02.json", "P1-03.json"])
+        self.assertEqual((d / "docs/roadmap/order.json").read_bytes(), order, "no shared file changes, so two such pull requests cannot conflict")
+        self.assertIn("walked on the pair, record b12", rp.render_table(rp.load(d)))
 
     def test_todo_after_walked_puts_the_item_back_at_the_top(self) -> None:
         d = self.tree(tasks=FREE, status={"P1-03": {"state": "walked", "evidence": "old record b01"}}, order=["P1-01", "P1-02"])
@@ -116,7 +90,7 @@ class OwnerActionTests(unittest.TestCase):
         self.assertIn("Made the keystore", rp.evidence_of(p, "P1-01"))
         self.assertEqual(rp.validate(p)[0], [])                              # P1-02 needs P1-01: satisfied by his word
         self.assertEqual(rp.estimates(p)["counts"]["done"], 1)
-        self.assertEqual(p.status, {})                                       # status.json was not touched: one writer
+        self.assertEqual(p.status, {})                                       # no status file was written: one writer
         rp.owner_action(d, "P1-01", "uncheck", now=at(5))
         p = rp.load(d)
         self.assertEqual((rp.state_of(p, "P1-01"), p.order[0]), ("todo", "P1-01"))
@@ -134,7 +108,7 @@ class OwnerActionTests(unittest.TestCase):
         self.assertEqual(rp.state_of(p, "P1-02"), "todo")                    # his check records; it does not prove
         self.assertIn("P1-02", p.owner_checks)
         rp.mark(d, "P1-02", "walked", "walked on the pair, record b13", now=iso(10))
-        self.assertIn("you checked it on 2026-11-04", json.loads((d / "docs/roadmap/status.json").read_text(encoding="utf-8"))["P1-02"]["evidence"])   # cited as part of the proof
+        self.assertIn("you checked it on 2026-11-04", rp.read_status(d)["P1-02"]["evidence"])   # cited as part of the proof
 
     def test_a_problem_reopens_a_built_item_at_the_top_and_waits_for_claude(self) -> None:
         d = self.tree(status={"P1-02": {"state": "built", "evidence": "built"}})

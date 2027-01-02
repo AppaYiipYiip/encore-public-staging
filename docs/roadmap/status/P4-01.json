@@ -1,0 +1,6 @@
+{
+ "state": "built",
+ "evidence": "Built in part (not walked): server song radio GET recs/radio and app Start radio menu (https://github.com/AppaYiipYiip/encore-public-staging/pull/330); server Made for you shelves, feedback, and pool routes (https://github.com/AppaYiipYiip/encore-public-staging/pull/340). App Made for you screens are in progress in open PR #345. Left: merge and wire app screens, Smart Shuffle, artist/album radio, owner counts and rebuild button, ListenBrainz/MusicBrainz, release notifications, per-person off switch, genres/first-run picks, live quality evaluation, and owner walk.",
+ "at": "2026-12-26T16:06:38Z",
+ "by": "agent"
+}
