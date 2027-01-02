@@ -311,6 +311,7 @@ def _merge_pair(conn: sqlite3.Connection, survivor: str, loser: str) -> None:
     conn.execute("UPDATE file_log SET ref = ? WHERE ref = ?", (survivor, loser))
     # The lyrics cache has no foreign key (REQ-PLR-15): the answer of a song merged away goes with it, and the survivor asks again.
     conn.execute("DELETE FROM lyrics WHERE ref = ?", (loser,))
+    conn.execute("DELETE FROM artist_title_repair WHERE ref = ?", (loser,))
     _merge_files(conn, survivor, loser)
     conn.execute("DELETE FROM song_ref WHERE id = ?", (loser,))
 

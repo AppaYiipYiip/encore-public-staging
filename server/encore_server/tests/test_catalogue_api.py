@@ -429,7 +429,8 @@ def test_the_default_wiring_gives_the_finders_the_apps_own_gate_and_the_cache_it
 def test_the_switch_is_read_from_the_environment() -> None:
     assert Settings.from_env({}).catalogue is True
     for value in ("0", "false", "No", " 0 "):
-        assert Settings.from_env({"ENCORE_CATALOGUE": value}).catalogue is False
+        old = Settings.from_env({"ENCORE_CATALOGUE": value})
+        assert old.catalogue is True and old.catalogue_was_off is True, "no longer a switch"
     assert Settings.from_env({"ENCORE_CATALOGUE": "1"}).catalogue is True
 
 

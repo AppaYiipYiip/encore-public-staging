@@ -5,7 +5,7 @@ import 'dart:math';
 
 import '../../core/logger.dart';
 
-/// One thing the server pushed down the live channel (docs/17 section 4): `hello`, `library.changed`, `playback.changed`, `resync` ...
+/// One thing the server pushed down the live channel (docs/17 section 4): `hello`, `library.changed`, `files.changed`, `playback.changed`, `resync` ...
 class LiveEvent {
   const LiveEvent(this.type, [this.data = const {}]);
 

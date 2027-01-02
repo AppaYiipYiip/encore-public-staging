@@ -9,6 +9,7 @@ import '../core/logger.dart';
 import '../core/perf.dart';
 import 'audio_backend.dart';
 import 'audio_units.dart';
+import 'fade.dart';
 import 'playback_engine.dart' show AudioEffects;
 import 'position_pump.dart';
 
@@ -18,62 +19,41 @@ import 'position_pump.dart';
 /// at one to three entries (ADR-035). The Android equaliser and loudness
 /// enhancer are part of the player's audio pipeline, so they must be created
 /// together with the player - they are exposed for the equaliser screen.
+///
+/// Crossfade uses a second player slot ([crossfadeTo]). Gapless playback
+/// never creates that slot: one player, one concatenating list, as today.
 class JustAudioBackend implements AudioBackend, AudioEffects {
   JustAudioBackend({bool enableEffects = true}) {
     final canEffects = enableEffects && !kIsWeb && Platform.isAndroid;
     equalizer = canEffects ? ja.AndroidEqualizer() : null;
     loudness = canEffects ? ja.AndroidLoudnessEnhancer() : null;
-    _player = ja.AudioPlayer(
-      audioPipeline: ja.AudioPipeline(
-        androidAudioEffects: [
-          if (equalizer != null) equalizer!,
-          if (loudness != null) loudness!,
-        ],
-      ),
-      handleInterruptions: true,
-      androidApplyAudioAttributes: true,
-    );
+    _player = _makePlayer(withEffects: true);
 
     // The library's own positionStream polls every 16 ms while the duration
     // is unknown and never stops, even paused (~20% of a core); the pump ticks
     // only while audio plays.
     _pump = PositionPump(
-      read: () => _player.position,
+      read: () => _active.position,
       emit: (p) {
         if (!_positionController.isClosed) _positionController.add(p);
       },
     );
 
-    _subs
-      ..add(_player.playerStateStream.listen((s) {
-        _state = BackendState(
-          playing: s.playing,
-          processing: _map(s.processingState),
-        );
-        _stateController.add(_state);
-        _pump.update(
-          running: s.playing && s.processingState == ja.ProcessingState.ready,
-        );
-      }))
-      ..add(_player.currentIndexStream.listen(_indexController.add))
-      ..add(_player.durationStream.listen(_durationController.add))
-      ..add(_player.playbackEventStream.listen(
-        (_) => _pump.poke(),
-        onError: (Object error, StackTrace stack) {
-          final failure = errorOfStream(error,
-              index: _player.currentIndex, loadAttempt: _loadAttempt);
-          if (failure == null) {
-            Log.info('audio', 'a replaced load was aborted: nothing to count');
-            return;
-          }
-          Log.warn('audio', 'player error: ${failure.message}');
-          _errors.add(failure);
-        },
-      ));
+    _listen(_player);
   }
 
   late final ja.AudioPlayer _player;
+  ja.AudioPlayer? _overlap;
   late final PositionPump _pump;
+
+  /// After a fade the incoming slot is the player; the next fade uses the other.
+  bool _usingOverlap = false;
+
+  ja.AudioPlayer get _active =>
+      _usingOverlap && _overlap != null ? _overlap! : _player;
+
+  ja.AudioPlayer get _idle =>
+      identical(_active, _player) ? (_overlap ?? _player) : _player;
 
   /// Null when the platform has no effect support.
   late final ja.AndroidEqualizer? equalizer;
@@ -92,11 +72,69 @@ class JustAudioBackend implements AudioBackend, AudioEffects {
       StreamController<BackendError>.broadcast();
 
   ja.ConcatenatingAudioSource? _playlist;
+  ja.ConcatenatingAudioSource? _overlapPlaylist;
   BackendState _state = const BackendState();
+
+  bool _crossfading = false;
+  Timer? _fadeTicker;
+  DateTime? _fadeStarted;
+  Duration _fadeDuration = Duration.zero;
+  double _fadeFrom = 1;
+  double _fadeTo = 1;
 
   /// The load the player was last asked for: an error on the player's own event stream is taken for its. A [setSources]
   /// call's own failure carries the value that call was given.
   int? _loadAttempt;
+
+  ja.AudioPlayer _makePlayer({required bool withEffects}) => ja.AudioPlayer(
+        audioPipeline: withEffects
+            ? ja.AudioPipeline(
+                androidAudioEffects: [
+                  if (equalizer != null) equalizer!,
+                  if (loudness != null) loudness!,
+                ],
+              )
+            : null,
+        handleInterruptions: withEffects,
+        androidApplyAudioAttributes: true,
+      );
+
+  void _listen(ja.AudioPlayer player) {
+    _subs
+      ..add(player.playerStateStream.listen((s) {
+        if (!identical(player, _active)) return;
+        _state = BackendState(
+          playing: s.playing,
+          processing: _map(s.processingState),
+        );
+        _stateController.add(_state);
+        _pump.update(
+          running: s.playing && s.processingState == ja.ProcessingState.ready,
+        );
+      }))
+      ..add(player.currentIndexStream.listen((index) {
+        if (!identical(player, _active)) return;
+        _indexController.add(index);
+      }))
+      ..add(player.durationStream.listen((d) {
+        if (!identical(player, _active)) return;
+        _durationController.add(d);
+      }))
+      ..add(player.playbackEventStream.listen(
+        (_) => _pump.poke(),
+        onError: (Object error, StackTrace stack) {
+          if (!identical(player, _active) && !_crossfading) return;
+          final failure = errorOfStream(error,
+              index: player.currentIndex, loadAttempt: _loadAttempt);
+          if (failure == null) {
+            Log.info('audio', 'a replaced load was aborted: nothing to count');
+            return;
+          }
+          Log.warn('audio', 'player error: ${failure.message}');
+          _errors.add(failure);
+        },
+      ));
+  }
 
   /// What an error on the player's event stream means: `null` for the abort of a load that was replaced.
   ///
@@ -125,6 +163,17 @@ class JustAudioBackend implements AudioBackend, AudioEffects {
   static ja.AudioSource _source(AudioSourceSpec spec) =>
       ja.AudioSource.uri(spec.uri, tag: spec.uid);
 
+  ja.ConcatenatingAudioSource? get _activePlaylist =>
+      _usingOverlap ? _overlapPlaylist : _playlist;
+
+  set _activePlaylist(ja.ConcatenatingAudioSource? value) {
+    if (_usingOverlap) {
+      _overlapPlaylist = value;
+    } else {
+      _playlist = value;
+    }
+  }
+
   // ------------------------------------------------------------------ read
 
   @override
@@ -134,19 +183,19 @@ class JustAudioBackend implements AudioBackend, AudioEffects {
   Stream<BackendState> get stateStream => _stateController.stream;
 
   @override
-  Duration get position => _player.position;
+  Duration get position => _active.position;
 
   @override
   Stream<Duration> get positionStream => _positionController.stream;
 
   @override
-  Duration? get duration => _player.duration;
+  Duration? get duration => _active.duration;
 
   @override
   Stream<Duration?> get durationStream => _durationController.stream;
 
   @override
-  int? get currentIndex => _player.currentIndex;
+  int? get currentIndex => _active.currentIndex;
 
   @override
   Stream<int?> get currentIndexStream => _indexController.stream;
@@ -155,7 +204,10 @@ class JustAudioBackend implements AudioBackend, AudioEffects {
   Stream<BackendError> get errors => _errors.stream;
 
   @override
-  int? get androidAudioSessionId => _player.androidAudioSessionId;
+  int? get androidAudioSessionId => _active.androidAudioSessionId;
+
+  @override
+  bool get isCrossfading => _crossfading;
 
   // --------------------------------------------------------------- control
 
@@ -183,14 +235,15 @@ class JustAudioBackend implements AudioBackend, AudioEffects {
       await stop();
       return;
     }
+    if (_crossfading) await cancelCrossfade();
     // For the event stream, which speaks of whatever load is newest; this call's own failure keeps the value it was given.
     _loadAttempt = loadAttempt;
     final playlist = ja.ConcatenatingAudioSource(
       children: [for (final s in sources) _source(s)],
     );
-    _playlist = playlist;
+    _activePlaylist = playlist;
     try {
-      await _player.setAudioSource(
+      await _active.setAudioSource(
         playlist,
         initialIndex: index,
         initialPosition: position,
@@ -200,57 +253,197 @@ class JustAudioBackend implements AudioBackend, AudioEffects {
       // A newer load superseded this one; the engine owns what happens next.
     } on ja.PlayerException catch (error) {
       _errors.add(BackendError(error.message ?? 'Playback error',
-          index: _player.currentIndex, cause: error, loadAttempt: loadAttempt));
+          index: _active.currentIndex, cause: error, loadAttempt: loadAttempt));
     }
   }
 
   @override
   Future<void> removeFirst(int count) async {
-    final playlist = _playlist;
+    final playlist = _activePlaylist;
     if (playlist == null || count <= 0) return;
     await playlist.removeRange(0, count);
   }
 
   @override
   Future<void> append(AudioSourceSpec source) async {
-    await _playlist?.add(_source(source));
+    await _activePlaylist?.add(_source(source));
   }
 
   @override
   Future<void> removeAt(int index) async {
-    await _playlist?.removeAt(index);
+    await _activePlaylist?.removeAt(index);
   }
 
   @override
   Future<void> seek(Duration position, {int? index}) =>
-      _player.seek(position, index: index);
+      _active.seek(position, index: index);
 
   @override
   Future<void> play() async {
     // `play()` completes when playback *ends*; do not await it.
-    unawaited(_player.play().catchError((Object error) {
+    unawaited(_active.play().catchError((Object error) {
       Log.warn('audio', 'play() failed', error);
     }));
+    if (_crossfading) {
+      unawaited(_idle.play().catchError((Object error) {
+        Log.warn('audio', 'crossfade play() failed', error);
+      }));
+    }
   }
 
   @override
-  Future<void> pause() => _player.pause();
+  Future<void> pause() async {
+    await _active.pause();
+    if (_crossfading) await _idle.pause();
+  }
 
   @override
   Future<void> stop() async {
+    await cancelCrossfade();
     await _player.stop();
+    await _overlap?.stop();
     _playlist = null;
+    _overlapPlaylist = null;
+    _usingOverlap = false;
   }
 
   @override
-  Future<void> setVolume(double volume) => _player.setVolume(volume);
+  Future<void> setVolume(double volume) => _active.setVolume(volume);
 
   @override
-  Future<void> setSpeed(double speed) => _player.setSpeed(speed);
+  Future<void> setSpeed(double speed) async {
+    await _active.setSpeed(speed);
+    if (_crossfading) await _idle.setSpeed(speed);
+  }
 
   @override
   Future<void> setLoopOne(bool loop) =>
-      _player.setLoopMode(loop ? ja.LoopMode.one : ja.LoopMode.off);
+      _active.setLoopMode(loop ? ja.LoopMode.one : ja.LoopMode.off);
+
+  @override
+  Future<void> crossfadeTo(
+    AudioSourceSpec next, {
+    required Duration duration,
+    required double fromVolume,
+    required double toVolume,
+  }) async {
+    await cancelCrossfade();
+    final incoming = await _ensureIdle();
+    final playlist = ja.ConcatenatingAudioSource(children: [_source(next)]);
+    if (identical(incoming, _player)) {
+      _playlist = playlist;
+    } else {
+      _overlapPlaylist = playlist;
+    }
+    await incoming.setVolume(0);
+    await incoming.setSpeed(_active.speed);
+    try {
+      await incoming.setAudioSource(playlist, preload: true);
+    } on ja.PlayerInterruptedException {
+      return;
+    } on ja.PlayerException catch (error) {
+      _errors.add(BackendError(error.message ?? 'Playback error',
+          cause: error, loadAttempt: _loadAttempt));
+      return;
+    }
+    _crossfading = true;
+    _fadeDuration =
+        duration <= Duration.zero ? const Duration(milliseconds: 1) : duration;
+    _fadeFrom = fromVolume.clamp(0.0, 1.0);
+    _fadeTo = toVolume.clamp(0.0, 1.0);
+    _fadeStarted = DateTime.now();
+    unawaited(incoming.play().catchError((Object error) {
+      Log.warn('audio', 'crossfade incoming play() failed', error);
+    }));
+    _fadeTicker = Timer.periodic(const Duration(milliseconds: 50), (_) {
+      unawaited(_tickFade());
+    });
+    await _tickFade();
+  }
+
+  Future<ja.AudioPlayer> _ensureIdle() async {
+    if (_overlap == null) {
+      _overlap = _makePlayer(withEffects: false);
+      _listen(_overlap!);
+    }
+    return _idle;
+  }
+
+  Future<void> _tickFade() async {
+    if (!_crossfading) return;
+    final started = _fadeStarted;
+    if (started == null) return;
+    final elapsed = DateTime.now().difference(started);
+    final remaining = _fadeDuration - elapsed;
+    final f = fadeFraction(
+        remaining < Duration.zero ? Duration.zero : remaining, _fadeDuration);
+    try {
+      await _active.setVolume((_fadeFrom * f).clamp(0.0, 1.0));
+      await _idle.setVolume((_fadeTo * (1 - f)).clamp(0.0, 1.0));
+    } on Object catch (error) {
+      Log.debug('audio', 'crossfade volume: $error');
+    }
+    if (remaining <= Duration.zero) {
+      _fadeTicker?.cancel();
+      _fadeTicker = null;
+    }
+  }
+
+  @override
+  Future<void> cancelCrossfade() async {
+    _fadeTicker?.cancel();
+    _fadeTicker = null;
+    _fadeStarted = null;
+    if (!_crossfading && _overlap == null) return;
+    final was = _crossfading;
+    _crossfading = false;
+    if (_overlap != null) {
+      try {
+        await _idle.stop();
+      } on Object catch (error) {
+        Log.debug('audio', 'crossfade idle stop: $error');
+      }
+    }
+    if (was) {
+      try {
+        await _active.setVolume(_fadeFrom);
+      } on Object catch (error) {
+        Log.debug('audio', 'crossfade volume restore: $error');
+      }
+    }
+  }
+
+  @override
+  Future<void> finishCrossfade() async {
+    _fadeTicker?.cancel();
+    _fadeTicker = null;
+    _fadeStarted = null;
+    if (!_crossfading) return;
+    final outgoing = _active;
+    _crossfading = false;
+    try {
+      await _idle.setVolume(_fadeTo);
+    } on Object catch (error) {
+      Log.debug('audio', 'crossfade incoming volume: $error');
+    }
+    _usingOverlap = !_usingOverlap;
+    try {
+      await outgoing.stop();
+    } on Object catch (error) {
+      Log.debug('audio', 'crossfade outgoing stop: $error');
+    }
+    _state = BackendState(
+      playing: _active.playing,
+      processing: _map(_active.processingState),
+    );
+    _stateController.add(_state);
+    _indexController.add(_active.currentIndex);
+    _durationController.add(_active.duration);
+    _pump.update(
+      running: _active.playing &&
+          _active.processingState == ja.ProcessingState.ready,
+    );
+  }
 
   // -------------------------------------------------------------- effects
 
@@ -273,11 +466,13 @@ class JustAudioBackend implements AudioBackend, AudioEffects {
 
   @override
   Future<void> dispose() async {
+    _fadeTicker?.cancel();
     _pump.dispose();
     for (final s in _subs) {
       await s.cancel();
     }
     await _player.dispose();
+    await _overlap?.dispose();
     await _stateController.close();
     await _indexController.close();
     await _durationController.close();

@@ -598,7 +598,7 @@
    "title": "Metallica One Music Video with Lyrics HQ",
    "uploader": "David C",
    "artist": "David C",
-   "song": "Metallica One Music Video with Lyrics HQ",
+   "song": "Metallica One Music Video",
    "basis": "channel",
    "source": "recorded:n26/metallica-one-official-music-video.videos.json",
    "why": "U1 (design): the title names nobody, the uploader stays as the visible artist, flagged `channel`; removal trigger N-28"

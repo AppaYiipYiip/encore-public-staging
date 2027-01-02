@@ -122,6 +122,28 @@ abstract interface class AudioBackend {
   /// Seamless single-track loop (repeat one).
   Future<void> setLoopOne(bool loop);
 
+  /// Whether a crossfade is in progress (outgoing still sounding, incoming
+  /// rising). False on the gapless path.
+  bool get isCrossfading;
+
+  /// Starts [next] on a second player slot while this one fades out, for
+  /// [duration]. Returns as soon as the incoming song has started; the fade
+  /// itself runs on. [fromVolume] / [toVolume] are the ReplayGain levels of
+  /// the two songs. Gapless playback never calls this.
+  Future<void> crossfadeTo(
+    AudioSourceSpec next, {
+    required Duration duration,
+    required double fromVolume,
+    required double toVolume,
+  });
+
+  /// Drops the incoming song and restores the outgoing volume. Next, seek
+  /// and a lost connection during a fade use this.
+  Future<void> cancelCrossfade();
+
+  /// The outgoing song has ended: the incoming slot becomes the player.
+  Future<void> finishCrossfade();
+
   /// Linear boost above 0 dB in milli-bel units is applied by the effects
   /// layer; the backend only exposes the audio session id for it.
   int? get androidAudioSessionId;

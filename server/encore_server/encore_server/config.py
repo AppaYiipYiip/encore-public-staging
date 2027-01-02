@@ -86,8 +86,10 @@ class Settings:
     youtube_pace_s: float = DEFAULT_PACE_S
     fault: str = ""
     #: The catalogue (Deezer's public search, docs/11 ADR-R47): this server asks it for pictures and answers its phones' search, artist and album pages from
-    #: it. Off (`ENCORE_CATALOGUE=0`), no request is ever opened to it, the feature is not listed, and the pictures finders skip without remembering a miss.
+    #: it. It is not a choice of the Host's: always on for a server. Off only in the project's own test rigs (`ENCORE_TEST_NO_CATALOGUE=1`).
     catalogue: bool = True
+    #: This install's settings file still says `ENCORE_CATALOGUE=0` from when it was a choice. Ignored, except that Real albums does not start by itself (host_settings).
+    catalogue_was_off: bool = False
     #: Suggestions: song radio (`GET recs/radio`, recs.py). It asks the catalogue, so it needs that too. Off (`ENCORE_RECOMMENDATIONS=0`), the
     #: feature is not listed and the phones show no "Start radio".
     recommendations: bool = True
@@ -160,7 +162,8 @@ class Settings:
             else "",
             youtube_pace_s=pace_from(e.get("ENCORE_YOUTUBE_PACE_S", "")),
             fault=e.get("ENCORE_FAULT", "").strip(),
-            catalogue=e.get("ENCORE_CATALOGUE", "1").strip().lower() not in ("0", "false", "no"),
+            catalogue=e.get("ENCORE_TEST_NO_CATALOGUE", "").strip() != "1",
+            catalogue_was_off=e.get("ENCORE_CATALOGUE", "1").strip().lower() in ("0", "false", "no"),
             recommendations=e.get("ENCORE_RECOMMENDATIONS", "1").strip().lower() not in ("0", "false", "no"),
             lyrics=e.get("ENCORE_LYRICS", "1").strip().lower() not in ("0", "false", "no"),
             slskd_downloads=Path(e["ENCORE_SLSKD_DOWNLOADS"].strip()) if e.get("ENCORE_SLSKD_DOWNLOADS", "").strip() else None,
