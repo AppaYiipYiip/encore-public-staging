@@ -28,6 +28,7 @@ import '../instant/release_save.dart' show releaseSavesProvider;
 import 'data_saver_line.dart' show DataSaverWords;
 import 'diagnostics_screen.dart';
 import 'failed_edits.dart';
+import 'last_sync.dart';
 import 'settings_controller.dart';
 import 'settings_page.dart';
 import 'shrink_notice.dart';
@@ -167,7 +168,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               endpointLabel: session?.endpoints.current.label,
               reachable: ref.watch(serverReachabilityProvider) ==
                   ServerReachability.ok,
-              lastSync: sync.lastSuccessAt,
+              lastSync:
+                  ref.watch(lastSyncAtProvider).value ?? sync.lastSuccessAt,
               syncing: sync.isSyncing,
             ),
           for (final g in groups)
@@ -416,6 +418,8 @@ class SyncSettingsScreen extends ConsumerWidget {
     final status = ref.watch(syncStatusProvider).value ?? const SyncStatus();
     final session = ref.watch(sessionProvider).value;
     final tracks = ref.watch(_trackCountForSettings).value ?? 0;
+    final lastSync =
+        ref.watch(lastSyncAtProvider).value ?? status.lastSuccessAt;
     return _Page(
       title: 'Library & sync',
       description:
@@ -433,11 +437,11 @@ class SyncSettingsScreen extends ConsumerWidget {
           subtitle: Text(
             status.isSyncing
                 ? 'Syncing…'
-                : status.lastSuccessAt == null
+                : lastSync == null
                     ? 'Not yet'
                     // A date people read, in the phone's own language and
                     // order, not the timestamp of a log line (AUDIT B-52).
-                    : _moment(context, status.lastSuccessAt!),
+                    : _moment(context, lastSync),
           ),
         ),
         if (status.lastFailure != null)
@@ -493,7 +497,29 @@ class SyncSettingsScreen extends ConsumerWidget {
           subtitle: const Text(
               'Re-read everything from the server. Use if something looks off.'),
           enabled: session != null && !status.isSyncing,
-          onTap: () => session?.scheduler.requestSync(force: true),
+          // Asks first (REQ-SET-04).
+          onTap: () async {
+            final yes = await showDialog<bool>(
+              context: context,
+              builder: (dialog) => AlertDialog(
+                title: const Text('Rebuild library?'),
+                content: const Text(
+                    'Everything is read from your server again. Your downloads '
+                    'stay, and you can keep listening.'),
+                actions: [
+                  TextButton(
+                    onPressed: () => Navigator.of(dialog).pop(false),
+                    child: const Text('Cancel'),
+                  ),
+                  TextButton(
+                    onPressed: () => Navigator.of(dialog).pop(true),
+                    child: const Text('Rebuild'),
+                  ),
+                ],
+              ),
+            );
+            if (yes ?? false) session?.scheduler.requestSync(force: true);
+          },
         ),
       ],
     );
