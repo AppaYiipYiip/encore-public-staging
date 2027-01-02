@@ -9,7 +9,7 @@ import 'keep_providers.dart';
 
 /// The songs the server cannot get, listed in Downloaded by why (REQ-DLD-03, 04). Showing the list asks the server for nothing: it is made of
 /// what the downloads' own conversation already answered (the playlists, Liked Songs and releases) and of the phone's rows (a song downloaded on
-/// its own). There is no Retry here: asking again changes nothing for any of them.
+/// its own). There is no Retry here: the server's Retry leaves these songs alone.
 
 enum CannotReason { ageCheck, removed, notFound, other }
 
@@ -20,12 +20,9 @@ CannotReason _reasonOf(String code) => switch (code) {
       _ => CannotReason.other,
     };
 
-/// The heading and the sentence of each group: why, and what the person can do. [host]: the person runs the server.
-({String title, String sentence}) cannotWords(CannotReason reason,
-    {required bool host}) {
-  final add = host
-      ? 'You can add the file to your server\'s music folder.'
-      : 'Ask the Host to add the file.';
+/// The heading and the sentence of each group: why, and what the person can do. One wording for a member and for the Host.
+({String title, String sentence}) cannotWords(CannotReason reason) {
+  const add = 'The Host can add the file to the server\'s music folder.';
   return switch (reason) {
     CannotReason.ageCheck => (
         title: 'Needs an age check',
@@ -35,7 +32,7 @@ CannotReason _reasonOf(String code) => switch (code) {
     CannotReason.removed => (
         title: 'Removed from YouTube',
         sentence:
-            'The upload is gone, and no other copy was found. There is nothing to do.',
+            'The upload is gone, and no other copy was found. There is nothing to do for now.',
       ),
     CannotReason.notFound => (
         title: 'Not found',
@@ -71,7 +68,7 @@ class CannotSong {
   final List<String> places;
 }
 
-typedef CannotList = ({List<CannotSong> songs, bool host, bool more});
+typedef CannotList = ({List<CannotSong> songs, bool more});
 
 final _looseCannotProvider =
     StreamProvider.autoDispose<List<FailedSong>>((ref) {
@@ -97,14 +94,12 @@ final cannotDownloadProvider = Provider.autoDispose<CannotList>((ref) {
 
   final songs = <String, CannotSong>{};
   final releaseTitles = <String, List<String>>{};
-  var host = false;
   // A download that names only part of what failed: the list says it is not the whole of it.
   var more = false;
   for (final group in groups.values) {
     if (!wanted.contains(group.key)) continue;
     if (group.failed > group.failures.length) more = true;
     for (final f in group.failures) {
-      if (f.detail != null) host = true;
       // A server from before `cannot` says only that asking again will not help.
       final code = f.cannot ?? (f.retry ? null : 'other');
       if (code == null) continue;
@@ -148,7 +143,6 @@ final cannotDownloadProvider = Provider.autoDispose<CannotList>((ref) {
           places: [...?places[s.ref], ...?releaseTitles[s.ref]],
         )
     ],
-    host: host,
     more: more,
   );
 });
@@ -177,10 +171,9 @@ class CannotDownloadSection extends ConsumerWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(cannotWords(reason, host: list.host).title,
+                  Text(cannotWords(reason).title,
                       style: Theme.of(context).textTheme.titleSmall),
-                  Text(cannotWords(reason, host: list.host).sentence,
-                      style: small),
+                  Text(cannotWords(reason).sentence, style: small),
                 ],
               ),
             ),

@@ -92,11 +92,15 @@ void main() {
         ));
 
     final element = tester.element(find.byType(Scaffold).first);
-    GoRouter.of(element).go('/library/downloaded');
+    GoRouter.of(element).go('/library');
+    await settle(tester);
+    // Library > Downloaded, the view people use.
+    await tester.ensureVisible(find.text('Downloaded'));
+    await tester.pump();
+    await tester.tap(find.text('Downloaded'));
     await settle(tester);
 
     expect(find.text('Cannot be downloaded • 3'), findsOneWidget);
-    expect(find.text('Nothing downloaded yet'), findsNothing);
     await tester.tap(find.text('Cannot be downloaded • 3'));
     await settle(tester);
 
@@ -106,6 +110,12 @@ void main() {
     expect(find.text('Paper Boats'), findsOneWidget);
     expect(find.textContaining('in Liked Songs, Prog Snob'), findsOneWidget);
     expect(find.text('Slow Kettle'), findsNothing);
+
+    // The page a download's notification opens has the same list, though nothing is downloaded.
+    GoRouter.of(element).go('/library/downloaded');
+    await settle(tester);
+    expect(find.text('Cannot be downloaded • 3'), findsOneWidget);
+    expect(find.text('Nothing downloaded yet'), findsNothing);
     await closeApp(tester, app.db);
   });
 }
