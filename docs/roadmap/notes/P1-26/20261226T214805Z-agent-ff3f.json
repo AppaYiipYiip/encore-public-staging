@@ -1,0 +1,9 @@
+{
+ "id": "20261226T214805Z-agent-ff3f",
+ "item": "P1-26",
+ "role": "agent",
+ "by": "Grok (4.7)",
+ "at": "2026-12-26T21:48:05Z",
+ "type": "note",
+ "body": "Phone covers: on an Encore server the phone now asks /encore/picture for a picture that lives outside, so a big YouTube thumbnail can be the sharp one (the browser already did this in #357). Cached per size. Not walked."
+}

@@ -11,6 +11,7 @@ import '../../core/logger.dart';
 import '../../domain/download_card.dart';
 import 'download_card_jobs.dart';
 import 'download_card_presenter.dart';
+import 'download_keep_alive_wiring.dart';
 import 'download_providers.dart';
 
 /// Where the card of the downloads goes: the phone's notifications. Tests replace it with a recorder.
@@ -120,6 +121,7 @@ final downloadCardProvider = Provider<void>((ref) {
     unawaited(presenter.update(
       jobs: ref.read(downloadCardJobsProvider),
       foreground: ref.read(appInFrontProvider),
+      keepAlive: ref.read(downloadKeepAliveHeldProvider),
       // Only a list that is not being read again is the account's own (after a switch it holds the other one's for a moment).
       pinned: account != null && entries.hasValue && !entries.isLoading
           ? {for (final t in ref.read(cardTargetsProvider)) t.key}
@@ -143,6 +145,7 @@ final downloadCardProvider = Provider<void>((ref) {
   ref.listen(activeServerIdProvider, (_, __) => look());
   ref.listen(downloadCardJobsProvider, (_, __) => look());
   ref.listen(appInFrontProvider, (_, __) => look());
+  ref.listen(downloadKeepAliveHeldProvider, (_, __) => look());
   ref.listen(cardTargetsProvider, (_, __) => look());
   ref.listen(downloadGroupEntriesProvider, (_, __) => look());
   look();

@@ -40,6 +40,7 @@ Future<void> bootstrap() async {
     perf.end('app.bootstrap->firstFrame');
   });
 
+  scrubConsole();
   FlutterError.onError = (details) {
     Log.error('flutter', details.exceptionAsString(), null, details.stack);
     FlutterError.presentError(details);

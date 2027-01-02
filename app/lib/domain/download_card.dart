@@ -5,9 +5,9 @@ import 'download_card_words.dart';
 /// The one notification of a download (docs/design S-95, P2-29): what a job is, what the card says while it runs, what the card of the app closed
 /// says, and what is said when a job is over. Pure Dart: the numbers go in, words and a bar come out; `DownloadCardPresenter` decides when to post.
 ///
-/// **Outside the app a card must stay true when it freezes.** The process can be killed any moment and nothing then refreshes the card, so the card
-/// of the app closed ([datedCard]) says what WAS so and WHEN; a live reason ("resting until", "waiting for Wi-Fi") exists only in the live card, which
-/// is shown only while the app is open.
+/// **Outside the app a card must stay true.** While a download keep-alive holds the process (N-40) the live progress card stays, because the
+/// copy is still going. When nothing holds the process, the card of the app closed ([datedCard]) says what WAS so and WHEN, so a freeze leaves
+/// it true; a live reason ("resting until", "waiting for Wi-Fi") then exists only while the app is open.
 
 /// Where a job stands. Only a [running] job is on the running card; a change from running to another phase makes one result card.
 enum CardPhase {
@@ -158,6 +158,7 @@ class CardPost {
     required this.kind,
     required this.spec,
     this.timeoutAfter,
+    this.ongoing = false,
   });
 
   final int id;
@@ -167,6 +168,9 @@ class CardPost {
   /// A live card is posted with a time to live: when the app is killed nothing refreshes it, and it goes away by itself instead of showing numbers
   /// that stopped being true. The dated card has none (it says when its numbers were true); a result card has none (the person swipes it away).
   final Duration? timeoutAfter;
+
+  /// The keep-alive holds the process (N-40): the running card is the foreground service's notification, so it stays until the download ends.
+  final bool ongoing;
 }
 
 /// The notification manager, as the card needs it. Implemented by `LocalNotifications`; tests replace it with a recorder.

@@ -59,6 +59,7 @@ def answer(
             item = ai_artists.answer(conn, whose, ident, verdict, name)
         except OverflowError:
             raise ApiError("validation", "That list is full. Take something off it first.") from None
+        ai_artists.touch_songs(conn, [ident])
     return _ok({"item": item})
 
 
@@ -69,4 +70,5 @@ def forget(artist_id: str, request: Request, scope: str = "me", p: Principal = D
     whose = _whose(p, scope)
     with services(request).db.tx() as conn:
         ai_artists.forget(conn, whose, ident)
+        ai_artists.touch_songs(conn, [ident])
     return _ok()

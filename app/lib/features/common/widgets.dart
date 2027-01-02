@@ -9,6 +9,7 @@ import '../../data/encore/encore_models.dart' show EncoreUnavailable;
 import '../../data/repos/downloads_repository.dart' show SongDownload;
 import '../../design/tokens.dart';
 import '../../domain/album_names.dart';
+import '../ai/ai_label.dart';
 import 'cover_art.dart';
 import 'format.dart';
 import 'playability.dart' show markWords, kNotDownloadedWords;
@@ -31,7 +32,11 @@ class SectionHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     return Padding(
       padding: const EdgeInsets.fromLTRB(
-          Space.gutter, Space.xl, Space.gutter, Space.md),
+        Space.gutter,
+        Space.xl,
+        Space.gutter,
+        Space.md,
+      ),
       child: Row(
         children: [
           Expanded(
@@ -43,9 +48,12 @@ class SectionHeader extends StatelessWidget {
           if (onSeeAll != null)
             TextButton(
               onPressed: onSeeAll,
-              child: Text(seeAllLabel,
-                  style: context.text.labelLarge
-                      ?.copyWith(color: context.colors.onBgMuted)),
+              child: Text(
+                seeAllLabel,
+                style: context.text.labelLarge?.copyWith(
+                  color: context.colors.onBgMuted,
+                ),
+              ),
             ),
         ],
       ),
@@ -226,6 +234,8 @@ class TrackTile extends StatelessWidget {
     this.showAlbum = false,
     this.onTap,
     this.onMore,
+    this.onLongPress,
+    this.selected = false,
   });
 
   final TrackRow track;
@@ -252,6 +262,8 @@ class TrackTile extends StatelessWidget {
   final bool showAlbum;
   final VoidCallback? onTap;
   final VoidCallback? onMore;
+  final VoidCallback? onLongPress;
+  final bool selected;
 
   @override
   Widget build(BuildContext context) {
@@ -269,10 +281,10 @@ class TrackTile extends StatelessWidget {
         ? kNotDownloadedWords
         : marked
             ? markWords(mark!)
-            : [
+            : aiFirst(aiOfTrack(track), [
                 if (track.artist != null) track.artist!,
                 if (showAlbum && album != null) album,
-              ].join(' • ');
+              ]).join(' • ');
     final state = downloaded ? null : download;
     final failed = state == SongDownload.failed;
     final line = [
@@ -287,7 +299,12 @@ class TrackTile extends StatelessWidget {
     );
     final row = Row(
       children: [
-        if (showArt)
+        if (selected)
+          SizedBox.square(
+            dimension: 48,
+            child: Icon(Icons.check_circle_rounded, color: c.accent),
+          )
+        else if (showArt)
           SizedBox.square(
             dimension: 48,
             child: marked ? Opacity(opacity: .6, child: cover) : cover,
@@ -328,8 +345,11 @@ class TrackTile extends StatelessWidget {
                 Row(
                   children: [
                     if (downloaded) ...[
-                      Icon(Icons.arrow_circle_down_rounded,
-                          size: 14, color: c.accent),
+                      Icon(
+                        Icons.arrow_circle_down_rounded,
+                        size: 14,
+                        color: c.accent,
+                      ),
                       const SizedBox(width: 4),
                     ],
                     if (state != null) ...[
@@ -367,7 +387,9 @@ class TrackTile extends StatelessWidget {
     return Semantics(
       button: true,
       label: '${track.title}, ${track.artist ?? ''}'
+          '${selected ? ', selected' : ''}'
           '${available ? '' : ', not downloaded'}'
+          '${aiOfTrack(track) == null ? '' : ', $kReportedAsAi'}'
           '${marked ? ', ${markWords(mark!)}' : ''}'
           '${state == null ? '' : ', ${songDownloadWords(state)}'}',
       // The row's own semantics replace its children's, so the retry button is offered as an action of the row.
@@ -379,13 +401,14 @@ class TrackTile extends StatelessWidget {
           : null,
       excludeSemantics: true,
       onTap: onTap,
-      onLongPress: onMore,
+      onLongPress: onLongPress ?? onMore,
       child: Opacity(
         opacity: available ? 1 : 0.45,
         child: InkWell(
           onTap: onTap,
-          // A long press opens the same menu as the three dots (D-26).
-          onLongPress: onMore,
+          // Lists may use a long press to enter multi-select; other rows keep
+          // the familiar long-press menu.
+          onLongPress: onLongPress ?? onMore,
           child: ConstrainedBox(
             constraints: const BoxConstraints(minHeight: 56),
             child: Padding(
@@ -631,8 +654,11 @@ class EmptyState extends StatelessWidget {
         ? null
         : Padding(
             padding: const EdgeInsets.only(top: Space.sm),
-            child: Text(message!,
-                style: context.text.bodyMedium, textAlign: TextAlign.center),
+            child: Text(
+              message!,
+              style: context.text.bodyMedium,
+              textAlign: TextAlign.center,
+            ),
           );
     return Center(
       child: Padding(
@@ -644,8 +670,11 @@ class EmptyState extends StatelessWidget {
               Icon(symbol, size: 48, color: context.colors.onBgFaint),
               const SizedBox(height: Space.lg),
             ],
-            Text(title,
-                style: context.text.titleLarge, textAlign: TextAlign.center),
+            Text(
+              title,
+              style: context.text.titleLarge,
+              textAlign: TextAlign.center,
+            ),
             if (actionFirst && action != null) action,
             if (explanation != null) explanation,
             if (!actionFirst && action != null) action,
@@ -759,8 +788,11 @@ class SwipeActions extends StatelessWidget {
         DismissDirection.endToStart: 0.25,
       },
       background: background(Alignment.centerLeft, rightIcon, rightLabel),
-      secondaryBackground:
-          background(Alignment.centerRight, leftIcon, leftLabel),
+      secondaryBackground: background(
+        Alignment.centerRight,
+        leftIcon,
+        leftLabel,
+      ),
       confirmDismiss: (direction) async {
         unawaited(HapticFeedback.mediumImpact());
         if (direction == DismissDirection.startToEnd) {

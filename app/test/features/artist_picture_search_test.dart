@@ -29,6 +29,10 @@ void main() {
 
   const photo = 'https://catalogue.test/nora.jpg';
   const own = 'http://home.test/encore/cover/ar-ar3_0';
+  // The phone asks its own server for an outside picture (ADR-R38), never the picture's host.
+  String throughServer(String url) =>
+      Uri.parse('http://home.test/encore/picture')
+          .replace(queryParameters: {'u': url}).toString();
 
   CatalogueArtist nora({int albums = 3}) => CatalogueArtist(
       id: 'c1',
@@ -77,13 +81,16 @@ void main() {
     testWidgets('$route shows the catalogue\'s photo of an owned artist',
         (tester) async {
       final db = await open(tester, route, artist: nora());
-      expect(asked(tester), [photo]);
+      expect(asked(tester), [throughServer(photo)]);
 
       // It cannot be loaded: the library's own picture still shows.
       final element = tester.element(pictures());
       final image = element.widget as CachedNetworkImage;
-      final otherwise =
-          image.errorWidget!(element, photo, Exception('offline'));
+      // Nothing of the other size is cached either: what stands behind it is the library's picture.
+      final dynamic otherSize =
+          image.errorWidget!(element, image.imageUrl, Exception('offline'));
+      // ignore: avoid_dynamic_calls
+      final otherwise = otherSize.fallback() as Widget;
       expect(otherwise, isA<CachedNetworkImage>());
       expect((otherwise as CachedNetworkImage).imageUrl, own);
       await close(tester, db);
@@ -111,7 +118,10 @@ class _Ready extends CoverArtResolver {
   @override
   ({Uri url, String cacheKey, bool ready}) resolve(String coverArtId, int px) =>
       (
-        url: Uri.parse('http://home.test/encore/cover/$coverArtId'),
+        url: coverArtId.startsWith('https://')
+            ? Uri.parse('http://home.test/encore/picture')
+                .replace(queryParameters: {'u': coverArtId})
+            : Uri.parse('http://home.test/encore/cover/$coverArtId'),
         cacheKey: super.resolve(coverArtId, px).cacheKey,
         ready: true,
       );

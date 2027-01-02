@@ -11,6 +11,12 @@
   "at": "2026-12-26T20:42:26Z",
   "by": "Claude"
  },
+ "P2-21": {
+  "state": "built",
+  "evidence": "select many songs and act on them (playlist, queue, download, remove); playlist editing tests pass; playlist description and picture not built; not walked",
+  "at": "2026-12-26T20:33:26Z",
+  "by": "Claude"
+ },
  "P0-01": {
   "state": "walked",
   "evidence": "README State: P0 done; gitleaks runs in CI"
@@ -492,8 +498,8 @@
  },
  "N-60": {
   "state": "built",
-  "evidence": "Server #344; phone #353: label, switch and the song number; app tests pass; not walked on a phone",
-  "at": "2026-12-26T18:11:28Z",
+  "evidence": "Server #344; phone #353: label, switch, song number; labels in library lists, queue and Jam with this change; targeted app and server tests; not walked on a phone",
+  "at": "2027-01-02T16:47:43Z",
   "by": "Claude"
  },
  "P4-05": {
@@ -536,6 +542,12 @@
   "state": "built",
   "evidence": "Server tells every connected app when new files arrive (files.changed); the open app pulls the files feed and refreshes albums without the hourly gap. A music server whose last scan is older than five minutes is asked for a quick scan. Tests: tests/test_new_files.py, app/test/data/sync/new_files_sync_test.dart. Not walked on a phone.",
   "at": "2026-12-26T21:40:01Z",
+  "by": "Claude"
+ },
+ "N-40": {
+  "state": "built",
+  "evidence": "Built, not walked. A dataSync foreground service holds the process while a playlist download is running, with the one download card (id 7410). A swipe with nothing playing does not stop the media service, so the Flutter engine and the download manager stay. Unit and widget tests: download_keep_alive_test.dart, download_keep_alive_wiring_test.dart, download_engine_hold_test.dart, download_card_presenter_test.dart (keep-alive keeps the live card), download_card_notifications_test.dart (ongoing while held). No phone: swipe, leave, close, Wi-Fi-only resume and the 6 h Android 15 cap still need a real device.",
+  "at": "2026-12-26T21:21:39Z",
   "by": "Claude"
  }
 }

@@ -118,7 +118,8 @@ void main() {
           }
           final song = find.byType(TrackTile).first;
           await tester.ensureVisible(song);
-          await tester.longPress(song);
+          await tester.tap(find.descendant(
+              of: song, matching: find.byTooltip('More options')));
           await settle(tester);
           await expectReachable(tester, profile, 'the song menu, $state');
           await closeApp(tester, app.db);

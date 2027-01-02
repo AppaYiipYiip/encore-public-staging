@@ -33,9 +33,9 @@ Today the **app itself** calls two public catalogues directly, so each sees the 
 * **Deezer** (`api.deezer.com`): the words typed in search, to show artist and album results and pictures.
 * **LRCLIB** (`lrclib.net`): the song title, artist, album and length, to fetch lyrics. Only on a plain music server, which has no Encore server to ask; on an Encore server the server asks LRCLIB (the row above) and the phone never does (REQ-PLR-15).
 
-* **Pictures.** The pictures in those results (and in the server's own answers, which carry the address of a picture, not the picture) are loaded by the phone from **Deezer's picture host** (`cdn-images.dzcdn.net`), so it sees the phone's address. The thumbnail of a song that came from a YouTube playlist is loaded from **YouTube's picture host** (`i.ytimg.com`).
+* **Pictures.** On an Encore server the phone asks **your server** for a picture that lives outside (`/encore/picture`); the server fetches it from **Deezer's picture host** (`cdn-images.dzcdn.net`) or **YouTube's picture host** (`i.ytimg.com`) from the Host's internet address. A plain music server has no such door: there the phone still loads those addresses itself, so those hosts see the phone's address.
 
-Moving the calls to the server (so the phone only ever talks to your own server) is planned and tracked in the roadmap: the server side of the Deezer part is built (the row above), the app does not use it yet, and the pictures stay with the picture hosts until a later item serves them through your server. The lyrics call is already served by the Encore server; only a plain music server keeps the phone's own LRCLIB client, because there is no Encore server there to ask.
+Moving the remaining calls to the server (so the phone only ever talks to your own server) is planned and tracked in the roadmap: the server side of the Deezer part is built (the row above), the app does not use it yet. The lyrics call is already served by the Encore server; only a plain music server keeps the phone's own LRCLIB client, because there is no Encore server there to ask.
 
 ## Programs that run beside Encore
 

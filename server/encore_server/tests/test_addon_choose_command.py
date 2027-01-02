@@ -44,7 +44,9 @@ dc() {
 """
 
 
-def choose(tmp_path: Path, *args: str, answers: str | None = "", real_soulseek: bool = False, **env: str) -> tuple[int, str, str]:
+def choose(
+    tmp_path: Path, *args: str, answers: str | None = "", real_soulseek: bool = False, typed: str | None = None, **env: str
+) -> tuple[int, str, str]:
     text = COMMAND.read_text(encoding="utf-8")
     functions = text[text.index("# `encore addon choose`:") : text.index("# The setup page's link while")]
     if real_soulseek:  # `encore soulseek setup` itself in place of the stand-in above
@@ -65,7 +67,7 @@ def choose(tmp_path: Path, *args: str, answers: str | None = "", real_soulseek: 
         cwd=COMMAND.parents[1],
         capture_output=True,
         text=True,
-        stdin=subprocess.DEVNULL,
+        **({"stdin": subprocess.DEVNULL} if typed is None else {"input": typed}),
         start_new_session=True,  # no /dev/tty: "nobody can be asked" must be true in the test
         timeout=60,
     )
@@ -174,6 +176,47 @@ def test_the_real_command_connects_ones_own_only_with_a_key_it_takes(server: Pat
         code, out = pick(address, KEY)
         assert code == 0 and chosen(server)["lossless"] == "yours", out
         assert KEY not in out
+
+
+def test_ones_own_can_be_chosen_with_nobody_to_ask_and_the_key_never_shown(server: Path) -> None:
+    """The key comes from a file or standard input (REQ-INS-02's command door), never as an argument."""
+    from encore_server.db import Database
+
+    store = HostSettings(Database(server / "data" / "encore.db"))
+    key_file = server / "slskd.key"
+    key_file.write_bytes(KEY.encode() + b"\r\n")
+    (server / "empty.key").write_text("", encoding="utf-8")
+
+    def pick(*args: str, typed: str = "") -> tuple[int, str]:
+        code, out, _ = choose(server, *args, answers=None, typed=typed, real_soulseek=True, FAKE_CARDS=SOULSEEK)
+        assert KEY not in out, out
+        return code, out
+
+    with served(FakeSlskd()) as address:
+        own = ("--slskd-address", address, "--slskd-key-file")
+        # refused before anything is changed
+        for bad in (
+            ("--slskd-address", address),
+            (*own, str(server / "missing.key")),
+            (*own, str(server / "empty.key")),
+            (*own, str(key_file)),  # the warning was never accepted
+            (*own, str(key_file), "--share", "nothing", "--accept-responsibility"),
+            (*own, str(key_file), "--without", "soulseek", "--accept-responsibility"),
+        ):
+            code, out = pick("--without", "lyrics", *bad)
+            assert code != 0 and chosen(server) == {} and store.get("lossless.address") is None, (bad, out)
+        code, out = pick(*own, "-", "--accept-responsibility", typed="a-wrong-made-up-key\n")
+        assert code != 0 and store.get("lossless.address") is None, out
+        code, out = pick(*own, "-", "--accept-responsibility", typed=KEY + "\n")
+        assert code == 0 and chosen(server)["lossless"] == "yours", out
+        store.put("lossless.address", "http://elsewhere.invalid", "test")
+        code, out = pick(*own, str(key_file))  # again, now accepted: no flag needed
+        assert code == 0 and store.get("lossless.address") == address, out
+
+
+def test_enter_at_how_soulseek_runs_picks_neither(server: Path) -> None:
+    code, out, log = choose(server, answers="y\n\n", FAKE_CARDS=SOULSEEK)
+    assert code == 0 and "soulseek" not in log, (out, log)
 
 
 def test_soulseek_without_a_person_needs_the_accept_flag(server: Path) -> None:

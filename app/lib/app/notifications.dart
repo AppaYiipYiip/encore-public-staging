@@ -110,9 +110,10 @@ class LocalNotifications implements AlertSink, DownloadCardSink {
   @override
   Future<bool> canPost() => areAllowed();
 
-  /// Posts the card of the downloads, or replaces it in place when the id is the one already on screen. Silent, low importance, never ongoing (a
-  /// frozen card the person could not swipe away would be worse than none); a live card carries a time to live, the card of a job that is over is
-  /// swiped away by the person.
+  /// Posts the card of the downloads, or replaces it in place when the id is the one already on screen. Silent, low importance. Ongoing only
+  /// while the keep-alive holds the process (N-40): that card is the foreground service's notification. Otherwise never ongoing (a frozen card
+  /// the person could not swipe away would be worse than none); a live card carries a time to live, the card of a job that is over is swiped
+  /// away by the person.
   @override
   Future<void> post(CardPost card) async {
     await init();
@@ -141,7 +142,7 @@ class LocalNotifications implements AlertSink, DownloadCardSink {
             enableVibration: false,
             silent: true,
             onlyAlertOnce: true,
-            ongoing: false,
+            ongoing: card.ongoing,
             autoCancel: !running,
             showWhen: false,
             showProgress: running && !spec.dated,

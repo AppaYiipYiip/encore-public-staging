@@ -1442,13 +1442,13 @@ soulseek_setup() { # $1 = 1 when the accept flag was given; the rest is what fol
     if [ -z "$share" ]; then
         if [ -t 0 ]; then
             say "  What do you want to share with other people on Soulseek?"
-            say "    1) Nothing (allowed; some people will refuse to send to you)"
+            say "    1) Nothing (allowed; some people will refuse to send to you)  [Enter]"
             say "    2) Only the songs Encore gets from Soulseek (starts empty)"
             say "    3) One folder of your music folder"
             say "    4) Your whole music folder (you give copies of all your music to strangers)"
-            read -r -p "  Type 1, 2, 3 or 4: " answer </dev/tty || answer=""
+            read -r -p "  Type 1, 2, 3 or 4: " answer </dev/tty || die "Nothing was changed."
             case "$answer" in
-                1) share=nothing ;;
+                1 | "") share=nothing ;;
                 2) share=downloads ;;
                 3) share=folder; read -r -p "  Which folder (its name inside your music folder): " folder </dev/tty || folder="" ;;
                 4) share=library ;;
@@ -1631,6 +1631,13 @@ choose_soulseek() {
     local -a way_flags=()
     [ "$CHOOSE_ACCEPT" != 1 ] || extra+=(--accept-responsibility)
     [ -z "$CHOOSE_SHARE" ] || extra+=(--share "$CHOOSE_SHARE")
+    if [ -n "$CHOOSE_SLSKD" ]; then
+        # the key goes on standard input, from a builtin: it is in no process's arguments
+        [ "$CHOOSE_ACCEPT" != 1 ] || way_flags+=(--accept-responsibility)
+        printf '%s\n' "$CHOOSE_KEY" | (cmd_soulseek connect "$CHOOSE_SLSKD" --use ${way_flags[@]+"${way_flags[@]}"}) || die "Your slskd was not connected, and nothing was changed."
+        note "For a song to arrive, Encore must also read slskd's download folder:  sudo encore soulseek downloads /path/to/slskd/downloads"
+        return 0
+    fi
     if [ -n "$CHOOSE_TTY" ]; then
         say "  How should Soulseek run?"
         say "    1) Encore runs it"
@@ -1645,6 +1652,8 @@ choose_soulseek() {
             note "For a song to arrive, Encore must also read slskd's download folder:  sudo encore soulseek downloads /path/to/slskd/downloads"
             return 0
         fi
+        # neither is picked for the person, as on the page
+        [ "$way" = 1 ] || { note "Songs from Soulseek was left off."; return 0; }
         (cmd_soulseek setup ${extra[@]+"${extra[@]}"} <&7) || note "Songs from Soulseek was left off."
     elif [ "$CHOOSE_ACCEPT" = 1 ]; then
         (cmd_soulseek setup "${extra[@]}" </dev/null) || note "Songs from Soulseek was left off."
@@ -1656,7 +1665,8 @@ choose_soulseek() {
 addon_choose() {
     local with="" without="" ask=1 nobody=0 cards id kind state needs version risk name line unread want answer
     local -a args=()
-    CHOOSE_SHARE="" CHOOSE_ACCEPT=0
+    local key_file=""
+    CHOOSE_SHARE="" CHOOSE_ACCEPT=0 CHOOSE_SLSKD="" CHOOSE_KEY=""
     while [ $# -gt 0 ]; do
         case "$1" in
             --with) with+=" ${2:?--with needs a name}"; shift ;;
@@ -1664,7 +1674,9 @@ addon_choose() {
             --accept-responsibility) CHOOSE_ACCEPT=1 ;;
             --no-questions) nobody=1 ;;
             --share) CHOOSE_SHARE="${2:?--share needs a value}"; shift ;;
-            *) die "Use:  encore addon choose [--with NAMES] [--without NAMES] [--accept-responsibility] [--share WHAT]" ;;
+            --slskd-address) CHOOSE_SLSKD="${2:?--slskd-address needs an address}"; shift ;;
+            --slskd-key-file) key_file="${2:?--slskd-key-file needs a file, or - for standard input}"; shift ;;
+            *) die "Use:  encore addon choose [--with NAMES] [--without NAMES] [--accept-responsibility] [--share WHAT] [--slskd-address ADDRESS --slskd-key-file FILE|-]" ;;
         esac
         shift
     done
@@ -1672,6 +1684,22 @@ addon_choose() {
     [ -z "$with$without" ] || ask=0
     # "catalogue" (pictures and search) is always on now: an old script that still names it is not refused
     with=" $with "; with="${with// catalogue / }"; without=" $without "; without="${without// catalogue / }"
+    # the slskd the person already runs, chosen by flags: everything is checked before anything is changed
+    if [ -n "$CHOOSE_SLSKD$key_file" ]; then
+        if [ -z "$CHOOSE_SLSKD" ] || [ -z "$key_file" ]; then die "--slskd-address and --slskd-key-file go together."; fi
+        [ -z "$CHOOSE_SHARE" ] || die "--share is for the Soulseek program Encore runs. What your own slskd shares is set in slskd."
+        case "$without" in *" soulseek "* | *" lossless "*) die "--without soulseek and --slskd-address cannot both be meant." ;; esac
+        if [ "$key_file" = - ]; then
+            [ ! -t 0 ] || die "--slskd-key-file - reads the key from standard input: send it there."
+            IFS= read -r CHOOSE_KEY || true
+        else
+            if [ ! -r "$key_file" ] || [ -d "$key_file" ]; then die "The key file $key_file cannot be read."; fi
+            IFS= read -r CHOOSE_KEY <"$key_file" || true
+        fi
+        CHOOSE_KEY="${CHOOSE_KEY%$'\r'}"
+        [ -n "${CHOOSE_KEY//[[:space:]]/}" ] || die "No key was given."
+        ask=0
+    fi
     CHOOSE_TTY="${ENCORE_TTY:-}"
     if [ "$nobody" = 1 ]; then
         CHOOSE_TTY=""
@@ -1691,6 +1719,9 @@ addon_choose() {
     for want in $with $without; do
         case "$known" in *" $want "*) ;; *) die "This server offers nothing called '$want' to choose. The names are:${known}" ;; esac
     done
+    if [ -n "$CHOOSE_SLSKD" ]; then
+        case "$known" in *" soulseek "*) ;; *) die "This server does not offer Soulseek." ;; esac
+    fi
 
     CHOOSE_OFF_NOW=" "
     while IFS=$'\x1f' read -r id kind state needs version risk name line unread; do
@@ -1702,6 +1733,7 @@ addon_choose() {
             if [ "$kind" = soulseek ]; then
                 case " $with " in *" soulseek "*) want=on ;; esac
                 case " $without " in *" soulseek "*) want=off ;; esac
+                [ -z "$CHOOSE_SLSKD" ] || want=on
             fi
         fi
         if [ "$kind" = computer ]; then
@@ -1742,7 +1774,8 @@ addon_choose() {
         fi
         [ -n "$want" ] || continue
         if [ "$want" = off ]; then CHOOSE_OFF_NOW+="$id "; fi
-        [ "$want" != "$state" ] || continue
+        # one's own slskd is connected also where Soulseek is on already
+        [ "$want" != "$state" ] || { [ "$kind" = soulseek ] && [ -n "$CHOOSE_SLSKD" ]; } || continue
         if [ "$want" = on ] && [ -n "$risk" ] && [ "$kind" != soulseek ]; then
             if ! { [ -n "$CHOOSE_TTY" ] && choose_accept "$risk"; }; then
                 [ -n "$CHOOSE_TTY" ] || printf '\n%s\n\n' "$risk" | fold -s -w 78 | sed 's/^/    /'

@@ -1,4 +1,4 @@
-// The questions before Encore runs Soulseek itself (docs/35 "Runs"), as one sheet: the warning with the person's own yes under it, the account, what is shared (nothing is
+// The questions before Encore runs Soulseek itself (docs/35 "Runs"), as one sheet: the warning with the person's own yes under it, the account, what is shared ("Nothing" is
 // ticked), and the router port, folded away. Used by the Higher quality page: askSoulseek({ onDone(status), onCancel() }). The setup and admin cards use
 // askSoulseekCard, which also offers connecting the slskd the Host already runs.
 import { Problem, api } from "/encore/web/api.js";
@@ -22,8 +22,8 @@ function choice(name, value, checked, title, text) {
 
 const picked = (set) => set.querySelector("input[type=radio]:checked")?.value;
 
-// The four answers, nothing ticked; one folder shows a list of the folders to pick from.
-function sharing(folders) {
+// The four answers; one folder shows a list of the folders to pick from. [preset] is the one ticked to begin with, if any.
+function sharing(folders, preset) {
   const list = el("select", { id: "share-folder", "aria-label": "Folder to share" }, el("option", { value: "" }, "Choose a folder…"), ...folders.map((name) => el("option", { value: name }, name)));
   const pick = el("div", { hidden: true }, list);
   const set = el(
@@ -34,7 +34,7 @@ function sharing(folders) {
     pick,
     choice("share", "downloads", false, "Only songs Encore got from Soulseek", "Starts empty. Some people will still refuse you for a long time."),
     choice("share", "library", false, "My whole music library", "Fewest refusals. You give copies of all your music to strangers."),
-    choice("share", "nothing", false, "Nothing", "Allowed. Some people will refuse to send to you."),
+    choice("share", "nothing", preset === "nothing", "Nothing", "Allowed. Some people will refuse to send to you."),
     el("p", { class: "hint" }, "Only music files are offered, told by the ending of their name (such as .flac, .mp3 or .m4a). Nothing else in a folder is. A folder added later joins within an hour."),
   );
   set.addEventListener("change", () => {
@@ -256,7 +256,7 @@ export async function askSoulseek({ onDone, onCancel } = {}) {
   }
   if (!status.run.available) return cannot(status.run.unavailable, onCancel);
   const who = account(status);
-  const share = sharing(await folders());
+  const share = sharing(await folders(), "nothing");
   const port = fold("Router port", el("p", {}, "It stays closed. Soulseek works without it, with fewer people to get songs from."));
   return ask(
     TITLE,

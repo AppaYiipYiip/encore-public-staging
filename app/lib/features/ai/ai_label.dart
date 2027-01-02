@@ -1,9 +1,11 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../data/catalogue/catalogue_models.dart';
+import '../../data/db/app_database.dart';
 import '../../design/tokens.dart';
 import 'ai_providers.dart';
 
@@ -13,6 +15,27 @@ const String kReportedAsAi = 'Reported as AI';
 /// [parts] of a row's second line, with the label first where the thing is reported.
 List<String> aiFirst(AiReport? ai, List<String> parts) =>
     [if (ai != null) kReportedAsAi, ...parts];
+
+/// The report kept on a library row. A missing or unreadable mark says nothing.
+AiReport? aiOfTrack(TrackRow track) {
+  final raw = track.aiJson;
+  if (raw == null || raw.isEmpty) return null;
+  try {
+    return AiReport.fromJson(jsonDecode(raw));
+  } on FormatException {
+    return null;
+  }
+}
+
+/// The same, from the JSON kept on a queue entry.
+AiReport? aiOfJson(String? raw) {
+  if (raw == null || raw.isEmpty) return null;
+  try {
+    return AiReport.fromJson(jsonDecode(raw));
+  } on FormatException {
+    return null;
+  }
+}
 
 String aiWho(AiReport ai) => switch (ai.source) {
       'you' => 'You said so.',

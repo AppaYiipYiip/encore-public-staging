@@ -45,8 +45,8 @@ void main() {
 
   // Every shipped version before the current one (v8 is in the list since N-39: its step to v9 adds the stopped mark of a pin; v9 since N-38: its step to v10 adds the
   // old-formula key a downloaded copy remembers, v10 since N-45: its step to v11 adds the name of the download task of each attempt, v11 since SRC-06: its step to v12
-  // rebuilds the search index on the fold, so the raw-text one is dropped and written again at open).
-  for (final from in const [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]) {
+  // rebuilds the search index on the fold, so the raw-text one is dropped and written again at open; v12 since the AI mark: its step to v13 adds `ai_json`).
+  for (final from in const [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]) {
     test('v$from upgrades to the current schema and keeps its rows', () async {
       final schema = await verifier.schemaAt(from);
 
@@ -66,13 +66,20 @@ void main() {
             'changed_at_ms, entries_fetched_at_ms) '
             "VALUES (1, 'stored', 'Mine', 3, 1700000000000, 5)")
         ..execute('INSERT INTO playlists (server_id, id, name, song_count) '
-            "VALUES (1, 'never', 'Empty', 9)");
+            "VALUES (1, 'never', 'Empty', 9)")
+        ..execute('INSERT INTO sync_state (server_id, "key", value) '
+            "VALUES (1, 'encoreFilesCursor', '42')");
 
       final db = AppDatabase(schema.newConnection());
       await verifier.migrateAndValidate(db, current);
 
       final downloads = await db.select(db.downloads).get();
       expect(downloads.single.trackId, 'old');
+      // v13: the server's files are read again, or labels the phone had read past would never arrive.
+      expect(
+          await db.select(db.syncState).get(),
+          isNot(
+              contains(predicate((s) => '$s'.contains('encoreFilesCursor')))));
       expect(downloads.single.bytes, 99);
       expect(downloads.single.attempts, 0);
       expect(downloads.single.refreshQuality, isNull,
