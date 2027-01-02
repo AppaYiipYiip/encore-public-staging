@@ -33,6 +33,7 @@ class AppSettings {
     this.playbackSpeed = 1.0,
     this.replayGainMode = ReplayGainMode.track,
     this.replayGainBoost = false,
+    this.crossfadeSeconds = 0,
     this.libraryScope = LibraryScope.mine,
     this.showNewOnServer = true,
     this.privateListening = false,
@@ -95,6 +96,10 @@ class AppSettings {
   /// Off by default: levelling only ever turns loud songs down, so the phone's volume buttons stay the one volume (P1-13).
   final bool replayGainBoost;
 
+  /// Crossfade length in seconds. 0 = off (gapless, as today). 1 to 12 overlap
+  /// that many seconds. Kept on the phone. Songs of one album stay gapless.
+  final int crossfadeSeconds;
+
   /// What Your Library lists on a server shared with other people.
   final LibraryScope libraryScope;
 
@@ -147,6 +152,7 @@ class AppSettings {
     double? playbackSpeed,
     ReplayGainMode? replayGainMode,
     bool? replayGainBoost,
+    int? crossfadeSeconds,
     LibraryScope? libraryScope,
     bool? showNewOnServer,
     bool? privateListening,
@@ -183,6 +189,7 @@ class AppSettings {
         playbackSpeed: playbackSpeed ?? this.playbackSpeed,
         replayGainMode: replayGainMode ?? this.replayGainMode,
         replayGainBoost: replayGainBoost ?? this.replayGainBoost,
+        crossfadeSeconds: crossfadeSeconds ?? this.crossfadeSeconds,
         libraryScope: libraryScope ?? this.libraryScope,
         showNewOnServer: showNewOnServer ?? this.showNewOnServer,
         privateListening: privateListening ?? this.privateListening,
@@ -213,6 +220,7 @@ class SettingsController extends Notifier<AppSettings> {
   static const _kSpeed = 'encore.playbackSpeed';
   static const _kReplayGain = 'encore.replayGain';
   static const _kBoost = 'encore.replayGainBoost';
+  static const _kCrossfade = 'encore.crossfadeSeconds';
   static const _kScope = 'encore.libraryScope';
   static const _kShowNew = 'encore.showNewOnServer';
   static const _kPrivate = 'encore.privateListening';
@@ -269,6 +277,7 @@ class SettingsController extends Notifier<AppSettings> {
         orElse: () => ReplayGainMode.track,
       ),
       replayGainBoost: p.getBool(_kBoost) ?? false,
+      crossfadeSeconds: (p.getInt(_kCrossfade) ?? 0).clamp(0, 12),
       libraryScope: LibraryScope.byName(p.getString(_kScope)),
       showNewOnServer: p.getBool(_kShowNew) ?? true,
       privateListening: p.getBool(_kPrivate) ?? false,
@@ -386,6 +395,13 @@ class SettingsController extends Notifier<AppSettings> {
   void setReplayGainBoost(bool on) {
     state = state.copyWith(replayGainBoost: on);
     _save((p) => p.setBool(_kBoost, on));
+  }
+
+  /// 0 = off. 1 to 12 seconds. Kept on the phone.
+  void setCrossfadeSeconds(int seconds) {
+    final v = seconds.clamp(0, 12);
+    state = state.copyWith(crossfadeSeconds: v);
+    _save((p) => p.setInt(_kCrossfade, v));
   }
 
   void setLibraryScope(LibraryScope scope) {

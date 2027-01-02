@@ -141,6 +141,10 @@ NOT_POINTERS: dict[tuple[str, str], str] = {
         "lyrics",
         "ref",
     ): "A cache of what an outside lyrics service said (REQ-PLR-15): a cache is not a reason to keep a ref, and the janitor drops the row of a ref it retires (no foreign key).",
+    (
+        "artist_title_repair",
+        "ref",
+    ): "The undo record of the one-time artist/title repair (N-26 slice 5): it keeps no song alive, and the janitor drops the row of a ref it retires (no foreign key).",
 }
 
 
@@ -215,6 +219,8 @@ class RefJanitor:
                 conn.execute(f"DELETE FROM ref_recheck WHERE ref IN ({marks})", tuple(chunk))
                 # The lyrics cache has no foreign key either (REQ-PLR-15): a retired ref leaves no answer behind.
                 conn.execute(f"DELETE FROM lyrics WHERE ref IN ({marks})", tuple(chunk))
+                # The undo record of the artist/title repair has no foreign key either (N-26 slice 5).
+                conn.execute(f"DELETE FROM artist_title_repair WHERE ref IN ({marks})", tuple(chunk))
                 # work_item (and work_item_person) go by their cascade: the rows left are over, the pointer clause counted only the active ones.
                 conn.execute(f"DELETE FROM song_ref WHERE id IN ({marks})", tuple(chunk))
         if ids:

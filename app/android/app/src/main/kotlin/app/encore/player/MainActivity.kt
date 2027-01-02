@@ -41,10 +41,12 @@ class MainActivity : AudioServiceFragmentActivity() {
     private val DEVICE_CHANNEL = "app.encore/device"
     private val MULTICAST_CHANNEL = "app.encore/multicast"
     private val PICK_REQUEST = 7301
+    private val SAVE_REQUEST = 7302
     private var multicastLock: WifiManager.MulticastLock? = null
 
     /** The answer owed to Dart while the system file chooser is open. */
     private var pendingPick: MethodChannel.Result? = null
+    private var pendingSave: Pair<MethodChannel.Result, String>? = null
 
     private var shareChannel: MethodChannel? = null
 
@@ -135,6 +137,24 @@ class MainActivity : AudioServiceFragmentActivity() {
      * here, at most [MAX_BYTES] per file, so Dart only ever sees text.
      */
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        if (requestCode == SAVE_REQUEST) {
+            val pending = pendingSave ?: return
+            pendingSave = null
+            val uri = if (resultCode == RESULT_OK) data?.data else null
+            if (uri == null) {
+                pending.first.success(false)
+                return
+            }
+            try {
+                contentResolver.openOutputStream(uri, "wt")?.use {
+                    it.write(pending.second.toByteArray(Charsets.UTF_8))
+                } ?: throw IllegalStateException("The file could not be opened.")
+                pending.first.success(true)
+            } catch (e: Exception) {
+                pending.first.error("write_failed", "The file could not be saved.", null)
+            }
+            return
+        }
         if (requestCode != PICK_REQUEST) {
             super.onActivityResult(requestCode, resultCode, data)
             return
@@ -289,6 +309,31 @@ class MainActivity : AudioServiceFragmentActivity() {
                         result.success(true)
                     } catch (e: Exception) {
                         result.success(false)
+                    }
+                }
+                "saveFile" -> {
+                    @Suppress("UNCHECKED_CAST")
+                    val values = call.arguments as? Map<String, String>
+                    val name = values?.get("name")?.takeIf { it.isNotBlank() }
+                    val mime = values?.get("mime")?.takeIf { it.isNotBlank() }
+                    val content = values?.get("content")
+                    if (pendingSave != null) {
+                        result.error("busy", "A file is already being saved.", null)
+                    } else if (name == null || mime == null || content == null) {
+                        result.error("invalid", "The file details are missing.", null)
+                    } else {
+                        try {
+                            pendingSave = result to content
+                            val create = Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
+                                addCategory(Intent.CATEGORY_OPENABLE)
+                                type = mime
+                                putExtra(Intent.EXTRA_TITLE, name)
+                            }
+                            startActivityForResult(create, SAVE_REQUEST)
+                        } catch (e: Exception) {
+                            pendingSave = null
+                            result.error("unavailable", "There is no file chooser on this phone.", null)
+                        }
                     }
                 }
                 else -> result.notImplemented()

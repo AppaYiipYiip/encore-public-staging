@@ -2,12 +2,16 @@
 
 from __future__ import annotations
 
+import csv
+import io
+import json
 import logging
 import sqlite3
 from typing import Any
+from urllib.parse import quote
 
 from fastapi import APIRouter, Depends, Request
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, Response
 
 from .. import (
     library,
@@ -62,6 +66,52 @@ def create_playlist(
 def get_playlist(playlist_id: str, request: Request, p: Principal = Depends(get_principal)) -> JSONResponse:
     with services(request).db.read() as conn:
         return _ok(flagged(request, p, library.get_playlist(conn, p.person_id, playlist_id)))
+
+
+@router.get("/playlists/{playlist_id}/export")
+def export_playlist(
+    playlist_id: str,
+    request: Request,
+    format: str = "csv",
+    p: Principal = Depends(get_principal),
+) -> Response:
+    """This person's playlist as a CSV file: the words of each song and nothing else. No address, sign-in or signature goes into a file that
+    can be passed on."""
+    if format != "csv":
+        raise ApiError("validation", "A playlist can be exported as CSV.")
+    svc = services(request)
+    with svc.db.read() as conn:
+        playlist = library._own_playlist(conn, p.person_id, playlist_id)
+        rows = list(
+            conn.execute(
+                "SELECT r.title, r.artists, r.album, r.duration_ms FROM playlist_entry e JOIN song_ref r ON r.id = e.ref "
+                "WHERE e.playlist = ? AND e.deleted_at IS NULL ORDER BY e.position, e.id",
+                (playlist_id,),
+            )
+        )
+    text = io.StringIO(newline="")
+    writer = csv.writer(text, lineterminator="\r\n")
+    writer.writerow(("title", "artist", "album", "length"))
+    for row in rows:
+        artists = ", ".join(str(a) for a in json.loads(row["artists"] or "[]"))
+        writer.writerow((_cell(row["title"]), _cell(artists), _cell(row["album"] or ""), _length(row["duration_ms"])))
+    name = quote(f"{playlist['name']}.csv", safe="")
+    return Response(
+        text.getvalue(),
+        media_type="text/csv; charset=utf-8",
+        headers={"Content-Disposition": f"attachment; filename=\"playlist.csv\"; filename*=UTF-8''{name}"},
+    )
+
+
+def _cell(value: object) -> str:
+    """A spreadsheet runs a cell that starts like a formula; a song's words come from outside."""
+    text = str(value)
+    return f"'{text}" if text.startswith(("=", "+", "-", "@", "\t", "\r")) else text
+
+
+def _length(duration_ms: int | None) -> str:
+    seconds = max(0, int(duration_ms or 0) // 1000)
+    return f"{seconds // 60}:{seconds % 60:02d}"
 
 
 @router.patch("/playlists/{playlist_id}")

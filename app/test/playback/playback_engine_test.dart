@@ -124,6 +124,9 @@ class Harness {
   final List<PlaybackNotice> notices = [];
   ReplayGainSettings replayGain = const ReplayGainSettings();
 
+  /// Crossfade length for this harness. 0 = off.
+  int crossfadeSeconds = 0;
+
   /// Whether more songs of an instant-play run are still being fetched.
   bool moreComing = false;
 
@@ -226,6 +229,7 @@ class Harness {
         h.refusalAsked.add(address);
         return h.refusal;
       },
+      crossfadeSeconds: h.crossfadeSeconds,
       clock: h.clock,
       random: Random(1),
       periodicTimer: (period, callback) {
