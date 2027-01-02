@@ -42,6 +42,7 @@ import '../instant/instant_controller.dart';
 import '../instant/song_marks.dart';
 import '../instant/tap_play.dart';
 import '../providers.dart';
+import '../shared_playlists/shared_playlists.dart';
 import 'album_gap.dart';
 import 'hero_header.dart';
 import 'list_finder.dart';
@@ -403,6 +404,12 @@ class _TrackListState extends ConsumerState<_TrackList> {
         final t = tracks[i];
         final current = snapshot?.track?.id == t.id;
         final download = ref.watch(songDownloadProvider(t.id));
+        final shared = editablePlaylist?.peopleJson == null
+            ? null
+            : ref.watch(playlistAddedByProvider(editablePlaylist!.id)).value;
+        final addedBy = shared == null || widget.entryIds == null
+            ? null
+            : shared[widget.entryIds![i]];
         return _MarkedRow(
           track: t,
           stretch: stretchOf(i),
@@ -422,6 +429,7 @@ class _TrackListState extends ConsumerState<_TrackList> {
               available: playable(t.id),
               mark: mark,
               selected: _selected.contains(i),
+              addedBy: addedBy,
               onTap: _selected.isEmpty
                   ? () => playLibraryTracks(
                         ref,
@@ -751,7 +759,10 @@ class _PlaylistScreenState extends ConsumerState<PlaylistScreen> {
         _meta(
           context,
           [
-            if (playlist.owner != null) playlist.owner!,
+            if (sharedLine(playlist) case final shared?)
+              shared
+            else if (playlist.owner != null)
+              playlist.owner!,
             plural(tracks.isEmpty ? playlist.songCount : tracks.length, 'song'),
             formatTotalDuration(total),
           ].where((e) => e.isNotEmpty).join(' • '),

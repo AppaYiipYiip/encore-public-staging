@@ -11,17 +11,31 @@ from typing import Any
 from urllib.parse import quote
 
 from fastapi import APIRouter, Depends, Request
-from fastapi.responses import JSONResponse, Response
+from fastapi.responses import HTMLResponse, JSONResponse, Response
 
 from .. import (
+    join_page,
     library,
+    playlist_page,
     refs,
+    sharing,
 )
 from ..auth import (
     Principal,
 )
 from ..errors import ApiError
-from .common import API_PREFIX, _changed, _ok, flagged, get_principal, json_body, services, want_kept
+from .common import (
+    API_PREFIX,
+    _ok,
+    client_address,
+    flagged,
+    get_principal,
+    json_body,
+    limiter_of,
+    notifications_of,
+    services,
+    want_kept,
+)
 
 log = logging.getLogger("encore_server.api")
 
@@ -31,13 +45,32 @@ router = APIRouter(prefix=API_PREFIX)
 # ------------------------------------------------------------------------------------------------ playlists
 
 
-def _write_playlist(request: Request, p: Principal, work) -> Any:  # type: ignore[no-untyped-def]
+#: Tries at an invitation code, per minute: for one person, for one address (kept in memory only, P3-34) and for the whole server.
+JOIN_TRIES_PER_PERSON = 10
+JOIN_TRIES_PER_ADDRESS = 30
+JOIN_TRIES_PER_SERVER = 200
+
+
+def _write_playlist(request: Request, p: Principal, playlist_id: str | None, work) -> Any:  # type: ignore[no-untyped-def]
+    """[work] in one write, then everybody who had the playlist before it or has it after is told (N-56), each with their own cursor."""
     svc = services(request)
     with svc.db.tx() as conn:
+        before = library.audience(conn, playlist_id or "")
         result = work(conn)
-        cursor = library.latest_cursor(conn, p.person_id)
-    _changed(svc, p, cursor)
-    return result, cursor
+        people = {p.person_id, *before, *library.audience(conn, playlist_id or "")}
+        cursors = {person: library.latest_cursor(conn, person) for person in people}
+    _tell_phones(svc, p, cursors)
+    return result, cursors[p.person_id]
+
+
+def _tell_phones(svc: Any, p: Principal, cursors: dict[str, int]) -> None:
+    for person, cursor in cursors.items():
+        # The asking device has its answer already; everybody else's devices are told to read what changed.
+        svc.hub.publish(
+            person,
+            {"type": "library.changed", "cursor": str(cursor)},
+            except_device=p.device_id if person == p.person_id else None,
+        )
 
 
 @router.get("/playlists")
@@ -56,9 +89,9 @@ def create_playlist(
 
     def work(conn):  # type: ignore[no-untyped-def]
         row = library.create_playlist(conn, p.person_id, playlist_id, body.get("name"), body.get("cover"), body.get("comment"))
-        return library.playlist_json(conn, row)
+        return library.playlist_json(conn, row, p.person_id)
 
-    result, cursor = _write_playlist(request, p, work)
+    result, cursor = _write_playlist(request, p, str(playlist_id), work)
     return _ok({**result, "cursor": str(cursor)}, 201)
 
 
@@ -75,13 +108,13 @@ def export_playlist(
     format: str = "csv",
     p: Principal = Depends(get_principal),
 ) -> Response:
-    """This person's playlist as a CSV file: the words of each song and nothing else. No address, sign-in or signature goes into a file that
+    """A playlist of this person's library as a CSV file: the words of each song and nothing else. No address, sign-in or signature goes into a file that
     can be passed on."""
     if format != "csv":
         raise ApiError("validation", "A playlist can be exported as CSV.")
     svc = services(request)
     with svc.db.read() as conn:
-        playlist = library._own_playlist(conn, p.person_id, playlist_id)
+        playlist = library._open_playlist(conn, p.person_id, playlist_id)
         rows = list(
             conn.execute(
                 "SELECT r.title, r.artists, r.album, r.duration_ms FROM playlist_entry e JOIN song_ref r ON r.id = e.ref "
@@ -119,15 +152,17 @@ def patch_playlist(
     playlist_id: str, request: Request, body: dict[str, Any] = Depends(json_body), p: Principal = Depends(get_principal)
 ) -> JSONResponse:
     def work(conn):  # type: ignore[no-untyped-def]
-        return library.playlist_json(conn, library.patch_playlist(conn, p.person_id, playlist_id, body))
+        return library.playlist_json(conn, library.patch_playlist(conn, p.person_id, playlist_id, body), p.person_id)
 
-    result, cursor = _write_playlist(request, p, work)
+    result, cursor = _write_playlist(request, p, playlist_id, work)
     return _ok({**result, "cursor": str(cursor)})
 
 
 @router.delete("/playlists/{playlist_id}")
 def delete_playlist(playlist_id: str, request: Request, p: Principal = Depends(get_principal)) -> JSONResponse:
-    changed, cursor = _write_playlist(request, p, lambda conn: library.delete_playlist(conn, p.person_id, playlist_id))
+    changed, cursor = _write_playlist(
+        request, p, playlist_id, lambda conn: library.delete_playlist(conn, p.person_id, playlist_id)
+    )
     return _ok({"changed": changed, "cursor": str(cursor)})
 
 
@@ -148,7 +183,7 @@ def add_entries(
         want_kept(svc, conn, p.person_id, list(wanted.values()))
         return made
 
-    added, cursor = _write_playlist(request, p, add)
+    added, cursor = _write_playlist(request, p, playlist_id, add)
     return _ok({"added": added, "cursor": str(cursor)}, 201)
 
 
@@ -159,7 +194,9 @@ def remove_entries(
     ids = body.get("entryIds")
     if not isinstance(ids, list) or not all(isinstance(i, str) for i in ids):
         raise ApiError("validation", "Send entryIds as a list.")
-    removed, cursor = _write_playlist(request, p, lambda conn: library.remove_entries(conn, p.person_id, playlist_id, ids))
+    removed, cursor = _write_playlist(
+        request, p, playlist_id, lambda conn: library.remove_entries(conn, p.person_id, playlist_id, ids)
+    )
     return _ok({"removed": removed, "cursor": str(cursor)})
 
 
@@ -170,8 +207,75 @@ def reorder_playlist(
     ids = body.get("entryIds")
     if not isinstance(ids, list) or not all(isinstance(i, str) for i in ids):
         raise ApiError("validation", "Send entryIds as a list.")
-    _, cursor = _write_playlist(request, p, lambda conn: library.reorder(conn, p.person_id, playlist_id, ids))
+    _, cursor = _write_playlist(request, p, playlist_id, lambda conn: library.reorder(conn, p.person_id, playlist_id, ids))
     return _ok({"cursor": str(cursor)})
+
+
+# ------------------------------------------------------------------------------------------------ playlists two people add to (N-56)
+
+
+@router.post("/playlists/join")
+def join_playlist(
+    request: Request, body: dict[str, Any] = Depends(json_body), p: Principal = Depends(get_principal)
+) -> JSONResponse:
+    """A signed-in person of this server takes an invitation link's code: the playlist is in their library from now on."""
+    limiter = limiter_of(request)
+    limiter.refuse(f"playlist-code-person:{p.person_id}", JOIN_TRIES_PER_PERSON, 60)
+    limiter.refuse(f"playlist-code-address:{client_address(request)}", JOIN_TRIES_PER_ADDRESS, 60)
+    limiter.refuse("playlist-code-server", JOIN_TRIES_PER_SERVER, 60)
+    svc = services(request)
+    with svc.db.tx() as conn:
+        row, joined = sharing.join(conn, p.person_id, str(body.get("code", "")))
+        answer = library.playlist_json(conn, row, p.person_id)
+        cursors = {person: library.latest_cursor(conn, person) for person in library.audience(conn, row["id"])}
+        who = conn.execute("SELECT display_name FROM person WHERE id = ?", (p.person_id,)).fetchone()["display_name"]
+    if joined:
+        _tell_phones(svc, p, cursors)
+        notifications_of(request).tell(
+            row["owner"], "playlist", f"{who} joined your playlist \u201c{row['name']}\u201d", route=f"/playlist/{row['id']}"
+        )
+    return _ok({**answer, "cursor": str(cursors[p.person_id])})
+
+
+@router.post("/playlists/{playlist_id}/invite")
+def invite_to_playlist(playlist_id: str, request: Request, p: Principal = Depends(get_principal)) -> JSONResponse:
+    with services(request).db.tx() as conn:
+        made = sharing.create_invite(conn, p.person_id, playlist_id)
+    return _ok(made, 201)
+
+
+@router.delete("/playlists/{playlist_id}/invite")
+def withdraw_playlist_invites(playlist_id: str, request: Request, p: Principal = Depends(get_principal)) -> JSONResponse:
+    with services(request).db.tx() as conn:
+        withdrawn = sharing.withdraw_invites(conn, p.person_id, playlist_id)
+    return _ok({"withdrawn": withdrawn})
+
+
+@router.delete("/playlists/{playlist_id}/people/{person_id}")
+def remove_from_playlist(
+    playlist_id: str, person_id: str, request: Request, p: Principal = Depends(get_principal)
+) -> JSONResponse:
+    """The maker takes somebody out, or a member leaves (their own id)."""
+    removed, cursor = _write_playlist(
+        request, p, playlist_id, lambda conn: library.remove_member(conn, p.person_id, playlist_id, person_id)
+    )
+    if removed and person_id != p.person_id:
+        with services(request).db.read() as conn:
+            name = conn.execute("SELECT name FROM playlist WHERE id = ?", (playlist_id,)).fetchone()["name"]
+        notifications_of(request).tell(person_id, "playlist", f"You were removed from the playlist \u201c{name}\u201d")
+    return _ok({"removed": removed, "cursor": str(cursor)})
+
+
+def link_page(code: str, request: Request, key: str | None = None) -> Response:
+    """`GET /encore/playlist/{code}`: what a browser shows for an invitation link. Public; it reads nothing about any playlist."""
+    svc = services(request)
+    ours = None if svc.identity is None else svc.identity.server_id
+    key = request.query_params.get("id")
+    if ours is None or key != ours or not playlist_page.CODE_SHAPE.fullmatch(code):
+        return HTMLResponse(playlist_page.NOT_A_LINK_PAGE, status_code=404, headers=join_page.HEADERS)
+    origin = join_page.public_origin(request.headers.get("host"), request.headers.get("x-forwarded-proto"), request.url.scheme)
+    page = playlist_page.link_page(server_name=svc.settings.server_name, code=code, key=ours, origin=origin)
+    return HTMLResponse(page, headers=join_page.HEADERS)
 
 
 @router.get("/me/plays")

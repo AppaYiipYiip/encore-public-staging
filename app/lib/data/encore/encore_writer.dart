@@ -238,6 +238,16 @@ class EncoreWriter {
       // (its answer means "nothing to say", never "no description": what the person typed here would be lost).
       final keepComment = waiting.described.contains(p.id);
       final keepDeleted = waiting.deleted.contains(p.id);
+      // Whose it is and who can edit it. A server that does not say leaves what the phone has.
+      final role =
+          p.role == null ? const Value<String?>.absent() : Value(p.role);
+      final maker =
+          p.role == null ? const Value<String?>.absent() : Value(p.ownerName);
+      final people = p.role == null
+          ? const Value<String?>.absent()
+          : Value(p.people.isEmpty
+              ? null
+              : jsonEncode([for (final one in p.people) one.toJson()]));
       // A server from before the description sends no comment: the row is updated field by field so the
       // phone's text stays (an upsert would write the missing field as empty).
       final existing = keepName || keepComment || keepDeleted || !p.knowsComment
@@ -256,6 +266,9 @@ class EncoreWriter {
               ? const Value.absent()
               : Value(p.comment),
           owner: Value(ownerName),
+          role: role,
+          makerName: maker,
+          peopleJson: people,
           readonly: const Value(false),
           coverArt: Value(p.cover),
           createdAtMs: Value(p.createdAtMs),
@@ -272,6 +285,9 @@ class EncoreWriter {
               name: p.name,
               comment: Value(p.comment),
               owner: Value(ownerName),
+              role: role,
+              makerName: maker,
+              peopleJson: people,
               readonly: const Value(false),
               coverArt: Value(p.cover),
               createdAtMs: Value(p.createdAtMs),
@@ -291,6 +307,13 @@ class EncoreWriter {
       // (the downloads'). A full resync sends every entry again, and this loop must not take them out.
       if (playlist != null && playlist.deletedAtMs != null) continue;
       touched.add(e.playlist);
+      // A move that waits in the outbox: the phone's place for this entry stays until it was delivered.
+      final mine = waiting.reordered.contains(e.id)
+          ? await (_db.select(_db.playlistEntries)
+                ..where((t) =>
+                    t.serverId.equals(serverId) & t.entryId.equals(e.id)))
+              .getSingleOrNull()
+          : null;
       await _takeOut(freed, (t) => t.entryId.equals(e.id));
       // A removal that waits stays removed: the entry comes back from the server until the removal was delivered. By the entry's own id.
       if (e.deleted || waiting.removedEntries.contains(e.id)) continue;
@@ -309,7 +332,8 @@ class EncoreWriter {
             position: last.read<int>('p') + 1,
             trackId: e.ref,
             entryId: Value(e.id),
-            serverPosition: Value(e.position),
+            serverPosition: Value(mine?.serverPosition ?? e.position),
+            addedByName: Value(e.addedByName),
           ));
     }
     for (final id in touched) {

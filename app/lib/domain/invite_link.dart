@@ -154,3 +154,52 @@ Uri? _homeAddress(String? written) {
     return null; // a broken %-escape
   }
 }
+
+/// The link to a playlist somebody shares (N-56):
+/// `https://<server>/encore/playlist/<code>?id=<server key>`. It only means something to a person who already has an account on that server,
+/// and its code is only ever sent to the server the phone is signed in to.
+@immutable
+class PlaylistLink {
+  const PlaylistLink({required this.server, required this.code, this.serverId});
+
+  /// The front door of the server the link names.
+  final Uri server;
+  final String code;
+
+  /// The key of the server that made it.
+  final String? serverId;
+
+  /// Whether this link is to the server the phone is signed in to: the same key where both name one, else one of its [addresses].
+  bool isFor({required String? knownKey, required Iterable<Uri> addresses}) {
+    if (serverId != null && knownKey != null) return serverId == knownKey;
+    int port(Uri u) => u.hasPort ? u.port : (u.scheme == 'https' ? 443 : 80);
+    return addresses.any((a) =>
+        a.host.toLowerCase() == server.host.toLowerCase() &&
+        port(a) == port(server));
+  }
+
+  /// The link as it is sent: on [address], the address of the server somebody else can open.
+  static Uri build(Uri address, String code, {String? serverId}) {
+    final front = address.path.replaceAll(RegExp(r'/+$'), '');
+    return Uri(
+        scheme: address.scheme,
+        host: address.host,
+        port: address.hasPort ? address.port : null,
+        path: '$front/encore/playlist/$code',
+        queryParameters: serverId == null ? null : {'id': serverId});
+  }
+}
+
+final RegExp _playlistForm =
+    RegExp('$_front/encore/playlist/$_code${r'(?:\?id=([^\s&#]*))?'}');
+
+/// The playlist link inside [text] (a pasted message, a shared or tapped link), or `null`.
+PlaylistLink? findPlaylistLink(String text) {
+  final m = _playlistForm.firstMatch(text);
+  if (m == null) return null;
+  final server = Uri.tryParse('${m.group(1)}://${m.group(2)}${m.group(3)}');
+  if (server == null || server.host.isEmpty) return null;
+  final named = m.group(5);
+  if (named != null && !_serverKey.hasMatch(named)) return null;
+  return PlaylistLink(server: server, code: m.group(4)!, serverId: named);
+}

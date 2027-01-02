@@ -175,6 +175,11 @@ class EncoreApp extends ConsumerWidget {
         }());
         return;
       }
+      // A link to a playlist somebody shares (N-56).
+      if (findPlaylistLink(text) != null) {
+        unawaited(router.push<void>('/join-playlist', extra: text));
+        return;
+      }
       unawaited(router.push<void>('/settings/import', extra: text));
     });
     // Requested music that has reached the library is announced once.

@@ -34,6 +34,7 @@ import sqlite3
 from collections.abc import Callable, Iterator, Sequence
 from typing import Any, NamedTuple
 
+from . import library
 from .db import Database
 from .ids import now_ms
 from .imports.service import counts_of
@@ -138,6 +139,7 @@ class TombstonePurge:
             for row in conn.execute(sql, params):
                 found.setdefault(row["id"])
         ids = list(found)[: self._batch]
+        library.release_asks_of_purged(conn, ids)
         for chunk in _chunks(ids):
             conn.execute(f"DELETE FROM playlist_entry WHERE id IN ({', '.join('?' for _ in chunk)})", tuple(chunk))  # noqa: S608 - only placeholders
         return len(ids)

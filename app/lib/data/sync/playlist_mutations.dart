@@ -99,6 +99,10 @@ abstract interface class PlaylistEditor {
 
   Future<bool> rename(String playlistId, String name);
 
+  /// Puts the named entries in this order. `false` (nothing changed) where the server keeps no entry ids (a plain music server) or the
+  /// playlist cannot be edited.
+  Future<bool> reorder(String playlistId, List<String> entryIds);
+
   /// Changes the fields it names: [name] and, where the server has a description,
   /// [comment]. A `null` field is left alone, so an edit that changed only one of
   /// them never writes the other over a newer value from another device; an empty
@@ -328,6 +332,9 @@ class PlaylistMutations implements PlaylistEditor {
   }
 
   // ------------------------------------------------------------------ rename
+
+  @override
+  Future<bool> reorder(String playlistId, List<String> entryIds) async => false;
 
   @override
   Future<bool> rename(String playlistId, String name) async {

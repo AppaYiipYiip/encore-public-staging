@@ -236,9 +236,13 @@ class TrackTile extends StatelessWidget {
     this.onMore,
     this.onLongPress,
     this.selected = false,
+    this.addedBy,
   });
 
   final TrackRow track;
+
+  /// Who added the song to this shared playlist (N-56); said after the artist.
+  final String? addedBy;
 
   /// Shown instead of artwork when [showArt] is false (album track lists).
   final int? number;
@@ -284,6 +288,7 @@ class TrackTile extends StatelessWidget {
             : aiFirst(aiOfTrack(track), [
                 if (track.artist != null) track.artist!,
                 if (showAlbum && album != null) album,
+                if (addedBy != null) 'added by $addedBy',
               ]).join(' • ');
     final state = downloaded ? null : download;
     final failed = state == SongDownload.failed;
