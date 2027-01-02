@@ -199,7 +199,10 @@ class ImportService:
                 None
                 if playlist_id is None
                 else library.playlist_json(
-                    conn, conn.execute("SELECT * FROM playlist WHERE id = ?", (playlist_id,)).fetchone(), with_entries=True
+                    conn,
+                    conn.execute("SELECT * FROM playlist WHERE id = ?", (playlist_id,)).fetchone(),
+                    person,
+                    with_entries=True,
                 )
             )
             cursor = library.latest_cursor(conn, person)

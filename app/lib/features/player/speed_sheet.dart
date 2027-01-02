@@ -48,7 +48,8 @@ class _SpeedSheet extends ConsumerWidget {
     }
 
     return SafeArea(
-      child: Padding(
+      child: SingleChildScrollView(
+          child: Padding(
         padding: const EdgeInsets.fromLTRB(
             Space.gutter, Space.lg, Space.gutter, Space.xl),
         child: Column(
@@ -79,7 +80,7 @@ class _SpeedSheet extends ConsumerWidget {
             ),
           ],
         ),
-      ),
+      )),
     );
   }
 }

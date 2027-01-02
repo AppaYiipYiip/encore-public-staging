@@ -1,0 +1,1 @@
+* **"Rebuild library" reads everything again, and "Last sync" is right after a restart.** Rebuild asks first, then re-reads your likes, playlists and songs from your server without emptying the app meanwhile. Settings no longer says "Not yet" for a phone that has synced before. (Phone; built, not walked.)

@@ -203,15 +203,20 @@ class MediaShelf extends StatelessWidget {
 /// The "..." button of a song: it opens the song's menu (`showTrackMenu`). One widget for every place a song is drawn (a row, the Top
 /// result of a search), so no song has a different button.
 class TrackMoreButton extends StatelessWidget {
-  const TrackMoreButton({super.key, required this.onPressed});
+  const TrackMoreButton({super.key, required this.onPressed, this.of});
 
   final VoidCallback onPressed;
+
+  /// The song's title, where the button is read on its own by a screen reader.
+  final String? of;
 
   @override
   Widget build(BuildContext context) {
     return IconButton(
       tooltip: 'More options',
-      icon: Icon(Icons.more_vert_rounded, color: context.colors.onBgMuted),
+      icon: Icon(Icons.more_vert_rounded,
+          color: context.colors.onBgMuted,
+          semanticLabel: of == null ? null : 'More options for $of'),
       onPressed: onPressed,
     );
   }
@@ -236,9 +241,13 @@ class TrackTile extends StatelessWidget {
     this.onMore,
     this.onLongPress,
     this.selected = false,
+    this.addedBy,
   });
 
   final TrackRow track;
+
+  /// Who added the song to this shared playlist (N-56); said after the artist.
+  final String? addedBy;
 
   /// Shown instead of artwork when [showArt] is false (album track lists).
   final int? number;
@@ -284,6 +293,7 @@ class TrackTile extends StatelessWidget {
             : aiFirst(aiOfTrack(track), [
                 if (track.artist != null) track.artist!,
                 if (showAlbum && album != null) album,
+                if (addedBy != null) 'added by $addedBy',
               ]).join(' • ');
     final state = downloaded ? null : download;
     final failed = state == SongDownload.failed;
@@ -297,7 +307,7 @@ class TrackTile extends StatelessWidget {
       fallbackLabel: album ?? track.title,
       fallbackArtist: album == null ? null : track.artist,
     );
-    final row = Row(
+    final song = Row(
       children: [
         if (selected)
           SizedBox.square(
@@ -380,11 +390,20 @@ class TrackTile extends StatelessWidget {
             icon: Icon(Icons.refresh_rounded, color: c.onBg),
             onPressed: onRetryDownload,
           ),
-        if (onMore != null) TrackMoreButton(onPressed: onMore!),
+      ],
+    );
+    // The row is one thing to a screen reader, and its three dots another: a long press may select songs, so they are the way to the menu.
+    final row = Row(
+      children: [
+        Expanded(child: ExcludeSemantics(child: song)),
+        if (onMore != null)
+          TrackMoreButton(onPressed: onMore!, of: track.title),
       ],
     );
 
     return Semantics(
+      container: true,
+      explicitChildNodes: true,
       button: true,
       label: '${track.title}, ${track.artist ?? ''}'
           '${selected ? ', selected' : ''}'
@@ -392,19 +411,19 @@ class TrackTile extends StatelessWidget {
           '${aiOfTrack(track) == null ? '' : ', $kReportedAsAi'}'
           '${marked ? ', ${markWords(mark!)}' : ''}'
           '${state == null ? '' : ', ${songDownloadWords(state)}'}',
-      // The row's own semantics replace its children's, so the retry button is offered as an action of the row.
+      // The row's own semantics replace the song's, so the retry button is offered as an action of the row.
       customSemanticsActions: failed && onRetryDownload != null
           ? {
               const CustomSemanticsAction(label: 'Try the download again'):
                   onRetryDownload!,
             }
           : null,
-      excludeSemantics: true,
       onTap: onTap,
       onLongPress: onLongPress ?? onMore,
       child: Opacity(
         opacity: available ? 1 : 0.45,
         child: InkWell(
+          excludeFromSemantics: true,
           onTap: onTap,
           // Lists may use a long press to enter multi-select; other rows keep
           // the familiar long-press menu.

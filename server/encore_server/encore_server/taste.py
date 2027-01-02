@@ -177,8 +177,10 @@ def profile(conn: sqlite3.Connection, person: str, now: int, hidden: Hidden) -> 
     for row in conn.execute(
         f"SELECT pe.playlist AS playlist, pe.ref AS ref, pe.at AS at, {_SONG} FROM playlist_entry pe"  # noqa: S608 - fixed text
         " JOIN playlist pl ON pl.id = pe.playlist JOIN song_ref r ON r.id = pe.ref"
-        " WHERE pe.added_by = ? AND pe.deleted_at IS NULL AND pl.deleted_at IS NULL ORDER BY pe.at DESC",
-        (person,),
+        # What the person added, in playlists that are still theirs: their own, or one they are in (N-56).
+        " WHERE pe.added_by = ? AND pe.deleted_at IS NULL AND pl.deleted_at IS NULL AND (pl.owner = ? OR pl.id IN"
+        " (SELECT playlist FROM playlist_member WHERE person = ? AND removed_at IS NULL)) ORDER BY pe.at DESC",
+        (person, person, person),
     ):
         song = _song(taste, row)
         song.saved = True
