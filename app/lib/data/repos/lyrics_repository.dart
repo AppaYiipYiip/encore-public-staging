@@ -39,6 +39,27 @@ class LyricsRepository {
   int get retryAfterMs => _retryAfterMs;
   int _retryAfterMs = 0;
 
+  /// The last [load] asked the web and the lyrics service gave no answer (down, or resting).
+  bool get serviceDown => _serviceDown;
+  bool _serviceDown = false;
+
+  /// The last [load] asked the web and got an answer.
+  bool get answered => _answered;
+  bool _answered = false;
+
+  void _heard(Result<TrackLyrics?> result) {
+    switch (result) {
+      case Ok():
+        _answered = true;
+      case Err(:final failure):
+        if (failure is ServerFailure) {
+          _retryAfterMs = failure.retryAfterMs ?? 0;
+          _serviceDown = failure.code == 'source_unreachable' ||
+              failure.code == 'source_busy';
+        }
+    }
+  }
+
   /// Negative results are remembered for a day so a track without lyrics does
   /// not hit the network on every play.
   static const Duration _negativeTtl = Duration(days: 1);
@@ -87,6 +108,8 @@ class LyricsRepository {
     bool allowNetwork = true,
   }) async {
     _retryAfterMs = 0;
+    _serviceDown = false;
+    _answered = false;
     final row = await (_db.select(_db.lyrics)
           ..where(
               (l) => l.serverId.equals(_serverId) & l.trackId.equals(trackId)))
@@ -169,6 +192,7 @@ class LyricsRepository {
         album: album,
         durationSec: durationSec,
       );
+      _heard(result);
       switch (result) {
         case Ok(:final value):
           if (value != null && !value.isEmpty) {
@@ -181,9 +205,6 @@ class LyricsRepository {
           if (web.answerIsFinal && web.rememberMiss) await _storeNone(trackId);
         case Err(:final failure):
           // Network trouble: do not poison the cache with a "none".
-          if (failure is ServerFailure) {
-            _retryAfterMs = failure.retryAfterMs ?? 0;
-          }
           Log.debug('lyrics', 'web lyrics failed: ${failure.message}');
       }
     }
@@ -244,13 +265,15 @@ class LyricsRepository {
   }) async {
     final web = _web;
     if (web == null) return null;
-    return web.syncedUpgrade(
+    final result = await web.syncedUpgrade(
       trackId: trackId,
       title: title,
       artist: artist,
       album: album,
       durationSec: durationSec,
     );
+    _heard(result);
+    return result.valueOrNull;
   }
 
   TrackLyrics _decode(LyricsRow row) {

@@ -20,10 +20,10 @@ import sqlite3
 from dataclasses import dataclass
 from typing import Any
 
-from . import refs
+from . import library, refs
 from .db import Database
 from .errors import ApiError
-from .keeper.failures import describe_failure, file_lost, not_fetched
+from .keeper.failures import cannot_code, describe_failure, file_lost, not_fetched
 from .scheduler import Scheduler
 
 #: How many groups one request may ask about (a phone pins a few dozen at most).
@@ -74,11 +74,11 @@ def _chunks(items: list[str]) -> list[list[str]]:
 def members(conn: sqlite3.Connection, person: str, group: Group) -> list[str] | None:
     """The songs of a group, in order, once each, or `None` when this person has no such group (it is then left out of the answer)."""
     if group.kind == "playlist":
-        # Only the owner's own playlist: sharing one with other people is not built (docs/34), and a deleted one is gone.
-        row = conn.execute(
-            "SELECT 1 FROM playlist WHERE id = ? AND owner = ? AND deleted_at IS NULL", (group.id, person)
-        ).fetchone()
-        if row is None:
+        # The person's own playlist or one they were let into (N-56); a deleted one is gone.
+        if (
+            person not in library.audience(conn, group.id)
+            or conn.execute("SELECT 1 FROM playlist WHERE id = ? AND deleted_at IS NULL", (group.id,)).fetchone() is None
+        ):
             return None
         rows = conn.execute(
             "SELECT ref FROM playlist_entry WHERE playlist = ? AND deleted_at IS NULL ORDER BY position, id", (group.id,)
@@ -182,7 +182,12 @@ def askable_refs(db: Database, scheduler: Scheduler, person: str, groups: list[G
 
 def progress(db: Database, scheduler: Scheduler, person: str, *, host: bool, groups: list[Group]) -> list[dict[str, Any]]:
     """The answer for these groups (those the person has), in the order asked. [host]: the person is the Host, who reads causes."""
-    found, verdict, _ = _judge(db, scheduler, person, host=host, groups=groups)
+    found, verdict, items = _judge(db, scheduler, person, host=host, groups=groups)
+
+    def cannot(ref_id: str) -> str | None:
+        item = items.get(ref_id)
+        return cannot_code(str(item["error"])) if item is not None and item["state"] == "failed" and item["error"] else None
+
     with db.read() as conn:
         out: list[dict[str, Any]] = []
         for group, ref_ids in found:
@@ -204,6 +209,7 @@ def progress(db: Database, scheduler: Scheduler, person: str, *, host: bool, gro
                     "reason": verdict[ref_id][1],
                     "retry": verdict[ref_id][2],
                     "short": verdict[ref_id][3],
+                    "cannot": cannot(ref_id),
                     # The whole sentence, for the Host alone (a member's `reason` says no more than `short`).
                     "detail": verdict[ref_id][1] if host else None,
                 }

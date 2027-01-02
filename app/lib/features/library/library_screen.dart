@@ -23,12 +23,14 @@ import '../common/format.dart';
 import '../common/playability.dart';
 import '../common/playlist_actions.dart';
 import '../common/widgets.dart';
+import '../downloads/cannot_download.dart';
 import '../downloads/download_line_providers.dart';
 import '../downloads/download_providers.dart';
 import '../downloads/download_status.dart';
 import '../instant/release_save.dart' show releasePinStateProvider;
 import '../providers.dart';
 import '../settings/settings_controller.dart';
+import '../shared_playlists/shared_playlists.dart';
 
 enum LibraryFilter { playlists, artists, albums, liked, downloaded }
 
@@ -253,6 +255,8 @@ class LibraryScreen extends ConsumerWidget {
               itemCount: entries.length,
               itemBuilder: (context, i) => _ListEntry(entry: entries[i]),
             ),
+          if (filter == LibraryFilter.downloaded)
+            const SliverToBoxAdapter(child: CannotDownloadSection()),
           if (filter == LibraryFilter.downloaded && (storage?.tracks ?? 0) > 0)
             SliverToBoxAdapter(
               child: _DownloadedFooter(
@@ -279,7 +283,8 @@ Future<void> _showCreateSheet(BuildContext context) {
   return showEncoreSheet<void>(
     context: context,
     builder: (sheet) => SafeArea(
-      child: Column(
+      child: SingleChildScrollView(
+          child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
           ListTile(
@@ -290,6 +295,20 @@ Future<void> _showCreateSheet(BuildContext context) {
               Navigator.of(sheet).pop();
               unawaited(createPlaylistFlow(context, open: true));
             },
+          ),
+          // The server's words may arrive while the sheet is up: this is the one place to paste a link.
+          Consumer(
+            builder: (_, ref, __) => ref.watch(sharedPlaylistsOnProvider)
+                ? ListTile(
+                    leading: const Icon(Icons.group_add_outlined),
+                    title: const Text('Join a playlist'),
+                    subtitle: const Text('Paste a link somebody sent you.'),
+                    onTap: () {
+                      Navigator.of(sheet).pop();
+                      unawaited(context.push('/join-playlist'));
+                    },
+                  )
+                : const SizedBox.shrink(),
           ),
           ListTile(
             leading: const Icon(Icons.move_to_inbox_rounded),
@@ -302,7 +321,7 @@ Future<void> _showCreateSheet(BuildContext context) {
           ),
           const SizedBox(height: Space.sm),
         ],
-      ),
+      )),
     ),
   );
 }
@@ -311,6 +330,10 @@ enum _Kind { liked, playlist, artist, album, song }
 
 /// "Made for you", "by Sara" or the song count.
 String _playlistLine(PlaylistRow p, String? me) {
+  // Somebody else's playlist this person was let into (N-56).
+  if (p.role == 'editor' && (p.makerName ?? '').isNotEmpty) {
+    return 'by ${p.makerName}';
+  }
   switch (playlistOwnership(owner: p.owner, readonly: p.readonly, me: me)) {
     case PlaylistOwnership.madeForMe:
       return 'Made for you';

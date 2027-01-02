@@ -33,6 +33,7 @@ import '../common/playlist_actions.dart';
 import '../common/track_menu.dart';
 import '../common/track_swipe.dart';
 import '../common/widgets.dart';
+import '../downloads/cannot_download.dart';
 import '../downloads/download_line_providers.dart';
 import '../downloads/download_notifications_prompt.dart';
 import '../downloads/download_providers.dart';
@@ -42,6 +43,7 @@ import '../instant/instant_controller.dart';
 import '../instant/song_marks.dart';
 import '../instant/tap_play.dart';
 import '../providers.dart';
+import '../shared_playlists/shared_playlists.dart';
 import 'album_gap.dart';
 import 'hero_header.dart';
 import 'list_finder.dart';
@@ -403,6 +405,12 @@ class _TrackListState extends ConsumerState<_TrackList> {
         final t = tracks[i];
         final current = snapshot?.track?.id == t.id;
         final download = ref.watch(songDownloadProvider(t.id));
+        final shared = editablePlaylist?.peopleJson == null
+            ? null
+            : ref.watch(playlistAddedByProvider(editablePlaylist!.id)).value;
+        final addedBy = shared == null || widget.entryIds == null
+            ? null
+            : shared[widget.entryIds![i]];
         return _MarkedRow(
           track: t,
           stretch: stretchOf(i),
@@ -422,6 +430,7 @@ class _TrackListState extends ConsumerState<_TrackList> {
               available: playable(t.id),
               mark: mark,
               selected: _selected.contains(i),
+              addedBy: addedBy,
               onTap: _selected.isEmpty
                   ? () => playLibraryTracks(
                         ref,
@@ -751,7 +760,10 @@ class _PlaylistScreenState extends ConsumerState<PlaylistScreen> {
         _meta(
           context,
           [
-            if (playlist.owner != null) playlist.owner!,
+            if (sharedLine(playlist) case final shared?)
+              shared
+            else if (playlist.owner != null)
+              playlist.owner!,
             plural(tracks.isEmpty ? playlist.songCount : tracks.length, 'song'),
             formatTotalDuration(total),
           ].where((e) => e.isNotEmpty).join(' • '),
@@ -1372,6 +1384,8 @@ class DownloadedScreen extends ConsumerWidget {
     final downloaded = ref.watch(downloadedTracksProvider);
     final tracks = downloaded.value ?? const [];
     final storage = ref.watch(storageSummaryProvider).value;
+    final nothingCannot =
+        ref.watch(cannotDownloadProvider.select((list) => list.songs.isEmpty));
     final c = context.colors;
     return CollectionScaffold(
       title: 'Downloaded',
@@ -1400,6 +1414,7 @@ class DownloadedScreen extends ConsumerWidget {
       ),
       slivers: [
         const SliverToBoxAdapter(child: DownloadsPausedBanner()),
+        const SliverToBoxAdapter(child: CannotDownloadSection()),
         if (downloaded.hasError && !downloaded.hasValue)
           SliverFillRemaining(
             hasScrollBody: false,
@@ -1416,7 +1431,7 @@ class DownloadedScreen extends ConsumerWidget {
             hasScrollBody: false,
             child: Center(child: CircularProgressIndicator()),
           )
-        else if (tracks.isEmpty)
+        else if (tracks.isEmpty && nothingCannot)
           const SliverFillRemaining(
             hasScrollBody: false,
             child: EmptyState(
@@ -1425,7 +1440,7 @@ class DownloadedScreen extends ConsumerWidget {
               message: 'Tap the download arrow on any album or playlist.',
             ),
           )
-        else
+        else if (tracks.isNotEmpty)
           _TrackList(
             tracks: tracks,
             sourceName: 'Downloaded',

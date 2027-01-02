@@ -24,7 +24,10 @@ abstract final class EncoreOutboxKind {
   /// is part of the edit; a row from before the description carries only a name)
   static const playlistRename = 'e.playlist.rename';
 
-  /// `{ "id": "pl_..." }`
+  /// `{ "playlistId": "pl_...", "entryIds": ["pe_..."] }`: the listed entries in their new order.
+  static const playlistOrder = 'e.playlist.order';
+
+  /// `{ "id": "pl_..." }`: the maker deletes the playlist, a member leaves it (the server decides which).
   static const playlistDelete = 'e.playlist.delete';
 
   static bool isEncore(String kind) => kind.startsWith('e.');
@@ -229,10 +232,58 @@ class EncorePlaylistEditor implements PlaylistEditor {
     return removed;
   }
 
+  /// The entries named, in the order given, in the places they hold now; one that is not named stays where it is.
+  @override
+  Future<bool> reorder(String playlistId, List<String> entryIds) async {
+    if (entryIds.length < 2 || !await _editable(playlistId)) return false;
+    final done = await _db.transaction<bool>(() async {
+      final rows = await (_db.select(_db.playlistEntries)
+            ..where((e) =>
+                e.serverId.equals(serverId) & e.playlistId.equals(playlistId))
+            ..orderBy([(e) => OrderingTerm.asc(e.position)]))
+          .get();
+      final byId = {
+        for (final row in rows)
+          if (row.entryId != null) row.entryId!: row,
+      };
+      final wanted = [
+        for (final id in entryIds)
+          if (byId.containsKey(id)) id,
+      ];
+      if (wanted.length < 2) return false;
+      double placeOf(PlaylistEntryRow row) =>
+          row.serverPosition ?? row.position.toDouble();
+      final slots = [for (final id in wanted) placeOf(byId[id]!)]..sort();
+      final moved = <String, double>{
+        for (var i = 0; i < wanted.length; i++) wanted[i]: slots[i],
+      };
+      final next = [
+        for (final row in rows)
+          (row: row, place: moved[row.entryId] ?? placeOf(row)),
+      ]..sort((a, b) => a.place.compareTo(b.place));
+      await (_db.delete(_db.playlistEntries)
+            ..where((e) =>
+                e.serverId.equals(serverId) & e.playlistId.equals(playlistId)))
+          .go();
+      await _db.batch((b) => b.insertAll(_db.playlistEntries, [
+            for (var i = 0; i < next.length; i++)
+              next[i]
+                  .row
+                  .copyWith(position: i, serverPosition: Value(next[i].place)),
+          ]));
+      await _touch(playlistId, countDelta: 0, durationDelta: 0);
+      await _enqueue(EncoreOutboxKind.playlistOrder,
+          {'playlistId': playlistId, 'entryIds': wanted});
+      return true;
+    });
+    if (done) _onQueued?.call();
+    return done;
+  }
+
   @override
   Future<bool> rename(String playlistId, String name) async {
     final title = name.trim();
-    if (title.isEmpty || !await _editable(playlistId)) return false;
+    if (title.isEmpty || !await _mine(playlistId)) return false;
     await _db.transaction(() async {
       await (_db.update(_db.playlists)
             ..where(
@@ -255,7 +306,7 @@ class EncorePlaylistEditor implements PlaylistEditor {
     if (title != null && title.isEmpty) return false;
     final text = comment?.trim();
     if (title == null && text == null) return true;
-    if (!await _editable(playlistId)) return false;
+    if (!await _mine(playlistId)) return false;
     await _db.transaction(() async {
       await (_db.update(_db.playlists)
             ..where(
@@ -299,7 +350,18 @@ class EncorePlaylistEditor implements PlaylistEditor {
 
   // ------------------------------------------------------------------ helpers
 
-  /// A playlist of this person that is not deleted (the server makes no playlists of its own for a person to leave alone).
+  /// The name and the description are the maker's alone (N-56).
+  Future<bool> _mine(String playlistId) async {
+    final row = await (_db.select(_db.playlists)
+          ..where((p) => p.serverId.equals(serverId) & p.id.equals(playlistId)))
+        .getSingleOrNull();
+    return row != null &&
+        row.deletedAtMs == null &&
+        !row.readonly &&
+        row.role != 'editor';
+  }
+
+  /// A playlist of this person's library (their own, or one they were let into) that is not deleted.
   Future<bool> _editable(String playlistId) async {
     final row = await (_db.select(_db.playlists)
           ..where((p) => p.serverId.equals(serverId) & p.id.equals(playlistId)))

@@ -43,7 +43,7 @@ from ..ids import is_id, now_ms
 from ..imports.service import ImportService
 from ..imports.watch import ImportWatch
 from ..keep_watch import KeepWatch
-from ..keeper.failures import describe_failure, describe_wait
+from ..keeper.failures import cannot_code, describe_failure, describe_wait
 from ..keeper.keeper import Keeper
 from ..keeper.triggers import want_kept as _want_kept
 from ..live import Hub
@@ -84,6 +84,8 @@ FEATURES = [
     #: `playlist-edit`: a playlist carries a `comment` (its page's description) that a create and a PATCH take
     #: (docs/17 "A playlist's comment"). An app that does not find it shows no description field.
     "playlist-edit",
+    #: a playlist can be shared with other people of this server (docs/17 "Playlists two people add to")
+    "shared-playlists",
     #: artists, albums and songs carry `ai` when reported as AI; `ai/artists` and `PATCH me` `noAiMusic` (docs/17 "Reported as AI")
     "ai-labels",
     #: `files.changed` on the live channel when the server has new files (P3-35). An app that does not find the word still learns of them on its next full sync.
@@ -558,7 +560,8 @@ def _keep_state(svc: Services, conn: Any, ref_id: str, *, host: bool = False) ->
     state = {"queued": "queued", "running": "keeping", "failed": "failed"}.get(str(item["state"]), "queued")
     error = str(item["error"]) if item["error"] else None
     reason = describe_failure(error, host=host).reason if state == "failed" else describe_wait(error, host=host)
-    return {"state": state, **({"reason": reason} if reason else {})}
+    cannot = cannot_code(error) if state == "failed" else None
+    return {"state": state, **({"reason": reason} if reason else {}), **({"cannot": cannot} if cannot else {})}
 
 
 _COVER_ID = re.compile(r"^[A-Za-z0-9._-]{1,80}$")

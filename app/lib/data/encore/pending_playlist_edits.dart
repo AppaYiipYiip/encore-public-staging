@@ -14,6 +14,7 @@ class PendingPlaylistEdits {
     this.described = const {},
     this.deleted = const {},
     this.removedEntries = const {},
+    this.reordered = const {},
   });
 
   /// Playlists with a rename waiting (the person's name is on the screen and not sent yet). Only the edits whose payload carries a name:
@@ -30,11 +31,15 @@ class PendingPlaylistEdits {
   /// Entry ids (`pe_...`) with a removal waiting. Exact, by the entry's own id: never matched by song.
   final Set<String> removedEntries;
 
+  /// Entry ids named by a new order that is still waiting.
+  final Set<String> reordered;
+
   bool get isEmpty =>
       renamed.isEmpty &&
       described.isEmpty &&
       deleted.isEmpty &&
-      removedEntries.isEmpty;
+      removedEntries.isEmpty &&
+      reordered.isEmpty;
 }
 
 Future<PendingPlaylistEdits> pendingPlaylistEdits(
@@ -47,12 +52,14 @@ Future<PendingPlaylistEdits> pendingPlaylistEdits(
               EncoreOutboxKind.playlistRename,
               EncoreOutboxKind.playlistDelete,
               EncoreOutboxKind.playlistRemove,
+              EncoreOutboxKind.playlistOrder,
             ])))
       .get();
   final renamed = <String>{};
   final described = <String>{};
   final deleted = <String>{};
   final removed = <String>{};
+  final reordered = <String>{};
   for (final row in rows) {
     final Object? payload;
     try {
@@ -75,11 +82,15 @@ Future<PendingPlaylistEdits> pendingPlaylistEdits(
       case EncoreOutboxKind.playlistRemove:
         final ids = payload['entryIds'];
         if (ids is List) removed.addAll(ids.map((e) => e.toString()));
+      case EncoreOutboxKind.playlistOrder:
+        final ids = payload['entryIds'];
+        if (ids is List) reordered.addAll(ids.map((e) => e.toString()));
     }
   }
   return PendingPlaylistEdits(
       renamed: renamed,
       described: described,
       deleted: deleted,
-      removedEntries: removed);
+      removedEntries: removed,
+      reordered: reordered);
 }

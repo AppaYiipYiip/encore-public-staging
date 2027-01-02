@@ -67,7 +67,7 @@ class AppDatabase extends _$AppDatabase {
   /// Bump together with a migration step *and* a schema snapshot
   /// (`dart run drift_dev schema dump ...`) so migrations are testable.
   @override
-  int get schemaVersion => 13;
+  int get schemaVersion => 14;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -188,6 +188,28 @@ class AppDatabase extends _$AppDatabase {
               // The phone has already read past songs the server labelled: read the server's files once more.
               await customStatement(
                   "DELETE FROM sync_state WHERE key = 'encoreFilesCursor'");
+            }
+          }
+          if (from < 14) {
+            // v14 (N-56): a playlist two people add to: this person's part in it, who made it, who can edit it, and who added each song.
+            Future<Set<String>> columnsOf(String table) async => {
+                  for (final row
+                      in await customSelect('PRAGMA table_info($table)').get())
+                    row.read<String>('name'),
+                };
+            final lists = await columnsOf('playlists');
+            if (!lists.contains('role')) {
+              await m.addColumn(playlists, playlists.role);
+              await m.addColumn(playlists, playlists.makerName);
+              await m.addColumn(playlists, playlists.peopleJson);
+              // An app from before may already hold a playlist this person was let into (on another device), as if it were theirs:
+              // read the library's changes once more, which says whose it is.
+              await customStatement(
+                  "DELETE FROM sync_state WHERE key = 'encoreChangesCursor'");
+            }
+            if (!(await columnsOf('playlist_entries'))
+                .contains('added_by_name')) {
+              await m.addColumn(playlistEntries, playlistEntries.addedByName);
             }
           }
           // In the same transaction as the steps: a kill leaves either the

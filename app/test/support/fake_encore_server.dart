@@ -211,6 +211,12 @@ class FakeEncoreServer {
   /// When set, `GET library/files` answers exactly this (a real response saved as a fixture), whatever the phone asked.
   Map<String, Object?>? filesAnswer;
 
+  /// A server that shares playlists between its people (N-56).
+  bool hasSharedPlaylists = false;
+
+  /// How many invitation links of a playlist were asked for.
+  int invitesMade = 0;
+
   /// When set, `GET library/changes` answers exactly this (a real response saved as a fixture), whatever the phone asked.
   Map<String, Object?>? changesAnswer;
 
@@ -240,6 +246,9 @@ class FakeEncoreServer {
   /// about each song (`queued` unless a test says otherwise).
   final Map<String, List<String>> savedReleases = {};
   final Map<String, String> keepStates = {};
+
+  /// Why a song whose keep is `failed` can never be had (`cannot`), by ref id.
+  final Map<String, String> keepCannot = {};
 
   /// Each `POST` or `GET refs/{id}/keep` (one song), as `METHOD id`, in order.
   final List<String> keepSongCalls = [];
@@ -756,7 +765,8 @@ class FakeEncoreServer {
       }
       final state = keepStates[id] ?? (r.method == 'POST' ? 'queued' : 'none');
       if (r.method == 'POST') keepStates[id] = state;
-      return _ok({'state': state});
+      final cannot = state == 'failed' ? keepCannot[id] : null;
+      return _ok({'state': state, if (cannot != null) 'cannot': cannot});
     }
     final streamMatch =
         RegExp(r'^/encore/api/v1/refs/(sr_\w+)/stream-url$').firstMatch(path);
@@ -799,6 +809,13 @@ class FakeEncoreServer {
     final entriesMatch =
         RegExp(r'^/encore/api/v1/playlists/(pl_\w+)/entries$').firstMatch(path);
     if (entriesMatch != null) return _entriesRoute(entriesMatch.group(1)!, r);
+    final linkMatch =
+        RegExp(r'^/encore/api/v1/playlists/(pl_\w+)/invite$').firstMatch(path);
+    if (linkMatch != null && r.method == 'POST') {
+      invitesMade++;
+      return _ok({'code': 'AAAA-BBBB-CCCC', 'expiresAt': clockMs + 604800000},
+          status: 201);
+    }
     final orderMatch =
         RegExp(r'^/encore/api/v1/playlists/(pl_\w+)/order$').firstMatch(path);
     if (orderMatch != null) return _orderRoute(orderMatch.group(1)!, r);
@@ -1143,6 +1160,7 @@ class FakeEncoreServer {
           if (hasCatalogue) 'catalogue',
           if (artistPhotos.isNotEmpty) 'artist-photos',
           if (hasPlaylistEdit) 'playlist-edit',
+          if (hasSharedPlaylists) 'shared-playlists',
           if (hasRecs) 'recs',
         ],
         'youtube': {'state': youtubeState, 'resumesInSec': 0},

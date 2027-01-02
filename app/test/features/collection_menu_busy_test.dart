@@ -36,11 +36,16 @@ class _SlowQueue extends FakePlaybackFacade {
   }
 }
 
+class _BrokenQueue extends _SlowQueue {
+  @override
+  Future<bool> addToQueue(TrackRow track) async => throw StateError('no');
+}
+
 void main() {
   setUpAll(loadAppFonts);
 
-  Future<_SlowQueue> openMenu(WidgetTester tester) async {
-    final facade = _SlowQueue();
+  Future<_SlowQueue> openMenu(WidgetTester tester, [_SlowQueue? queue]) async {
+    final facade = queue ?? _SlowQueue();
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
@@ -100,6 +105,18 @@ void main() {
 
     expect(facade.calls.where((c) => c.startsWith('next(')), hasLength(3),
         reason: 'three songs, once each');
+  });
+
+  testWidgets('what went wrong is said with the menu out of the way',
+      (tester) async {
+    await openMenu(tester, _BrokenQueue());
+
+    await tester.tap(find.byKey(const Key('collection-add-to-queue')));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(BottomSheet), findsNothing);
+    expect(find.text('Could not add every song. Try again.').hitTestable(),
+        findsOneWidget);
   });
 
   testWidgets('the row says how far it has got while it works', (tester) async {

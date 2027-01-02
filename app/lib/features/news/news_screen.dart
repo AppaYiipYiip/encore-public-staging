@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../app/navigation.dart';
 import '../../app/providers.dart';
 import '../../data/encore/encore_models.dart';
 import '../../design/tokens.dart';
@@ -122,7 +123,17 @@ class _NewsRow extends StatelessWidget {
         EncoreNewsKind.jam => Icons.groups_outlined,
         EncoreNewsKind.inviteUsed => Icons.person_add_alt_outlined,
         EncoreNewsKind.importDone => Icons.playlist_add_check_rounded,
+        EncoreNewsKind.playlist => Icons.group_add_outlined,
       };
+
+  /// A playlist's page lives inside a tab, so it is opened the way the library opens it; every other place is a page of its own.
+  static void _open(BuildContext context, String place) {
+    if (place.startsWith('/playlist/')) {
+      Nav.playlist(context, place.substring('/playlist/'.length));
+    } else {
+      context.push(place);
+    }
+  }
 
   /// Where a tap goes: a place inside this app, as the server wrote it; anything else (an address of the internet) is not followed.
   static String? _place(String? route) {
@@ -143,9 +154,9 @@ class _NewsRow extends StatelessWidget {
           '${item.body ?? ''} $when',
       button: place != null,
       excludeSemantics: true,
-      onTap: place == null ? null : () => context.push(place),
+      onTap: place == null ? null : () => _open(context, place),
       child: InkWell(
-        onTap: place == null ? null : () => context.push(place),
+        onTap: place == null ? null : () => _open(context, place),
         child: ConstrainedBox(
           constraints: const BoxConstraints(minHeight: 72),
           child: Padding(

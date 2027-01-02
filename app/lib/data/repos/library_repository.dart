@@ -2,7 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:drift/drift.dart';
-import 'package:flutter/foundation.dart' show listEquals;
+import 'package:flutter/foundation.dart' show listEquals, mapEquals;
 
 import '../../core/stream_utils.dart';
 import '../../domain/household.dart';
@@ -546,6 +546,20 @@ class LibraryRepository {
                 ),
             ])
         .distinct((a, b) => listEquals(a, b));
+  }
+
+  /// Who added each entry of a playlist, by entry id, for the entries the server has said it of (N-56).
+  Stream<Map<String, String>> watchAddedBy(String playlistId) {
+    final query = _db.select(_db.playlistEntries)
+      ..where((e) =>
+          e.serverId.equals(serverId) &
+          e.playlistId.equals(playlistId) &
+          e.addedByName.isNotNull() &
+          e.entryId.isNotNull());
+    return query
+        .watch()
+        .map((rows) => {for (final r in rows) r.entryId!: r.addedByName!})
+        .distinct(mapEquals);
   }
 
   /// Distinct album-cover ids of a playlist's tracks, most frequent first -
