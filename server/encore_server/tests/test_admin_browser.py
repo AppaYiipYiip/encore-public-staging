@@ -15,9 +15,11 @@ import time
 import urllib.error
 import urllib.request
 from collections.abc import Iterator
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Any
 
+import httpx
 import pytest
 import uvicorn
 
@@ -849,50 +851,60 @@ def test_real_albums_once_accepted_does_not_show_off_and_then_come_on(own_server
         assert browser.js("document.querySelector('[data-addon=album-pass]').getAttribute('aria-checked')") == "true"
 
 
-OWN_ADDRESS = "http://slskd.example:5030"
-OWN_KEY = "made-up-slskd-key-0001"
+@pytest.fixture()
+def their_slskd() -> Iterator[str]:
+    """The Host's own slskd, played by the fake over real HTTP on this computer. Yields its address."""
+    fake = FakeSlskd()
+
+    class Handler(BaseHTTPRequestHandler):
+        def do_GET(self) -> None:
+            answer = fake.handle(httpx.Request("GET", f"http://slskd{self.path}", headers=dict(self.headers)))
+            self.send_response(answer.status_code)
+            self.send_header("Content-Length", str(len(answer.content)))
+            self.end_headers()
+            self.wfile.write(answer.content)
+
+        def log_message(self, format: str, *args: Any) -> None:
+            pass
+
+    running = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+    threading.Thread(target=running.serve_forever, daemon=True).start()
+    try:
+        yield f"http://127.0.0.1:{running.server_address[1]}"
+    finally:
+        running.shutdown()
+        running.server_close()
 
 
-def test_the_soulseek_card_offers_connecting_your_own_when_this_computer_cannot_run_it(server: Server) -> None:
-    """This test server has no Soulseek program. The card must still offer connecting the Host's own slskd."""
-    with Browser(EXECUTABLE) as browser:  # type: ignore[arg-type]
-        sign_in_page(browser, server, "marwa", "pw-marwa")
-        browser.wait("document.querySelector('.arail')")
-        browser.click(".arail button", "Features")
-        browser.wait("document.querySelector('[data-addon=lossless]')")
-        browser.click("[data-addon=lossless]")
-        browser.wait("document.querySelector('dialog')")
-        shown = browser.text("dialog")
-        assert "I already run my own" in shown
-        assert "cannot run the Soulseek program" not in shown or "I already run my own" in shown
-
-
-def test_connecting_own_slskd_from_the_card_stores_the_address_and_key_as_yours(server: Server) -> None:
+def test_connecting_your_own_slskd_from_the_card(server: Server, their_slskd: str) -> None:
+    """This test server has no Soulseek program, so the card goes straight to the Host's own. A wrong key is said and leaves it off."""
     token = server.sign_in("marwa")
-    with Browser(EXECUTABLE) as browser:  # type: ignore[arg-type]
-        sign_in_page(browser, server, "marwa", "pw-marwa")
-        browser.wait("document.querySelector('.arail')")
-        browser.click(".arail button", "Features")
-        browser.wait("document.querySelector('[data-addon=lossless]')")
-        browser.click("[data-addon=lossless]")
-        browser.wait("document.querySelector('dialog')")
-        if (
-            "I already run my own" in browser.text("dialog")
-            and browser.js("document.getElementById('slskd-own-address')") is None
-        ):
-            browser.click("dialog button, dialog label", "I already run my own")
-        browser.wait("document.getElementById('slskd-own-address') && document.getElementById('slskd-own-key')")
+    card = "document.querySelector('[data-addon=lossless]')"
+
+    def send(key: str) -> None:
         browser.js(
-            f"document.getElementById('slskd-own-address').value = {json.dumps(OWN_ADDRESS)};"
-            f"document.getElementById('slskd-own-key').value = {json.dumps(OWN_KEY)};"
-            "document.getElementById('slskd-own-address').dispatchEvent(new Event('input', { bubbles: true }));"
+            f"document.getElementById('slskd-own-address').value = {json.dumps(their_slskd)};"
+            f"document.getElementById('slskd-own-key').value = {json.dumps(key)};"
             "document.getElementById('slskd-own-key').dispatchEvent(new Event('input', { bubbles: true }));"
         )
         browser.click("dialog.sheet button", "I have read this and I take responsibility")
-        browser.wait("document.querySelector('[data-addon=lossless]').getAttribute('aria-checked') === 'true'")
-        assert OWN_KEY not in browser.js("document.body.innerHTML")
-    found = {i["id"]: i for i in server.api("GET", "/admin/addons", token=token)["items"]}
+
+    with Browser(EXECUTABLE) as browser:  # type: ignore[arg-type]
+        sign_in_page(browser, server, "marwa", "pw-marwa")
+        browser.wait("document.querySelector('.arail')")
+        browser.click(".arail button", "Features")
+        browser.wait(card)
+        browser.js(f"{card}.click()")
+        browser.wait("document.getElementById('slskd-own-key')")
+        send("a-wrong-made-up-key")
+        browser.wait("document.querySelector('dialog.sheet .error').textContent.includes('did not accept the key')")
+        assert browser.js(f"{card}.getAttribute('aria-checked')") == "false"
+        send(KEY)
+        # no download folder is shared with this server: the step that is left is said
+        browser.wait("document.body.textContent.includes('encore soulseek downloads')")
+        browser.wait(f"{card}.getAttribute('aria-checked') === 'true'")
+        assert KEY not in browser.js("document.body.innerHTML")
     status = server.api("GET", "/admin/soulseek", token=token)
-    assert found["lossless"]["state"] == "yours"
-    assert status["address"] == OWN_ADDRESS and status["keySet"] is True and status["mode"] == "yours"
+    assert status["address"] == their_slskd and status["keySet"] is True and status["mode"] == "yours"
+    assert KEY not in json.dumps(status)
     server.api("PUT", "/admin/addons/lossless", {"state": "off"}, token=token)

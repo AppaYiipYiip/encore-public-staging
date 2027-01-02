@@ -157,6 +157,7 @@ function ownFields(status) {
       el("label", { for: "slskd-own-key" }, "API key"),
       key,
       el("p", { class: "hint" }, "Set in slskd's own settings. It is not shown again after you save it."),
+      el("p", { class: "hint" }, "The address must be one this Encore server can reach. In Docker, localhost means Encore itself: use that computer's network address."),
     ),
     complete: () => Boolean(address.value) && (Boolean(key.value) || status.keySet),
   };
@@ -196,6 +197,22 @@ export async function askSoulseekCard({ onDone, onCancel } = {}) {
   return dialog;
 }
 
+// Connected, but a song arrives only once Encore can read slskd's download folder, which is shared on the computer itself.
+function oneStepLeft(status) {
+  sheet(
+    TITLE,
+    el(
+      "div",
+      {},
+      el("p", {}, "Connected. One step is left before a song can arrive."),
+      el("p", {}, status.downloads.words),
+      el("p", {}, "On the computer that runs Encore:"),
+      el("p", {}, el("code", {}, status.downloadsCommand)),
+    ),
+    [{ label: "Close" }],
+  );
+}
+
 // Address and key of the Host's own slskd, the same save as the Higher quality page, then the add-on is Yours.
 export async function askOwnSlskd({ onDone, onCancel, status } = {}) {
   if (!status) {
@@ -212,14 +229,17 @@ export async function askOwnSlskd({ onDone, onCancel, status } = {}) {
     status.acceptLabel,
     own.complete,
     async () => {
-      await api("POST", "/admin/soulseek/connect", {
+      const saved = await api("POST", "/admin/soulseek/connect", {
         address: own.address.value,
         key: own.key.value,
         riskTextVersion: status.riskTextVersion,
       });
+      // A wrong key, or nothing answering at that address: say so and leave it off, to be put right here.
+      if (saved.connection.state === "unreachable") throw new Problem(0, "unreachable", saved.connection.words);
       await api("PUT", "/admin/addons/lossless", { state: "yours", riskTextVersion: status.riskTextVersion });
       own.key.value = "";
       if (onDone) onDone();
+      if (!saved.downloads.ok) oneStepLeft(saved);
     },
     onCancel,
   );

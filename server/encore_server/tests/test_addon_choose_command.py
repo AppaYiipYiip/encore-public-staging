@@ -149,7 +149,7 @@ def test_soulseek_can_be_the_one_the_host_already_runs(server: Path) -> None:
     code, out, log = choose(server, answers="y\n2\nhttp://slskd.example:5030\n", FAKE_CARDS=SOULSEEK)
     assert code == 0, out
     assert "soulseek connect http://slskd.example:5030" in log and "soulseek on" in log, log
-    assert "soulseek setup" not in log
+    assert "soulseek setup" not in log and "soulseek downloads" in out
 
 
 def test_soulseek_without_a_person_needs_the_accept_flag(server: Path) -> None:

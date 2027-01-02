@@ -1588,6 +1588,7 @@ choose_accept() { # TEXT
 choose_soulseek() {
     local -a extra=()
     local way="" address=""
+    local -a yes=()
     [ "$CHOOSE_ACCEPT" != 1 ] || extra+=(--accept-responsibility)
     [ -z "$CHOOSE_SHARE" ] || extra+=(--share "$CHOOSE_SHARE")
     if [ -n "$CHOOSE_TTY" ]; then
@@ -1598,8 +1599,12 @@ choose_soulseek() {
         if [ "$way" = 2 ]; then
             address="$(choose_read 'Address of your slskd:')"
             [ -n "$address" ] || { note "Songs from Soulseek was left off."; return 0; }
-            (cmd_soulseek connect "$address" ${extra[@]+"${extra[@]}"} <&7) || { note "Songs from Soulseek was left off."; return 0; }
-            (cmd_soulseek on ${extra[@]+"${extra[@]}"} <&7) || note "Songs from Soulseek was left off."
+            # no --share here: what their own program shares is set in that program
+            [ "$CHOOSE_ACCEPT" != 1 ] || yes+=(--accept-responsibility)
+            (cmd_soulseek connect "$address" ${yes[@]+"${yes[@]}"} <&7) || { note "Songs from Soulseek was left off."; return 0; }
+            # connect has just had the sentence typed (or it was accepted before): it is not asked for twice
+            (cmd_soulseek on --accept-responsibility <&7) || { note "Songs from Soulseek was left off."; return 0; }
+            note "For a song to arrive, Encore must also read slskd's download folder:  sudo encore soulseek downloads /path/to/slskd/downloads"
             return 0
         fi
         (cmd_soulseek setup ${extra[@]+"${extra[@]}"} <&7) || note "Songs from Soulseek was left off."
