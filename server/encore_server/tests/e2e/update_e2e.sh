@@ -65,6 +65,18 @@ broken() { # a copy of this change whose Soulseek program is an image that does 
     publish "$WORK/broken"
 }
 
+# What the servers keep is for them and the administrator alone. "nobody" stands for any other account of the computer; the first line proves the question is a real one.
+closed_to_others() {
+    local file seen=0
+    runuser -u nobody -- test -r "$DIR/compose.yaml" || fail "the check is wrong: nobody cannot even reach $DIR"
+    while IFS= read -r file; do
+        seen=$((seen + 1))
+        if runuser -u nobody -- test -r "$file"; then fail "another account can read $file"; fi
+    done < <(find "$DIR/data" "$DIR/navidrome" -type f \( -name '*.db' -o -name '*.db-wal' -o -name '*.db-shm' \))
+    [ "$seen" -ge 2 ] || fail "the two databases were not found"
+    ok "no other account of this computer can read the databases ($seen files)"
+}
+
 [ "$(id -u)" = 0 ] || fail "run this as root (sudo)"
 
 step "an install of the version before, with the Host's own slskd saved and on"
@@ -95,6 +107,8 @@ encore update >"$WORK/update2.out" 2>&1 || { cat "$WORK/update2.out"; fail "enco
 cat "$WORK/update2.out"
 answers || fail "no answer after the update"
 signs_in || fail "the owner cannot sign in after the update"
+closed_to_others
+encore backup --quiet >"$WORK/backup.out" 2>&1 || { cat "$WORK/backup.out"; fail "no backup can be made after the update"; }
 for service in navidrome encore-server slskd encore-discovery; do [ -n "$(dc ps -q "$service")" ] || fail "$service is not there"; done
 ok "all three services are there"
 for _ in $(seq 1 30); do [ "$(dc exec -T slskd cat /app/encore-alive 2>/dev/null)" = idle ] && break; sleep 2; done

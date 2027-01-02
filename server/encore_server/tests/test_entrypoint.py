@@ -7,7 +7,9 @@ group that `compose.helper.yaml`'s `group_add` gave the container (the helper so
 
 from __future__ import annotations
 
+import stat
 import subprocess
+import sys
 from pathlib import Path
 
 import pytest
@@ -20,7 +22,9 @@ pytestmark = pytest.mark.skipif(BASH is None, reason="needs bash")
 ENTRYPOINT = Path(__file__).resolve().parent.parent / "entrypoint.sh"
 
 
-def run(tmp_path: Path, uid: str, gid: str | None) -> tuple[subprocess.CompletedProcess[str], list[str]]:
+def run(
+    tmp_path: Path, uid: str, gid: str | None, data: Path | None = None
+) -> tuple[subprocess.CompletedProcess[str], list[str]]:
     bin_dir = tmp_path / "bin"
     bin_dir.mkdir()
     log = tmp_path / "setpriv.log"
@@ -38,6 +42,8 @@ def run(tmp_path: Path, uid: str, gid: str | None) -> tuple[subprocess.Completed
     env = {"PATH": f"{msys(bin_dir)}:/usr/bin:/bin"}
     if gid is not None:
         env["ENCORE_HELPER_GID"] = gid
+    # never the real /data of whatever computer runs the tests
+    env["ENCORE_DATA_DIR"] = msys(data or tmp_path / "no-data")
     assert BASH is not None
     done = subprocess.run(
         [BASH, str(ENTRYPOINT), "the-server", "--flag"], capture_output=True, text=True, check=False, timeout=30, env=env
@@ -81,3 +87,38 @@ def test_the_compose_override_gives_the_container_the_group_as_a_group_and_as_a_
     override = script[script.index('cat >"$DIR/compose.helper.yaml"') :]
     assert 'group_add:\n      - "${ENCORE_HELPER_GID}"' in override
     assert "ENCORE_HELPER_GID: ${ENCORE_HELPER_GID}" in override, "the entrypoint reads it to keep that group when it drops root"
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="Windows has no such file modes")
+@pytest.mark.parametrize(("holds", "mode"), [(None, 0o700), ("encore.db", 0o700), ("something else", 0o755)])
+def test_only_a_data_folder_that_is_encores_is_closed_to_other_accounts(tmp_path: Path, holds: str | None, mode: int) -> None:
+    data = tmp_path / "data"
+    data.mkdir()
+    data.chmod(0o755)
+    if holds:
+        (data / holds).write_text("x", encoding="utf-8")
+    done, _ = run(tmp_path, "0", None, data)
+    assert done.returncode == 0, done.stderr
+    assert stat.S_IMODE(data.stat().st_mode) == mode
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="Windows has no such file modes")
+@pytest.mark.parametrize(("holds", "mode"), [(None, 0o700), ("navidrome.db", 0o700), ("something else", 0o755)])
+def test_the_music_servers_data_folder_is_closed_the_same_way_before_the_program_starts(
+    tmp_path: Path, holds: str | None, mode: int
+) -> None:
+    lines = (ENTRYPOINT.parent / "deploy" / "compose.yaml").read_text(encoding="utf-8").splitlines()
+    start = lines.index("      - |", lines.index("  navidrome:")) + 1
+    end = lines.index("    volumes:", start)
+    script = "\n".join(line[8:] for line in lines[start:end]).replace("$$", "$")
+    data = tmp_path / "navidrome"
+    data.mkdir()
+    data.chmod(0o755)
+    if holds:
+        (data / holds).write_text("x", encoding="utf-8")
+    assert "exec /app/navidrome" in script
+    script = script.replace("/data", str(data)).replace("exec /app/navidrome", "echo started")
+    assert BASH is not None
+    done = subprocess.run([BASH, "-c", script], capture_output=True, text=True, check=False, timeout=30)
+    assert (done.returncode, done.stdout) == (0, "started\n"), done.stderr
+    assert stat.S_IMODE(data.stat().st_mode) == mode

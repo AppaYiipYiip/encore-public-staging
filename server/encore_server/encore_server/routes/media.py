@@ -106,7 +106,7 @@ class Turns:
 
 
 async def picture(request: Request) -> Response:
-    """`GET /encore/picture?u=`: a picture that lives outside (a catalogue's cover, a video's thumbnail), fetched by this server for a browser, whose page loads
+    """`GET /encore/picture?u=`: a picture that lives outside (a catalogue's cover, a video's thumbnail), fetched by this server for the app, which loads
     nothing from anywhere else (ADR-R38). Behind the cover ticket, and only the picture hosts the keeper already trusts, so it is no way to make the server
     fetch an address of a person's choosing."""
     svc = services(request)

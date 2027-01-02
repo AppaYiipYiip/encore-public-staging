@@ -128,6 +128,9 @@ class _Ready extends CoverArtResolver {
   @override
   ({Uri url, String cacheKey, bool ready}) resolve(String coverArtId, int px) {
     final base = super.resolve(coverArtId, px);
+    if (coverArtId.startsWith('https://')) {
+      return (url: base.url, cacheKey: base.cacheKey, ready: true);
+    }
     return (
       url: Uri.parse('http://home.test/encore/cover/$coverArtId'),
       cacheKey: base.cacheKey,
