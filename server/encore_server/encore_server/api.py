@@ -60,7 +60,7 @@ from .imports.watch import ImportWatch
 from .jam_live import JamWatch
 from .keep_watch import KeepWatch
 from .keeper.keeper import KEPT_FOLDER, Keeper, KeepSettings
-from .live import Hub
+from .live import Hub, NewFilesBell
 from .login_vouch import SqliteVouchStore
 from .lossless.service import Lossless, LosslessWorker
 from .lyrics import LyricsService
@@ -185,6 +185,7 @@ def _background(
     client: NavidromeClient,
     notifications: Notifications,
     catalogue: Catalogue,
+    new_files: NewFilesBell,
 ) -> tuple[Scheduler | None, Keeper | None, ImportService]:
     """The background work: matching the songs of imports to uploads, and the keeper. Without a way to fetch songs nothing is queued,
     and without a music-server account that can find what was kept the keeper is off: every song still plays by streaming, and the
@@ -205,6 +206,7 @@ def _background(
         def tell(touched: dict[str, int]) -> None:
             for person, cursor in touched.items():
                 hub.publish(person, {"type": "library.changed", "cursor": str(cursor)})
+            new_files.ring()
 
         keeper = Keeper(
             database,
@@ -267,6 +269,7 @@ def create_app(
         # The memory of the songs the source cannot get (N-13) lives in the database, so any source the application runs is given it here.
         youtube.verdicts = RefVerdicts(database)
     hub = Hub()
+    new_files = NewFilesBell(hub)
     client = navidrome or NavidromeClient(
         settings.navidrome_url, settings.navidrome_admin_user, settings.navidrome_admin_password
     )
@@ -285,7 +288,7 @@ def create_app(
     # The ONE gate to the catalogue: every look-up of this server that has no client of its own (the cover finder, the artist finder, the keeper's cover and its album question)
     # goes through it, and so do the routes. Taken away again when the server stops (a test makes many apps in one process). Made BEFORE the keeper, which asks through it.
     deezer.install(catalogue.client)
-    scheduler, keeper, imports = _background(settings, database, hub, youtube, client, notifications, catalogue)
+    scheduler, keeper, imports = _background(settings, database, hub, youtube, client, notifications, catalogue, new_files)
     keep_watch = (
         KeepWatch(database, scheduler, hub, lambda: _youtube_status(youtube))
         if scheduler is not None and scheduler.handles("keep")
@@ -337,6 +340,7 @@ def create_app(
     def told(touched: dict[str, int]) -> None:
         for person, cursor in touched.items():
             hub.publish(person, {"type": "library.changed", "cursor": str(cursor)})
+        new_files.ring()
 
     # Higher-quality songs (P4-04): it does nothing until the Host connects slskd and switches it on.
     lossless = Lossless(
@@ -391,9 +395,11 @@ def create_app(
             database,
             client,
             scan_status=lambda: client.scan_status(quiet=True),
+            start_scan=lambda: client.start_scan(),
             every_s=settings.scan_every_min * 60.0,
             before=errands,
             after=artist_photo_worker.wake if artist_photo_worker is not None else None,
+            on_new_files=lambda _n: new_files.ring(),
         )
         if client.configured and settings.scan_every_min > 0
         else None

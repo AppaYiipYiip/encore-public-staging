@@ -413,11 +413,22 @@ def test_every_service_of_the_install_compose_rotates_its_logs() -> None:
     compose = (DEPLOY / "compose.yaml").read_text(encoding="utf-8")
     parts = re.split(r"(?m)^  ([a-z][a-z0-9-]*):$", compose)
     services = dict(zip(parts[1::2], parts[2::2], strict=False))
-    assert set(services) == {"navidrome", "slskd", "encore-server"}, "the services are read, not assumed"
+    assert set(services) == {"navidrome", "slskd", "encore-server", "encore-discovery"}, "the services are read, not assumed"
     for name, block in services.items():
         assert "logging:" in block, f"{name} has a logging block"
         assert "driver: json-file" in block, f"{name} keeps Docker's own driver"
         assert 'max-size: "10m"' in block and 'max-file: "3"' in block, f"{name} is capped at 3 x 10 MB"
+
+
+def test_discovery_announces_on_the_host_network_without_publishing_a_new_port() -> None:
+    compose = (DEPLOY / "compose.yaml").read_text(encoding="utf-8")
+    parts = re.split(r"(?m)^  ([a-z][a-z0-9-]*):$", compose)
+    services = dict(zip(parts[1::2], parts[2::2], strict=False))
+    block = services["encore-discovery"]
+    assert "network_mode: host" in block, "mDNS leaves from the host's local network"
+    assert "ports:" not in block, "discovery adds no reachable service port"
+    assert "encore_server.discovery" in block
+    assert "entrypoint:" not in block, "the image entrypoint still drops to the ordinary user"
 
 
 def music_mounts(block: str) -> list[tuple[str, str, bool]]:
@@ -591,7 +602,8 @@ docker() { echo "docker $*" >>"$DIR/calls"; }
 
 
 @pytest.mark.parametrize(
-    ("fails", "started", "code"), [("", ["up -d"], 0), ("slskd", ["up -d", "up -d navidrome encore-server"], 0), ("all", None, 1)]
+    ("fails", "started", "code"),
+    [("", ["up -d"], 0), ("slskd", ["up -d", "up -d navidrome encore-server encore-discovery"], 0), ("all", None, 1)],
 )
 def test_a_soulseek_program_that_cannot_be_started_never_stops_the_rest(
     tmp_path: Path, fails: str, started: list[str] | None, code: int

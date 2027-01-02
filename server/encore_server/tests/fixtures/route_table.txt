@@ -47,6 +47,7 @@ DELETE /encore/api/v1/follows/{artist_id} unfollow routes.library
 GET /encore/api/v1/playlists playlists routes.playlists
 POST /encore/api/v1/playlists create_playlist routes.playlists
 GET /encore/api/v1/playlists/{playlist_id} get_playlist routes.playlists
+GET /encore/api/v1/playlists/{playlist_id}/export export_playlist routes.playlists
 PATCH /encore/api/v1/playlists/{playlist_id} patch_playlist routes.playlists
 DELETE /encore/api/v1/playlists/{playlist_id} delete_playlist routes.playlists
 POST /encore/api/v1/playlists/{playlist_id}/entries add_entries routes.playlists

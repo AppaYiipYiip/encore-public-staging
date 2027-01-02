@@ -1,6 +1,6 @@
 """The live channel (docs/17 section 4): one websocket per running app; events make things faster, never correct.
 
-Events (server to app) are `library.changed {cursor}`, `playback.changed {state}`, `device.takeover {by, name}`, `keep.progress {groups, youtube, serverTime}` (to the one device that
+Events (server to app) are `library.changed {cursor}`, `files.changed` (to every connected device, when the server has new files: P3-35), `playback.changed {state}`, `device.takeover {by, name}`, `keep.progress {groups, youtube, serverTime}` (to the one device that
 watches, `keep_watch.py`), `import.progress {importId, state, total, matched, unmatched, pending, kept}` (when a song is matched, when an import is stopped and when a song of it is stored: `imports/watch.py`, N-43), to the devices attached to a Jam `jam.state {state}`, and to every device of a person a Jam is over for `jam.ended {id, why}` (`jam_live.py`). A Jam's state is whole, so only the newest one waits for a device that is slow.
 Writes happen in worker threads and the sockets live on the event loop, so [Hub.publish] is safe to call from any thread.
 """
@@ -10,6 +10,8 @@ from __future__ import annotations
 import asyncio
 import json
 import threading
+import time
+from collections.abc import Callable
 from typing import Any
 
 #: What the hub puts in a connection's queue to tell its socket to close (never sent to the app).
@@ -116,6 +118,17 @@ class Hub:
         for connection in targets:
             loop.call_soon_threadsafe(self._offer, connection, event)
 
+    def publish_all(self, event: dict[str, Any]) -> None:
+        """Tells every connected device, whoever they belong to. Used when the library itself grew (`files.changed`): every listener may see the new songs."""
+        loop = self._loop
+        if loop is None:
+            return
+        frame = event if isinstance(event, Shared) else Shared(event)
+        with self._lock:
+            targets = [c for members in self._connections.values() for c in members if not c.ended]
+        for connection in targets:
+            loop.call_soon_threadsafe(self._offer, connection, frame)
+
     def close(self, connection: Connection, code: int) -> None:
         """Closes one connection with this code. Called on the loop."""
         connection.close_code = code
@@ -154,3 +167,36 @@ class Hub:
                 connection.queue.put_nowait({"type": "resync"})
             except (asyncio.QueueEmpty, asyncio.QueueFull):
                 pass
+
+
+class NewFilesBell:
+    """Tells every connected app that the server has new files, at most once every [every_s] so an import of many songs is one burst, not one event a song."""
+
+    def __init__(self, hub: Hub, *, every_s: float = 15.0, clock: Callable[[], float] = time.monotonic) -> None:
+        self._hub = hub
+        self._every = max(0.001, every_s)
+        self._clock = clock
+        self._lock = threading.Lock()
+        self._last = 0.0
+        self._timer: threading.Timer | None = None
+
+    def ring(self) -> None:
+        fire = False
+        with self._lock:
+            now = self._clock()
+            wait = self._every - (now - self._last) if self._last else 0.0
+            if wait <= 0:
+                self._last = now
+                fire = True
+            elif self._timer is None:
+                self._timer = threading.Timer(wait, self._flush)
+                self._timer.daemon = True
+                self._timer.start()
+        if fire:
+            self._hub.publish_all(Shared({"type": "files.changed"}))
+
+    def _flush(self) -> None:
+        with self._lock:
+            self._timer = None
+            self._last = self._clock()
+        self._hub.publish_all(Shared({"type": "files.changed"}))

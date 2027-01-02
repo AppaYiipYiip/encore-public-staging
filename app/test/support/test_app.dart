@@ -10,6 +10,7 @@ import 'package:encore/app/providers.dart';
 import 'package:encore/app/session.dart';
 import 'package:encore/core/clock.dart';
 import 'package:encore/data/auth/credential_store.dart';
+import 'package:encore/data/auth/local_server_discovery.dart';
 import 'package:encore/data/db/app_database.dart';
 import 'package:encore/features/downloads/download_providers.dart';
 import 'package:encore/features/downloads/lyrics_for_downloads.dart';
@@ -515,6 +516,9 @@ Future<({AppDatabase db, FakePlaybackFacade facade, int serverId})> pumpApp(
       overrides: _withDefaults([
         databaseProvider.overrideWithValue(db),
         serverIdentityProbeProvider.overrideWithValue(FakeIdentityProbe()),
+        // Widget tests must not open a multicast socket: the first screen looks for servers on this Wi-Fi.
+        localServerDiscoveryProvider
+            .overrideWithValue(const LocalServerDiscoveryFake()),
         // A fixed evening: the greeting and "synced 5 min ago" labels must
         // not make goldens depend on when the suite runs.
         clockProvider.overrideWithValue(FakeClock(DateTime(2026, 10, 15, 21))),
@@ -589,6 +593,16 @@ PlaybackSnapshot samplePlaying(
       hasNext: true,
       sourceName: 'The Walk',
     );
+
+/// Finds no servers: widget tests must not open a multicast socket.
+class LocalServerDiscoveryFake extends LocalServerDiscovery {
+  const LocalServerDiscoveryFake([this.servers = const []]);
+
+  final List<DiscoveredServer> servers;
+
+  @override
+  Future<List<DiscoveredServer>> find() async => servers;
+}
 
 /// Unmounts the app and lets Drift's stream-cleanup timers fire so the test
 /// framework's "no pending timers" invariant holds.

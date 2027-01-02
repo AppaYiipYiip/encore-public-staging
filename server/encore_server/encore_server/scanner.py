@@ -18,6 +18,7 @@ import threading
 import time
 from collections.abc import Callable
 from dataclasses import dataclass
+from datetime import UTC, datetime
 from typing import Any, Protocol
 
 from . import library, refmerge, refs, rehome, textnorm
@@ -45,6 +46,8 @@ class LinkReport:
     seen: int = 0
     linked: int = 0
     new_refs: int = 0
+    #: File rows this pass inserted (a song the server did not already hold a file of). A second pass over the same songs counts none.
+    new_files: int = 0
     pruned: int = 0
     skipped: int = 0
     complete: bool = False
@@ -128,6 +131,7 @@ def link_library(db: Database, navidrome: Library, *, page: int = PAGE, prune: b
                     report.skipped += 1
                     continue
                 owner = holders.get(song_id)
+                inserted = owner is None
                 if owner is not None:
                     # The file is already some ref's: that is the ref, whatever the tags say (they are often poorer than the description the keeper
                     # saved the file for). `attach_file` finds the row by the id and refreshes it; the row keeps its own path and source.
@@ -153,6 +157,8 @@ def link_library(db: Database, navidrome: Library, *, page: int = PAGE, prune: b
                     meta=file_meta(song),
                 )
                 report.linked += 1
+                if inserted:
+                    report.new_files += 1
         if rehomer is not None:
             rehomer.page(songs)  # notes, decides nothing: see `rehome.py`
         if len(songs) < page:
@@ -308,22 +314,32 @@ class LibraryLinker:
         navidrome: Library,
         *,
         scan_status: Callable[[], dict[str, Any] | None] | None = None,
+        start_scan: Callable[[], object] | None = None,
         first_after_s: float = 20.0,
         every_s: float = 3600.0,
         watch_s: float = 30.0,
         busy_s: float = 5.0,
         min_gap_s: float = 60.0,
+        idle_scan_s: float = 300.0,
         before: Callable[[], object] | None = None,
         after: Callable[[], object] | None = None,
+        on_new_files: Callable[[int], object] | None = None,
         clock: Callable[[], float] = time.monotonic,
+        wall_clock: Callable[[], float] = time.time,
     ) -> None:
         self._db = db
         self._navidrome = navidrome
         self._before = before
         #: Told after a pass with linked songs: whoever waits for a song of an artist to be known.
         self._after = after
+        #: Told after a pass that inserted file rows: every connected app can pull the files feed (P3-35).
+        self._on_new_files = on_new_files
         self._scan_status = scan_status
+        self._start_scan = start_scan
+        self._idle_scan = max(0.001, idle_scan_s)
         self._clock = clock
+        self._wall = wall_clock
+        self._last_idle_ask = 0.0
         self._plan = LinkPlan(first_after_s=first_after_s, every_s=every_s, watch_s=watch_s, busy_s=busy_s, min_gap_s=min_gap_s)
         self._stop = threading.Event()
         self._soon = threading.Event()
@@ -359,6 +375,8 @@ class LibraryLinker:
             )
         if self._after is not None and self.last.linked:
             self._after()
+        if self._on_new_files is not None and self.last.new_files:
+            self._on_new_files(self.last.new_files)
         return self.last
 
     def poke(self) -> None:
@@ -391,10 +409,30 @@ class LibraryLinker:
             log.info("the music server's scan status could not be read; the library link goes by the clock")
             return None
 
+    def _ask_if_idle(self, status: dict[str, Any] | None) -> None:
+        """When the music server has not finished a scan for [idle_scan_s], ask for a quick one. A local folder's watcher already
+        scans within seconds; a network share may deliver no file events, and then only this ask (or the music server's own hourly
+        schedule) finds new files. Never a full scan, never while one is running, never more often than [idle_scan_s]."""
+        if self._start_scan is None or status is None or status.get("scanning"):
+            return
+        age = _scan_age_s(status.get("lastScan"), self._wall())
+        if age is None or age < self._idle_scan:
+            return
+        now = self._clock()
+        if self._last_idle_ask and now - self._last_idle_ask < self._idle_scan:
+            return
+        self._last_idle_ask = now
+        try:
+            self._start_scan()
+        except Exception:  # noqa: BLE001 - a scan that cannot be started is tried again after the idle gap
+            log.info("the music server could not be asked to look for new files; the library link goes on")
+
     def _loop(self) -> None:
         self._plan.begin(self._clock())
         while not self._stop.is_set():
-            step = self._plan.next(self._clock(), self._status())
+            status = self._status()
+            self._ask_if_idle(status)
+            step = self._plan.next(self._clock(), status)
             if step.run is None:
                 self._soon.wait(timeout=step.wait_s)
                 self._soon.clear()
@@ -407,3 +445,30 @@ class LibraryLinker:
                 self._plan.failed(step, at=self._clock())
                 continue
             self._plan.finished(step, started=began, ended=self._clock(), complete=report.complete)
+
+
+def _scan_age_s(last_scan: object, now: float) -> float | None:
+    """How long ago the music server finished a scan, or `None` when it did not say a time we can read."""
+    if not last_scan:
+        return None
+    text = str(last_scan).strip()
+    if text.endswith("Z"):
+        text = text[:-1] + "+00:00"
+    if "." in text:
+        head, rest = text.split(".", 1)
+        frac = ""
+        tz = ""
+        for i, ch in enumerate(rest):
+            if ch.isdigit():
+                frac += ch
+            else:
+                tz = rest[i:]
+                break
+        text = f"{head}.{frac[:6]}{tz}"
+    try:
+        stamp = datetime.fromisoformat(text)
+    except ValueError:
+        return None
+    if stamp.tzinfo is None:
+        stamp = stamp.replace(tzinfo=UTC)
+    return max(0.0, now - stamp.timestamp())
