@@ -1,0 +1,6 @@
+{
+ "state": "built",
+ "evidence": "7 Nov 2026: built in #216 (main c9a26a4): a Share button in the player's bottom row and on the Lyrics card, the text carries the YouTube link only when the app knows the video, never a server address (tests). Not walked: the system share sheet on the A35 on the next pair.",
+ "at": "2026-11-07T05:16:39Z",
+ "by": "Claude (Sonnet 5.5)"
+}

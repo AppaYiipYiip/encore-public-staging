@@ -1,0 +1,6 @@
+{
+ "state": "built",
+ "evidence": "PR #12: the Top result of a Search for a song of the library is drawn through the same _SongActions as every row (swipe right = queue, swipe left = like, the three-dot menu, long press). Widget tests app/test/features/search_top_result_actions_test.dart (8; 6 failed on the old code), all of app/test/features (937) and the Windows goldens pass; CI is the judge for Linux goldens. SCOPE: songs of the library only; a catalogue-only song has no menu anywhere in Search (its rows below the Top result neither), so the Top result has what every other row has; giving catalogue songs the menu is player/queue work, noted on N-21. NOT walked on a phone.",
+ "at": "2026-11-13T19:02:54Z",
+ "by": "Claude"
+}

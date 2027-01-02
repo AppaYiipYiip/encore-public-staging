@@ -1,0 +1,6 @@
+{
+ "state": "walked",
+ "evidence": "7 Nov 2026, docs/evidence/README.md#e03: pair: server image 579dfea (VM 108; updated from the clean install of 9c09a7a) + APK build 131 from the same commit, emulators B and A and the owner's Samsung A35. Force-stop then reopen: an owned song (paused at 2:34, playing at 2:42, seek while playing 0:55) and a streamed catalogue song (1:31) came back paused at the same second; after a full emulator reboot 0:54 came back as 0:54; on the real A35 a seek to 2:19 came back paused at 2:19. The reboot and the lock-screen widget were not done on the A35 (PIN, unlocked phone).",
+ "at": "2026-11-07T05:16:20Z",
+ "by": "Claude (Sonnet 5.5)"
+}

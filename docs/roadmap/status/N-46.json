@@ -1,0 +1,6 @@
+{
+ "state": "built",
+ "evidence": "PR #177 merged 27 Nov 2026: normalizeForMatch on the shared fold; ten rows of real Arabic, Hebrew, Hindi, Thai, Russian and decomposed-accent names failed before and pass; matching, search-rank, typo and fold suites pass; full app gate and CI verify green; not walked",
+ "at": "2026-11-27T11:53:01Z",
+ "by": "Claude"
+}
