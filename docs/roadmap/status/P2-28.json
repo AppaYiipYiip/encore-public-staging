@@ -1,0 +1,6 @@
+{
+ "state": "built",
+ "evidence": "Four new tests in app/test/data/encore/encore_sync_test.dart (a waiting rename keeps the name and another device's song still arrives; delivered then renamed elsewhere takes the server's name; a waiting delete keeps the playlist gone and a parked one does not hold it; a waiting removal does not put the song back), seen failing before the fix; test/data/encore all 205 pass. Not walked on a phone.",
+ "at": "2026-11-14T11:09:32Z",
+ "by": "Claude"
+}

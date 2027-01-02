@@ -1,0 +1,6 @@
+{
+ "state": "walked",
+ "evidence": "7 Nov 2026, docs/evidence/README.md#e03: the install guide followed on the clean VM (image 9c09a7a): exit 0 in 11 min 12 s, the questions in the order of the guide's table; the line that promised more than it did was reworded in #205 (read in install.sh, not re-run).",
+ "at": "2026-11-07T05:16:18Z",
+ "by": "Claude (Sonnet 5.5)"
+}

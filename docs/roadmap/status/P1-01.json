@@ -1,0 +1,6 @@
+{
+ "state": "walked",
+ "evidence": "docs/evidence e03: J-02 on the release-candidate pair, 13 never-played songs, median 2.14 s, p95 and slowest 2.60 s, song found in 0.4 to 0.9 s and address in 0.7 to 1.1 s, 3 look-ups a song; server/encore_server/tests/sources/test_lean.py makes subprocess.run and Popen fail on the lean path. The labelled set of 40 searches was split off as N-16 on 7 Nov 2026 and P0-13 needs it.",
+ "at": "2026-11-07T21:07:14Z",
+ "by": "Claude (Sonnet 5.5)"
+}

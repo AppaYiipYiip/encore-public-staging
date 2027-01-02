@@ -57,17 +57,29 @@ class Repo(unittest.TestCase):
 
 class HistoryTests(Repo):
     def test_the_finished_line_is_flat_where_nothing_changed(self):
-        self.write(pg.STATUS, {"A": {"state": "walked"}})
+        self.write(pg.OLD_STATUS, {"A": {"state": "walked"}})
         self.commit("one walked", NOW - timedelta(days=50))
-        self.write(pg.STATUS, {"A": {"state": "walked"}, "B": {"state": "walked"}})
+        self.write(pg.OLD_STATUS, {"A": {"state": "walked"}, "B": {"state": "walked"}})
         self.commit("two walked", NOW - timedelta(days=30))
-        self.write(pg.STATUS, {"A": {"state": "walked"}, "B": {"state": "walked"}, "C": {"state": "walked"}, "D": {"state": "built"}})
+        self.write(pg.OLD_STATUS, {"A": {"state": "walked"}, "B": {"state": "walked"}, "C": {"state": "walked"}, "D": {"state": "built"}})
         self.commit("three walked", NOW - timedelta(days=2))
-        self.write(pg.STATUS, {"A": {"state": "walked"}, "B": {"state": "walked"}, "C": {"state": "walked"}, "D": {"state": "walked"}})
+        self.write(pg.OLD_STATUS, {"A": {"state": "walked"}, "B": {"state": "walked"}, "C": {"state": "walked"}, "D": {"state": "walked"}})
         h = pg.finished_history(self.root, now=NOW)
         self.assertEqual(h["state"], "ok")
         self.assertEqual([p["finished"] for p in h["points"]], [1, 1, 2, 2, 2, 2, 4])   # six weeks, then today's file
         self.assertEqual(len(h["points"]), 7)
+
+    def test_the_history_runs_on_across_the_split_into_one_file_per_item(self):
+        self.write(pg.OLD_STATUS, {"A": {"state": "walked"}, "B": {"state": "built"}})
+        self.commit("one file", NOW - timedelta(days=20))
+        (self.root / pg.OLD_STATUS).unlink()
+        self.write(pg.STATUS + "/A.json", {"state": "walked"})
+        self.write(pg.STATUS + "/B.json", {"state": "built"})
+        self.commit("split", NOW - timedelta(days=10))
+        self.write(pg.STATUS + "/B.json", {"state": "walked"})
+        h = pg.finished_history(self.root, now=NOW)
+        self.assertEqual([p["finished"] for p in h["points"]], [None, None, None, None, 1, 1, 2])
+        self.assertEqual(pg.changed_since_yesterday(self.root, now=NOW)["lines"], ["B: finished"])
 
     def test_no_git_is_a_short_state_not_an_error(self):
         h = pg.finished_history(kit.tree(), now=NOW)
@@ -83,9 +95,9 @@ class HistoryTests(Repo):
     def test_changed_since_yesterday_names_each_item_by_its_title(self):
         self.write("docs/roadmap/items.json", {"A": {"title": "Alpha"}, "B": {"title": "Beta"},
                                                "E": {"title": "Echo"}, "F": {"title": "Foxtrot"}})
-        self.write(pg.STATUS, {"A": {"state": "walked", "evidence": "x"}, "B": {"state": "built"}, "E": {"state": "built", "evidence": "old"}})
+        self.write(pg.OLD_STATUS, {"A": {"state": "walked", "evidence": "x"}, "B": {"state": "built"}, "E": {"state": "built", "evidence": "old"}})
         self.commit("before", NOW - timedelta(days=3))
-        self.write(pg.STATUS, {"A": {"state": "walked", "evidence": "x"}, "B": {"state": "walked"}, "E": {"state": "built", "evidence": "new"},
+        self.write(pg.OLD_STATUS, {"A": {"state": "walked", "evidence": "x"}, "B": {"state": "walked"}, "E": {"state": "built", "evidence": "new"},
                                "F": {"state": "todo"}})
         c = pg.changed_since_yesterday(self.root, now=NOW)
         self.assertEqual(c["state"], "ok")
@@ -95,7 +107,7 @@ class HistoryTests(Repo):
 
     def test_every_changed_item_gets_its_own_line(self):
         before = {f"P{i}": {"state": "todo"} for i in range(6)}
-        self.write(pg.STATUS, before)
+        self.write(pg.OLD_STATUS, before)
         self.commit("before", NOW - timedelta(days=2))
         after = dict(before)
         after["P0"] = {"state": "walked"}
@@ -104,7 +116,7 @@ class HistoryTests(Repo):
         after["P3"] = {"state": "todo", "evidence": "new proof"}    # a rewrite: no line
         del after["P5"]
         after["N1"] = {"state": "todo"}
-        self.write(pg.STATUS, after)
+        self.write(pg.OLD_STATUS, after)
         lines = pg.changed_since_yesterday(self.root, now=NOW)["lines"]
         self.assertEqual(lines, ["N1: new in the plan", "P0: finished", "P1: built, waiting to be tried",
                                  "P2: reopened after a problem", "P5: no longer in the plan"])
@@ -118,13 +130,13 @@ class HistoryTests(Repo):
         self.assertEqual(lines[5:], ["and 3 more"])
 
     def test_a_rewrite_of_only_proof_or_date_is_not_news(self):
-        self.write(pg.STATUS, {"A": {"state": "built", "evidence": "old", "at": "2026-12-20"}})
+        self.write(pg.OLD_STATUS, {"A": {"state": "built", "evidence": "old", "at": "2026-12-20"}})
         self.commit("before", NOW - timedelta(days=2))
-        self.write(pg.STATUS, {"A": {"state": "built", "evidence": "new", "at": "2026-12-22"}})
+        self.write(pg.OLD_STATUS, {"A": {"state": "built", "evidence": "new", "at": "2026-12-22"}})
         self.assertEqual(pg.changed_since_yesterday(self.root, now=NOW)["lines"], ["No item was finished since yesterday."])
 
     def test_nothing_changed_is_said_in_words(self):
-        self.write(pg.STATUS, {"A": {"state": "walked"}})
+        self.write(pg.OLD_STATUS, {"A": {"state": "walked"}})
         self.commit("only", NOW - timedelta(days=2))
         self.assertEqual(pg.changed_since_yesterday(self.root, now=NOW)["lines"], ["No item was finished since yesterday."])
 

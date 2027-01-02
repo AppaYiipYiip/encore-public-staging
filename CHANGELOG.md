@@ -2,12 +2,14 @@
 
 User-visible changes, newest first. One line per change, in plain words.
 
+**A new change is a new file in [`changelog/`](changelog/), not a line here** (every pull request writing at the same place conflicted). `python tools/changelog.py` prints them newest first; they move below at a release.
+
 ## Unreleased
 
 Everything below is built and tested but **not yet walked on a phone** (`docs/tasks/RELEASE-CANDIDATE.md`, the definition of pass); nothing here is released.
 
-* **Every line of a menu can be reached.** Song and playlist menus open over the mini player and the tab bar, about half the screen high, and pull up for the rest; before, what did not fit was hidden under the mini player. A screen reader can open a song's menu from its three dots again.
-* **The phone stops asking a lyrics service that does not answer, song after song.** While it fetches the lyrics of your downloads, it now waits half a minute, then two, then ten, before it asks again, and carries on as soon as one answer comes.
+<!-- new entries are files in changelog/ ; the list below is from before that, or folded in at a release -->
+
 * **The Soulseek program is downloaded only if you use Encore's own.** With your own slskd, or no Soulseek at all, nothing of it is fetched. Choosing Encore's own, on a page or at the computer, downloads it then (about 105 MB). An existing server keeps what it has. (Server; built, not tried on a real install.)
 * **What the server keeps is readable by the server only.** Its data folders are closed to the other accounts on the computer it runs on; the administrator still reads them. New installs start that way and `sudo encore update` does it for yours; what an earlier `encore restore` set aside is closed at the next backup. Your music, backup and download folders are left as they are. (Server; built, not walked.)
 * **Setup can use the Soulseek program you already run.** The card, the setup pages and the terminal ask whether Encore runs Soulseek or you connect your own slskd by its address and API key; with your own, Encore does not set up or start its own. It is asked first: a wrong key is said, and nothing is saved or changed. Songs arrive once Encore can read slskd's download folder (`sudo encore soulseek downloads FOLDER`). (Server; built, not tried against a real slskd.)

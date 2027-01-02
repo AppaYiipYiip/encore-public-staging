@@ -1,0 +1,6 @@
+{
+ "state": "built",
+ "evidence": "Faces and mixing colours on the Jam page, join and leave shown, push-off, still with Remove animations: app/test/features/jam/jam_faces_test.dart (states one, two, many, join, leave, reduced motion, not ticking when unseen). Pictures rendered from the app, not walked on a phone. Merged in https://github.com/AppaYiipYiip/encore-public-staging/pull/332. Left: not walked on real phones, low-end phone smoothness, and real cover art.",
+ "at": "2026-12-26T16:06:40Z",
+ "by": "agent"
+}

@@ -93,7 +93,7 @@ def main(argv: list[str]) -> int:
     old_names = archived_names(files)
 
     for f in files:
-        if f not in mapped:
+        if f not in mapped and not f.startswith("changelog/"):
             problems["map"].append(f"{f}: not in the map of {README}")
     for f in mapped:
         if f not in files:

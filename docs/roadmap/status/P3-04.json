@@ -1,0 +1,6 @@
+{
+ "state": "walked",
+ "evidence": "7 Nov 2026, docs/evidence/README.md#e03: on the running VM: two containers, one published port (4533 on the Encore container), no docker.sock in the compose file or any mount, no browser in the image.",
+ "at": "2026-11-07T05:16:19Z",
+ "by": "Claude (Sonnet 5.5)"
+}

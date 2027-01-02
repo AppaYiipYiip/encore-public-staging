@@ -1,0 +1,6 @@
+{
+ "state": "built",
+ "evidence": "built; walked on the old dev server (evidence/b04), before the pair existed; b11 walks it again | 25-26 Dec updates (built, not walked): Add to queue plays next instead of after the album (https://github.com/AppaYiipYiip/encore-public-staging/pull/315), and pressing Next/Previous rapidly loads only the song stopped on (https://github.com/AppaYiipYiip/encore-public-staging/pull/342). Left: real-device walk, queue section headings, lyrics prefetch during Next bursts, and rapid row-tap debouncing.",
+ "at": "2026-12-26T16:06:33Z",
+ "by": "agent"
+}
