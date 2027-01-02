@@ -78,6 +78,30 @@ _NOT_SEEN = (
 _OTHER = "Something went wrong on the server."
 
 
+#: The give-up codes as the phone groups them (docs/17 "Keep progress"): why the server **cannot** get a song, however often it is asked.
+_CANNOT = {
+    "age_restricted": "age_restricted",
+    "unavailable": "removed",
+    "gone_in_playlist": "removed",
+    "not_found": "not_found",
+    "wrong_length": "not_found",  # nothing acceptable matched: the only file found is another recording
+    "too_big": "other",
+}
+
+
+def cannot_code(error: str | None) -> str | None:
+    """`age_restricted`, `removed`, `not_found` or `other` for a stored error that asking again will not change (the failures [describe_failure]
+    answers with `retry` false), `None` for anything that may pass. It says nothing about how the server is set up: a member may read it, as they
+    already read the same three reasons on a ref (`unavailable`, `missing.py`)."""
+    text = (error or "").strip()
+    for code, stored in GIVE_UP.items():
+        if text == stored:
+            return _CANNOT.get(code, "other")
+    if text == NOT_IN_MUSIC_FOLDER or (text.startswith(TOO_LONG_BEFORE) and text.endswith(TOO_LONG_AFTER)):
+        return "other"
+    return None
+
+
 def describe_failure(error: str | None, *, host: bool) -> Failure:
     """The sentence for a failed keep, from the error the scheduler stored (`None` when it stored none)."""
     text = (error or "").strip()

@@ -23,7 +23,7 @@ from typing import Any
 from . import library, refs
 from .db import Database
 from .errors import ApiError
-from .keeper.failures import describe_failure, file_lost, not_fetched
+from .keeper.failures import cannot_code, describe_failure, file_lost, not_fetched
 from .scheduler import Scheduler
 
 #: How many groups one request may ask about (a phone pins a few dozen at most).
@@ -182,7 +182,12 @@ def askable_refs(db: Database, scheduler: Scheduler, person: str, groups: list[G
 
 def progress(db: Database, scheduler: Scheduler, person: str, *, host: bool, groups: list[Group]) -> list[dict[str, Any]]:
     """The answer for these groups (those the person has), in the order asked. [host]: the person is the Host, who reads causes."""
-    found, verdict, _ = _judge(db, scheduler, person, host=host, groups=groups)
+    found, verdict, items = _judge(db, scheduler, person, host=host, groups=groups)
+
+    def cannot(ref_id: str) -> str | None:
+        item = items.get(ref_id)
+        return cannot_code(str(item["error"])) if item is not None and item["state"] == "failed" and item["error"] else None
+
     with db.read() as conn:
         out: list[dict[str, Any]] = []
         for group, ref_ids in found:
@@ -204,6 +209,7 @@ def progress(db: Database, scheduler: Scheduler, person: str, *, host: bool, gro
                     "reason": verdict[ref_id][1],
                     "retry": verdict[ref_id][2],
                     "short": verdict[ref_id][3],
+                    "cannot": cannot(ref_id),
                     # The whole sentence, for the Host alone (a member's `reason` says no more than `short`).
                     "detail": verdict[ref_id][1] if host else None,
                 }

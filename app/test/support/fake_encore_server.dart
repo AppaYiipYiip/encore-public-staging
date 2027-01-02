@@ -247,6 +247,9 @@ class FakeEncoreServer {
   final Map<String, List<String>> savedReleases = {};
   final Map<String, String> keepStates = {};
 
+  /// Why a song whose keep is `failed` can never be had (`cannot`), by ref id.
+  final Map<String, String> keepCannot = {};
+
   /// Each `POST` or `GET refs/{id}/keep` (one song), as `METHOD id`, in order.
   final List<String> keepSongCalls = [];
 
@@ -762,7 +765,8 @@ class FakeEncoreServer {
       }
       final state = keepStates[id] ?? (r.method == 'POST' ? 'queued' : 'none');
       if (r.method == 'POST') keepStates[id] = state;
-      return _ok({'state': state});
+      final cannot = state == 'failed' ? keepCannot[id] : null;
+      return _ok({'state': state, if (cannot != null) 'cannot': cannot});
     }
     final streamMatch =
         RegExp(r'^/encore/api/v1/refs/(sr_\w+)/stream-url$').firstMatch(path);

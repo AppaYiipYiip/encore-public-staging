@@ -600,3 +600,25 @@ def test_rs1_dl99_a_song_called_ready_is_sent_to_the_phone_with_a_file_to_ask_fo
 
     assert buckets(group) == (1, 0, 0, 0)
     assert sent["file"]["navidromeSongId"] == "nd-linked"
+
+
+@pytest.mark.parametrize(
+    ("stored", "cannot"),
+    [
+        ("the only copy needs an age check", "age_restricted"),
+        ("YouTube has no copy that can be fetched", "removed"),
+        ("no upload of this song was found", "not_found"),
+        ("the file is bigger than the limit for keeping", "other"),
+        ("RuntimeError: ffmpeg is not installed", None),
+        (None, None),
+    ],
+)
+def test_a_song_the_server_cannot_get_says_which_way_to_anyone_who_has_it(
+    rig: Rig, stored: str | None, cannot: str | None
+) -> None:
+    (ref,) = rig.songs("marwa", "Gone")
+    rig.client.put(f"{V1}/likes/{ref}", params=creds("nina"))
+    rig.set_item(ref, "failed", stored)
+
+    assert only(rig.ask("nina", {"kind": "liked", "id": "liked"}))["failures"][0]["cannot"] == cannot
+    assert rig.client.get(f"{V1}/refs/{ref}/keep", params=creds("nina")).json().get("cannot") == cannot

@@ -7,7 +7,8 @@ import '../../core/clock.dart';
 import '../../core/logger.dart';
 import '../../core/result.dart' show ServerFailure;
 import '../../domain/audio_quality.dart';
-import '../../domain/download_line.dart' show kDownloadStoppedReason;
+import '../../domain/download_line.dart'
+    show kDownloadStoppedReason, serverCouldNotGetError;
 import '../../domain/storage_guard.dart';
 import '../db/app_database.dart';
 import '../repos/downloads_repository.dart';
@@ -38,10 +39,13 @@ class SongNotKeptYet implements Exception {
 
 /// Thrown by a [DownloadUrlBuilder] for a song the server was asked for and cannot get: the download fails, and Retry asks again.
 class ServerCouldNotGetSong implements Exception {
-  const ServerCouldNotGetSong();
+  const ServerCouldNotGetSong([this.cannot]);
+
+  /// The server's code when asking again cannot change the answer, else `null`.
+  final String? cannot;
 
   @override
-  String toString() => 'The server could not get this song';
+  String toString() => serverCouldNotGetError(cannot);
 }
 
 /// Thrown by a [DownloadUrlBuilder] for a song the server does not know at all (a row the move onto an Encore server kept because it

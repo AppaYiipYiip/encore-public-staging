@@ -23,6 +23,7 @@ import '../common/format.dart';
 import '../common/playability.dart';
 import '../common/playlist_actions.dart';
 import '../common/widgets.dart';
+import '../downloads/cannot_download.dart';
 import '../downloads/download_line_providers.dart';
 import '../downloads/download_providers.dart';
 import '../downloads/download_status.dart';
@@ -254,6 +255,8 @@ class LibraryScreen extends ConsumerWidget {
               itemCount: entries.length,
               itemBuilder: (context, i) => _ListEntry(entry: entries[i]),
             ),
+          if (filter == LibraryFilter.downloaded)
+            const SliverToBoxAdapter(child: CannotDownloadSection()),
           if (filter == LibraryFilter.downloaded && (storage?.tracks ?? 0) > 0)
             SliverToBoxAdapter(
               child: _DownloadedFooter(
@@ -280,7 +283,8 @@ Future<void> _showCreateSheet(BuildContext context) {
   return showEncoreSheet<void>(
     context: context,
     builder: (sheet) => SafeArea(
-      child: Column(
+      child: SingleChildScrollView(
+          child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
           ListTile(
@@ -317,7 +321,7 @@ Future<void> _showCreateSheet(BuildContext context) {
           ),
           const SizedBox(height: Space.sm),
         ],
-      ),
+      )),
     ),
   );
 }

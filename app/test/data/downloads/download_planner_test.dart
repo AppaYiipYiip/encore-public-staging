@@ -1,3 +1,4 @@
+import 'package:drift/drift.dart' show Value;
 import 'package:encore/data/db/app_database.dart';
 import 'package:encore/data/downloads/download_planner.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -102,6 +103,38 @@ void main() {
       nowMs: now,
     );
     expect(plan.toRefresh, ['a']);
+  });
+
+  test(
+      'a song the server cannot get is not tried again by itself, and is fetched once the server has a file',
+      () {
+    DownloadPlan plan({required bool noServerFile, required String error}) =>
+        planDownloads(
+          desired: {
+            'a': DesiredDownload(
+                trackId: 'a', quality: 'opus160', noServerFile: noServerFile),
+          },
+          existing: {
+            'a': row('a', state: DownloadState.failed, attempts: 1)
+                .copyWith(lastError: Value(error)),
+          },
+          nowMs: 1000 * _hour,
+        );
+    const refused = 'The server could not get this song [age_restricted]';
+
+    expect(plan(noServerFile: true, error: refused).toQueue, isEmpty);
+    expect(plan(noServerFile: false, error: refused).toQueue, ['a']);
+    // The sentence alone is an older version's row: it does not say which it was, so it is asked once more.
+    expect(
+        plan(noServerFile: true, error: 'The server could not get this song')
+            .toQueue,
+        ['a']);
+    expect(
+        plan(
+                noServerFile: true,
+                error: 'The server could not get this song [may_pass]')
+            .toQueue,
+        ['a']);
   });
 
   group('failed downloads back off', () {

@@ -1205,17 +1205,21 @@ class EncoreNewsList {
 /// `kept`, `failed`, `none` or `unavailable` (a server that does not keep songs).
 @immutable
 class EncoreKeep {
-  const EncoreKeep(this.state, {this.reason});
+  const EncoreKeep(this.state, {this.reason, this.cannot});
 
   factory EncoreKeep.fromJson(Map<String, dynamic> json) => EncoreKeep(
         readString(json['state']) ?? 'none',
         reason: readString(json['reason']),
+        cannot: readString(json['cannot']),
       );
 
   final String state;
 
   /// A sentence for a person when [state] is `failed` or `unavailable`.
   final String? reason;
+
+  /// Why the server cannot get the song however often it is asked (`age_restricted`, `removed`, `not_found`, `other`; docs/17), or `null`.
+  final String? cannot;
 
   bool get isKept => state == 'kept';
   bool get isFailed => state == 'failed' || state == 'unavailable';
@@ -1284,6 +1288,7 @@ class KeepFailure {
     required this.retry,
     this.short,
     this.detail,
+    this.cannot,
   });
 
   factory KeepFailure.fromJson(Map<String, dynamic> json) => KeepFailure(
@@ -1294,6 +1299,7 @@ class KeepFailure {
         retry: readBool(json['retry']),
         short: readString(json['short']),
         detail: readString(json['detail']),
+        cannot: readString(json['cannot']),
       );
 
   final String ref;
@@ -1305,6 +1311,9 @@ class KeepFailure {
   /// The cause in a few words, and the whole sentence that only the server's owner is sent. A server from before has neither.
   final String? short;
   final String? detail;
+
+  /// Why the server cannot get it however often it is asked (`age_restricted`, `removed`, `not_found`, `other`), or `null`.
+  final String? cannot;
 
   /// What a list of many songs says about this one.
   String get words => (short ?? '').isEmpty ? reason : short!;

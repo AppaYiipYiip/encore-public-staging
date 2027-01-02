@@ -484,6 +484,9 @@ class SyncEngine {
     if (_cancelled) return const SyncCancelled();
 
     _emit(const SyncProgress(SyncPhase.songs));
+    // "Rebuild library" (and "follow the server" after a held-back shrink): the feeds are read from the start, not only what changed (N-17).
+    // Nothing is cleared first, so the library stays on screen, and an edit still waiting to be sent is left alone by the writer.
+    if (force) await encore.reset();
     final pulled = await encore.pull();
     if (pulled case Err(:final failure)) {
       await _state.set(SyncStateStore.lastError, failure.message);

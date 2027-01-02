@@ -31,7 +31,7 @@ Future<void> showCollectionMenu(
   PlaylistRow? playlist,
   bool leaveAfterDelete = false,
 }) {
-  return showEncoreSheet<void>(
+  return showEncoreMenu<void>(
     context: context,
     builder: (sheet) => _CollectionMenu(
       title: title,
@@ -102,8 +102,12 @@ class _CollectionMenuState extends ConsumerState<_CollectionMenu> {
           final added =
               next ? await facade.playNext(t) : await facade.addToQueue(t);
           if (!added) {
-            // In a Jam the Jam has said why.
-            if (!words.inJam) done(_notEvery);
+            // In a Jam the Jam has said why. The menu goes either way: it covers whatever is said.
+            if (!words.inJam) {
+              done(_notEvery);
+            } else if (context.mounted) {
+              Navigator.of(context).pop();
+            }
             return;
           }
           _queued++;
@@ -114,11 +118,7 @@ class _CollectionMenuState extends ConsumerState<_CollectionMenu> {
             : words.addedCount(tracks.length));
       } on Object catch (error) {
         Log.warn('queue', 'could not add every song', error);
-        if (mounted && widget.parent.mounted) {
-          ScaffoldMessenger.of(widget.parent)
-            ..hideCurrentSnackBar()
-            ..showSnackBar(const SnackBar(content: Text(_notEvery)));
-        }
+        done(_notEvery);
       } finally {
         if (mounted) {
           setState(() {
