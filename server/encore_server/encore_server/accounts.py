@@ -829,13 +829,17 @@ class Accounts:
         key = f"join-guess:{music_user_key(typed)}"
         if self._join_guesses.peek(key, *self.JOIN_GUESSES_NAME) or self._join_guesses.peek("join-guess", *self.JOIN_GUESSES_ALL):
             raise ApiError("rate_limited", "Too many wrong passwords. Try again in a minute.", retry_after_ms=60_000)
-        if not admin.signs_in(typed, password):
+        account = admin.sign_in(typed, password)
+        if account is None:
             self._join_guesses.hit(key, self.JOIN_GUESSES_NAME[1])
             self._join_guesses.hit("join-guess", self.JOIN_GUESSES_ALL[1])
             raise ApiError("validation", how + " That name and password were not accepted.")
-        found = admin.find(typed)
-        name = str(found.get("userName") or typed) if found else typed
-        return name, library.person_name(display_name, library.person_name(found.get("name") if found else None, name))
+        if account.get("isAdmin") is not False:
+            raise ApiError(
+                "validation", "That account is an administrator of the music server. Join with an ordinary account there."
+            )
+        name = str(account.get("username") or typed)
+        return name, library.person_name(display_name, library.person_name(account.get("name"), name))
 
     def _refuse_own_server(self) -> None:
         """A password of the person's own music server is changed there, never by Encore (P3-11)."""

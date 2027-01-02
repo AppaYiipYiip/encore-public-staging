@@ -13,6 +13,7 @@ proxy in front of the server (Tailscale Funnel, the Docker network) connects fro
 from __future__ import annotations
 
 import ipaddress
+import re
 import socket
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass
@@ -37,6 +38,29 @@ PRIVATE: tuple[Network, ...] = tuple(
         "fe80::/10",
     )
 )
+
+
+#: Names only a home network or a private one answers to. With [PRIVATE] for literal addresses this is the app's rule for plain http
+#: (`app/lib/core/network_policy.dart`, ADR-032); `app/test/fixtures/server/private-hosts.json` holds both to one table.
+_PRIVATE_SUFFIXES = (".local", ".lan", ".home", ".internal", ".home.arpa", ".localdomain", ".ts.net")
+_HOST_NAME = re.compile(r"[a-z0-9_-]+(?:\.[a-z0-9_-]+)*")
+
+
+def is_private_host(host: str) -> bool:
+    """May plain http go to [host] (an address or a name, as the connecting client reads it)?"""
+    name = host.strip().lower()
+    try:
+        address = ipaddress.ip_address(name)
+    except ValueError:
+        pass
+    else:
+        return any(address in net for net in PRIVATE)
+    if _HOST_NAME.fullmatch(name) is None:
+        return False
+    if "." not in name:
+        # a single label is a name on this network, unless it is an address written as one number
+        return not name.isdigit() and not name.startswith("0x")
+    return name.endswith(_PRIVATE_SUFFIXES)
 
 
 def _address(text: str | None) -> Address | None:

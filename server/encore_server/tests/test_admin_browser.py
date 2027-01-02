@@ -901,7 +901,7 @@ def test_the_first_run_page_connects_a_music_server_the_host_already_runs(tmp_pa
             browser.js("document.querySelector('details').open = true; document.querySelector('details button').click();")
             browser.wait("document.getElementById('address')")
             assert "changes no account, playlist or file" in browser.text(".login")
-            fill(browser, address="music.example:4533", user="alex", password="not it")
+            fill(browser, address="music.lan:4533", user="alex", password="not it")
             browser.js("document.querySelector('form').requestSubmit();")
             browser.wait("document.querySelector('.error').textContent.length > 0")
             assert "did not accept that name and password" in browser.text(".error")

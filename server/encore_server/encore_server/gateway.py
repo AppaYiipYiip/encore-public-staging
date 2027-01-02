@@ -43,6 +43,53 @@ _HOP = frozenset(
 )
 _CHUNK = 64 * 1024
 
+#: The Subsonic calls passed on to a music server of the person's own (P3-11): the ones that only read. Encore changes nothing there,
+#: so nothing that does is passed on, for anybody; nor who is listening to what there (`getNowPlaying`) or its accounts (`getUsers`).
+_OWN_SERVER_CALLS = frozenset(
+    [
+        "ping",
+        "getLicense",
+        "getOpenSubsonicExtensions",
+        "tokenInfo",
+        "getMusicFolders",
+        "getIndexes",
+        "getMusicDirectory",
+        "getGenres",
+        "getArtists",
+        "getArtist",
+        "getAlbum",
+        "getSong",
+        "getVideos",
+        "getArtistInfo",
+        "getArtistInfo2",
+        "getAlbumInfo",
+        "getAlbumInfo2",
+        "getSimilarSongs",
+        "getSimilarSongs2",
+        "getTopSongs",
+        "getAlbumList",
+        "getAlbumList2",
+        "getRandomSongs",
+        "getSongsByGenre",
+        "getStarred",
+        "getStarred2",
+        "search2",
+        "search3",
+        "getPlaylists",
+        "getPlaylist",
+        "stream",
+        "download",
+        "getCoverArt",
+        "getLyrics",
+        "getLyricsBySongId",
+        "getAvatar",
+        "getScanStatus",
+        "getUser",
+        "getPlayQueue",
+        "getBookmarks",
+    ]
+)
+
 #: What of a request reaches a music server of the person's own (P3-11): what a Subsonic app needs, nothing that names who is asking.
 _OWN_SERVER_HEADERS = frozenset(
     {
@@ -227,7 +274,7 @@ def mount(
     another type, another method or path, a public visitor, a Subsonic client, and "/" for a visitor the music server's page is open to.
 
     **A music server of the person's own** (P3-11) has accounts Encore did not make: [member] says whether a name is a person of this server, and a call naming
-    anybody else is answered here as a wrong password, never passed on. A token of that server's own (`jwt`, `apiKey`) is not passed on, and only the headers
+    anybody else is answered here as a wrong password, never passed on. Only calls that read are passed on to it. A token of that server's own (`jwt`, `apiKey`) is not passed on, and only the headers
     a Subsonic app needs reach it (a server set to trust a signed-in name in a header must never get one from a visitor).
     """
     base = upstream.rstrip("/")
@@ -288,8 +335,14 @@ def mount(
                 names = {value for name, value in pairs if name == "u" and value}
                 other = any(name in ("jwt", "apiKey") for name, _ in pairs)
                 if other or not all([await run_in_threadpool(member, value) for value in names]):
-                    fmt, callback = subsonic_guard.format_of(dict(query))
+                    fmt, callback = subsonic_guard.format_of(dict(pairs))
                     content, kind = subsonic_guard.refusal_body(fmt, callback, "Wrong username or password", code=40)
+                    return Response(content, headers={"Content-Type": kind, "Cache-Control": "no-store"})
+                if where.removeprefix("/rest/").removesuffix(".view") not in _OWN_SERVER_CALLS:
+                    fmt, callback = subsonic_guard.format_of(dict(pairs))
+                    content, kind = subsonic_guard.refusal_body(
+                        fmt, callback, "Do this in your music server itself: Encore changes nothing there.", code=50
+                    )
                     return Response(content, headers={"Content-Type": kind, "Cache-Control": "no-store"})
             from_the_internet = public is not None and public(request)
             if from_the_internet and authorize_public is not None:

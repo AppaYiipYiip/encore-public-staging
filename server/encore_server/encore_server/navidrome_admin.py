@@ -130,16 +130,20 @@ class NavidromeAdmin:
             return response.json() if response.content else {}
         raise AdminUnavailable()  # pragma: no cover - the loop always returns or raises
 
-    def signs_in(self, username: str, password: str) -> bool:
-        """Whether this name and password are an account of the music server. Asked once: a server that is answering slowly is
-        not asked again, and "too many sign-ins" is said as such."""
+    def sign_in(self, username: str, password: str) -> dict[str, Any] | None:
+        """What the music server says about the account this name and password are (`username`, `name`, `isAdmin`), or `None`
+        when they are none. Asked once: a server that is answering slowly is not asked again, and "too many sign-ins" is said as
+        such."""
         try:
             response = post_login(self._client, self._base, username, password, sleep=self._sleep, tries=1)
         except httpx.HTTPError as error:
             raise AdminUnavailable("The music server is not answering.") from error
         if response.status_code == 429:
             raise AdminUnavailable("The music server is refusing sign-ins for a minute. Wait a minute and try again.")
-        return response.status_code == 200
+        if response.status_code != 200:
+            return None
+        body = response.json()
+        return body if isinstance(body, dict) else None
 
     # ------------------------------------------------------------------ people
 

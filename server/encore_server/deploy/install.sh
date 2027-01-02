@@ -68,7 +68,7 @@ Usage: sudo bash install.sh [options]
   --accept-responsibility with --with soulseek and nobody to ask: you accept the Soulseek warning
   --slskd-address URL    connect the slskd you already run for Soulseek (with --slskd-key-file and --accept-responsibility)
   --slskd-key-file F     read that slskd's API key from the first line of file F
-  --music-server ADDR    use the Navidrome you already run instead of installing one (nothing is changed on it); --music-dir must be the folder it reads
+  --music-server ADDR    use the Navidrome you already run instead of installing one (nothing is changed on it; https:// unless it is on your network); --music-dir must be the folder it reads
   --music-server-user NAME        the name of an administrator there (it becomes Encore's owner)
   --music-server-password-file F  read that password from the first line of file F (or set ENCORE_MUSIC_SERVER_PASSWORD)
 

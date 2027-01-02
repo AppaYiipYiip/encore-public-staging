@@ -15,7 +15,7 @@ import httpx
 import pytest
 from fastapi.testclient import TestClient
 
-from encore_server import own_server
+from encore_server import netaddr, own_server
 from encore_server.api import create_app
 from encore_server.auth import subsonic_token
 from encore_server.config import Settings
@@ -26,11 +26,12 @@ V1 = "/encore/api/v1"
 CODE = "7KQ-4MZ"
 PROXY = ("10.0.0.2", 50000)
 HOME = {"X-Forwarded-For": "192.168.1.20"}
-PASSWORDS = {"alex": "pw-alex", "sam": "pw-sam", "kim": "pw-kim"}
+PASSWORDS = {"alex": "pw-alex", "sam": "pw-sam", "kim": "pw-kim", "max": "pw-max"}
+ADMINS = {"alex", "max"}
 
 
 class TheirServer:
-    """A household's Navidrome: three accounts, `alex` its administrator, one song."""
+    """A household's Navidrome: four accounts, `alex` and `max` its administrators, one song."""
 
     def __init__(self) -> None:
         self.passwords = dict(PASSWORDS)
@@ -47,7 +48,7 @@ class TheirServer:
             name = body["username"]
             if self.passwords.get(name) != body["password"]:
                 return httpx.Response(401, json={"error": "no"})
-            return httpx.Response(200, json={"token": "t", "username": name, "name": name.title(), "isAdmin": name == "alex"})
+            return httpx.Response(200, json={"token": "t", "username": name, "name": name.title(), "isAdmin": name in ADMINS})
         if path.startswith("/rest/"):
             query = dict(request.url.params)
             name = query.get("u", "")
@@ -65,7 +66,7 @@ class TheirServer:
         if path == "/api/user":
             return httpx.Response(
                 200,
-                json=[{"id": name, "userName": name, "name": name.title(), "isAdmin": name == "alex"} for name in self.passwords],
+                json=[{"id": name, "userName": name, "name": name.title(), "isAdmin": name in ADMINS} for name in self.passwords],
             )
         return httpx.Response(404)
 
@@ -85,7 +86,7 @@ def library(tmp_path: Path) -> Path:
 
 
 def check(theirs: TheirServer, music: Path, user: str = "alex", password: str = "pw-alex") -> own_server.Report:
-    report, _ = own_server.check("music.example:4533", user, password, music, client=theirs.client(), container=False)
+    report, _ = own_server.check("music.lan:4533", user, password, music, client=theirs.client(), container=False)
     return report
 
 
@@ -94,7 +95,7 @@ def test_the_check_reads_and_never_writes(tmp_path: Path) -> None:
     music = library(tmp_path)
     before = sorted((p.relative_to(music).as_posix(), p.stat().st_mtime_ns) for p in music.rglob("*"))
     report = check(theirs, music)
-    assert (report.url, report.user, report.songs, report.warnings) == ("http://music.example:4533", "alex", 1, ())
+    assert (report.url, report.user, report.songs, report.warnings) == ("http://music.lan:4533", "alex", 1, ())
     assert theirs.writes() == []
     assert sorted((p.relative_to(music).as_posix(), p.stat().st_mtime_ns) for p in music.rglob("*")) == before
 
@@ -124,7 +125,7 @@ def test_only_an_administrator_of_theirs_connects_it(tmp_path: Path) -> None:
 
 def test_the_account_api_of_their_server_is_read_only() -> None:
     theirs = TheirServer()
-    admin = NavidromeAdmin("http://music.example", "alex", "pw-alex", client=theirs.client(), read_only=True)
+    admin = NavidromeAdmin("http://music.lan", "alex", "pw-alex", client=theirs.client(), read_only=True)
     for write in (lambda: admin.create_user("new", "New", "password1"), lambda: admin.set_password("sam", "password1")):
         with pytest.raises(ReadOnlyMusicServer):
             write()
@@ -132,6 +133,41 @@ def test_the_account_api_of_their_server_is_read_only() -> None:
         admin.delete_user("sam")
     assert admin.give_libraries(["sam"]) == 0
     assert theirs.writes() == []
+
+
+HOSTS = json.loads(
+    (Path(__file__).resolve().parents[3] / "app" / "test" / "fixtures" / "server" / "private-hosts.json").read_text("utf-8")
+)
+
+
+def test_plain_http_goes_only_where_the_app_allows_it() -> None:
+    """ADR-032, one table for both suites (the app's `isPrivateHost`)."""
+    for row in HOSTS:
+        assert netaddr.is_private_host(row["host"]) is row["private"], row["host"]
+
+
+@pytest.mark.parametrize(
+    ("typed", "used"),
+    [
+        ("192.168.1.10:4533", "http://192.168.1.10:4533"),
+        ("nas:4533", "http://nas:4533"),
+        ("http://100.64.0.5:4533/", "http://100.64.0.5:4533"),
+        ("[fd12::5]:4533", "http://[fd12::5]:4533"),
+        ("music.example.com", "https://music.example.com"),
+        ("https://music.example.com/nd/", "https://music.example.com/nd"),
+        ("8.8.8.8:4533", "https://8.8.8.8:4533"),
+    ],
+)
+def test_an_address_without_a_scheme_is_http_only_on_a_private_network(typed: str, used: str) -> None:
+    assert own_server.clean_address(typed, container=False) == used
+
+
+@pytest.mark.parametrize("typed", ["http://music.example.com", "http://8.8.8.8:4533", "http://134744072", "http://0x08080808"])
+def test_a_password_never_goes_over_plain_http_to_the_internet(tmp_path: Path, typed: str) -> None:
+    theirs = TheirServer()
+    with pytest.raises(own_server.OwnServerError):
+        own_server.check(typed, "alex", "pw-alex", library(tmp_path), client=theirs.client(), container=False)
+    assert theirs.requests == [], "nothing was sent"
 
 
 # ---------------------------------------------------------------------------------------------------------------- the whole way through
@@ -170,7 +206,7 @@ def connected(tmp_path: Path) -> Iterator[tuple[TestClient, TheirServer, Setting
         first.state.services.own_server_client = theirs.client()
         answer = client.post(
             f"{V1}/setup/music-server",
-            json={"address": "music.example:4533", "username": "alex", "password": "pw-alex"},
+            json={"address": "music.lan:4533", "username": "alex", "password": "pw-alex"},
             headers={**HOME, "X-Setup-Code": CODE},
         )
         assert answer.status_code == 201, answer.text
@@ -187,7 +223,7 @@ def connected(tmp_path: Path) -> Iterator[tuple[TestClient, TheirServer, Setting
         headers = {"content-type": "application/json"}
         return httpx.Response(200, headers=headers, stream=httpx.ByteStream(b'{"subsonic-response":{"status":"ok"}}'))
 
-    admin = NavidromeAdmin("http://music.example:4533", "alex", "pw-alex", client=theirs.client(), read_only=True)
+    admin = NavidromeAdmin("http://music.lan:4533", "alex", "pw-alex", client=theirs.client(), read_only=True)
     app = create_app(
         settings,
         verifier=Verifier(theirs),
@@ -202,7 +238,7 @@ def connected(tmp_path: Path) -> Iterator[tuple[TestClient, TheirServer, Setting
 
 def test_the_server_starts_again_on_their_music_server(connected: tuple[TestClient, TheirServer, Settings, list[str]]) -> None:
     _, theirs, settings, _ = connected
-    assert settings.own_music_server and settings.navidrome_url == "http://music.example:4533"
+    assert settings.own_music_server and settings.navidrome_url == "http://music.lan:4533"
     assert settings.navidrome_admin_user == "alex" and not settings.music_web_page
     assert theirs.writes() == []
 
@@ -230,7 +266,7 @@ def test_their_other_accounts_are_not_encore_accounts_until_invited(
     assert client.post(f"{V1}/auth/login", json={"username": "sam", "password": "pw-sam"}).status_code == 200
     served = client.get("/rest/getAlbumList2.view", params={**creds("sam"), "f": "json"}, headers={"Remote-User": "alex"})
     assert served.status_code == 200 and len(passed) == 1
-    assert passed[0].startswith("music.example /rest/getAlbumList2.view") and "remote-user" not in passed[0]
+    assert passed[0].startswith("music.lan /rest/getAlbumList2.view") and "remote-user" not in passed[0]
     assert theirs.writes() == []
 
 
@@ -256,7 +292,7 @@ def test_a_server_with_people_is_not_moved_to_another_music_server(
 ) -> None:
     _, theirs, settings, _ = connected
     out, err = _Text(), _Text()
-    asked = _Text(json.dumps({"url": "other.example", "username": "alex", "password": "pw-alex"}))
+    asked = _Text(json.dumps({"url": "other.lan", "username": "alex", "password": "pw-alex"}))
     assert own_server.command(["use"], asked, out, err, settings=settings, client=theirs.client) == 2
     assert "already has people" in err.text
 
@@ -289,3 +325,33 @@ class _Text:
 
     def write(self, more: str) -> None:
         self.text += more
+
+
+def test_an_invitation_is_for_an_ordinary_account_not_an_administrator_of_theirs(
+    connected: tuple[TestClient, TheirServer, Settings, list[str]],
+) -> None:
+    client, _, _, _ = connected
+    invite = client.post(f"{V1}/invites", json={}, headers=client.owner).json()["invite"]  # type: ignore[attr-defined]
+    refused = client.post(f"{V1}/auth/join", json={"code": invite["code"], "username": "max", "password": "pw-max"})
+    assert refused.status_code == 400 and "administrator" in refused.json()["error"]["message"]
+    assert client.post(f"{V1}/auth/login", json={"username": "max", "password": "pw-max"}).status_code == 403
+    joined = client.post(f"{V1}/auth/join", json={"code": invite["code"], "username": "sam", "password": "pw-sam"})
+    assert joined.status_code == 201, "and the invitation still works for an ordinary account"
+
+
+def test_only_reading_calls_reach_a_connected_server(
+    connected: tuple[TestClient, TheirServer, Settings, list[str]],
+) -> None:
+    """Even for the owner, whose account is an administrator there."""
+    client, _, _, passed = connected
+    owner = {**creds("alex"), "f": "json"}
+    for method in ("createUser", "updateUser", "deleteUser", "changePassword", "getUsers", "startScan", "createShare", "star",
+                   "createPlaylist", "getNowPlaying", "somethingNew"):  # fmt: skip
+        for path in (f"/rest/{method}", f"/rest/{method}.view"):
+            refused = client.get(path, params=owner)
+            assert refused.json()["subsonic-response"]["error"]["code"] == 50, path
+        assert client.post(f"/rest/{method}.view", data=owner).json()["subsonic-response"]["error"]["code"] == 50
+    assert passed == []
+    for method in ("ping", "getAlbumList2", "getPlaylists", "search3", "getScanStatus", "getUser"):
+        assert client.get(f"/rest/{method}.view", params=owner).json()["subsonic-response"]["status"] == "ok", method
+    assert len(passed) == 6

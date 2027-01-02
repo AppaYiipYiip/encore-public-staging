@@ -12,7 +12,9 @@ What follows from that:
 * The choice is made once, while the install has no people: likes, playlists and history belong to account names, so a server
   with people cannot be moved to another music server under them.
 * It is kept in `setting` (so the backup carries it): the address, the administrator's name and password. The password is stored as
-  it is, like the one the installer makes for the bundled server in `.env`: the server must send it to sign in.
+  it is, like the one the installer makes for the bundled server in `.env`. A token would not do: Navidrome has no key for a
+  program, the session its own API hands out ends when unused and only the password starts another, and the token-and-salt pair of
+  the Subsonic API does not open that API (which says where the files are) while being just as lasting as the password.
 """
 
 from __future__ import annotations
@@ -37,6 +39,7 @@ from .auth import subsonic_token
 from .config import Settings
 from .db import Database
 from .navidrome_admin import post_login
+from .netaddr import is_private_host
 from .place import on_disk
 
 log = logging.getLogger("encore_server.own_server")
@@ -84,10 +87,12 @@ def in_container() -> bool:
 
 def clean_address(text: object, *, container: bool | None = None) -> str:
     """The music server's address as Encore will ask it. `localhost` typed by a person means the computer, which from inside the
-    container is `host.docker.internal` (compose.yaml gives it)."""
+    container is `host.docker.internal` (compose.yaml gives it). The password goes there, so plain http only where the app allows it
+    (`netaddr.is_private_host`); an address typed without a scheme gets http there and https everywhere else."""
     raw = text.strip() if isinstance(text, str) else ""
-    if raw and "://" not in raw:
-        raw = "http://" + raw
+    typed_scheme = "://" in raw
+    if raw and not typed_scheme:
+        raw = "https://" + raw
     try:
         parts = urlsplit(raw)
         host, port = parts.hostname, parts.port
@@ -108,7 +113,19 @@ def clean_address(text: object, *, container: bool | None = None) -> str:
     netloc = f"[{host}]" if ":" in host else host
     if port is not None:
         netloc += f":{port}"
-    return urlunsplit((parts.scheme, netloc, parts.path.rstrip("/"), "", ""))
+    scheme = parts.scheme
+    try:
+        # judged as the client that will connect reads it, not as another parser does
+        private = is_private_host(httpx.URL(f"{scheme}://{netloc}").host)
+    except httpx.InvalidURL:
+        raise OwnServerError("Type the address of your music server, for example 192.168.1.10:4533.") from None
+    if not typed_scheme:
+        scheme = "http" if private else "https"
+    elif scheme == "http" and not private:
+        raise OwnServerError(
+            "That address is on the internet, so it must start with https://. Plain http is for your home network or Tailscale."
+        )
+    return urlunsplit((scheme, netloc, parts.path.rstrip("/"), "", ""))
 
 
 # ------------------------------------------------------------------------------------------------ what is stored
