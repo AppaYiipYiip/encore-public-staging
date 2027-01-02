@@ -6,6 +6,7 @@ User-visible changes, newest first. One line per change, in plain words.
 
 Everything below is built and tested but **not yet walked on a phone** (`docs/tasks/RELEASE-CANDIDATE.md`, the definition of pass); nothing here is released.
 
+* **The Soulseek program is downloaded only if you use Encore's own.** With your own slskd, or no Soulseek at all, nothing of it is fetched. Choosing Encore's own, on a page or at the computer, downloads it then (about 105 MB). An existing server keeps what it has. (Server; built, not tried on a real install.)
 * **Setup can use the Soulseek program you already run.** The card, the setup pages and the terminal ask whether Encore runs Soulseek or you connect your own slskd by its address and API key; with your own, Encore does not set up or start its own. It is asked first: a wrong key is said, and nothing is saved or changed. Songs arrive once Encore can read slskd's download folder (`sudo encore soulseek downloads FOLDER`). (Server; built, not tried against a real slskd.)
 * **New music shows up in the app within minutes.** An album you drop in the music folder, or a song Encore fetches, appears while the app is open without you pulling to refresh. The server does not rescan the whole library every minute, and a phone in the background is not woken. (Built, not walked.)
 

@@ -252,6 +252,7 @@ def create_app(
     # not the pinned one (the image's, 3.12) does not start at all (P2-25; no setting turns this off). It would otherwise serve and write keys nothing ever re-checks.
     textnorm.require_pinned_unicode()
     settings = settings or Settings.from_env()
+    helper = helper or HelperClient.from_settings(settings)
     database = db or Database(settings.db_path)
     database.migrate(version=__version__)
     # The Host's stored choices for the add-ons are put over the environment's settings once, here, and what the server is doing is recorded (docs/35 section 4).
@@ -357,6 +358,7 @@ def create_app(
         host_music=settings.music_host,
         slskd_dir=settings.slskd_dir,
         slskd_server=settings.slskd_server,
+        helper=helper,
     )
     lossless_worker = LosslessWorker(lossless)
 
@@ -504,7 +506,7 @@ def create_app(
         lossless=lossless,
         storage=Meter(settings.music_dir, settings.data_dir, settings.music_dir / KEPT_FOLDER),
         make_owner_account=make_owner_account or default_owner_account,
-        helper=helper or HelperClient.from_settings(settings),
+        helper=helper,
     )
     app.add_middleware(InFlightMiddleware, tracker=in_flight)
     app.add_middleware(BodyLimit)

@@ -716,6 +716,8 @@ def test_update_of_an_install_from_before_keys_backs_up_first_then_makes_the_key
         "the key is marked after the start that proved it"
     )
     assert "Your backups are not locked yet" in result.stdout
+    # the stand-in server cannot say what was chosen, which counts as Encore's own: its program is brought up to date after the server
+    assert any(call.endswith("up -d slskd") for call in install.calls()), calls
     assert (install.root / "encore-command").read_text(encoding="utf-8").startswith("#!/bin/sh"), (
         "the new command replaced the old one last"
     )
