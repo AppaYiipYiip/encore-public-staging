@@ -29,7 +29,7 @@ import time
 from collections.abc import Sequence
 from typing import Any, TextIO
 
-from ..addons import AddOn
+from ..addons import RETIRED, AddOn
 from ..addons.lossless import ACCEPT_LABEL, ADDON
 from ..config import Settings
 from ..db import Database
@@ -51,6 +51,7 @@ USAGE = (
     "usage: op addon list [--json] | op addon set ID STATE [--risk-version N] [--json]"
     " | op reset-password NAME [--info] | op recovery-key [NAME] | op library --check | op seen --check"
     " | op soulseek status|warning|on|off|connect ADDRESS|setup --share S [--folder F] [--name N]|find WORDS|get REF"
+    " | op artist-repair [--apply|--undo]"
 )
 
 
@@ -80,7 +81,7 @@ def command(
     as_json = "--json" in argv
     argv = [a for a in argv if a != "--json"]
     head = argv[0] if argv else ""
-    if head not in ("addon", "reset-password", "recovery-key", "library", "seen", "soulseek"):
+    if head not in ("addon", "reset-password", "recovery-key", "library", "seen", "soulseek", "artist-repair"):
         print(USAGE, file=err)
         return 2
     settings = settings or Settings.from_env()
@@ -94,6 +95,15 @@ def command(
         return _library(argv, db, out)
     if head == "seen":
         return _seen(argv, db, out, err)
+    if head == "artist-repair":
+        from .. import artist_repair
+
+        apply_now = "--apply" in argv
+        undo_now = "--undo" in argv
+        code, lines = artist_repair.command_lines(db, apply_now=apply_now, undo_now=undo_now)
+        for text in lines:
+            print(text, file=out if code == 0 else err)
+        return code
     if head == "soulseek":
         try:
             return _soulseek(argv[1:], db, settings, stdin or sys.stdin, out, err)
@@ -340,6 +350,9 @@ def _addon(argv: Sequence[str], db: Database, settings: Settings, as_json: bool,
     if len(argv) < 2 or argv[1] not in ("list", "set", "cards", "choose"):
         print(USAGE, file=err)
         return 2
+    if argv[1] == "set" and len(argv) > 2 and argv[2] in RETIRED:
+        print("Pictures and search is always on now: there is nothing to switch.", file=out)
+        return 0
     store = HostSettings(db)
     try:
         boot = store.boot_states()
@@ -378,7 +391,19 @@ def _addon(argv: Sequence[str], db: Database, settings: Settings, as_json: bool,
         if "--risk-version" in argv:
             at = argv.index("--risk-version")
             version = int(argv[at + 1]) if at + 1 < len(argv) and argv[at + 1].isdigit() else None
-        item = ops_addon.set_state(db, running_of, argv[2], argv[3], by="command", risk_text_version=version)
+        address = argv[argv.index("--address") + 1] if "--address" in argv and argv.index("--address") + 1 < len(argv) else None
+        path = argv[argv.index("--path") + 1] if "--path" in argv and argv.index("--path") + 1 < len(argv) else None
+        item = ops_addon.set_state(
+            db,
+            running_of,
+            argv[2],
+            argv[3],
+            by="command",
+            risk_text_version=version,
+            address=address,
+            path=path,
+            data_dir=settings.data_dir,
+        )
         if as_json:
             print(json.dumps({"addon": item}), file=out)
         else:

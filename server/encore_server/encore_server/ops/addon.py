@@ -7,10 +7,15 @@ from pathlib import Path
 from typing import Any
 
 from .. import host_status
-from ..addons import ADDONS, OFF, RUNS, AddOn, by_id
+from ..addons import ADDONS, OFF, RETIRED, RUNS, YOURS, AddOn, by_id
+from ..config import clean_url
 from ..db import Database
 from ..errors import ApiError
 from ..host_settings import HostSettings, addon_key
+
+AWAY_ADDRESS = "away.address"
+BACKUP_PLACE = "backups.path"
+BACKUP_PLACE_FILE = "backup-place"
 
 #: What the server is doing now, for an add-on: the route knows it from the settings it runs with, the command from what the server recorded when it started.
 Running = Callable[[AddOn], str]
@@ -29,7 +34,7 @@ def describe(addon: AddOn, running_of: Running, chosen: dict[str, str]) -> dict[
         "state": state,
         "running": running,
         # a choice that is stored but not yet what the server is doing: it takes effect when the server next starts
-        "restartNeeded": state != running and not addon.planned and not addon.host_managed,
+        "restartNeeded": _restart_needed(addon, state, running),
         "states": list(addon.states),
         "default": addon.default,
         "planned": addon.planned,
@@ -40,6 +45,14 @@ def describe(addon: AddOn, running_of: Running, chosen: dict[str, str]) -> dict[
         "card": _card(addon),
         "cannot": addon.cannot() if addon.cannot else None,
     }
+
+
+def _restart_needed(addon: AddOn, state: object, running: str) -> bool:
+    if addon.planned or state == running:
+        return False
+    if addon.host_managed:
+        return state == YOURS or running == YOURS
+    return True
 
 
 def _card(addon: AddOn) -> dict[str, Any] | None:
@@ -61,6 +74,9 @@ def list_addons(db: Database, running_of: Running, data_dir: Path | None = None)
     chosen = settings.addon_states()
     found = [describe(a, running_of, chosen) for a in ADDONS]
     for item in found:
+        if chosen.get(item["id"]) == YOURS and item["running"] != OFF:
+            item["running"] = YOURS
+            item["restartNeeded"] = item["state"] != YOURS
         if item["riskText"]:
             # one that is on without this yes (from before it was asked for, or from `.env`) shows its warning where it is chosen
             item["riskAccepted"] = settings.accepted_version(item["id"]) == item["riskTextVersion"]
@@ -75,6 +91,10 @@ def _say_what_the_computer_says(found: list[dict[str, Any]], data_dir: Path) -> 
     nightly = status.nightly_backup if status is not None else None
     for item in found:
         if item["id"] == "backups":
+            if item["state"] == YOURS:
+                item["running"] = YOURS
+                item["restartNeeded"] = False
+                continue
             item["state"] = item["running"] = None if nightly is None else (RUNS if nightly else OFF)
 
 
@@ -113,6 +133,7 @@ def choose(
     switched on (it is stored off, and returned). Only the add-ons the server reads when it starts are chosen here: a live one and a host-managed one have their own
     doors."""
     versions = risk_text_versions or {}
+    states = {k: v for k, v in states.items() if k not in RETIRED}  # an old page or installer naming one is not a refusal
     chosen = HostSettings(db).addon_states()
     final = {a.id: describe(a, running_of, chosen)["state"] for a in ADDONS}
     for addon_id, state in states.items():
@@ -178,8 +199,53 @@ def _read_first(addon: AddOn) -> ApiError:
     )
 
 
+_SYSTEM_BACKUP_PREFIXES = (
+    "/etc",
+    "/usr",
+    "/bin",
+    "/sbin",
+    "/lib",
+    "/lib64",
+    "/boot",
+    "/dev",
+    "/proc",
+    "/sys",
+    "/run",
+    "/root",
+    "/var",
+    "/opt/encore",
+)
+
+
+def _under(path: str, root: str) -> bool:
+    return path == root or path.startswith(root.rstrip("/") + "/")
+
+
+def _clean_backup_place(value: object, *, forbidden: tuple[str, ...] = ()) -> str:
+    if not isinstance(value, str):
+        raise ApiError("validation", "Enter the folder where the backups should go.")
+    path = value.strip()
+    if not path.startswith("/") or path == "/" or ".." in path.split("/") or "\n" in path or "\r" in path:
+        raise ApiError("validation", "Enter a folder on this computer, starting with /.")
+    path = path.rstrip("/") or path
+    for root in (*_SYSTEM_BACKUP_PREFIXES, *forbidden):
+        cleaned = root.rstrip("/")
+        if cleaned and _under(path, cleaned):
+            raise ApiError("validation", "That folder cannot hold Encore backups.")
+    return path
+
+
 def set_state(
-    db: Database, running_of: Running, addon_id: str, state: object, *, by: str, risk_text_version: object = None
+    db: Database,
+    running_of: Running,
+    addon_id: str,
+    state: object,
+    *,
+    by: str,
+    risk_text_version: object = None,
+    address: object = None,
+    path: object = None,
+    data_dir: Path | None = None,
 ) -> dict[str, Any]:
     """Stores the Host's choice for one add-on. Refuses, in a sentence, what cannot be: an add-on that does not exist, one that is not built yet, one only the computer can
     change today, a state it does not have, one whose need is off, and a switch-on whose risk text the Host has not been shown in its present words."""
@@ -188,10 +254,26 @@ def set_state(
         raise ApiError("not_found", "There is no such add-on.")
     if addon.planned:
         raise ApiError("conflict", f"{addon.title} is not built yet ({addon.planned}).")
-    if addon.host_managed:
+    if addon.host_managed and state != YOURS:
         raise ApiError("conflict", addon.host_managed)
     if not isinstance(state, str) or state not in addon.states:
         raise ApiError("validation", f"{addon.title} can be: {', '.join(addon.states)}.")
+    settings = HostSettings(db)
+    if addon.host_managed and state == YOURS:
+        if addon.id == "away":
+            cleaned = clean_url(address) if isinstance(address, str) else ""
+            if not cleaned:
+                raise ApiError("validation", "Enter the address phones should use away from home, such as https://music.example.")
+            settings.put(AWAY_ADDRESS, cleaned, by)
+        elif addon.id == "backups":
+            forbidden = tuple(str(p) for p in (data_dir,) if p is not None)
+            place = _clean_backup_place(path, forbidden=forbidden)
+            settings.put(BACKUP_PLACE, place, by)
+            if data_dir is not None:
+                data_dir.mkdir(parents=True, exist_ok=True)
+                (data_dir / BACKUP_PLACE_FILE).write_text(place + "\n", encoding="utf-8")
+        else:
+            raise ApiError("conflict", addon.host_managed)
     chosen = HostSettings(db).addon_states()
     describe_before = describe(addon, running_of, chosen)
     if state == OFF:
@@ -201,7 +283,6 @@ def set_state(
                 raise ApiError(
                     "conflict", f"Turn off “{other.title}” first: it needs {addon.title}.", details={"neededBy": other.id}
                 )
-    settings = HostSettings(db)
     if state != OFF:
         unready = addon.ready(db, state) if addon.ready else None
         if unready:

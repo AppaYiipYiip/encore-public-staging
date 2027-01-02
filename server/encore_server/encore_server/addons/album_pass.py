@@ -12,7 +12,6 @@ ADDON = AddOn(
     default=RUNS,
     running=switch("album_pass"),
     setting="album_pass",
-    needs=("catalogue",),
     risk_text="A song's album is written into the file on your disk the next time it is kept, and that is permanent: switching this off later stops new stamps but removes none.",
     card=Card(name="Real albums", line="Files each song under the album it is on.", icon="disc", page=1, order=4),
 )

@@ -369,17 +369,66 @@ def test_the_installer_and_the_keeper_share_one_free_space_floor_on_the_musics_d
     )
 
 
+def test_encore_rechecks_a_backup_place_and_does_not_take_over_someone_elses_folder(tmp_path: Path) -> None:
+    """The server user can write data/backup-place: root must refuse a system folder, a symlink to one, and a non-empty folder that is not already a backup folder."""
+    assert BASH is not None
+    script = (DEPLOY / "encore").read_text(encoding="utf-8")
+    start = script.index("backup_folder_is_ours() {")
+    end = script.index("\nBACKUP_DIR=", start)
+    helpers = script[start:end]
+    root = Path("/tmp") / f"encore-backup-place-{tmp_path.name}"
+    root.mkdir(parents=True, exist_ok=True)
+    music = root / "music"
+    music.mkdir()
+    foreign = root / "photos"
+    foreign.mkdir()
+    (foreign / "holiday.txt").write_text("keep", encoding="utf-8")
+    link = root / "etc-link"
+    if link.exists() or link.is_symlink():
+        link.unlink()
+    link.symlink_to("/etc")
+    body = f"""
+DIR="{tmp_path.as_posix()}"
+set -Eeuo pipefail
+{settings_block(DEPLOY / "encore")}
+{helpers}
+safe_backup_place /etc && echo leaked-etc
+safe_backup_place "{link.as_posix()}" && echo leaked-link
+safe_backup_place "{music.as_posix()}" && echo leaked-music
+safe_backup_place "{foreign.as_posix()}"
+"""
+    (tmp_path / ".env").write_text(f"ENCORE_MUSIC_DIR={music.as_posix()}\n", encoding="utf-8", newline="\n")
+    try:
+        result = subprocess.run([BASH, "-c", body], capture_output=True, text=True, encoding="utf-8", check=False, timeout=30)
+        assert result.returncode == 0, result.stderr
+        assert "leaked-" not in result.stdout
+        assert result.stdout.strip() == f"{foreign.as_posix()}/encore-backups"
+    finally:
+        shutil.rmtree(root, ignore_errors=True)
+
+
 def test_every_service_of_the_install_compose_rotates_its_logs() -> None:
     """Audit F-B15: Docker's default `json-file` driver never rotates, so a server left running for years fills its disk with logs.
     Every service of the install's compose file gets a size-limited rotation (`docs/tasks/AUDIT-BUILT-2026-11-05.md`, B-72)."""
     compose = (DEPLOY / "compose.yaml").read_text(encoding="utf-8")
     parts = re.split(r"(?m)^  ([a-z][a-z0-9-]*):$", compose)
     services = dict(zip(parts[1::2], parts[2::2], strict=False))
-    assert set(services) == {"navidrome", "slskd", "encore-server"}, "the services are read, not assumed"
+    assert set(services) == {"navidrome", "slskd", "encore-server", "encore-discovery"}, "the services are read, not assumed"
     for name, block in services.items():
         assert "logging:" in block, f"{name} has a logging block"
         assert "driver: json-file" in block, f"{name} keeps Docker's own driver"
         assert 'max-size: "10m"' in block and 'max-file: "3"' in block, f"{name} is capped at 3 x 10 MB"
+
+
+def test_discovery_announces_on_the_host_network_without_publishing_a_new_port() -> None:
+    compose = (DEPLOY / "compose.yaml").read_text(encoding="utf-8")
+    parts = re.split(r"(?m)^  ([a-z][a-z0-9-]*):$", compose)
+    services = dict(zip(parts[1::2], parts[2::2], strict=False))
+    block = services["encore-discovery"]
+    assert "network_mode: host" in block, "mDNS leaves from the host's local network"
+    assert "ports:" not in block, "discovery adds no reachable service port"
+    assert "encore_server.discovery" in block
+    assert "entrypoint:" not in block, "the image entrypoint still drops to the ordinary user"
 
 
 def music_mounts(block: str) -> list[tuple[str, str, bool]]:
@@ -553,7 +602,8 @@ docker() { echo "docker $*" >>"$DIR/calls"; }
 
 
 @pytest.mark.parametrize(
-    ("fails", "started", "code"), [("", ["up -d"], 0), ("slskd", ["up -d", "up -d navidrome encore-server"], 0), ("all", None, 1)]
+    ("fails", "started", "code"),
+    [("", ["up -d"], 0), ("slskd", ["up -d", "up -d navidrome encore-server encore-discovery"], 0), ("all", None, 1)],
 )
 def test_a_soulseek_program_that_cannot_be_started_never_stops_the_rest(
     tmp_path: Path, fails: str, started: list[str] | None, code: int

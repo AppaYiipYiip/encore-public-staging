@@ -120,15 +120,31 @@ class Rig:
         with self.db.read() as conn:
             return str(conn.execute("SELECT id FROM person WHERE navidrome_user = ?", (user,)).fetchone()["id"])
 
-    def add(self, title: str, who: str, *, kept: bool = True, source: str = "library", explicit: bool = False) -> str:
+    def add(
+        self,
+        title: str,
+        who: str,
+        *,
+        kept: bool = True,
+        source: str = "library",
+        explicit: bool = False,
+        genre: str | None = None,
+    ) -> str:
         with self.db.tx() as conn:
             told = {"title": title, "artists": [who], "durationMs": 200_000, "explicit": explicit}
             ref = str(refs.resolve(conn, told)["id"])
             if kept:
                 conn.execute(
-                    "INSERT OR IGNORE INTO song_file (id, ref, navidrome_song_id, path, codec, source, preferred, added_at)"
-                    " VALUES (?, ?, ?, ?, 'opus', ?, 1, 1)",
-                    (f"sf_{ref}", ref, f"nd_{ref}", f"{title}.opus", source),
+                    "INSERT OR IGNORE INTO song_file (id, ref, navidrome_song_id, path, codec, source, preferred, added_at, meta)"
+                    " VALUES (?, ?, ?, ?, 'opus', ?, 1, 1, ?)",
+                    (
+                        f"sf_{ref}",
+                        ref,
+                        f"nd_{ref}",
+                        f"{title}.opus",
+                        source,
+                        json.dumps({"genre": genre}) if genre else None,
+                    ),
                 )
         return ref
 
@@ -243,8 +259,8 @@ def test_shelves_are_made_from_what_the_person_plays_and_each_song_says_why(rig:
     assert any("track" in i for i in first) and any("ref" in i for i in first), "old favourites and new songs"
     everything = songs_of(body)
     assert all(i["reason"] for i in everything)
-    titles = [named(i) for i in everything]
-    assert len(titles) == len(set(titles)), "no song on two shelves"
+    titles = [named(i) for i in songs_of({"shelves": [s for s in body["shelves"] if s["id"] != "moods"]})]
+    assert len(titles) == len(set(titles)), "no song on two shelves, apart from a mood playlist"
     for mix in mixes:
         # four of an artist in a mix, more only when the mix has too few artists to fill it otherwise (three here: ten each)
         by_artist = Counter(named(i)[0] for i in mix["items"])

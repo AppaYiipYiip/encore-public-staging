@@ -11,7 +11,7 @@ import json
 from dataclasses import replace
 from typing import Any
 
-from .addons import ADDONS, RUNS
+from .addons import ADDONS, OFF, RUNS, by_id
 from .config import Settings
 from .db import Database
 from .ids import now_ms
@@ -70,12 +70,16 @@ class HostSettings:
     def record_boot(self, settings: Settings) -> None:
         """What the server is doing, written when it starts (`boot.<id>`): the `encore addon` command is another process and cannot see it, and \"stored, not yet running\" is
         the difference between a choice and this."""
+        chosen = self.addon_states()
         with self._db.tx() as conn:
             for addon in ADDONS:
+                running = addon.running(settings)
+                if chosen.get(addon.id) == "yours" and running != "off":
+                    running = "yours"
                 conn.execute(
                     "INSERT INTO host_setting (key, value, updated_at, updated_by) VALUES (?, ?, ?, 'server')"
                     " ON CONFLICT (key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at",
-                    (f"{BOOT_PREFIX}{addon.id}", addon.running(settings), now_ms()),
+                    (f"{BOOT_PREFIX}{addon.id}", running, now_ms()),
                 )
 
     def boot_states(self) -> dict[str, str]:
@@ -90,9 +94,24 @@ class HostSettings:
         return {str(r["key"])[len(KEY_PREFIX) :]: str(r["value"]) for r in rows}
 
 
+def _hold_real_albums(settings: Settings, db: Database) -> None:
+    """The catalogue was a switch once. Where it was off, Real albums did nothing; now that the catalogue is always on, it would start writing album names into the
+    person's files although nobody accepted its warning. So it is stored off, once, unless a choice or a yes is there already."""
+    store = HostSettings(db)
+    stored = store.addon_states()
+    before = stored.get("catalogue")
+    was_off = before == OFF if before in (OFF, RUNS) else settings.catalogue_was_off
+    album_pass = by_id("album-pass")
+    assert album_pass is not None
+    if was_off and "album-pass" not in stored and store.accepted_version("album-pass") != album_pass.risk_text_version:
+        store.put(addon_key("album-pass"), OFF, "server")
+
+
 def overlay(settings: Settings, db: Database) -> Settings:
     """The settings the server runs with: the environment's, with the Host's stored choices put over the add-ons that are built and that the server reads at start."""
-    chosen = HostSettings(db).addon_states()
+    _hold_real_albums(settings, db)
+    store = HostSettings(db)
+    chosen = store.addon_states()
     changes: dict[str, Any] = {}
     for addon in ADDONS:
         if addon.setting is None or addon.planned or addon.host_managed:
@@ -100,4 +119,8 @@ def overlay(settings: Settings, db: Database) -> Settings:
         state = chosen.get(addon.id)
         if state in addon.states:
             changes[addon.setting] = state == RUNS
+    if chosen.get("away") == "yours":
+        address = store.get("away.address")
+        if address:
+            changes["away_url"] = address
     return replace(settings, **changes) if changes else settings

@@ -52,7 +52,7 @@ services:
       # Nothing leaves the runner: no YouTube, no catalogue, no lyrics, no album look-up.
       ENCORE_YOUTUBE: "0"
       ENCORE_AUTO_TOOLS: "0"
-      ENCORE_CATALOGUE: "0"
+      ENCORE_TEST_NO_CATALOGUE: "1"
       ENCORE_LYRICS: "0"
       ENCORE_ALBUM_PASS: "0"
       ENCORE_KEEP: "0"

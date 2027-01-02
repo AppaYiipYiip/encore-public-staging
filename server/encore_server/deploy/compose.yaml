@@ -150,8 +150,7 @@ services:
       ENCORE_NAVIDROME_ADMIN_USER: ${ENCORE_NAVIDROME_ADMIN_USER:?missing in .env}
       ENCORE_NAVIDROME_ADMIN_PASSWORD: ${ENCORE_NAVIDROME_ADMIN_PASSWORD:?missing in .env}
       ENCORE_YOUTUBE: ${ENCORE_YOUTUBE:-1}
-      # The catalogue (Deezer's public search: pictures for songs and artists, and the app's search and artist pages through this server). 0 opens no connection to it
-      # at all (docs/11 ADR-R47, PRIVACY.md).
+      # No longer a switch: the catalogue (pictures, search, artist pages; PRIVACY.md) is always on. An old 0 here only keeps Real albums from starting by itself.
       ENCORE_CATALOGUE: ${ENCORE_CATALOGUE:-1}
       # Lyrics, asked of LRCLIB by this server once for everybody (REQ-PLR-15). 0 opens no connection to it at all, the app is not offered the
       # feature and shows only the lyrics a song's own file carries (docs/35, PRIVACY.md).
@@ -211,3 +210,26 @@ services:
       - type: bind
         source: ${ENCORE_MUSIC_DIR:?set ENCORE_MUSIC_DIR in .env}/Encore
         target: /music/Encore
+
+  # DNS-SD packets must leave from the host's LAN interface; a Docker bridge
+  # hides multicast on some networks. The publisher only emits mDNS and has no
+  # HTTP listener or published port. The API server still owns port 4533.
+  encore-discovery:
+    image: ${ENCORE_IMAGE:-ghcr.io/appayiipyiip/encore-server}:${ENCORE_TAG:-main}
+    restart: unless-stopped
+    network_mode: host
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    depends_on:
+      encore-server:
+        condition: service_started
+    environment:
+      ENCORE_PORT: ${ENCORE_PORT:-4533}
+      ENCORE_SERVER_NAME: ${ENCORE_SERVER_NAME:-My music server}
+    # Keep the image entrypoint so the publisher drops to the ordinary user, as the API server does.
+    command: ["python", "-m", "encore_server.discovery"]
+    healthcheck:
+      disable: true

@@ -26,6 +26,27 @@ class PlaybackSettingsScreen extends ConsumerWidget {
           'Gapless playback is always on. Quality is applied by your server, '
           'so it costs the phone no battery.',
       children: [
+        const SettingsSection('Crossfade'),
+        ListTile(
+          title: const Text('Crossfade'),
+          subtitle: Text(s.crossfadeSeconds == 0
+              ? 'Off'
+              : '${s.crossfadeSeconds} ${s.crossfadeSeconds == 1 ? 'second' : 'seconds'}'),
+        ),
+        Slider(
+          min: 0,
+          max: 12,
+          divisions: 12,
+          value: s.crossfadeSeconds.toDouble(),
+          label: s.crossfadeSeconds == 0 ? 'Off' : '${s.crossfadeSeconds} s',
+          onChanged: (v) => ctrl.setCrossfadeSeconds(v.round()),
+        ),
+        const Padding(
+          padding: EdgeInsets.fromLTRB(16, 0, 16, 8),
+          child: Text(
+            'The end of one song fades out while the next fades in. Songs of one album stay gapless.',
+          ),
+        ),
         const SettingsSection('Streaming quality'),
         QualityTile(
           title: 'On Wi-Fi',

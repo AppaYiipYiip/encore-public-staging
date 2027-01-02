@@ -45,10 +45,7 @@ COMPOSE = Path(__file__).resolve().parents[1] / "deploy" / "compose.yaml"
 )
 def test_the_switch_is_read_like_the_other_host_switches(value: str, on: bool) -> None:
     assert Settings.from_env({"ENCORE_ALBUM_PASS": value}).album_pass is on
-    for other in ("ENCORE_CATALOGUE", "ENCORE_KEEP"):
-        assert getattr(Settings.from_env({other: value}), "catalogue" if other == "ENCORE_CATALOGUE" else "keep") is on, (
-            "the convention this one follows"
-        )
+    assert Settings.from_env({"ENCORE_KEEP": value}).keep is on, "the convention this one follows"
 
 
 def test_the_default_is_on_and_the_switch_is_independent_of_the_catalogue_switch() -> None:

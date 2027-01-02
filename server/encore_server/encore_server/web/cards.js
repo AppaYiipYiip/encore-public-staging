@@ -90,6 +90,11 @@ export async function renderCards(root, { onDone, openPage = null, doneLabel = "
 
   // What a card that is switched on the computer says: how it stands, and the one thing to do.
   function standing(item) {
+    if (item.state === "yours") {
+      return item.id === "away"
+        ? { words: "Using your own address", help: "Phones learn the address by themselves. To change it, use your own again.", command: "" }
+        : { words: "Using your own folder", help: "Nightly copies go to the folder you chose.", command: "" };
+    }
     if (item.id === "away") {
       return isOn(item)
         ? { words: "On", help: "Phones learn the address by themselves. To switch it off, on the computer that runs Encore:", command: "sudo encore funnel off" }
@@ -101,6 +106,39 @@ export async function renderCards(root, { onDone, openPage = null, doneLabel = "
     return isOn(item)
       ? { words: "On, every night", help: "To switch it off, on the computer that runs Encore:", command: "sudo encore autobackup off" }
       : { words: "Off", help: "To switch it on, on the computer that runs Encore:", command: "sudo encore autobackup on" };
+  }
+
+  function askYours(item) {
+    const away = item.id === "away";
+    const input = el("input", {
+      type: "text",
+      id: away ? "away-own-address" : "backup-own-place",
+      autocomplete: "off",
+      autocapitalize: "none",
+      spellcheck: "false",
+      placeholder: away ? "https://music.example" : "/mnt/backups",
+    });
+    const problem = el("p", { class: "error", role: "alert" });
+    sheet(away ? "Use your own address" : "Use your own folder", el("div", {}, el("p", {}, away ? "The address phones already use to reach this server from outside your house." : "A folder on this computer, or one mounted on it."), input, problem), [
+      { label: "Cancel" },
+      {
+        label: "Use this",
+        kind: "primary",
+        run: async () => {
+          problem.textContent = "";
+          try {
+            const body = away ? { state: "yours", address: input.value } : { state: "yours", path: input.value };
+            await api("PUT", "/admin/addons/" + item.id, body);
+            listing = await api("GET", "/admin/addons");
+            draw();
+          } catch (error) {
+            problem.textContent = error instanceof Problem ? error.message : "That was not saved. Try again.";
+            return false;
+          }
+          return true;
+        },
+      },
+    ]);
   }
 
   function card(item, child) {
@@ -115,12 +153,17 @@ export async function renderCards(root, { onDone, openPage = null, doneLabel = "
         ? el("button", { type: "button", class: "small" }, "Open " + (item.id === "away" ? "Away from home" : "Backups"))
         : null;
       if (open) open.addEventListener("click", () => openPage(item.id));
+      const own = item.states.includes("yours")
+        ? el("button", { type: "button", class: "small", "data-yours": item.id }, "Use your own")
+        : null;
+      if (own) own.addEventListener("click", () => askYours(item));
       return el(
         "div",
         { class: "pcard set-there" + (isOn(item) ? " on" : ""), "data-addon": item.id },
         ...head,
         el("span", { class: "pc-state" }, now.words),
-        fold("How to change it", el("p", {}, now.help), el("p", { class: "keybox addr" }, now.command)),
+        fold("How to change it", el("p", {}, now.help), now.command ? el("p", { class: "keybox addr" }, now.command) : null),
+        own,
         open,
       );
     }
@@ -164,6 +207,17 @@ export async function renderCards(root, { onDone, openPage = null, doneLabel = "
     );
   }
 
+  // "Connect what you already run": the card switches on Encore's own Soulseek program; a person's own is connected on the Higher quality page.
+  function yours(item) {
+    if (item.id !== SOULSEEK || !item.states.includes("yours")) return null;
+    return el(
+      "p",
+      { class: "muted", "data-yours": item.id },
+      "Already run your own slskd? Connect it on the Higher quality page. ",
+      openPage ? button("Open Higher quality", "small", () => openPage("quality")) : null,
+    );
+  }
+
   // One cell per card that stands alone, with what needs it under it.
   function grid(list) {
     const mine = new Set(list.map((i) => i.id));
@@ -175,6 +229,7 @@ export async function renderCards(root, { onDone, openPage = null, doneLabel = "
           "div",
           { class: "cell" },
           card(item),
+          yours(item),
           ...children.map((c) => el("div", { class: "under" }, card(c, true))),
         );
       });

@@ -11,6 +11,7 @@ import '../core/clock.dart';
 import '../core/cover_sizes.dart';
 import '../core/network_validation.dart';
 import '../data/auth/credential_store.dart';
+import '../data/auth/local_server_discovery.dart';
 import '../data/auth/server_setup_service.dart';
 import '../data/db/app_database.dart';
 import '../data/db/profile_in_use.dart';
@@ -158,6 +159,10 @@ final serverFeaturesProvider = StreamProvider<Set<String>>((ref) {
 /// How a phone asks an address who it is, before it sends anything secret there (docs/11 ADR-R40). Tests replace it.
 final serverIdentityProbeProvider =
     Provider<ServerIdentityProbe>((ref) => ServerIdentityProbe());
+
+/// mDNS is used only to suggest an address on the current local network.
+final localServerDiscoveryProvider =
+    Provider<LocalServerDiscovery>((ref) => const LocalServerDiscovery());
 
 final serverSetupServiceProvider = Provider<ServerSetupService>((ref) {
   return ServerSetupService(

@@ -42,6 +42,12 @@ _PIPE_NOISE = re.compile(rf"\s*\|\s*(?:(?:{_NOISE_WORDS})\b[\s,/&+-]*)+$", re.IG
 _ONLY_NOISE = re.compile(rf"(?:(?:{_NOISE_WORDS})\b[\s,/&+-]*)+", re.IGNORECASE)
 _FEAT_GROUP = re.compile(r"\s*[\(\[]\s*(?:feat\.?|ft\.?|featuring)\s[^\)\]]*[\)\]]", re.IGNORECASE)
 _FEAT_TAIL = re.compile(r"\s+(?:feat\.?|ft\.?|featuring)\s.*$", re.IGNORECASE)
+#: A trailing "with Lyrics" / "Lyrics" / "Lyric Video", with an optional quality tag after it. The words have to sit at the END
+#: of the title, after a space or a separator, so a song called "Lyrics" or "Dancing with Myself" stays as it is.
+_LYRIC_TAIL = re.compile(
+    r"(?:(?:\s+[-‐-―−·•|]\s+)|\s+)(?:with\s+)?lyrics?(?:\s+videos?)?(?:\s+(?:hd|hq|4k))*\s*$",
+    re.IGNORECASE,
+)
 _SPACES = re.compile(r"\s+")
 _TOPIC = re.compile(r"\s*-\s*Topic$", re.IGNORECASE)
 _VEVO = re.compile(r"\s*VEVO$", re.IGNORECASE)
@@ -71,6 +77,12 @@ def clean_title(raw: str) -> str:
     text = _PIPE_NOISE.sub("", text)
     text = _FEAT_GROUP.sub("", text)
     text = _FEAT_TAIL.sub("", text)
+    previous = None
+    while previous != text:
+        previous = text
+        stripped = _LYRIC_TAIL.sub("", text).strip()
+        if stripped:
+            text = stripped
     return _SPACES.sub(" ", text).strip()
 
 
