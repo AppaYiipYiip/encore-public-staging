@@ -54,3 +54,5 @@ If you turn on "Friends on other Encore servers": only what each feature needs, 
 Encore is designed so that the Host has no screen showing what members listen to or what is in their libraries
 (`docs/21-security-privacy-and-roles.md`). The Host does run the machine, so they can technically reach its data: join a server whose
 Host you trust. If the Host uses Tailscale Funnel for a public address, that traffic also passes through Tailscale's network; see Tailscale's own policy.
+
+If the Host connects a music server they already run, Encore keeps that server's administrator name and password in its database, so that it can sign in; they are in Encore's backups, which are locked with the backup key. Encore changes nothing on that server.

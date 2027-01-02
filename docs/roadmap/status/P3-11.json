@@ -1,0 +1,6 @@
+{
+ "state": "built",
+ "evidence": "Setup (installer, first-run page, encore music-server) connects a Navidrome you already run and changes nothing there; tests with a fake server, a real-Navidrome integration test in GitHub's job; no real install walked; Traefik/nginx examples and published API file of the old task not done",
+ "at": "2027-01-02T20:02:23Z",
+ "by": "agent"
+}

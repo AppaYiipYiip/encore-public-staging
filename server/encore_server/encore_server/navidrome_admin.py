@@ -48,6 +48,15 @@ class AdminUnavailable(ApiError):
         super().__init__("server_busy", message)
 
 
+class ReadOnlyMusicServer(ApiError):
+    """Something tried to change a music server that is the person's own (P3-11)."""
+
+    def __init__(self) -> None:
+        super().__init__(
+            "conflict", "This server uses your own music server, and Encore changes nothing there. Do it in your music server."
+        )
+
+
 class NameTaken(Exception):
     """The music server already has an account with that name."""
 
@@ -62,7 +71,10 @@ class NavidromeAdmin:
         client: httpx.Client | None = None,
         clock: Callable[[], float] = time.monotonic,
         sleep: Callable[[float], None] = time.sleep,
+        read_only: bool = False,
     ) -> None:
+        #: A music server the person already runs (P3-11): only GETs are ever sent to its account API. This is the one place that holds it.
+        self.read_only = read_only
         self._sleep = sleep
         self._base = base_url.rstrip("/")
         self._user = user
@@ -98,6 +110,8 @@ class NavidromeAdmin:
 
     def call(self, method: str, route: str, body: dict[str, Any] | None = None) -> Any:
         """One call to the music server's account API; a dropped sign-in is renewed once."""
+        if self.read_only and method.upper() != "GET":
+            raise ReadOnlyMusicServer()
         for fresh in (False, True):
             try:
                 response = self._client.request(
@@ -115,6 +129,21 @@ class NavidromeAdmin:
                 raise AdminUnavailable(f"The music server could not do that (HTTP {response.status_code}).")
             return response.json() if response.content else {}
         raise AdminUnavailable()  # pragma: no cover - the loop always returns or raises
+
+    def sign_in(self, username: str, password: str) -> dict[str, Any] | None:
+        """What the music server says about the account this name and password are (`username`, `name`, `isAdmin`), or `None`
+        when they are none. Asked once: a server that is answering slowly is not asked again, and "too many sign-ins" is said as
+        such."""
+        try:
+            response = post_login(self._client, self._base, username, password, sleep=self._sleep, tries=1)
+        except httpx.HTTPError as error:
+            raise AdminUnavailable("The music server is not answering.") from error
+        if response.status_code == 429:
+            raise AdminUnavailable("The music server is refusing sign-ins for a minute. Wait a minute and try again.")
+        if response.status_code != 200:
+            return None
+        body = response.json()
+        return body if isinstance(body, dict) else None
 
     # ------------------------------------------------------------------ people
 
@@ -187,6 +216,8 @@ class NavidromeAdmin:
 
     def give_libraries(self, usernames: list[str]) -> int:
         """Lets the named accounts use every library when they have none (made by hand, or before the first scan made a library); returns how many were fixed."""
+        if self.read_only:
+            return 0
         wanted = {music_user_key(name) for name in usernames}
         libraries = self.libraries()
         fixed = 0

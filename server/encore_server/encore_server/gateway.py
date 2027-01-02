@@ -43,6 +43,68 @@ _HOP = frozenset(
 )
 _CHUNK = 64 * 1024
 
+#: The Subsonic calls passed on to a music server of the person's own (P3-11): the ones that only read. Encore changes nothing there,
+#: so nothing that does is passed on, for anybody; nor who is listening to what there (`getNowPlaying`) or its accounts (`getUsers`).
+_OWN_SERVER_CALLS = frozenset(
+    [
+        "ping",
+        "getLicense",
+        "getOpenSubsonicExtensions",
+        "tokenInfo",
+        "getMusicFolders",
+        "getIndexes",
+        "getMusicDirectory",
+        "getGenres",
+        "getArtists",
+        "getArtist",
+        "getAlbum",
+        "getSong",
+        "getVideos",
+        "getArtistInfo",
+        "getArtistInfo2",
+        "getAlbumInfo",
+        "getAlbumInfo2",
+        "getSimilarSongs",
+        "getSimilarSongs2",
+        "getTopSongs",
+        "getAlbumList",
+        "getAlbumList2",
+        "getRandomSongs",
+        "getSongsByGenre",
+        "getStarred",
+        "getStarred2",
+        "search2",
+        "search3",
+        "getPlaylists",
+        "getPlaylist",
+        "stream",
+        "download",
+        "getCoverArt",
+        "getLyrics",
+        "getLyricsBySongId",
+        "getAvatar",
+        "getScanStatus",
+        "getUser",
+        "getPlayQueue",
+        "getBookmarks",
+    ]
+)
+
+#: What of a request reaches a music server of the person's own (P3-11): what a Subsonic app needs, nothing that names who is asking.
+_OWN_SERVER_HEADERS = frozenset(
+    {
+        "accept",
+        "accept-encoding",
+        "accept-language",
+        "content-type",
+        "range",
+        "if-range",
+        "if-none-match",
+        "if-modified-since",
+        "user-agent",
+    }
+)
+
 
 def resolved(path: str) -> str:
     """The path as the music server's own router will read it: every percent-escape decoded as often as it changes (an address written twice-encoded), backslashes as slashes,
@@ -190,6 +252,7 @@ def mount(
     authorize_public: Callable[[Request, Any], Awaitable[None]] | None = None,
     web_page_open: Callable[[Request], bool] | None = None,
     home_guard: HomeGuard | None = None,
+    member: Callable[[str], bool] | None = None,
 ) -> None:
     """Adds the catch-all route that passes everything not handled by this server to [upstream]. Call it after every other route.
 
@@ -209,6 +272,10 @@ def mount(
     A browser that types only the bare address ("/", an explicit text/html Accept) from a visitor the admin pages accept, while the music server's web page is shut for them, is sent
     (302, no-store) to the first page it can use: `/encore/setup` while no owner exists, else `/encore/admin`. Every other request keeps exactly the answer it had: no Accept, `*/*`,
     another type, another method or path, a public visitor, a Subsonic client, and "/" for a visitor the music server's page is open to.
+
+    **A music server of the person's own** (P3-11) has accounts Encore did not make: [member] says whether a name is a person of this server, and a call naming
+    anybody else is answered here as a wrong password, never passed on. Only calls that read are passed on to it. A token of that server's own (`jwt`, `apiKey`) is not passed on, and only the headers
+    a Subsonic app needs reach it (a server set to trust a signed-in name in a header must never get one from a visitor).
     """
     base = upstream.rstrip("/")
     http = client or httpx.AsyncClient(timeout=httpx.Timeout(30.0, connect=5.0), follow_redirects=False)
@@ -263,6 +330,20 @@ def mount(
             if not readable or subsonic_guard.is_ambiguous(query, form):
                 return _ambiguous_answer(query)
             carried = subsonic_guard.read_login(query, form)
+            if member is not None:
+                pairs = [*query, *(form or [])]
+                names = {value for name, value in pairs if name == "u" and value}
+                other = any(name in ("jwt", "apiKey") for name, _ in pairs)
+                if other or not all([await run_in_threadpool(member, value) for value in names]):
+                    fmt, callback = subsonic_guard.format_of(dict(pairs))
+                    content, kind = subsonic_guard.refusal_body(fmt, callback, "Wrong username or password", code=40)
+                    return Response(content, headers={"Content-Type": kind, "Cache-Control": "no-store"})
+                if where.removeprefix("/rest/").removesuffix(".view") not in _OWN_SERVER_CALLS:
+                    fmt, callback = subsonic_guard.format_of(dict(pairs))
+                    content, kind = subsonic_guard.refusal_body(
+                        fmt, callback, "Do this in your music server itself: Encore changes nothing there.", code=50
+                    )
+                    return Response(content, headers={"Content-Type": kind, "Cache-Control": "no-store"})
             from_the_internet = public is not None and public(request)
             if from_the_internet and authorize_public is not None:
                 await authorize_public(request, carried)  # raises ApiError: the app's handler answers in the usual envelope
@@ -298,6 +379,8 @@ def mount(
                 await judge_head(request, login, query)
             url = f"{base}/{path}" + (f"?{request.url.query}" if request.url.query else "")
             headers = _forward(request.headers)
+            if member is not None:
+                headers = {name: value for name, value in headers.items() if name.lower() in _OWN_SERVER_HEADERS}
             # httpx would ask for gzip when the phone did not; the phone's own choice is what the music server must see. EXCEPT a call whose login is being counted: the music server compresses its
             # answers for a client that asks (measured, 0.64.2: a wrong-login answer of 168 bytes, gzip), and a refusal that cannot be read must not be mistaken for a login that passed. Those calls are
             # answered uncompressed (a list at home is a few kilobytes more on a local network; a song is not affected, it is never compressed).

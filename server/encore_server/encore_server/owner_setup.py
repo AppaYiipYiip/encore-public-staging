@@ -20,7 +20,7 @@ import logging
 import threading
 from typing import Any
 
-from . import library, recovery
+from . import library, own_server, recovery
 from .accounts import clean_password, clean_username
 from .auth import issue_device
 from .errors import ApiError
@@ -76,6 +76,37 @@ def create_owner(svc: Services, body: dict[str, Any], *, peer_class: str | None 
             }
         _leave_marker(svc)
         log.info("the owner of this server was made in the browser")
+        return answer
+
+
+def connect_music_server(svc: Services, body: dict[str, Any], *, peer_class: str | None = None) -> dict[str, Any]:
+    """The first run's other answer (P3-11): the Host already runs a music server. It is checked, its address and administrator
+    login are kept, and that administrator is the owner, signed in here. The server starts again to use it."""
+    with _LOCK:
+        if not is_open(svc):
+            raise ApiError("not_found")
+        try:
+            report, what = own_server.check(
+                body.get("address"),
+                body.get("username"),
+                body.get("password"),
+                svc.settings.music_dir,
+                client=svc.own_server_client,
+            )
+            with svc.db.tx() as conn:
+                person = own_server.attach(conn, report, what)
+                device_id, token = issue_device(conn, person["id"], DEVICE_NAME, "web", None, peer_class=peer_class)
+                answer = {
+                    "deviceToken": token,
+                    "device": {"id": device_id, "name": DEVICE_NAME},
+                    "person": {"id": person["id"], "name": person["display_name"], "role": "owner"},
+                    "musicServer": {"address": report.url, "songs": report.songs, "warnings": list(report.warnings)},
+                }
+        except own_server.OwnServerError as error:
+            raise ApiError("validation", str(error)) from error
+        own_server.mark(svc.settings.data_dir, True)
+        _leave_marker(svc)
+        log.info("the owner connected a music server of their own")
         return answer
 
 

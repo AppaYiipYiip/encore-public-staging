@@ -1,3 +1,6 @@
+import 'dart:convert';
+import 'dart:io';
+
 import 'package:encore/core/network_policy.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -70,5 +73,16 @@ void main() {
     test('https is always fine', () {
       expect(cleartextProblem(Uri.parse('https://music.example.org')), isNull);
     });
+  });
+
+  test('the table the server is held to as well (P3-11: one rule, two suites)',
+      () {
+    final rows = jsonDecode(
+            File('test/fixtures/server/private-hosts.json').readAsStringSync())
+        as List;
+    for (final row in rows.cast<Map<String, dynamic>>()) {
+      expect(isPrivateHost(row['host'] as String), row['private'],
+          reason: 'host "${row['host']}"');
+    }
   });
 }

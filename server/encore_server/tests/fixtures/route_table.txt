@@ -117,6 +117,7 @@ GET /encore/api/v1/admin/storage get_storage routes.admin_storage
 PUT /encore/api/v1/admin/storage put_storage routes.admin_storage
 GET /encore/api/v1/setup/state setup_state routes.setup
 POST /encore/api/v1/setup/owner setup_owner routes.setup
+POST /encore/api/v1/setup/music-server setup_music_server routes.setup
 GET,HEAD /encore/stream/{ref_id} stream routes.media
 GET,HEAD /encore/cover/{cover_id} cover routes.media
 GET,HEAD /encore/picture picture routes.media

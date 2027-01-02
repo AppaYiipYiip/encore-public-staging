@@ -156,6 +156,7 @@ def valid_page(
     problem: str | None = None,
     username: str = "",
     home: str | None = None,
+    own_account: bool = False,
 ) -> str:
     """The page for a live invitation. Every value that came from a person, a setting or the request is escaped here, once.
 
@@ -199,14 +200,29 @@ def valid_page(
     until = expiry_text(expires_at_ms)
     if until:
         parts.append(f'<p class="muted">This invitation works until {html.escape(until)}.</p>')
-    parts.append(join_form(problem=problem, username=username))
+    parts.append(join_form(problem=problem, username=username, own_account=own_account))
     return shell(f"Join {server_name or 'this server'}", "".join(parts))
 
 
-def join_form(*, problem: str | None = None, username: str = "") -> str:
+def join_form(*, problem: str | None = None, username: str = "", own_account: bool = False) -> str:
     """The name and password the invited person chooses. Looking spends nothing; a refused password leaves the invitation live."""
     said = f'<p role="alert"><strong>{html.escape(problem)}</strong></p>' if problem else ""
     shown = html.escape(username)
+    if own_account:
+        # A music server of the person's own (P3-11): nothing is made there; they type an account they already have.
+        return (
+            "<h3>Sign in with your account on this music server</h3>"
+            "<p>Type the name and password you already have on the music server of the person who invited you.</p>"
+            + said
+            + '<form method="post">'
+            + f'<p><label for="username">Your name</label><br><input type="text" id="username" name="username" '
+            f'autocomplete="username" maxlength="64" required value="{shown}"></p>'
+            + '<p><label for="password">Password</label><br><input type="password" id="password" name="password" '
+            'autocomplete="current-password" maxlength="128" required></p>'
+            + '<p><label for="again">Once more</label><br><input type="password" id="again" name="again" '
+            'autocomplete="current-password" maxlength="128" required></p>'
+            + '<p><button class="btn" type="submit">Join and sign in</button></p></form>'
+        )
     return (
         "<h3>Choose your name and password</h3>"
         "<p>The owner of this server never sees the password you choose.</p>"

@@ -74,6 +74,9 @@ function invitationSheet(onMade) {
   ]);
 }
 
+// A music server of the person's own (P3-11): accounts there are never changed by Encore, and the sentences say so.
+let ownMusicServer = false;
+
 function removeSheet(person, onDone) {
   const problem = el("p", { class: "error", role: "alert" });
   const first = person.name;
@@ -82,7 +85,13 @@ function removeSheet(person, onDone) {
     el(
       "div",
       {},
-      el("p", {}, `${first}'s account, playlists, likes, history and devices are deleted from this server. The music files stay.`),
+      el(
+        "p",
+        {},
+        ownMusicServer
+          ? `${first}'s playlists, likes, history and devices are deleted from Encore. The account on your music server and the music files stay.`
+          : `${first}'s account, playlists, likes, history and devices are deleted from this server. The music files stay.`,
+      ),
       el("p", {}, `${first}'s phone will say "Sign in again", and then nothing will work. This cannot be undone.`),
       problem,
     ),
@@ -155,13 +164,14 @@ function rowOf(person, me, ctx) {
       ? choice("lock", `Unlock ${person.name}`, "They can sign in again with their own password.")
       : choice("lock", `Lock ${person.name}`, "Signs them out everywhere. They cannot sign in until you unlock them. Nothing is deleted.");
     lock.addEventListener("click", () => setLocked(person, !person.locked, ctx.reload, ctx.report));
-    const remove = choice("alert", `Remove ${person.name}`, "Deletes their account and playlists for good.", "danger");
+    const what = ownMusicServer ? "Deletes their Encore playlists for good. Their account on your music server stays." : "Deletes their account and playlists for good.";
+    const remove = choice("alert", `Remove ${person.name}`, what, "danger");
     remove.addEventListener("click", () => {
       menu.hidden = true;
       removeSheet(person, ctx.reload);
     });
     // Members only, and not while locked: a locked account gets no link, and another owner has the server computer (encore reset-password).
-    if (person.role !== "owner" && !person.locked) {
+    if (person.role !== "owner" && !person.locked && !ownMusicServer) {
       const reset = choice("copy", "New password link", `For a forgotten password. ${person.name} chooses the new one.`);
       reset.addEventListener("click", () => {
         menu.hidden = true;
@@ -234,6 +244,7 @@ export async function renderPeople(main, me, serverName) {
     status.textContent = "";
     try {
       const [people, invites] = await Promise.all([api("GET", "/people"), api("GET", "/invites")]);
+      ownMusicServer = people.ownMusicServer === true;
       draw(people.items, invites.items);
     } catch (error) {
       status.textContent = problemText(error);
@@ -263,7 +274,13 @@ export async function renderPeople(main, me, serverName) {
           "div",
           { class: "card quiet" },
           el("h2", {}, "Nobody else yet."),
-          el("p", { class: "muted" }, "Invite someone with a link. Each link works once, for one person, and they get their own library and password."),
+          el(
+            "p",
+            { class: "muted" },
+            ownMusicServer
+              ? "Make them an account in your music server, then send them an invitation. Each link works once, for one person, and they get their own library here."
+              : "Invite someone with a link. Each link works once, for one person, and they get their own library and password.",
+          ),
         ),
       );
     }

@@ -167,8 +167,85 @@ function ownerForm(serverName) {
       button.disabled = false;
     }
   });
+  const own = el("button", { class: "small", type: "button" }, "Use the music server I already have");
+  own.addEventListener("click", () => ownServerForm(serverName));
+  form.append(fold("Already run a music server (Navidrome)?", el("p", {}, "Encore can use it instead of its own. Nothing in it is changed."), own));
   show(gate(form));
   name.focus({ preventScroll: true });
+}
+
+// The other answer to the first run (P3-11): the Host's own Navidrome. Its administrator is the owner here; no password is chosen.
+function ownServerForm(serverName) {
+  const problem = el("p", { class: "error", role: "alert" });
+  const address = el("input", { type: "text", id: "address", autocomplete: "url", autocapitalize: "none", spellcheck: "false", required: true, placeholder: "192.168.1.10:4533" });
+  const user = el("input", { type: "text", id: "user", autocomplete: "username", autocapitalize: "none", spellcheck: "false", required: true, maxlength: "64" });
+  const password = el("input", { type: "password", id: "password", autocomplete: "current-password", required: true, maxlength: "256" });
+  const button = el("button", { class: "primary", type: "submit" }, "Check and use it");
+  const back = el("button", { class: "small", type: "button" }, "Back");
+  back.addEventListener("click", () => ownerForm(serverName));
+  const form = el(
+    "form",
+    { class: "login" },
+    el("h1", {}, "Your music server"),
+    el("p", { class: "muted" }, "Encore signs in to it, reads and plays. It changes no account, playlist or file there. The only thing it writes is its own folder, Encore, inside your music folder."),
+    el("label", { for: "address" }, "Its address"),
+    address,
+    el("label", { for: "user" }, "An administrator's name there"),
+    user,
+    el("label", { for: "password" }, "That password"),
+    password,
+    problem,
+    button,
+    back,
+  );
+  form.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    problem.textContent = "";
+    button.disabled = true;
+    try {
+      const body = { address: address.value.trim(), username: user.value.trim(), password: password.value };
+      const answer = await api("POST", "/setup/music-server", body, { "X-Setup-Code": code });
+      keepSession(answer.deviceToken);
+      password.value = "";
+      code = "";
+      await connected(answer.musicServer);
+    } catch (error) {
+      problem.textContent = error instanceof Problem ? error.message : "Your music server could not be connected. Try again.";
+      if (error instanceof Problem && error.status === 404) closed();
+      button.disabled = false;
+    }
+  });
+  show(gate(form));
+  address.focus({ preventScroll: true });
+}
+
+// The server starts again to use the other music server: wait for it, then say what was found.
+async function connected(found) {
+  plain("Connecting", "Encore is starting again to use your music server. This takes a few seconds.");
+  for (let attempt = 0; attempt < 60; attempt += 1) {
+    await new Promise((resolve) => window.setTimeout(resolve, attempt === 0 ? 3000 : 1000));
+    try {
+      await api("GET", "/info");
+      break;
+    } catch {
+      // not back yet
+    }
+  }
+  const go = el("button", { class: "primary", type: "button" }, "Continue");
+  go.addEventListener("click", choose);
+  const count = typeof found.songs === "number" ? ` It holds ${found.songs} ${found.songs === 1 ? "song" : "songs"}.` : "";
+  show(
+    gate(
+      el(
+        "div",
+        { class: "login" },
+        el("h1", {}, "Your music server is connected"),
+        el("p", { class: "muted" }, `Sign in to Encore with the same name and password you use there.${count}`),
+        ...found.warnings.map((text) => el("p", { class: "error" }, text)),
+        go,
+      ),
+    ),
+  );
 }
 
 async function begin() {

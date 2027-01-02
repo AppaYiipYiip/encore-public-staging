@@ -29,6 +29,7 @@ from . import (
     jam_store,
     keyrepair,
     netaddr,
+    own_server,
     refs,
     textnorm,
     web_app,
@@ -65,6 +66,7 @@ from .live import Hub, NewFilesBell
 from .login_vouch import SqliteVouchStore
 from .lossless.service import Lossless, LosslessWorker
 from .lyrics import LyricsService
+from .music_names import person_of_music_user
 from .navidrome import NavidromeClient
 from .navidrome_admin import NavidromeAdmin
 from .notifications import Notifications
@@ -259,6 +261,8 @@ def create_app(
     # The Host's stored choices for the add-ons are put over the environment's settings once, here, and what the server is doing is recorded (docs/35 section 4).
     settings = overlay(settings, database)
     HostSettings(database).record_boot(settings)
+    # A music server the person already runs (P3-11), when one was connected: everything below asks that one.
+    settings = own_server.apply(settings, database)
     # Right after the migrations and before anything else runs (no thread has started, no request can come), the stored keys that are not what the fold makes now are
     # rewritten (P2-25: a song in another alphabet was the key `||`; the plan runs at every start, so the keys of a rollback image are caught too), with its own backup, in
     # one transaction, never stopping the server from starting. The songs the old library scan made twice (N-11) are NOT merged here any more (N-47, audit B-138): a merge
@@ -314,7 +318,10 @@ def create_app(
         jam_live.tell(hub, told)
 
     music_admin = navidrome_admin or NavidromeAdmin(
-        settings.navidrome_url, settings.navidrome_admin_user, settings.navidrome_admin_password
+        settings.navidrome_url,
+        settings.navidrome_admin_user,
+        settings.navidrome_admin_password,
+        read_only=settings.own_music_server,
     )
     accounts = Accounts(
         database,
@@ -322,6 +329,7 @@ def create_app(
         notifications=notifications,
         server_name=settings.server_name,
         on_ended=ended,
+        own_music_server=settings.own_music_server,
     )
     accounts.release_abandoned_reset_claims()  # this is the one server process on this database: nobody else holds a claim now (B-141)
     # N-34 slice 2: which album a song is on, asked of the catalogue BEFORE the cover finder, so the one search that finds the album also gives the picture.
@@ -573,14 +581,20 @@ def create_app(
     )
     app.add_api_route("/encore/play/{path:path}", web_app_routes.app_file, methods=["GET", "HEAD"], include_in_schema=False)
     app.add_api_websocket_route("/encore/live", live_routes.live)
+
+    def is_member(name: str) -> bool:
+        with database.read() as conn:
+            return person_of_music_user(conn, name) is not None
+
     gateway.mount(
         app,
         settings.navidrome_url,
         client=gateway_client,
         public=is_public_request,
         authorize_public=authorize_public_subsonic,
-        web_page_open=music_web_page_open,
+        web_page_open=None if settings.own_music_server else music_web_page_open,
         home_guard=HomeLoginGuard(),
+        member=is_member if settings.own_music_server else None,
     )
 
     @app.exception_handler(ApiError)

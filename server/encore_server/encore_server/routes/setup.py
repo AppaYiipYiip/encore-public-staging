@@ -19,6 +19,7 @@ from urllib.parse import quote
 
 from fastapi import APIRouter, Depends, Request
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, Response
+from starlette.background import BackgroundTask
 
 from .. import owner_setup, setup_code, web
 from ..errors import ApiError
@@ -64,6 +65,15 @@ def setup_state(request: Request, _: None = Depends(gate)) -> JSONResponse:
 def setup_owner(request: Request, _: None = Depends(gate), body: dict[str, Any] = Depends(json_body)) -> JSONResponse:
     """Makes the owner (name, password, optional shown name) and a browser session for them. After this every first-run route is a 404."""
     return _ok(owner_setup.create_owner(services(request), body, peer_class=peer_class_of(request)), 201)
+
+
+@router.post("/setup/music-server")
+def setup_music_server(request: Request, _: None = Depends(gate), body: dict[str, Any] = Depends(json_body)) -> JSONResponse:
+    """The Host's own music server (`address`, `username`, `password` of an administrator of it) instead of the installed one:
+    checked, kept, its administrator made the owner. The server then starts again, after this answer is sent."""
+    answer = owner_setup.connect_music_server(services(request), body, peer_class=peer_class_of(request))
+    restart = getattr(request.app.state, "restart", None)
+    return JSONResponse(answer, status_code=201, background=BackgroundTask(restart) if restart is not None else None)
 
 
 def setup_page(request: Request) -> Response:

@@ -28,6 +28,7 @@ from .common import (
     API_PREFIX,
     LOCKED,
     LOCKED_REASON,
+    NOT_INVITED,
     _ok,
     _refuse_locked,
     accounts_of,
@@ -88,6 +89,8 @@ def _sign_in(request: Request, body: dict[str, Any], *, status: int = 200) -> JS
         # The music server's own account name rule: another case of the same name is the same person, so no second row is
         # made and a music-server administrator is not asked about again (which was how a locked person came back as an owner).
         existing = person_of_music_user(conn, user)
+    if existing is None and svc.settings.own_music_server:
+        raise ApiError("forbidden", NOT_INVITED)
     admin = existing is None and svc.verifier.is_admin(user, token, salt)
     shown = music_name(svc, user) if existing is None else None
     with svc.db.tx() as conn:

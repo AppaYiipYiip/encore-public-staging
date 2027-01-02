@@ -12,7 +12,7 @@ from zoneinfo import ZoneInfo
 from fastapi import APIRouter, Depends, Request
 from fastapi.responses import JSONResponse
 
-from .. import __version__, host_status
+from .. import __version__, host_status, own_server
 from ..auth import Principal
 from ..health import Facts, build
 from ..ids import now_ms
@@ -53,6 +53,17 @@ def disk_room(svc: Services) -> tuple[int, int] | None:
     return min(found) if found else None
 
 
+def _own_server(svc: Services) -> dict[str, str]:
+    if not svc.settings.own_music_server:
+        return {}
+    what = own_server.Stored(svc.settings.navidrome_url, svc.settings.navidrome_admin_user, svc.settings.navidrome_admin_password)
+    return {
+        "own_server": what.url,
+        "own_server_account": what.user,
+        "own_server_health": own_server.health(what, client=svc.own_server_client),
+    }
+
+
 def collect(svc: Services) -> Facts:
     now = now_ms()
     music = svc.music
@@ -84,6 +95,7 @@ def collect(svc: Services) -> Facts:
         storage=fullness(svc, limits, counted["kept"] if counted else None),
         now=now,
         music_answers=music.ping() if music is not None and music.configured else None,
+        **_own_server(svc),
         youtube_state=str(status.get("state", "off")),
         youtube_resumes_at=now + int(status.get("resumesInSec", 0)) * 1000 if resting else None,
         tools_degraded=tools_state == "degraded",
