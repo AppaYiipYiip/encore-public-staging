@@ -87,6 +87,18 @@ void main() {
     jams = EncoreJamServer(api);
   });
 
+  test('leaving with every device says so in the address, not in the path',
+      () async {
+    server.replies.add((200, answer('nothing')));
+    server.replies.add((200, answer('nothing')));
+    await jams.leave('jm_1', everywhere: true);
+    await jams.leave('jm_1');
+    expect(server.asked.map((r) => (r.uri.path, r.uri.query)), [
+      ('/front/encore/api/v1/jams/jm_1/me', 'everywhere=true'),
+      ('/front/encore/api/v1/jams/jm_1/me', ''),
+    ]);
+  });
+
   test('a Jam call is made as this device, without the music server\'s login',
       () async {
     server.replies.add((201, answer('started')));

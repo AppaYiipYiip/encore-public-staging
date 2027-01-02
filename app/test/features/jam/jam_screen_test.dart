@@ -41,7 +41,8 @@ class _Shows extends JamController {
   }
 
   @override
-  Future<void> leave() async => did.add('leave');
+  Future<void> leave({bool everywhere = false}) async =>
+      did.add(everywhere ? 'leave everywhere' : 'leave');
   @override
   void close() {
     did.add('close');
@@ -444,7 +445,48 @@ void main() {
     expect(find.text('End Jam for everybody'), findsNothing);
     await tester.tap(find.text('Leave Jam'));
     await settle(tester);
+    expect(did, ['leave everywhere']);
+    await closeApp(tester, db);
+  });
+
+  testWidgets('a guest with a second device can also leave on this one only',
+      (tester) async {
+    final jam = snapshot(devices: [
+      device('pn_nina', 'dv_n'),
+      device('pn_me', 'dv_me'),
+      device('pn_me', 'dv_tablet', plays: false),
+    ]);
+    final db = await open(tester, session: inJam(jam));
+    await tester.tap(find.text('Leave on this phone'));
+    await settle(tester);
     expect(did, ['leave']);
+    await closeApp(tester, db);
+  });
+
+  testWidgets('a remote in a playing Jam says why it is quiet, with Play here',
+      (tester) async {
+    final jam = snapshot(playing: true, devices: [
+      device('pn_me', 'dv_me', plays: false),
+      device('pn_nina', 'dv_n'),
+    ]);
+    final db = await open(tester, session: inJam(jam), page: false);
+    expect(find.text('This phone is a remote.'), findsOneWidget);
+    await tester.tap(find.text('Play here'));
+    await settle(tester);
+    expect(did, ['plays true']);
+    await closeApp(tester, db);
+  });
+
+  testWidgets('a phone quiet because the Jam plays on one device says which',
+      (tester) async {
+    final jam = snapshot(
+        playing: true,
+        onlyDevice: 'dv_n',
+        devices: [device('pn_me', 'dv_me'), device('pn_nina', 'dv_n')]);
+    final db = await open(tester, session: inJam(jam), page: false);
+    expect(find.textContaining('the Jam plays only on'), findsOneWidget);
+    expect(find.text('Play here'), findsNothing);
+    expect(find.text('Open Jam'), findsOneWidget);
     await closeApp(tester, db);
   });
 
@@ -542,8 +584,7 @@ void main() {
             phase: JamPhase.ended,
             jam: snapshot(index: 2),
             why: JamEndReason.idle));
-    expect(find.text('The Jam ended: nobody used it for six hours.'),
-        findsOneWidget);
+    expect(find.text(jamOverSentence(JamEndReason.idle)), findsOneWidget);
     expect(find.text('Songs from this Jam'), findsOneWidget);
     expect(find.text('Song 3'), findsOneWidget);
     expect(find.textContaining('You listened together'), findsNothing);
