@@ -139,8 +139,16 @@ class EncorePlaylistEditor implements PlaylistEditor {
 
   @override
   Future<bool> removeAt(String playlistId, int position) async {
+    final removed = await _removeRow(playlistId, position);
+    if (removed) _onQueued?.call();
+    return removed;
+  }
+
+  /// [removeAt] without telling the outbox, so that it can run inside a wider
+  /// transaction.
+  Future<bool> _removeRow(String playlistId, int position) async {
     if (!await _editable(playlistId)) return false;
-    final removed = await _db.transaction<bool>(() async {
+    return _db.transaction<bool>(() async {
       final entry = await (_db.select(_db.playlistEntries)
             ..where((e) =>
                 e.serverId.equals(serverId) &
@@ -180,7 +188,44 @@ class EncorePlaylistEditor implements PlaylistEditor {
       });
       return true;
     });
-    if (removed) _onQueued?.call();
+  }
+
+  @override
+  Future<bool> removeByEntryId(String playlistId, String entryId) async {
+    if (!await _editable(playlistId)) return false;
+    final entry = await (_db.select(_db.playlistEntries)
+          ..where((e) =>
+              e.serverId.equals(serverId) &
+              e.playlistId.equals(playlistId) &
+              e.entryId.equals(entryId)))
+        .getSingleOrNull();
+    if (entry == null) return false;
+    return removeAt(playlistId, entry.position);
+  }
+
+  @override
+  Future<int> removeSelected(
+    String playlistId,
+    List<PlaylistSelection> selected,
+  ) async {
+    if (selected.isEmpty) return 0;
+    if (!await _editable(playlistId)) return 0;
+    // One transaction: a sync cannot move a row between finding it and
+    // removing it.
+    final removed = await _db.transaction<int>(() async {
+      final positions = await currentPositionsOfSelection(
+        _db,
+        serverId: serverId,
+        playlistId: playlistId,
+        selected: selected,
+      );
+      var count = 0;
+      for (final position in positions) {
+        if (await _removeRow(playlistId, position)) count++;
+      }
+      return count;
+    });
+    if (removed > 0) _onQueued?.call();
     return removed;
   }
 

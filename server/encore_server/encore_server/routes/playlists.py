@@ -21,7 +21,7 @@ from ..auth import (
     Principal,
 )
 from ..errors import ApiError
-from .common import API_PREFIX, _changed, _ok, get_principal, json_body, services, want_kept
+from .common import API_PREFIX, _changed, _ok, flagged, get_principal, json_body, services, want_kept
 
 log = logging.getLogger("encore_server.api")
 
@@ -65,7 +65,7 @@ def create_playlist(
 @router.get("/playlists/{playlist_id}")
 def get_playlist(playlist_id: str, request: Request, p: Principal = Depends(get_principal)) -> JSONResponse:
     with services(request).db.read() as conn:
-        return _ok(library.get_playlist(conn, p.person_id, playlist_id))
+        return _ok(flagged(request, p, library.get_playlist(conn, p.person_id, playlist_id)))
 
 
 @router.get("/playlists/{playlist_id}/export")

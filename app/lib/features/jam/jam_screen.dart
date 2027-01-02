@@ -8,6 +8,8 @@ import 'package:go_router/go_router.dart';
 import '../../data/jam/jam_models.dart';
 import '../../data/jam/jam_server.dart';
 import '../../design/tokens.dart';
+import '../ai/ai_label.dart';
+import '../ai/ai_providers.dart';
 import '../people/people_providers.dart';
 import 'jam_ended.dart';
 import 'jam_faces.dart';
@@ -586,7 +588,7 @@ class _CodeCard extends StatelessWidget {
 
 /// The Jam's song is the person's song: the player at the bottom of every screen and the full player with its queue are the Jam's
 /// (docs/39 F4). This card is the way in to them.
-class _PlayerCard extends StatelessWidget {
+class _PlayerCard extends ConsumerWidget {
   const _PlayerCard({required this.jam, required this.alone});
 
   final JamSnapshot jam;
@@ -595,10 +597,13 @@ class _PlayerCard extends StatelessWidget {
   final bool alone;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final c = context.colors;
     final entry = jam.current;
     final addedBy = entry == null ? null : jam.addedByName(entry);
+    // A Jam's frames are the same for everybody and carry no label: each song is asked for.
+    final ai =
+        entry == null ? null : ref.watch(songAiProvider(entry.ref)).value;
     return Material(
       color: c.surfaceHigh,
       borderRadius: BorderRadius.circular(Radii.card),
@@ -631,10 +636,10 @@ class _PlayerCard extends StatelessWidget {
                           ? (alone
                               ? 'Add songs: the first one starts at once.'
                               : 'Add songs, or play any song: it plays in the Jam.')
-                          : [
+                          : aiFirst(ai, [
                               if (entry.song.artist != null) entry.song.artist!,
                               if (addedBy != null) 'Added by $addedBy',
-                            ].join(' · '),
+                            ]).join(' · '),
                       style:
                           context.text.bodySmall?.copyWith(color: c.onBgMuted),
                     ),

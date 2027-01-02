@@ -11,6 +11,12 @@
   "at": "2026-12-26T20:42:26Z",
   "by": "Claude"
  },
+ "P2-21": {
+  "state": "built",
+  "evidence": "select many songs and act on them (playlist, queue, download, remove); Back now clears the selection instead of leaving the page (test back_clears_selection_test.dart); playlist editing tests pass; playlist description and picture not built; not walked",
+  "at": "2027-01-02T18:17:05Z",
+  "by": "agent"
+ },
  "P0-01": {
   "state": "walked",
   "evidence": "README State: P0 done; gitleaks runs in CI"
@@ -462,8 +468,8 @@
  },
  "P4-02": {
   "state": "built",
-  "evidence": "Built in part (not walked): Jam server module, live channel, app switch, and ended page (4 Dec); Add to queue plays next in Jam (https://github.com/AppaYiipYiip/encore-public-staging/pull/322); opening Jam leaves playing song alone, empty Jam takes no lease, codeRev and join-code fixes (https://github.com/AppaYiipYiip/encore-public-staging/pull/332). A guest's Leave Jam takes all their devices out; a silent remote or one-room phone says why while the Jam plays; a Jam that is gone is said, not silently replaced (server and app tests; branch fix/jam-leave-sound-idle). Left: Start a Jam menu, host playback-control lock, added-by names in queue list, next-up on Jam page, app Jam link/QR lobby handling, join play-or-control prompt, one-room volume, adding song after last finished, and two-phone walk. An owner in a Jam can invite a person of the server, who accepts or declines in What's new (server and app tests; branch feat/jam-invite-card). Not built: friends-only inviting, friends on other servers, a notification to a closed app.",
-  "at": "2027-01-02T19:18:49Z",
+  "evidence": "Built in part (not walked): Jam server module, live channel, app switch, and ended page (4 Dec); Add to queue plays next in Jam (https://github.com/AppaYiipYiip/encore-public-staging/pull/322); opening Jam leaves playing song alone, empty Jam takes no lease, codeRev and join-code fixes (https://github.com/AppaYiipYiip/encore-public-staging/pull/332). A guest's Leave Jam takes all their devices out; a silent remote or one-room phone says why while the Jam plays; a Jam that is gone is said, not silently replaced (server and app tests; branch fix/jam-leave-sound-idle). Left: Start a Jam menu, host playback-control lock, added-by names in queue list, next-up on Jam page, app Jam link/QR lobby handling, join play-or-control prompt, one-room volume, adding song after last finished, and two-phone walk. An owner in a Jam can invite a person of the server, who accepts or declines in What's new (server and app tests). Not built: friends-only inviting, friends on other servers, a notification to a closed app.",
+  "at": "2027-01-02T19:44:24Z",
   "by": "agent"
  },
  "P4-04": {
@@ -492,8 +498,8 @@
  },
  "N-60": {
   "state": "built",
-  "evidence": "Server #344; phone #353: label, switch and the song number; app tests pass; not walked on a phone",
-  "at": "2026-12-26T18:11:28Z",
+  "evidence": "Server #344; phone #353: label, switch, song number; labels in library lists, queue and Jam with this change; targeted app and server tests; not walked on a phone",
+  "at": "2027-01-02T16:47:43Z",
   "by": "Claude"
  },
  "P4-05": {
@@ -520,6 +526,12 @@
   "at": "2026-12-26T21:20:13Z",
   "by": "Claude"
  },
+ "N-66": {
+  "state": "built",
+  "evidence": "Setup, admin cards and terminal connect your own slskd (address and key); backup place and away address already offered; own music server is P3-11; tests with a fake slskd, not walked",
+  "at": "2027-01-02T17:03:18Z",
+  "by": "Claude"
+ },
  "P4-23": {
   "state": "built",
   "evidence": "Settings Playback Crossfade Off or 1-12 seconds, off by default, kept on the phone; album tracks stay gapless; second player slot behind AudioBackend.crossfadeTo; crossfade_test.dart and playback_engine_test.dart passed on encore-tests; not walked",
@@ -530,6 +542,12 @@
   "state": "built",
   "evidence": "Server tells every connected app when new files arrive (files.changed); the open app pulls the files feed and refreshes albums without the hourly gap. A music server whose last scan is older than five minutes is asked for a quick scan. Tests: tests/test_new_files.py, app/test/data/sync/new_files_sync_test.dart. Not walked on a phone.",
   "at": "2026-12-26T21:40:01Z",
+  "by": "Claude"
+ },
+ "N-40": {
+  "state": "built",
+  "evidence": "Built, not walked. A dataSync foreground service holds the process while a playlist download is running, with the one download card (id 7410). A swipe with nothing playing does not stop the media service, so the Flutter engine and the download manager stay. Unit and widget tests: download_keep_alive_test.dart, download_keep_alive_wiring_test.dart, download_engine_hold_test.dart, download_card_presenter_test.dart (keep-alive keeps the live card), download_card_notifications_test.dart (ongoing while held). No phone: swipe, leave, close, Wi-Fi-only resume and the 6 h Android 15 cap still need a real device.",
+  "at": "2026-12-26T21:21:39Z",
   "by": "Claude"
  }
 }

@@ -33,6 +33,7 @@ class QueueItem {
     this.videoId,
     this.remoteRef = false,
     this.queued = false,
+    this.aiJson,
   });
 
   /// A whole song streamed from the catalogue that is not in the library yet (D-64: there is no 30-second clip).
@@ -82,6 +83,7 @@ class QueueItem {
         rgTrackPeak: t.rgTrackPeak,
         rgAlbumPeak: t.rgAlbumPeak,
         starred: t.starredAtMs != null,
+        aiJson: t.aiJson,
       );
 
   final int uid;
@@ -125,6 +127,9 @@ class QueueItem {
   /// stay together, ahead of the rest of the list.
   final bool queued;
 
+  /// The server's "Reported as AI" object as JSON, when the library row has one.
+  final String? aiJson;
+
   bool get isLibraryTrack => directUri == null;
 
   QueueItem _asQueued() => QueueItem(
@@ -151,6 +156,7 @@ class QueueItem {
         videoId: videoId,
         remoteRef: remoteRef,
         queued: true,
+        aiJson: aiJson,
       );
 
   Duration? get duration =>
@@ -584,6 +590,7 @@ class QueueModel {
                 'artist': i.artist,
                 'album': i.album,
                 'durationSec': i.durationSec,
+                if (i.aiJson != null) 'ai': i.aiJson,
               },
         },
       };
@@ -616,6 +623,7 @@ class QueueModel {
         final artist = saved['artist'];
         final album = saved['album'];
         final durationSec = saved['durationSec'];
+        final ai = saved['ai'];
         items.add(QueueItem(
           uid: newUid(),
           id: ids[i],
@@ -625,6 +633,7 @@ class QueueModel {
           durationSec: durationSec is int ? durationSec : null,
           remoteRef: true,
           queued: queued.contains(i),
+          aiJson: ai is String ? ai : null,
         ));
         continue;
       }

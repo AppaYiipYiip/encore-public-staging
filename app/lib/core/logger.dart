@@ -6,12 +6,13 @@ enum LogLevel { debug, info, warn, error }
 /// Removes credentials from text before it is logged or stored (ADR-017).
 ///
 /// Handles URL query parameters used by the Subsonic API (`t`, `s`, `p`,
-/// `password`, `token`, `apiKey`, `api_key`), `Authorization` headers and JWTs.
+/// `password`, `token`, `apiKey`, `api_key`), the signature of an Encore
+/// server's signed address (`sig`), `Authorization` headers and JWTs.
 String scrubSecrets(String input) {
   var out = input;
   out = out.replaceAllMapped(
     RegExp(
-      r'([?&;\s"])(t|s|p|u|password|token|apiKey|api_key|access_token)=([^&\s"]+)',
+      r'([?&;\s"])(t|s|p|u|sig|password|token|apiKey|api_key|access_token)=([^&\s"]+)',
       caseSensitive: false,
     ),
     (m) {
@@ -31,6 +32,14 @@ String scrubSecrets(String input) {
     '***jwt***',
   );
   return out;
+}
+
+/// The console too: Flutter itself prints a failed picture with the address it asked for, without going through [Log].
+void scrubConsole() {
+  final print = debugPrint;
+  debugPrint = (String? message, {int? wrapWidth}) => print(
+      message == null ? null : scrubSecrets(message),
+      wrapWidth: wrapWidth);
 }
 
 /// A log record (kept in a ring buffer for the Diagnostics screen).

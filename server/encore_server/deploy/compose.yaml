@@ -35,6 +35,20 @@ services:
       ND_BACKUP_PATH: /data/backup
       ND_BACKUP_SCHEDULE: "0 3 * * *"
       ND_BACKUP_COUNT: "7"
+    # Its data folder (accounts, the password store, its nightly copies) is closed to the computer's other accounts at every start, so an update by an older `encore` command
+    # does it too: the same rule as the Encore server's entrypoint.sh (only a folder that is empty or holds its database, and whose database user can still open it).
+    # Then the image's own program, as before.
+    entrypoint:
+      - /bin/sh
+      - -c
+      - |
+        if [ -e /data/navidrome.db ]; then
+          owner=$$(stat -c %u /data/navidrome.db)
+          if [ "$$owner" = 0 ] || [ "$$owner" = "$$(stat -c %u /data)" ]; then chmod 700 /data; fi
+        elif [ -z "$$(ls -A /data)" ]; then
+          chmod 700 /data
+        fi
+        exec /app/navidrome
     volumes:
       - ./navidrome:/data
       # The person's own music is only ever read. Written in the long form: a folder whose name has a colon (legal on

@@ -755,6 +755,64 @@ def test_the_key_is_in_no_answer_log_or_add_on_list(
     assert json.loads(said[1])["keySet"] is True
 
 
+def test_the_cards_path_stores_the_address_and_key_and_sets_yours(
+    web: tuple[TestClient, Settings, FakeSlskd],
+) -> None:
+    """What the setup cards do for a Host who already runs slskd: save the address and key, then Yours. Made-up address only."""
+    client, _, _ = web
+    owner = token(client, "marwa")
+    address = "http://slskd.example:5030"
+    key = "made-up-slskd-key-0001"
+    saved = client.post(f"{V1}/admin/soulseek/connect", json={"address": address, "key": key, **YES}, headers=owner)
+    assert saved.status_code == 200 and saved.json()["keySet"] is True and saved.json()["address"] == address
+    assert key not in saved.text
+    on = client.put(f"{V1}/admin/addons/lossless", json={"state": "yours", **YES}, headers=owner)
+    assert on.status_code == 200 and on.json()["addon"]["state"] == "yours"
+    status = client.get(f"{V1}/admin/soulseek", headers=owner).json()
+    assert status["mode"] == "yours" and status["address"] == address and status["keySet"] is True
+    stored = HostSettings(client.app.state.services.db).get_many(ADDRESS_KEY, SECRET_KEY)  # type: ignore[attr-defined]
+    assert stored[ADDRESS_KEY] == address and stored[SECRET_KEY] == key
+    assert client.put(f"{V1}/admin/addons/lossless", json={"state": "off"}, headers=owner).status_code == 200
+
+
+def test_a_checked_connect_saves_nothing_that_slskd_does_not_take(web: tuple[TestClient, Settings, FakeSlskd]) -> None:
+    """The setup card's save. Encore's own program runs here: the address and key typed must be what is asked, and a wrong one changes nothing."""
+    client, _, _ = web
+    owner = token(client, "marwa")
+    store = HostSettings(client.app.state.services.db)  # type: ignore[attr-defined]
+    store.put("addon.lossless", "runs", "test")
+
+    def send(key: str) -> Any:
+        body = {"address": ADDRESS, "key": key, "check": True, **YES}
+        return client.post(f"{V1}/admin/soulseek/connect", json=body, headers=owner)
+
+    wrong = send("a-wrong-made-up-key")
+    assert wrong.status_code == 400 and "did not accept the key" in wrong.text
+    assert store.get(ADDRESS_KEY) is None and store.get(SECRET_KEY) is None and store.addon_states()["lossless"] == "runs"
+    assert send(KEY).status_code == 200
+    assert send("a-wrong-made-up-key").status_code == 400
+    assert store.get(SECRET_KEY) == KEY, "a working key is not replaced by one that does not work"
+
+
+def test_connect_and_use_ends_on_the_hosts_own_even_after_runs(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    settings, app = make_app(tmp_path, FakeSlskd(), monkeypatch)
+
+    def run(stdin: str) -> tuple[int, str]:
+        out, err = io.StringIO(), io.StringIO()
+        argv = ["soulseek", "connect", ADDRESS, "--use", "--risk-version", str(ADDON.risk_text_version)]
+        code = cli.command(argv, settings=settings, out=out, err=err, stdin=io.StringIO(stdin + "\n"))
+        return code, out.getvalue() + err.getvalue()
+
+    with TestClient(app, client=PROXY):
+        store = HostSettings(app.state.services.db)
+        store.put("last.lossless", "runs", "test")  # switched off after Encore ran it
+        code, said = run("a-wrong-made-up-key")
+        assert code == 1 and "did not accept the key" in said
+        assert store.get(ADDRESS_KEY) is None and store.addon_states().get("lossless") != "yours"
+        code, said = run(KEY)
+        assert code == 0 and store.addon_states()["lossless"] == "yours", said
+
+
 def test_it_cannot_be_switched_on_before_it_is_connected_and_the_warning_accepted(
     web: tuple[TestClient, Settings, FakeSlskd],
 ) -> None:

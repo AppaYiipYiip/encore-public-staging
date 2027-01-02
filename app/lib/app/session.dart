@@ -899,11 +899,13 @@ class ServerSession {
   /// until the ticket has arrived (a second after the app starts): the image cache is keyed by picture and size, so a cached cover shows
   /// either way. A plain music server is asked with its own login, as before.
   Uri? coverArtUrl(String id, {int size = 300}) {
-    // A browser loads nothing from anywhere but its server: an outside picture is asked through it (ADR-R38).
-    if (kIsWeb && id.startsWith('https://')) {
-      return covers.urlForOutside(id, size: size);
+    // An Encore client loads nothing from anywhere but its server: an outside picture is asked through it (ADR-R38). A big ask of a
+    // video thumbnail then gets YouTube's sharp picture, not the 180 px square the phone used to stretch.
+    if (id.startsWith('https://')) {
+      if (_encoreMode) return covers.urlForOutside(id, size: size);
+      return client.coverArtUrl(id, size: size);
     }
-    if (!_encoreMode || id.startsWith('https://')) {
+    if (!_encoreMode) {
       return client.coverArtUrl(id, size: size);
     }
     return covers.urlFor(id, size);

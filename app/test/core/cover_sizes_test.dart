@@ -42,7 +42,7 @@ void main() {
   });
 
   test(
-      'a picture that is an address is fetched as it is and cached once for every size',
+      'a picture that is an address is cached per size, with no music-server login in the key',
       () {
     const resolver = CoverArtResolver(serverId: 7);
     const url = 'https://cdn-images.dzcdn.net/images/cover/abc/1000x1000.jpg';
@@ -51,10 +51,11 @@ void main() {
     final player = resolver.resolve(url, 1000);
 
     expect(row.url.toString(), url,
-        reason: 'it is its own address, with no music-server login on it');
-    expect(row.cacheKey, 'url:$url');
-    expect(player.cacheKey, row.cacheKey);
-    expect(resolver.alternateKey(url, 150), row.cacheKey);
+        reason:
+            'without an Encore session the address is used as it is, with no music-server login on it');
+    expect(row.cacheKey, 'url:${CoverSize.small}:$url');
+    expect(player.cacheKey, 'url:${CoverSize.large}:$url');
+    expect(resolver.alternateKey(url, 150), player.cacheKey);
   });
 
   test('the cache key never carries credentials', () {
@@ -110,10 +111,11 @@ void main() {
     });
   });
 
-  test('in a browser an outside picture is cached per size', () {
+  test('an outside picture is cached per size, on a phone as in a browser', () {
     const url = 'https://i.ytimg.com/vi/abcdefghijk/mqdefault.jpg';
-    expect(CoverSize.key(7, url, CoverSize.small, web: true),
-        isNot(CoverSize.key(7, url, CoverSize.large, web: true)));
-    expect(CoverSize.key(7, url, CoverSize.large, web: false), 'url:$url');
+    expect(CoverSize.key(7, url, CoverSize.small),
+        isNot(CoverSize.key(7, url, CoverSize.large)));
+    expect(
+        CoverSize.key(7, url, CoverSize.large), 'url:${CoverSize.large}:$url');
   });
 }
