@@ -92,7 +92,7 @@ while [ $# -gt 0 ]; do
         --slskd-address) SLSKD_ADDRESS="${2:?--slskd-address needs an address}"; CHOOSE_ARGS+=(--slskd-address "$2"); shift ;;
         --slskd-key-file)
             # a file only: this installer is often itself what arrives on standard input
-            if [ ! -r "${2:?--slskd-key-file needs a file}" ] || [ -d "$2" ] || ! grep -q '[^[:space:]]' "$2"; then die "The key file $2 cannot be read, or holds no key."; fi
+            if [ ! -r "${2:?--slskd-key-file needs a file}" ] || [ -d "$2" ] || ! head -n 1 -- "$2" | grep -q '[^[:space:]]'; then die "The key file $2 cannot be read, or has no key on its first line."; fi
             SLSKD_KEY_FILE="$2"; CHOOSE_ARGS+=(--slskd-key-file "$2"); shift ;;
         --help | -h) usage; exit 0 ;;
         *) printf 'Unknown option: %s\n\n' "$1" >&2; usage >&2; exit 2 ;;
