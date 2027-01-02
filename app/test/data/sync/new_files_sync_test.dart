@@ -131,4 +131,36 @@ void main() {
         reason:
             'the new-files path only adds; a missing disk must not wipe albums');
   });
+
+  test(
+      'Rebuild reads the person\'s library again, not only what changed (N-17)',
+      () async {
+    final song = encore.addRef('First Song', 'Bench Artist',
+        album: 'Bench Album', fileId: 'nd-1');
+    encore.otherDeviceLikes(song);
+    await engine.run(reason: SyncReason.manual);
+    // What "something looks off" is: the phone lost what the server has.
+    await (db.delete(db.tracks)..where((t) => t.id.equals(song))).go();
+
+    await engine.run(reason: SyncReason.manual);
+    expect(await live(), isEmpty,
+        reason: 'an ordinary sync asks only for what changed');
+
+    await engine.run(reason: SyncReason.manual, force: true);
+
+    expect((await live()).single.starredAtMs, isNotNull);
+  });
+
+  test('Rebuild with the server away leaves the library as it was (N-17)',
+      () async {
+    encore.addRef('First Song', 'Bench Artist',
+        album: 'Bench Album', fileId: 'nd-1');
+    await engine.run(reason: SyncReason.manual);
+
+    encore.failChanges = true;
+    final outcome = await engine.run(reason: SyncReason.manual, force: true);
+
+    expect(outcome, isA<SyncFailed>());
+    expect(await live(), hasLength(1));
+  });
 }
