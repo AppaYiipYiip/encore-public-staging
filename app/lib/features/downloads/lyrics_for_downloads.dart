@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -8,9 +9,9 @@ import '../../domain/album_names.dart';
 import '../providers.dart';
 import '../settings/settings_controller.dart';
 
-/// How long a song is left alone each time the server says it cannot look just now (busy, or the service does not answer). After the
-/// last one the song waits for the next start of the app: the server's own "come back in a moment" alone asked for the same song for ever.
-final lyricsBackoffProvider = Provider<List<Duration>>((ref) => const [
+/// How long the whole worker waits when the lyrics service gives no answer: longer for each look in a row that failed, the last one from
+/// then on. One answer starts it at the beginning again.
+final lyricsPausesProvider = Provider<List<Duration>>((ref) => const [
       Duration(seconds: 30),
       Duration(minutes: 2),
       Duration(minutes: 10),
@@ -26,17 +27,12 @@ final lyricsBackoffProvider = Provider<List<Duration>>((ref) => const [
 /// track that has no lyrics anywhere is remembered by the repository for a day.
 final lyricsForDownloadsProvider = Provider<void>((ref) {
   final handled = <String>{};
-  // Songs refused and waiting out their pause, and how often each was refused.
-  final resting = <String, Timer>{};
-  final refusals = <String, int>{};
+  // Songs the service gave no answer for, and how often: they go to the end of the line.
+  final unanswered = <String, int>{};
+  var failedInARow = 0;
   var running = false;
   var disposed = false;
-  ref.onDispose(() {
-    disposed = true;
-    for (final timer in resting.values) {
-      timer.cancel();
-    }
-  });
+  ref.onDispose(() => disposed = true);
 
   Future<void> drain() async {
     if (running) return;
@@ -56,7 +52,9 @@ final lyricsForDownloadsProvider = Provider<void>((ref) {
 
         String? next;
         for (final id in downloaded) {
-          if (!handled.contains(id) && !resting.containsKey(id)) {
+          if (handled.contains(id)) continue;
+          next ??= id;
+          if (!unanswered.containsKey(id)) {
             next = id;
             break;
           }
@@ -77,29 +75,29 @@ final lyricsForDownloadsProvider = Provider<void>((ref) {
         } on Object catch (error) {
           Log.debug('lyrics', 'download lyrics failed for $next: $error');
         }
-        // A source that asked to wait is not hammered and the song is not given
-        // up: the whole train waits what the server said. At the limit (the
-        // server's 12 looks a minute) the same song goes on next, so hundreds
-        // of songs take the time the limit allows instead of failing after 12.
-        // A song the service cannot answer for now waits by itself, longer each
-        // time, while the others go on.
+        // The service is down or resting: asking about the next song would only
+        // ask the same dead service again, so the whole train waits, longer each
+        // time. The song is tried again later, three times in all for one run.
         final waitMs = lyrics.retryAfterMs;
-        if (waitMs > 0) {
+        if (lyrics.serviceDown) {
           final song = next;
-          final pauses = ref.read(lyricsBackoffProvider);
-          if (lyrics.rateLimited) {
-            handled.remove(song);
-          } else {
-            final before = refusals[song] ?? 0;
-            if (before < pauses.length) {
-              refusals[song] = before + 1;
-              handled.remove(song);
-              resting[song] = Timer(pauses[before], () {
-                resting.remove(song);
-                unawaited(drain());
-              });
-            }
-          }
+          final tries = unanswered[song] = (unanswered[song] ?? 0) + 1;
+          final pauses = ref.read(lyricsPausesProvider);
+          if (tries < 3) handled.remove(song);
+          var pause = pauses[min(failedInARow, pauses.length - 1)];
+          failedInARow++;
+          final asked = Duration(milliseconds: waitMs.clamp(0, 60000));
+          if (asked > pause) pause = asked;
+          await Future<void>.delayed(pause);
+          continue;
+        }
+        if (lyrics.answered) failedInARow = 0;
+        // A source that asked to wait (the server's 12 looks a minute) is not
+        // hammered and the song is not given up: it goes back in the queue and
+        // the whole train waits what the server said. Hundreds of songs then
+        // take the time the limit allows instead of failing after 12.
+        if (waitMs > 0) {
+          handled.remove(next);
           await Future<void>.delayed(
             Duration(milliseconds: waitMs.clamp(250, 60000) + 250),
           );

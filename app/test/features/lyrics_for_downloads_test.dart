@@ -4,6 +4,7 @@ import 'package:encore/app/providers.dart';
 import 'package:encore/core/result.dart';
 import 'package:encore/data/api/lrclib_client.dart';
 import 'package:encore/data/db/app_database.dart';
+import 'package:encore/data/encore/encore_api.dart';
 import 'package:encore/data/repos/lyrics_repository.dart';
 import 'package:encore/data/repos/plain_server_lyrics.dart';
 import 'package:encore/data/repos/web_lyrics.dart';
@@ -54,9 +55,9 @@ void main() {
             state: const Value(2),
           ));
 
-  ProviderContainer build({WebLyrics? web, List<Duration>? backoff}) {
+  ProviderContainer build({WebLyrics? web, List<Duration>? pauses}) {
     container = ProviderContainer(overrides: [
-      if (backoff != null) lyricsBackoffProvider.overrideWithValue(backoff),
+      if (pauses != null) lyricsPausesProvider.overrideWithValue(pauses),
       databaseProvider.overrideWithValue(db),
       networkKindProvider.overrideWith((ref) => Stream.value(network)),
       lyricsRepositoryProvider.overrideWith(
@@ -140,34 +141,62 @@ void main() {
     expect(lrclib.requests, isEmpty);
   });
 
-  test('a song whose service does not answer is not asked again and again',
+  const many = [
+    'al1-t1',
+    'al1-t4',
+    'al2-t1',
+    'al2-t3',
+    'al3-t1',
+    'al3-t3',
+    'al4-t1',
+    'al5-t1',
+  ];
+
+  test('a lyrics service that does not answer is not asked song after song',
+      () async {
+    final service = _DeadLyricsService();
+    for (final id in many) {
+      await download(id);
+    }
+    build(web: service.web);
+
+    await Future<void>.delayed(const Duration(seconds: 3));
+
+    expect(service.asks, 1, reason: 'then the whole worker waits');
+  });
+
+  test('nor for a synced copy of the plain words the phone already keeps',
+      () async {
+    final service = _DeadLyricsService();
+    for (final id in many) {
+      await db.into(db.lyrics).insert(LyricsCompanion.insert(
+            serverId: serverId,
+            trackId: id,
+            kind: 'plain',
+            body: 'kept words',
+            fetchedAtMs: 0,
+          ));
+      await download(id);
+    }
+    build(web: service.web);
+
+    await Future<void>.delayed(const Duration(seconds: 3));
+
+    expect(service.asks, 1);
+  });
+
+  test(
+      'a song the service never answers for is tried three times, the others get their words',
       () async {
     final web = _DeadForOneSong('al1-t1');
     await download('al1-t1');
     await download('al2-t1');
-    build(web: web);
+    build(web: web, pauses: const [Duration(milliseconds: 100)]);
 
     await Future<void>.delayed(const Duration(seconds: 3));
 
-    expect(web.asked.where((id) => id == 'al1-t1').length, 1,
-        reason:
-            'it waits longer than the server\'s moment before asking again');
-    expect(web.asked, contains('al2-t1'),
-        reason: 'one stuck song does not hold back the others');
-  });
-
-  test('after the last pause the stuck song is left for the next start',
-      () async {
-    final web = _DeadForOneSong('al1-t1');
-    await download('al1-t1');
-    build(web: web, backoff: const [
-      Duration(milliseconds: 100),
-      Duration(milliseconds: 100),
-    ]);
-
-    await Future<void>.delayed(const Duration(seconds: 3));
-
-    expect(web.asked.length, 3);
+    expect(web.asked.where((id) => id == 'al1-t1').length, 3);
+    expect(web.asked.where((id) => id == 'al2-t1').length, 1);
   });
 
   test('a source that asks to wait is retried, not dropped', () async {
@@ -186,7 +215,46 @@ void main() {
   });
 }
 
-/// The service does not answer for [stuck]: the server says "busy, come back in a moment" every time.
+/// The Encore server's lyrics route while the lyrics service does not answer, as the real one behaves (`lyrics.py`): a failed look is a
+/// `502` with no time to wait; after three in a row the service rests, and every ask is a `503` that says how long.
+class _DeadLyricsService {
+  _DeadLyricsService() {
+    adapter.fallback = _answer;
+  }
+
+  final adapter = FakeHttpAdapter();
+  var _failures = 0;
+  DateTime? _restUntil;
+
+  int get asks => adapter.requests.length;
+
+  late final WebLyrics web = ServerWebLyrics(
+      EncoreApi(
+          dio: fakeDio(adapter),
+          baseUrl: () => Uri.parse('http://home.test'),
+          auth: () => const {}),
+      listsLyrics: () => true);
+
+  FakeResponse _answer(RecordedRequest request) {
+    final left = _restUntil?.difference(DateTime.now()).inMilliseconds ?? 0;
+    if (left > 0) return _refusal(503, 'source_busy', left);
+    if (++_failures >= 3) {
+      _restUntil = DateTime.now().add(const Duration(milliseconds: 500));
+    }
+    return _refusal(502, 'source_unreachable', null);
+  }
+
+  FakeResponse _refusal(int status, String code, int? retryAfterMs) =>
+      FakeResponse.json({
+        'error': {
+          'code': code,
+          'message': 'no lyrics just now',
+          'retryAfterMs': retryAfterMs,
+        },
+      }, status: status);
+}
+
+/// The service gives no answer for [stuck], and does for every other song.
 class _DeadForOneSong extends WebLyrics {
   _DeadForOneSong(this.stuck);
 
@@ -203,8 +271,8 @@ class _DeadForOneSong extends WebLyrics {
   }) async {
     asked.add(trackId);
     if (trackId == stuck) {
-      return const Err(ServerFailure('The lyrics service is busy.',
-          statusCode: 503, code: 'source_busy', retryAfterMs: 50));
+      return const Err(ServerFailure('The lyrics service did not answer.',
+          statusCode: 502, code: 'source_unreachable'));
     }
     return const Ok(TrackLyrics(
         lines: [LyricLine(startMs: null, text: 'words')],

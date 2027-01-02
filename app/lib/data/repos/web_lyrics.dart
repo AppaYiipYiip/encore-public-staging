@@ -20,15 +20,16 @@ abstract class WebLyrics {
   });
 
   /// A synced copy to replace plain text with (the words in the song's own file are often plain,
-  /// and a line of those cannot be followed or tapped), or `null` when there is none.
-  Future<TrackLyrics?> syncedUpgrade({
+  /// and a line of those cannot be followed or tapped), or `null` when there is none. A look that
+  /// failed is an [Err], as in [find]: whoever asks song after song must hear of it.
+  Future<Result<TrackLyrics?>> syncedUpgrade({
     required String trackId,
     required String title,
     String? artist,
     String? album,
     int? durationSec,
   }) async =>
-      null;
+      const Ok(null);
 
   /// Whether "no lyrics" is a real answer, to be remembered on the phone. False when the question
   /// was not asked at all (the server has not said yet whether it has the feature), so an unknown
@@ -67,16 +68,15 @@ class ServerWebLyrics extends WebLyrics {
   }
 
   @override
-  Future<TrackLyrics?> syncedUpgrade({
+  Future<Result<TrackLyrics?>> syncedUpgrade({
     required String trackId,
     required String title,
     String? artist,
     String? album,
     int? durationSec,
-  }) async {
-    final found = (await find(trackId: trackId, title: title)).valueOrNull;
-    return found != null && found.synced && !found.isEmpty ? found : null;
-  }
+  }) async =>
+      (await find(trackId: trackId, title: title)).map((found) =>
+          found != null && found.synced && !found.isEmpty ? found : null);
 
   @override
   bool get answerIsFinal => _listsLyrics();

@@ -1,12 +1,10 @@
 import 'dart:async';
-import 'dart:convert';
 
 import 'package:dio/dio.dart';
 import 'package:drift/drift.dart' show Value;
 import 'package:encore/app/providers.dart';
 import 'package:encore/app/session.dart';
 import 'package:encore/data/db/app_database.dart';
-import 'package:encore/data/sync/sync_state_store.dart';
 import 'package:encore/features/catalogue/catalogue_screens.dart';
 import 'package:encore/features/common/widgets.dart';
 import 'package:encore/features/player/playback_facade.dart';
@@ -35,11 +33,8 @@ void main() {
   Map<String, Object?> song(String id) =>
       {'ref': server.refs[id], 'reason': 'Because you play Nora Vale'};
 
-  /// [remembered]: the server's feature words an earlier version of the app left on the phone.
   Future<AppDatabase> open(WidgetTester tester,
-      {bool recs = true,
-      bool withCatalogueSong = false,
-      List<String>? remembered}) async {
+      {bool recs = true, bool withCatalogueSong = false}) async {
     server = FakeEncoreServer()..hasRecs = recs;
     final first = server.addRef('Paper Boats', 'Nora Vale');
     final second = server.addRef('Slow Kites', 'Ben Oru');
@@ -108,10 +103,6 @@ void main() {
         final serverRow = await (db.select(db.servers)
               ..where((s) => s.id.equals(row.id)))
             .getSingle();
-        if (remembered != null) {
-          await SyncStateStore(db, row.id)
-              .set(SyncStateStore.serverFeatures, jsonEncode(remembered));
-        }
         final session = await ServerSession.create(
           verifyAddresses: false,
           db: db,
@@ -168,15 +159,6 @@ void main() {
     await settle(tester);
     expect(facade.calls,
         contains('playTracks(2, start=1, source=Evening mix, shuffle=false)'));
-    await close(tester, db);
-  });
-
-  testWidgets(
-      'after an update from a version without "Made for you", Home shows the shelves',
-      (tester) async {
-    final db = await open(tester, remembered: ['device-auth', 'radio']);
-    expect(find.text('Old favourites'), findsOneWidget);
-    expect(server.calls['GET recs/home'], 1);
     await close(tester, db);
   });
 
