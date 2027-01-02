@@ -18,7 +18,7 @@ void main() {
     tester.view.viewPadding = bars;
     addTearDown(tester.view.reset);
     final app = await pumpApp(tester,
-        size: const Size(360, 560), playing: samplePlaying());
+        size: const Size(360, 520), playing: samplePlaying());
     GoRouter.of(tester.element(find.byType(Scaffold).first)).go(path);
     await settle(tester);
     expect(find.byType(MiniPlayer), findsOneWidget);
@@ -28,12 +28,16 @@ void main() {
   Finder inSheet(Finder matching) =>
       find.descendant(of: find.byType(BottomSheet), matching: matching);
 
-  /// Each line is brought into view and must then be the thing painted at its place.
+  /// Each line is brought into view; all of it must then be inside the sheet, and its lower edge must be the thing painted there.
   Future<void> expectReachable(WidgetTester tester, List<String> lines) async {
     for (final line in lines) {
-      await tester.ensureVisible(inSheet(find.text(line)));
+      final row = inSheet(find.widgetWithText(ListTile, line));
+      await tester.ensureVisible(row);
       await settle(tester);
-      expect(inSheet(find.text(line)).hitTestable(), findsOneWidget,
+      final sheet = tester.getRect(find.byType(BottomSheet));
+      expect(tester.getRect(row).bottom, lessThanOrEqualTo(sheet.bottom + 0.5),
+          reason: '"$line" is painted past the sheet');
+      expect(row.hitTestable(at: const Alignment(0, 0.9)), findsOneWidget,
           reason: '"$line" lies under something');
     }
   }
@@ -71,8 +75,8 @@ void main() {
     await settle(tester);
     final sheet = find.byType(BottomSheet);
     final opened = tester.getRect(sheet);
-    expect(opened.top, greaterThan(200), reason: 'about half of 560');
-    expect(opened.bottom, 560, reason: 'over the mini player and the tabs');
+    expect(opened.top, greaterThan(180), reason: 'about half of 520');
+    expect(opened.bottom, 520, reason: 'over the mini player and the tabs');
 
     await tester.drag(inSheet(find.byType(Scrollable)), const Offset(0, -400));
     await settle(tester);

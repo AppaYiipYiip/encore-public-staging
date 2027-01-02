@@ -357,7 +357,11 @@ class _TrackMenu extends ConsumerWidget {
                 label: 'Go to $name',
                 // The sheet's own `ref` is gone once it closes, so it closes just before the artist's page opens (as the player does).
                 onTap: () => unawaited(
-                    openArtistByName(parent, ref, name, beforeOpen: close)),
+                    openArtistByName(parent, ref, name, beforeOpen: close)
+                        .then((opened) {
+                  // Nobody found is said under the menu, so the menu goes.
+                  if (!opened && context.mounted) close();
+                })),
               )
           else if (track.artistId != null)
             _Action(
