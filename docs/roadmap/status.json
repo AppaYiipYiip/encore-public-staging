@@ -516,9 +516,9 @@
  },
  "P2-10": {
   "state": "built",
-  "evidence": "Invitation sign-in: the owner sends a link; the person chooses a name and password and lands signed in. Built, not walked. Bring-your-music was not in this change.",
-  "at": "2026-12-26T21:39:57Z",
-  "by": "Claude"
+  "evidence": "Invitation sign-in: the owner sends a link; the person chooses a name and password and lands signed in. An invitation carries the home address beside the away one and joining keeps both; a home-only invitation links to the Away from home page and shows no command (app and server tests; branch fix/invite-away-page). Built, not walked. Bring-your-music is not built.",
+  "at": "2027-01-02T18:49:02Z",
+  "by": "agent"
  },
  "N-65": {
   "state": "built",
