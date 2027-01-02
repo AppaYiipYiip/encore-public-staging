@@ -477,8 +477,13 @@ class Accounts:
     # ------------------------------------------------------------------ invitations
 
     def create_invite(self, owner: str, *, role: object = "member", note: object = None) -> dict[str, Any]:
-        """A one-person invitation, valid for seven days. The code is in the answer once and nowhere else."""
-        role_name = role if role in ("member", "owner") else "member"
+        """A one-person invitation, valid for seven days. The code is in the answer once and nowhere else.
+
+        An invitation never makes an owner: looking after the server is given afterwards, on the People page, never by a link.
+        [role] is ignored so an old client that still asks for an owner gets a member instead of a refusal.
+        """
+        del role
+        role_name = "member"
         text = " ".join(note.split())[:80] if isinstance(note, str) and note.strip() else None
         code = new_code()
         now = self._now_ms()
@@ -565,10 +570,18 @@ class Accounts:
         return row  # type: ignore[no-any-return]
 
     def join(
-        self, code: str, username: object, password: object, display_name: object, device_name: str, app_version: str | None
+        self,
+        code: str,
+        username: object,
+        password: object,
+        display_name: object,
+        device_name: str,
+        app_version: str | None,
+        *,
+        device_kind: str = "phone",
     ) -> dict[str, Any]:
         """The invited person chooses a name and a password: the music server makes the account, this server makes the person, the invitation
-        is used up. Returns what a sign-in returns."""
+        is used up. Returns what a sign-in returns. The new person is always a member."""
         admin = self._need_admin()
         name = clean_username(username)
         secret = clean_password(password, name)
@@ -589,10 +602,10 @@ class Accounts:
                 person_id = new_id("pn")
                 conn.execute(
                     "INSERT INTO person (id, navidrome_user, display_name, role, invited_by, created_at) VALUES (?,?,?,?,?,?)",
-                    (person_id, name, shown, invite["role"], invite["created_by"], now_ms()),
+                    (person_id, name, shown, "member", invite["created_by"], now_ms()),
                 )
                 conn.execute("UPDATE invite SET used_by = ?, used_at = ? WHERE id = ?", (person_id, self._now_ms(), invite["id"]))
-                device_id, token = issue_device(conn, person_id, device_name, "phone", app_version)
+                device_id, token = issue_device(conn, person_id, device_name, device_kind, app_version)
         except Exception:
             admin.delete_user(name)  # nobody is left half-made
             raise
@@ -609,7 +622,7 @@ class Accounts:
         return {
             "deviceToken": token,
             "device": {"id": device_id, "name": device_name},
-            "person": {"id": person_id, "name": shown, "role": invite["role"]},
+            "person": {"id": person_id, "name": shown, "username": name, "role": "member"},
         }
 
     def heal_libraries(self) -> int:

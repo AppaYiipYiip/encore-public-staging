@@ -1902,3 +1902,21 @@ def test_update_restore_and_secure_write_the_status_too(tmp_path: Path) -> None:
     status_file.unlink()
     assert install.encore("update").returncode == 0
     assert host_status.read(install.root / "data") is not None, "update writes it"
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="Windows has no such file modes")
+def test_what_a_restore_sets_aside_is_closed_to_other_accounts_and_so_is_what_one_set_aside_before(tmp_path: Path) -> None:
+    install = Install(tmp_path, KEY_A, "one")
+    earlier = install.root / "before-restore-20260101-000000"
+    own = install.root / "a-folder-of-the-persons"
+    for folder in (earlier, own):
+        folder.mkdir()
+        folder.chmod(0o755)
+    assert install.encore("backup", "--quiet").returncode == 0
+    assert earlier.stat().st_mode & 0o777 == 0o700
+    archive = next(install.backups.glob("encore-backup-*"))
+    result = install.encore("restore", str(archive), "--yes")
+    assert result.returncode == 0, result.stdout + result.stderr
+    aside = [folder for folder in install.root.glob("before-restore-*") if folder != earlier]
+    assert len(aside) == 1 and aside[0].stat().st_mode & 0o777 == 0o700
+    assert own.stat().st_mode & 0o777 == 0o755, "only Encore's own folders are touched"
