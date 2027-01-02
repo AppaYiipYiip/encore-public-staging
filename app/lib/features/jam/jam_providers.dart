@@ -284,10 +284,31 @@ const Object _keep = Object();
 /// The sentence for why a Jam is over for this phone.
 String jamOverSentence(JamEndReason? why) => switch (why) {
       JamEndReason.removed => 'You were removed from the Jam.',
-      JamEndReason.idle => 'The Jam ended: nobody used it for six hours.',
+      JamEndReason.idle =>
+        'The Jam ended: nobody used it for six hours. Its code no longer works.',
       JamEndReason.left => 'You left the Jam.',
       _ => 'The Jam is over.',
     };
+
+/// Said when a Jam is made for a person whose last one is gone and who was not told (it ended while the app was closed, or nobody had used
+/// it). Why it is gone cannot be known: the server keeps nothing of an ended Jam.
+const String kJamNewInstead =
+    'You are not in your last Jam any more. This is a new one, with a new code.';
+
+/// Why this phone is silent because the Jam plays only on another device; null when that is not why.
+String? jamOnlyElsewhereSentence(
+    JamSnapshot jam, JamDevice mine, JamIdent? me) {
+  final one = jam.oneDevice;
+  if (one == null || one == mine.device) return null;
+  final owner = jam.memberWith(one.id);
+  final name = jam.device(one.id)?.name;
+  if (owner == null || name == null) return null;
+  return owner.person == me
+      ? 'Quiet for now: the Jam plays only on your $name.'
+      : "Quiet for now: the Jam plays only on ${owner.name}'s $name.";
+}
+
+const String kJamRemoteSentence = 'This phone is a remote.';
 
 /// How long a Jam was shared, as the ended page says it (a minute or more).
 String jamTogetherSentence(Duration together) {
@@ -370,6 +391,10 @@ class JamController extends Notifier<JamSession> {
     });
     listenSelf((before, next) {
       if ((before?.inJam ?? false) != next.inJam) _holdTheLine();
+      // A Jam worth telling about when it is gone: it has songs or company, or this phone has its code.
+      if (next.inJam && (next.inUse || next.code != null)) {
+        unawaited(_rememberJam(next.jam!.id));
+      }
       final code = next.code;
       final id = next.jam?.id;
       if (code != null && id != null && code != before?.code) {
@@ -581,6 +606,13 @@ class JamController extends Notifier<JamSession> {
   /// stops offering it.
   void _over(JamEndReason? why, {JamSnapshot? last}) {
     _clock?.stop();
+    final id = last?.id ?? state.jam?.id;
+    // The person knows, when the end page is shown or they did it. Else (nobody used it: nothing is shown) the next Jam made says so.
+    final shown =
+        !state.elsewhere && (_used || (last?.queue.isNotEmpty ?? false));
+    if (id != null && (shown || why != null && why != JamEndReason.idle)) {
+      unawaited(_forgetJam(id));
+    }
     if (state.elsewhere) {
       state = JamSession(message: state.message);
       return;
@@ -650,7 +682,15 @@ class JamController extends Notifier<JamSession> {
         await refresh();
         if (!ref.mounted) return;
         if (state.phase == JamPhase.none) {
+          // Read first: the new Jam takes its place.
+          final last = await _lastJam();
           await _enter(_startOne, awaitClock: false);
+          if (ref.mounted &&
+              last != null &&
+              state.inJam &&
+              state.jam!.id != last) {
+            say(kJamNewInstead);
+          }
           return;
         }
       }
@@ -696,6 +736,43 @@ class JamController extends Notifier<JamSession> {
     } on Object catch (error) {
       Log.debug('jam', 'the code could not be read: $error');
       return null;
+    }
+  }
+
+  /// The Jam this phone was last in, on the server it is on: kept so that one that went while the app was closed, or that nobody used, is
+  /// not silently replaced by another with another code.
+  String? get _lastKey =>
+      _channel == null ? null : 'jam.last.${_channel!.server}';
+
+  Future<void> _rememberJam(String jam) async {
+    final key = _lastKey;
+    if (key == null) return;
+    try {
+      await (await SharedPreferences.getInstance()).setString(key, jam);
+    } on Object catch (error) {
+      Log.debug('jam', 'the Jam could not be kept: $error');
+    }
+  }
+
+  Future<String?> _lastJam() async {
+    final key = _lastKey;
+    if (key == null) return null;
+    try {
+      return (await SharedPreferences.getInstance()).getString(key);
+    } on Object catch (error) {
+      Log.debug('jam', 'the last Jam could not be read: $error');
+      return null;
+    }
+  }
+
+  Future<void> _forgetJam(String jam) async {
+    final key = _lastKey;
+    if (key == null) return;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      if (prefs.getString(key) == jam) await prefs.remove(key);
+    } on Object catch (error) {
+      Log.debug('jam', 'the Jam could not be forgotten: $error');
     }
   }
 
@@ -894,16 +971,18 @@ class JamController extends Notifier<JamSession> {
     await send(JamCommand.newCode());
   }
 
-  /// This device leaves (with the person's last device the person leaves; with the host the Jam ends).
-  Future<void> leave() async {
+  /// This device leaves (with the person's last device the person leaves; with the host the Jam ends). [everywhere]: the person leaves,
+  /// with every device of theirs.
+  Future<void> leave({bool everywhere = false}) async {
     final id = state.jam?.id;
     final inJam = state.inJam;
     _clock?.stop();
     state = const JamSession();
     if (!inJam || id == null) return;
+    unawaited(_forgetJam(id));
     final server = await ref.read(jamServerProvider.future);
     if (server == null) return;
-    final result = await server.leave(id);
+    final result = await server.leave(id, everywhere: everywhere);
     if (!ref.mounted) return;
     final answer = result.valueOrNull;
     if (answer == null) {
