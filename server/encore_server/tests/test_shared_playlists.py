@@ -147,6 +147,7 @@ def test_being_in_one_playlist_shows_nothing_else_of_the_makers(world: World) ->
 
 
 def test_a_removed_person_is_told_it_is_gone_and_nothing_else_and_the_old_link_is_dead(world: World) -> None:
+    """CF-49: a member who is taken out."""
     code = world.invite()
     assert world.join("mia", code).status_code == 200
     world.add("mia", 2)
