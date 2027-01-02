@@ -141,11 +141,11 @@ def change_in_jam(
 
 
 @router.delete("/jams/{jam_id}/me")
-def leave_jam(jam_id: str, request: Request, p: Principal = Depends(jam_device)) -> JSONResponse:
+def leave_jam(jam_id: str, request: Request, everywhere: bool = Query(False), p: Principal = Depends(jam_device)) -> JSONResponse:
     _within_pace(request, p)
     place = place_of(request)
     with services(request).db.tx() as conn:
-        state, told = jam_store.detach(conn, place, jam_id, p.person_id, _device(p))
+        state, told = jam_store.detach(conn, place, jam_id, p.person_id, _device(p), everywhere=everywhere)
     tell(services(request).hub, told)
     # Somebody who has left is shown nothing more of it.
     still_in = jam.member(state, place.ident(p.person_id)) is not None and not state["ended"]

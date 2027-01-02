@@ -28,12 +28,13 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from .. import library, refs
+from .. import audit, library, refs
 from ..addons.lossless import ACCEPT_LABEL, ADDON
 from ..addons.model import OFF, RUNS, YOURS
 from ..audio_key import audio_key_of
 from ..db import Database
 from ..errors import ApiError
+from ..helper import HelperClient, HelperUnavailable
 from ..host_settings import HostSettings, addon_key
 from ..ids import now_ms
 from ..keeper.keeper import KEPT_FOLDER
@@ -107,7 +108,13 @@ WATCH_S = 15
 MAX_TRIES = 3
 
 ACCEPT_FIRST = "Read the warning and accept it first."
-PROGRAM_MISSING = "The program that connects to Soulseek is not running here. On the computer that runs Encore, type: sudo encore update, then sudo encore start."
+PROGRAM_MISSING = (
+    "The program that connects to Soulseek is not running here. If you have just turned it on, it may still be downloading: look again in a few minutes. "
+    "Otherwise, on the computer that runs Encore, type: sudo encore soulseek program"
+)
+GETTING_PROGRAM = "Getting the Soulseek program (about 105 MB the first time)…"
+#: How long after asking the computer for the program the page says it is on its way.
+GETTING_S = 15 * 60
 NO_PROGRAM_HERE = "This installation cannot run the Soulseek program itself. Connect your own slskd instead."
 ELSEWHERE = "Your Soulseek name was used in another program, so this one stopped. Close the other one, then press Reconnect."
 TAKEN = "That name is taken. Encore is trying another."
@@ -350,6 +357,7 @@ class Lossless:
         resolves: Callable[[str], bool] = _resolves,
         spectrum_: Callable[[Path], str] = verdict_of_file,
         limits: Callable[[], Limits] | None = None,
+        helper: HelperClient | None = None,
     ) -> None:
         self._db = db
         self._music = music_dir
@@ -358,6 +366,10 @@ class Lossless:
         #: The folder shared with Encore's own slskd ("Runs"), when the install has that service.
         self._own = Folder(slskd_dir) if slskd_dir is not None else None
         self._server_override = slskd_server
+        #: What asks the computer for Encore's own slskd, which is downloaded only for a person who chooses it (docs/36 section 3).
+        self._helper = helper
+        #: when the computer was last asked for it
+        self._asked_at: float | None = None
         self._resolves = resolves
         self._spectrum = spectrum_
         self._watched = 0.0
@@ -435,6 +447,34 @@ class Lossless:
     def on(self) -> bool:
         return self.mode() != OFF and self.accepted()
 
+    def can_fetch_program(self) -> bool:
+        """The install has a folder for Encore's own slskd and a helper that can download and start it."""
+        return self._own is not None and self._helper is not None and self._helper.available()
+
+    def _fetch_program(self, by: str) -> None:
+        """Where the program is not running, asks the computer to download and start it. Refuses, in words, where there is nobody to ask."""
+        if self.program_is_there():
+            return
+        if self._own is None or self._helper is None or not self._helper.available():
+            raise ApiError("conflict", PROGRAM_MISSING)
+        try:
+            answer = self._helper.call("soulseek.start")
+        except HelperUnavailable as error:
+            raise ApiError("server_busy", error.message, status=503) from error
+        outcome = "done" if answer.failed is None else f"refused: {answer.failed}"
+        with self._db.tx() as conn:
+            audit.record(conn, "helper", by, f"soulseek.start was asked from the admin pages by {by}: {outcome}")
+        if answer.failed is not None:
+            raise ApiError("conflict", answer.failed)
+        self._asked_at = self._clock()
+
+    def bring_program(self, risk_version: object, *, by: str) -> None:
+        """For "runs" switched on by its state alone, with an account saved before: the program is asked for once the warning is accepted."""
+        accepting = self.accepted() or risk_version == ADDON.risk_text_version
+        stored = HostSettings(self._db).get_many(RUN_NAME, RUN_PASSWORD)
+        if self._own is not None and accepting and stored.get(RUN_NAME) and stored.get(RUN_PASSWORD):
+            self._fetch_program(by)
+
     def _client(self) -> Slskd | None:
         address, key = self._stored()
         return self._slskd(address, key) if address and key else None
@@ -487,7 +527,7 @@ class Lossless:
             raise _accept_first()
         if self._own is None:
             raise ApiError("conflict", NO_PROGRAM_HERE)
-        if not self._own.program_is_there(self._clock()):
+        if not self.program_is_there() and not self.can_fetch_program():
             raise ApiError("conflict", PROGRAM_MISSING)
         chosen, folder_ = self._checked_share(share, folder)
         if (name is None) != (password is None):
@@ -500,6 +540,7 @@ class Lossless:
             isinstance(password, str) and 0 < len(password) <= MAX_PASSWORD and password.isprintable()
         ):
             raise ApiError("validation", "Enter the password of that Soulseek account.")
+        self._fetch_program(by)  # every answer has been checked, and nothing is saved when the computer cannot get it
         settings = HostSettings(self._db)
         stored = settings.get_many(*RUN_KEYS, RUN_KEPT_NAME, RUN_KEPT_PASSWORD)
         pause = self._pause()
@@ -765,6 +806,8 @@ class Lossless:
             if self._own is None:
                 return Check(False, NO_PROGRAM_HERE, "missing")
             if not self._own.program_is_there(self._clock()):
+                if self._asked_at is not None and self._clock() - self._asked_at < GETTING_S:
+                    return Check(False, GETTING_PROGRAM, "starting")
                 return Check(False, PROGRAM_MISSING, "missing")
         elif not self.accepted():
             return Check(False, ACCEPT_FIRST, "accept")
@@ -857,7 +900,8 @@ class Lossless:
         library_folder, downloads = self.library_folder(), self.downloads_folder()
         connection = self.connection()
         stored = HostSettings(self._db).get_many(RUN_NAME, RUN_MADE, RUN_SHARE, RUN_FOLDER)
-        there = self._own is not None and self._own.program_is_there(self._clock())
+        # offered where the program runs, and where the computer can be asked to get it
+        there = self.program_is_there() or self.can_fetch_program()
         return {
             "on": self.on(),
             "mode": self.mode(),

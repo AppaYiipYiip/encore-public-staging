@@ -375,3 +375,20 @@ def test_the_end_of_an_invitation_is_a_plain_date() -> None:
     assert page.expiry_text(0) is None
     assert page.expiry_text(True) is None
     assert page.expiry_text(10**30) is None
+
+
+def test_the_home_address_in_a_link_travels_on_only_when_it_is_this_servers_own(
+    tmp_path: Path, verifier: FakeVerifier, music: RecordingMusicServer
+) -> None:
+    for rig in make_rig(tmp_path, verifier, music, home_url="http://192.168.1.50:4533"):
+        code = rig.invite()["code"]
+        kept = "?id=abcDEF123&home=http%3A%2F%2F192.168.1.50%3A4533"
+
+        body = rig.client.get(
+            join_url(code), params={"id": "abcDEF123", "home": "http://192.168.1.50:4533"}, headers={"User-Agent": ANDROID}
+        ).text
+        assert f"{join_url(code)}{kept.replace('&', '&amp;')}#Intent;" in body
+        assert f"http://testserver{join_url(code)}{kept.replace('&', '&amp;')}" in body
+
+        other = rig.client.get(join_url(code), params={"id": "abcDEF123", "home": "http://elsewhere.invalid"}).text
+        assert "home=" not in other and "elsewhere.invalid" not in other

@@ -5,7 +5,8 @@
 # The install is made by the old installer from the old image, with the Host's own slskd saved and switched on. Then, in order:
 #   1. an update to a version whose Soulseek program cannot be downloaded: the old `encore` command stops and what runs keeps running;
 #   2. the update to this change: everything runs, the Soulseek program waits and publishes nothing, the saved slskd is still there, and the new warning is asked for;
-#   3. with the new `encore` command, an update whose Soulseek program cannot be downloaded goes through without it.
+#   3. with the new `encore` command, an update leaves the program alone where the Host runs their own; where Encore's own is chosen and the program cannot be
+#      downloaded, the update goes through without it.
 #
 #   sudo bash update_e2e.sh OLD_SERVER_FOLDER IMAGE TAG        (CI: the image is in a local registry, pulled the way a stranger's is)
 set -Eeuo pipefail
@@ -126,8 +127,22 @@ encore soulseek on --accept-responsibility >"$WORK/on3.out" 2>&1 || { cat "$WORK
 encore soulseek status | grep -q "Higher-quality songs: on" || fail "not on after accepting"
 ok "the saved slskd is kept; it is used again only after the new warning is accepted"
 
-step "from now on a program that cannot be downloaded stops nothing"
+step "from now on the program is not even asked for where the Host runs their own"
 broken second
+encore update >"$WORK/update3a.out" 2>&1 || { cat "$WORK/update3a.out"; fail "the new update stopped over a program this Host does not use"; }
+cat "$WORK/update3a.out"
+if grep -q "Soulseek program" "$WORK/update3a.out"; then fail "the program was asked for although the Host runs their own"; fi
+answers || fail "no answer after it"
+ok "an update leaves the program alone"
+
+step "and with Encore's own chosen, a program that cannot be downloaded stops nothing"
+# Only the choice is stored, with no account: the server writes slskd no settings without one, so nothing here ever signs in to Soulseek. (`encore soulseek setup`
+# would also need the program, which the compose file of the step above cannot download.)
+dc exec -T encore-server python -c 'from encore_server.config import Settings; from encore_server.db import Database; from encore_server.host_settings import HostSettings, addon_key; HostSettings(Database(Settings.from_env().db_path)).put_many({addon_key("lossless"): "runs"}, "ci")'
+# read whole before it is searched: "grep -q" on the pipe would close it at the first line, and pipefail then fails a right answer
+said="$(dc exec -T encore-server python -m encore_server op soulseek mode)"
+grep -qx "mode=runs" <<<"$said" || fail "Encore's own is not the choice: $said"
+broken third
 encore update >"$WORK/update3.out" 2>&1 || { cat "$WORK/update3.out"; fail "the new update stopped over the Soulseek program"; }
 cat "$WORK/update3.out"
 grep -q "Soulseek program could not be started" "$WORK/update3.out" || fail "the person is not told"
