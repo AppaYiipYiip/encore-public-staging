@@ -49,7 +49,8 @@ class BackendState {
 /// A playback failure reported by the platform player.
 @immutable
 class BackendError {
-  const BackendError(this.message, {this.index, this.cause, this.loadAttempt});
+  const BackendError(this.message,
+      {this.index, this.cause, this.loadAttempt, this.incomingUid});
 
   final String message;
 
@@ -63,9 +64,14 @@ class BackendError {
   /// replaced it (B-178). Null: nothing says, so it is the current load's.
   final int? loadAttempt;
 
+  /// Set when it is the incoming song of a fade that failed: its
+  /// [AudioSourceSpec.uid]. The song that is playing has not failed, and the
+  /// fade is already over when this arrives.
+  final int? incomingUid;
+
   @override
-  String toString() =>
-      'BackendError($message, index: $index, load: $loadAttempt)';
+  String toString() => 'BackendError($message, index: $index, '
+      'load: $loadAttempt, incoming: $incomingUid)';
 }
 
 /// The thin seam between the playback engine and a platform audio player
@@ -129,16 +135,22 @@ abstract interface class AudioBackend {
   /// Starts [next] on a second player slot while this one fades out, for
   /// [duration]. Returns as soon as the incoming song has started; the fade
   /// itself runs on. [fromVolume] / [toVolume] are the ReplayGain levels of
-  /// the two songs. Gapless playback never calls this.
-  Future<void> crossfadeTo(
+  /// the two songs, [toBoostDb] the incoming one's boost. Gapless playback
+  /// never calls this.
+  ///
+  /// False when no fade started: the song could not be loaded within
+  /// [duration], [cancelCrossfade] came first, or this one is no longer
+  /// playing. Nothing is reported on [errors] then.
+  Future<bool> crossfadeTo(
     AudioSourceSpec next, {
     required Duration duration,
     required double fromVolume,
     required double toVolume,
+    double toBoostDb = 0,
   });
 
-  /// Drops the incoming song and restores the outgoing volume. Next, seek
-  /// and a lost connection during a fade use this.
+  /// Drops the incoming song, loading or sounding, and restores the outgoing
+  /// volume. Next, seek, a pause and a lost connection use this.
   Future<void> cancelCrossfade();
 
   /// The outgoing song has ended: the incoming slot becomes the player.
