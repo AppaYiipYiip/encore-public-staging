@@ -1,13 +1,16 @@
 import 'package:dio/dio.dart';
+import 'package:drift/drift.dart' show Value;
 import 'package:encore/data/catalogue/catalogue_models.dart';
 import 'package:encore/data/db/app_database.dart';
 import 'package:encore/data/encore/encore_api.dart';
 import 'package:encore/data/encore/encore_instant.dart';
+import 'package:encore/features/ai/ai_label.dart';
 import 'package:encore/features/ai/ai_providers.dart';
 import 'package:encore/features/instant/instant_play.dart';
 import 'package:encore/features/providers.dart';
 import 'package:encore/features/requests/request_providers.dart';
 import 'package:encore/features/search/search_assembly.dart';
+import 'package:encore/playback/queue_model.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -82,6 +85,54 @@ void main() {
         ),
         hideReported: true);
     expect([page.top, ...page.artists], isNot(everyElement(isNull)));
+  });
+
+  test(
+      'a library row is labelled only from the stored report, never from a name',
+      () {
+    const row = TrackRow(
+      serverId: 1,
+      id: 'sr_1',
+      title: 'Far Lantern',
+      artist: 'The Lanterns',
+      fingerprint: 'f',
+      audioKey: 'a',
+      syncRun: 1,
+      isRef: true,
+      explicit: false,
+      missing: false,
+      aiJson: '{"source":"list"}',
+    );
+    expect(aiOfTrack(row)?.source, 'list');
+    expect(aiOfTrack(row.copyWith(aiJson: const Value(null))), isNull);
+  });
+
+  test('a saved queue keeps the label, for a held song and for a bare ref', () {
+    const report = '{"source":"list"}';
+    const row = TrackRow(
+      serverId: 1,
+      id: 'sr_1',
+      title: 'Far Lantern',
+      fingerprint: 'f',
+      audioKey: 'a',
+      syncRun: 1,
+      isRef: true,
+      explicit: false,
+      missing: false,
+      aiJson: report,
+    );
+    final queue = QueueModel()
+      ..replace([
+        QueueItem.fromTrack(row, uid: 1),
+        const QueueItem(
+            uid: 2,
+            id: 'sr_2',
+            title: 'Near Lantern',
+            remoteRef: true,
+            aiJson: report),
+      ], startIndex: 0, shuffle: false);
+    final back = QueueModel()..restore(queue.toJson(), {'sr_1': row});
+    expect([for (final i in back.items) i.aiJson], [report, report]);
   });
 
   test('a library row is never labelled because a catalogue name matches', () {

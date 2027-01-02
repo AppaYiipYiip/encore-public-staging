@@ -28,6 +28,8 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Any
 
+from . import library
+from . import refs as song_refs
 from .artist_finder import LENGTH_TOLERANCE_MS
 from .catalogue import Catalogue
 from .db import Database
@@ -218,6 +220,33 @@ def forget(conn: sqlite3.Connection, person: str | None, artist: str) -> None:
     conn.execute("DELETE FROM ai_override WHERE person IS ? AND artist = ?", (person, artist))
 
 
+# ------------------------------------------------------------------------------------------------ telling phones a label changed
+
+#: The artists of the shipped list as phones were last told them (`setting`).
+_ANNOUNCED = "ai.announced"
+
+
+def touch_songs(conn: sqlite3.Connection, artists: Iterable[str]) -> None:
+    """A phone keeps the label with the song's row and learns it only from the feeds, so a label that appears or goes must move them."""
+    for ref in sorted(refs_of(conn, artists)):
+        song_refs.touch_file(conn, ref)
+        library.touch_ref_holders(conn, ref)
+
+
+def announce_list(conn: sqlite3.Connection) -> None:
+    """At start-up: a newer shipped list moves the feeds for the songs of the artists it added or dropped. The first time, every labelled song is
+    told again: a phone that has just learned to keep the label has already read past it."""
+    now = set(listed().artists)
+    row = conn.execute("SELECT value FROM setting WHERE key = ?", (_ANNOUNCED,)).fetchone()
+    if row is None:
+        changed = now | {r["artist"] for r in conn.execute("SELECT artist FROM ai_override")}
+    else:
+        changed = now ^ set(json.loads(row["value"]))
+    if changed:
+        touch_songs(conn, changed)
+    conn.execute("INSERT OR REPLACE INTO setting (key, value) VALUES (?, ?)", (_ANNOUNCED, json.dumps(sorted(now))))
+
+
 # ------------------------------------------------------------------------------------------------ which artist a held song is by
 
 
@@ -351,4 +380,8 @@ class SongArtistWorker:
                     "INSERT OR REPLACE INTO catalogue_song_artist (ref, deezer_song_id, deezer_artist_id, at) VALUES (?,?,?,?)",
                     (row["id"], number, artist, now_ms()),
                 )
+                # The files feed is how a phone learns a held song: a label found later must move that cursor, or lists keep the old row.
+                if artist:
+                    song_refs.touch_file(conn, str(row["id"]))
+                    library.touch_ref_holders(conn, str(row["id"]))
         return len(rows) == self._batch

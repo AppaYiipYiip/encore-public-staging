@@ -9,6 +9,7 @@ import '../../data/encore/encore_models.dart' show EncoreUnavailable;
 import '../../data/repos/downloads_repository.dart' show SongDownload;
 import '../../design/tokens.dart';
 import '../../domain/album_names.dart';
+import '../ai/ai_label.dart';
 import 'cover_art.dart';
 import 'format.dart';
 import 'playability.dart' show markWords, kNotDownloadedWords;
@@ -269,10 +270,10 @@ class TrackTile extends StatelessWidget {
         ? kNotDownloadedWords
         : marked
             ? markWords(mark!)
-            : [
+            : aiFirst(aiOfTrack(track), [
                 if (track.artist != null) track.artist!,
                 if (showAlbum && album != null) album,
-              ].join(' • ');
+              ]).join(' • ');
     final state = downloaded ? null : download;
     final failed = state == SongDownload.failed;
     final line = [
@@ -368,6 +369,7 @@ class TrackTile extends StatelessWidget {
       button: true,
       label: '${track.title}, ${track.artist ?? ''}'
           '${available ? '' : ', not downloaded'}'
+          '${aiOfTrack(track) == null ? '' : ', $kReportedAsAi'}'
           '${marked ? ', ${markWords(mark!)}' : ''}'
           '${state == null ? '' : ', ${songDownloadWords(state)}'}',
       // The row's own semantics replace its children's, so the retry button is offered as an action of the row.

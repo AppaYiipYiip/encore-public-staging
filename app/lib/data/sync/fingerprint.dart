@@ -112,6 +112,7 @@ String refFingerprint(EncoreRef r) => _hash([
       r.file?.artistId,
       r.file?.coverArt,
       r.file?.genre,
+      r.ai?.source,
     ]);
 
 /// A key the SERVER made of a file's audio (`a1:` and 32 hex digits, docs/17): the prefix says which way made it. Anything else is a key this app made itself
