@@ -11,6 +11,7 @@ from fastapi.responses import JSONResponse
 from starlette.background import BackgroundTask
 
 from ..addons import AddOn
+from ..addons.model import RUNS
 from ..auth import Principal
 from ..errors import ApiError
 from ..ops import addon as ops_addon
@@ -77,6 +78,8 @@ def put_addon(
 ) -> JSONResponse:
     require_owner(p)
     svc = services(request)
+    if addon_id == "lossless" and body.get("state") == RUNS and svc.lossless is not None:
+        svc.lossless.bring_program(body.get("riskTextVersion"), by=p.person_id)
     item = ops_addon.set_state(
         svc.db,
         running_by(request),

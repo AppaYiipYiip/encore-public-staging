@@ -1,6 +1,6 @@
 """What the admin pages ask of the computer (P3-25 slice 6b; docs/36 sections 3 and 4): the helper client, and the owner-only routes for backups, the away address and a restart.
 
-Proved here: the client speaks only the seven actions and trusts no answer beyond its shape (garbage lines dropped, a cut answer is "unavailable", a long one is capped); every route is the
+Proved here: the client speaks only the listed actions and trusts no answer beyond its shape (garbage lines dropped, a cut answer is "unavailable", a long one is capped); every route is the
 owner's and a 404 to the internet; a helper that is not installed is a calm answer on a read and a 503 with the way to get it on a change; the helper's own sentence reaches the page (a refusal is a
 409); a change leaves a line in `audit_log` (who, what, how, no secret) and a read leaves none; and nothing but a listed action is ever sent.
 """
@@ -18,6 +18,7 @@ from typing import Any
 import pytest
 from fastapi.testclient import TestClient
 
+from encore_server.addons.lossless import ADDON
 from encore_server.api import create_app
 from encore_server.config import Settings
 from encore_server.helper import ACTIONS, NOT_INSTALLED, HelperAnswer, HelperClient, HelperUnavailable
@@ -111,7 +112,7 @@ def test_nothing_but_a_listed_action_ever_leaves_this_process(action: str) -> No
     assert connected == []
 
 
-def test_there_are_nine_actions_and_restore_and_update_are_not_among_them() -> None:
+def test_there_are_ten_actions_and_restore_and_update_are_not_among_them() -> None:
     assert {
         "status",
         "backup.make",
@@ -122,6 +123,7 @@ def test_there_are_nine_actions_and_restore_and_update_are_not_among_them() -> N
         "restart",
         "music.copy",
         "move.pack",
+        "soulseek.start",
     } == ACTIONS
 
 
@@ -398,3 +400,27 @@ def test_a_change_that_takes_long_says_it_may_still_be_running() -> None:
     with pytest.raises(HelperUnavailable) as raised:
         client.call("status")
     assert raised.value.message  # a closed connection with no answer is an unfinished answer
+
+
+def test_both_ways_of_switching_encores_own_soulseek_on_from_a_page_ask_for_the_program(tmp_path: Path) -> None:
+    """The setup call and the add-on's own switch (an account saved before): the program is downloaded only for these."""
+    folder = tmp_path / "slskd"
+    folder.mkdir()
+    settings = Settings(
+        data_dir=tmp_path / "data",
+        music_dir=tmp_path / "music",
+        navidrome_url="http://navidrome.invalid",
+        youtube=False,
+        slskd_dir=folder,
+    )
+    helper = FakeHelper()
+    with TestClient(create_app(settings, verifier=FakeVerifier(), helper=helper), client=PROXY) as client:  # type: ignore[arg-type]
+        owner = sign_in(client, "marwa")
+        yes = {"riskTextVersion": ADDON.risk_text_version}
+        made = client.post(f"{V1}/admin/soulseek/setup", headers=owner, json={**yes, "share": "nothing"})
+        assert made.status_code == 200, made.text
+        assert helper.calls == ["soulseek.start"]
+        for state in ("off", "runs"):
+            answer = client.put(f"{V1}/admin/addons/lossless", headers=owner, json={**yes, "state": state})
+            assert answer.status_code == 200, answer.text
+        assert helper.calls == ["soulseek.start", "soulseek.start"]
