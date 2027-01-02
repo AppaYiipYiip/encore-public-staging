@@ -196,7 +196,8 @@ class DownloadLine {
 const String kDownloadStoppedReason = 'The download was stopped';
 
 /// What a song's row records when the server says it cannot get the song. A code always follows in brackets: why, when asking again cannot change it
-/// (docs/17 "Keep progress": `cannot`), else [_kMayPass]. The sentence alone is what an older version wrote for every refusal.
+/// (docs/17 "Keep progress": `cannot`), else [_kMayPass]. The sentence alone is what an older version wrote, for a refusal and for a passing failure
+/// alike: the server is asked once more, and its answer gives the row a code (`LooseSongAsker`).
 const String kServerCouldNotGet = 'The server could not get this song';
 
 const String _kMayPass = 'may_pass';
@@ -204,10 +205,9 @@ const String _kMayPass = 'may_pass';
 String serverCouldNotGetError(String? cannot) =>
     '$kServerCouldNotGet [${cannot ?? _kMayPass}]';
 
-/// The code of a song the server refused (`age_restricted`, `removed`, `not_found`, `other`), or `null` for a failure that may pass and every other
-/// failure. A row of an older version does not say why: it is `other`, and it is left alone like the rest until the person asks again.
+/// The code of a song the server refused (`age_restricted`, `removed`, `not_found`, `other`), or `null` for a failure that may pass, for an older
+/// version's row that does not say which it was, and for every other failure.
 String? cannotCodeOf(String? recorded) {
-  if (recorded == kServerCouldNotGet) return 'other';
   final code = RegExp('^$kServerCouldNotGet \\[([a-z_]+)\\]\$')
       .firstMatch(recorded ?? '')
       ?.group(1);

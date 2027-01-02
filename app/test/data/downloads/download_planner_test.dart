@@ -124,11 +124,11 @@ void main() {
 
     expect(plan(noServerFile: true, error: refused).toQueue, isEmpty);
     expect(plan(noServerFile: false, error: refused).toQueue, ['a']);
-    // The sentence alone is an older version's refusal.
+    // The sentence alone is an older version's row: it does not say which it was, so it is asked once more.
     expect(
         plan(noServerFile: true, error: 'The server could not get this song')
             .toQueue,
-        isEmpty);
+        ['a']);
     expect(
         plan(
                 noServerFile: true,

@@ -244,12 +244,11 @@ SELECT p.target_id AS id, ${DownloadState.queued} AS state FROM pins p
 SELECT t.id AS id, t.title AS title, t.artist AS artist, d.last_error AS error
   FROM downloads d JOIN tracks t ON t.server_id = d.server_id AND t.id = d.track_id
  WHERE d.server_id = ?1 AND d.orphaned_at_ms IS NULL AND d.state = ${DownloadState.failed}
-   AND t.file_id IS NULL AND t.deleted_at_ms IS NULL AND (d.last_error = ?2 OR d.last_error LIKE ?3)
+   AND t.file_id IS NULL AND t.deleted_at_ms IS NULL AND d.last_error LIKE ?2
  ORDER BY d.updated_at_ms DESC
 ''',
         variables: [
           Variable.withInt(serverId),
-          Variable.withString(kServerCouldNotGet),
           Variable.withString('$kServerCouldNotGet [%'),
         ],
         readsFrom: {_db.downloads, _db.tracks},
@@ -708,7 +707,6 @@ SELECT t.id AS id, t.title AS title, t.artist AS artist, d.last_error AS error
                   refreshQuality: keepFile
                       ? Value(want?.quality ?? AudioQuality.original.id)
                       : const Value(null),
-                  lastError: const Value(null),
                   orphanedAtMs: const Value(null),
                   updatedAtMs: Value(now),
                   // Keep the old file (and `stale`) until the new one lands.
@@ -717,6 +715,13 @@ SELECT t.id AS id, t.title AS title, t.artist AS artist, d.last_error AS error
                 ),
               ),
             );
+        // The error is over with, except an older version's sentence: it stays until the server has been asked again ([awaitsAsk]).
+        await (_db.update(_db.downloads)
+              ..where((d) =>
+                  d.serverId.equals(serverId) &
+                  d.trackId.equals(id) &
+                  d.lastError.equals(kServerCouldNotGet).not()))
+            .write(const DownloadsCompanion(lastError: Value(null)));
       }
 
       for (final id in plan.toQueue) {
@@ -891,6 +896,14 @@ SELECT t.id AS id, t.title AS title, t.artist AS artist, d.last_error AS error
       ),
     );
   }
+
+  /// Whether this song's row still says only what an older version wrote: the server has not been asked about it since.
+  Future<bool> awaitsAsk(String trackId) async => (await rowsFor([trackId]))
+      .any((row) => row.lastError == kServerCouldNotGet);
+
+  /// The server has been asked: [error] replaces the older version's sentence.
+  Future<void> recordAsked(String trackId, String error) =>
+      _update(trackId, DownloadsCompanion(lastError: Value(error)));
 
   Future<void> markQueued(String trackId) => _update(
         trackId,

@@ -91,7 +91,7 @@ void main() {
           updatedAtMs: 0,
         ));
 
-    // The row an older version left: the sentence alone, no reason.
+    // A refusal with a reason of its own kind (too big, for one).
     await app.db.into(app.db.pins).insert(PinsCompanion.insert(
           serverId: app.serverId,
           targetType: 'track',
@@ -102,7 +102,7 @@ void main() {
           serverId: app.serverId,
           trackId: 'al4-t2',
           state: const Value(3),
-          lastError: const Value('The server could not get this song'),
+          lastError: const Value('The server could not get this song [other]'),
           updatedAtMs: 0,
         ));
 

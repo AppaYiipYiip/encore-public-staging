@@ -118,6 +118,66 @@ void main() {
     expect((await row()).state, DownloadState.queued);
   });
 
+  /// A failed row exactly as an older version wrote it, for a refusal and for a passing failure alike, its back-off long over.
+  Future<void> oldRow() async {
+    await repo.pin(PinTargetType.track, song);
+    await db.into(db.downloads).insertOnConflictUpdate(
+          DownloadsCompanion.insert(
+            serverId: serverId,
+            trackId: song,
+            state: const Value(DownloadState.failed),
+            lastError: const Value('The server could not get this song'),
+            attempts: const Value(1),
+            updatedAtMs: 0,
+          ),
+        );
+    encore.keepStates[song] = 'failed';
+  }
+
+  Iterable<String> asks() =>
+      encore.keepSongCalls.where((c) => c == 'POST $song');
+
+  test(
+      'upgrade: an old failed row the server now refuses is asked once, then left alone and listed',
+      () async {
+    await oldRow();
+    encore.keepCannot[song] = 'age_restricted';
+    final m = await manager();
+    expect(asks(), hasLength(1));
+
+    // The server tried, and refused it.
+    encore.keepStates[song] = 'failed';
+    await m.reconcile();
+    expect((await row()).state, DownloadState.failed);
+    expect((await row()).lastError,
+        'The server could not get this song [age_restricted]');
+    expect((await repo.watchCannotSongs().first).map((s) => s.ref), [song]);
+
+    encore.keepSongCalls.clear();
+    await (db.update(db.downloads)..where((d) => d.trackId.equals(song)))
+        .write(const DownloadsCompanion(updatedAtMs: Value(0)));
+    await m.reconcile();
+    await m.reconcile();
+    expect(encore.keepSongCalls, isEmpty);
+  });
+
+  test(
+      'upgrade: an old failed row the server can deliver is asked once, and downloaded',
+      () async {
+    await oldRow();
+    final m = await manager();
+    expect(asks(), hasLength(1));
+    expect((await row()).state, DownloadState.queued);
+
+    encore.keepStates[song] = 'kept';
+    await (db.update(db.tracks)..where((t) => t.id.equals(song)))
+        .write(const TracksCompanion(fileId: Value('nd-1')));
+    await m.reconcile();
+
+    expect((await row()).state, DownloadState.downloading);
+    expect(asks(), hasLength(1));
+  });
+
   test(
       'a song of a downloaded release is asked for with its release, not on its own',
       () async {
