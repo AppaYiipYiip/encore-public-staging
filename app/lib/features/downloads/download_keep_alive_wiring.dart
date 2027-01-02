@@ -51,14 +51,19 @@ final downloadKeepAliveApplyProvider = Provider<void>((ref) {
           // The manager must be alive before the service holds the process:
           // otherwise a swipe would keep an empty isolate.
           await ref.read(downloadManagerProvider.future);
+          // Every wait here can outlive the app widget: a ref that is gone is not read again.
+          if (!ref.mounted) return;
           final started = await keep.start();
           DownloadEngineHold.held = started;
+          if (!ref.mounted) return;
           ref.read(downloadKeepAliveHeldProvider.notifier).set(started);
         } else {
           await keep.stop();
           DownloadEngineHold.held = false;
+          if (!ref.mounted) return;
           ref.read(downloadKeepAliveHeldProvider.notifier).set(false);
           await _releaseMediaService(ref, keep);
+          if (!ref.mounted) return;
         }
         if (need == wanted) break;
       }
@@ -85,6 +90,7 @@ final downloadKeepAliveApplyProvider = Provider<void>((ref) {
 Future<void> _releaseMediaService(Ref ref, DownloadKeepAlive keep) async {
   try {
     final handler = await ref.read(audioHandlerProvider);
+    if (!ref.mounted) return;
     if (!ref.read(appInFrontProvider) && !handler.playbackState.value.playing) {
       await handler.stop();
     }

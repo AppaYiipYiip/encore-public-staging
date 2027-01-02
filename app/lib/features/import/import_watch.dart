@@ -123,7 +123,8 @@ class ImportWatch extends Notifier<ImportWatchState> {
       final kept = await _readStopped();
       if (generation != _generation) return;
       _stoppedRead = true;
-      _setStoppedHere({...kept, ...state.stoppedHere});
+      // Nothing kept, nothing to say: no new state for whoever watches.
+      if (kept.isNotEmpty) _setStoppedHere({...kept, ...state.stoppedHere});
     }
     final result = await api.imports();
     if (generation != _generation) return;
