@@ -19,6 +19,7 @@ import html
 import json
 import re
 from datetime import UTC, datetime
+from urllib.parse import quote
 
 #: The Android package the "Open in Encore" link names: an explicit package opens the app without a verified link in Chrome and its relatives.
 APP_PACKAGE = "app.encore.player"
@@ -154,6 +155,7 @@ def valid_page(
     android: bool,
     problem: str | None = None,
     username: str = "",
+    home: str | None = None,
 ) -> str:
     """The page for a live invitation. Every value that came from a person, a setting or the request is escaped here, once.
 
@@ -170,6 +172,9 @@ def valid_page(
         else f"You are invited to listen on {name}. Encore is the app you listen with."
     )
     suffix = f"?id={key}" if key and KEY_SHAPE.match(key) else ""
+    # the server's own home address, when the link carried it: the app must get it from "Open in Encore" and the copied link alike
+    if suffix and home:
+        suffix += f"&home={quote(home, safe='')}"
     path = f"/encore/join/{code}{suffix}"
     parts = [f"<h2>{name}</h2>"]
     if who:

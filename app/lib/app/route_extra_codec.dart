@@ -29,6 +29,7 @@ class _Encoder extends Converter<Object?, Object?> {
             'behindPeoplePrefix': link.behindPeoplePrefix,
             'encore': link.encore,
             'serverId': link.serverId,
+            if (link.home != null) 'home': '${link.home}',
           },
         String() || num() || bool() => input,
         _ => null,
@@ -53,6 +54,10 @@ class _Decoder extends Converter<Object?, Object?> {
             behindPeoplePrefix: behindPeoplePrefix,
             encore: encore,
             serverId: serverId,
+            home: switch ((input as Map)['home']) {
+              final String home => Uri.parse(home),
+              _ => null,
+            },
           ),
         _ => input,
       };

@@ -23,6 +23,7 @@ from ..auth import (
     forget_credentials,
     subsonic_token,
 )
+from ..config import clean_url
 from ..errors import ApiError
 from ..ids import now_ms
 from ..jam_live import tell
@@ -253,7 +254,7 @@ def migrate_navidrome(
     return _ok({"report": report})
 
 
-def join_page(code: str, request: Request, key: str | None = Query(None, alias="id")) -> Response:
+def join_page(code: str, request: Request, key: str | None = Query(None, alias="id"), home: str | None = Query(None)) -> Response:
     """`GET /encore/join/{code}`: what a person sees who taps an invitation link on a phone that opens it in the browser (docs/design W-05, D-39).
     Public, so it is built to leak nothing: a live invitation gets one page, and every other code (used, expired, revoked, unknown, malformed) gets one
     identical page with one status. It shares the invitation check's rate limit."""
@@ -276,8 +277,15 @@ def join_page(code: str, request: Request, key: str | None = Query(None, alias="
         expires_at_ms=invite.get("expiresAt"),
         app_url=svc.settings.app_url,
         android=join_pages.on_android(request.headers.get("user-agent")),
+        home=_own_home(request, home),
     )
     return HTMLResponse(page, headers=join_pages.VALID_HEADERS)
+
+
+def _own_home(request: Request, asked: str | None) -> str | None:
+    """A link's `home=` is written back into the page only when it is this server's own home address: nothing else a visitor typed is."""
+    own = services(request).settings.home_url
+    return own if own and asked and clean_url(asked) == own else None
 
 
 def _join_live(request: Request, code: str) -> dict[str, Any] | None:
@@ -295,7 +303,13 @@ def _join_dead() -> Response:
 
 
 def _join_form(
-    request: Request, code: str, key: str | None, problem: str | None = None, username: str = "", status: int = 200
+    request: Request,
+    code: str,
+    key: str | None,
+    problem: str | None = None,
+    username: str = "",
+    status: int = 200,
+    home: str | None = None,
 ) -> Response:
     invite = _join_live(request, code)
     if invite is None:
@@ -313,24 +327,27 @@ def _join_form(
         android=join_pages.on_android(request.headers.get("user-agent")),
         problem=problem,
         username=username,
+        home=_own_home(request, home),
     )
     return HTMLResponse(page, status_code=status, headers=join_pages.VALID_HEADERS)
 
 
-def _join_from_form(code: str, request: Request, username: str, password: str, again: str, key: str | None) -> Response:
+def _join_from_form(
+    code: str, request: Request, username: str, password: str, again: str, key: str | None, home: str | None
+) -> Response:
     try:
         limiter_of(request).refuse(f"join-address:{client_address(request)}", 10, 60)
         if _join_live(request, code) is None:
             return _join_dead()
         if password != again:
-            return _join_form(request, code, key, "The two passwords are not the same. Type them again.", username, 400)
+            return _join_form(request, code, key, "The two passwords are not the same. Type them again.", username, 400, home)
         made = accounts_of(request).join(code, username, password, username, "Browser", None, device_kind="web")
     except ApiError as error:
         if error.code == "rate_limited":
             raise
         if error.code == "not_found" or _join_live(request, code) is None:
             return _join_dead()
-        return _join_form(request, code, key, error.message, username, error.status)
+        return _join_form(request, code, key, error.message, username, error.status, home)
     play = bool(request.app.state.web_app.built())
     page = join_pages.done_page(
         server_name=services(request).settings.server_name,
@@ -342,13 +359,15 @@ def _join_from_form(code: str, request: Request, username: str, password: str, a
     return HTMLResponse(page, headers=join_pages.DONE_HEADERS)
 
 
-async def join_page_send(code: str, request: Request, key: str | None = Query(None, alias="id")) -> Response:
+async def join_page_send(
+    code: str, request: Request, key: str | None = Query(None, alias="id"), home: str | None = Query(None)
+) -> Response:
     """The invitation page's own form: the same join as `POST auth/join`, under the same limit, answered as a page. A browser device is made."""
     body = await request.body()
     text = body.decode("utf-8", "replace") if len(body) <= 8192 else ""
     fields = parse_qs(text, keep_blank_values=True)
     username, password, again = (fields.get(name, [""])[0] for name in ("username", "password", "again"))
-    return await run_in_threadpool(_join_from_form, code, request, username, password, again, key)
+    return await run_in_threadpool(_join_from_form, code, request, username, password, again, key, home)
 
 
 def _reset_live(request: Request, code: str) -> bool:

@@ -1,5 +1,6 @@
-import '../../core/network_policy.dart' show isPrivateHost;
+import '../../core/network_policy.dart' show cleartextProblem, isPrivateHost;
 import '../../core/result.dart';
+import '../../core/server_url.dart';
 import '../people/people_client.dart';
 import 'encore_api.dart';
 
@@ -49,14 +50,22 @@ class EncorePeopleApi implements PeopleApi {
   ///
   /// With [serverId] (the key of this server) the link carries it, so the phone that opens it can tell the server from anything else that
   /// answers at that address before it sends a password there.
-  static Uri joinLink(Uri server, String code, {String? serverId}) {
+  static Uri joinLink(Uri server, String code, {String? serverId, Uri? home}) {
     final front = server.path.replaceAll(RegExp(r'/+$'), '');
     return Uri(
         scheme: server.scheme,
         host: server.host,
         port: server.hasPort ? server.port : null,
         path: '$front/encore/join/$code',
-        queryParameters: serverId == null ? null : {'id': serverId});
+        // The home address too, when the link itself goes elsewhere (REQ-ONB-15). Only beside a key: without one the phone that
+        // opens the link could not tell that the home address is this server.
+        queryParameters: serverId == null
+            ? null
+            : {
+                'id': serverId,
+                if (home != null && home.origin != server.origin)
+                  'home': '$home',
+              });
   }
 
   static PersonRole _role(String wire) =>
@@ -115,9 +124,24 @@ class EncorePeopleApi implements PeopleApi {
       return Result.err(result.failureOrNull ??
           const ServerFailure('The server made no invitation.'));
     }
+    final key = _serverId?.call();
+    var server = _address();
+    Uri? home;
+    if (key != null) {
+      // What the server says its addresses are now: the phone may not have learned a new one yet.
+      final told = (await _api.server()).valueOrNull;
+      if (told != null && (told.serverId == null || told.serverId == key)) {
+        for (final a in told.addresses) {
+          final url = canonicalBaseUrl(a.url);
+          if (cleartextProblem(url) != null) continue;
+          if (a.kind == 'home') home = url;
+          if (a.kind == 'away') server = invitationAddress([url], server);
+        }
+      }
+    }
     return Result.ok(CreatedInvite(
       id: made.id,
-      url: joinLink(_address(), code, serverId: _serverId?.call()).toString(),
+      url: joinLink(server, code, serverId: key, home: home).toString(),
       expiresAt: _time(made.expiresAtMs),
       role: _role(made.role),
     ));
