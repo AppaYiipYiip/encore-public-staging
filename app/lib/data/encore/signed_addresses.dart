@@ -160,8 +160,8 @@ class CoverPassHolder {
     );
   }
 
-  /// The address of a picture that lives outside [url] (a catalogue's cover), asked through the server with the same ticket: a browser's
-  /// page loads nothing from anywhere else (ADR-R38), at [size] pixels where the picture's host can. `null` while there is no usable ticket.
+  /// The address of a picture that lives outside [url] (a catalogue's cover), asked through the server with the same ticket: the app
+  /// loads nothing from anywhere else (ADR-R38), at [size] pixels where the picture's host can. `null` while there is no usable ticket.
   Uri? urlForOutside(String url, {int? size}) {
     final pass = _pass;
     if (pass == null || !_usable) return null;

@@ -8,8 +8,8 @@ const TITLES = ["Where your songs come from", "How you and your people use it"];
 const RESTART_WAIT_MS = 120000;
 export const SOULSEEK = "lossless";
 
-// The card is offered when the server offers it, and Soulseek only where Encore can run it itself.
-const offered = (item) => item.card !== null && (item.id !== SOULSEEK || item.states.includes("runs"));
+// The card is offered when the server offers it. Soulseek is offered for Encore's own program or for one the Host already runs.
+const offered = (item) => item.card !== null && (item.id !== SOULSEEK || item.states.includes("runs") || item.states.includes("yours"));
 // Switched on the computer, not from a page: the card says how things stand and what to type.
 const elsewhere = (item) => Boolean(item.hostManaged);
 
@@ -70,12 +70,11 @@ export async function renderCards(root, { onDone, openPage = null, doneLabel = "
     ]);
   }
 
-  // Soulseek's warning and questions are built once, in soulseek_ask.js (it shows the server's own words and turns it on itself). It comes with the add-on's "runs"
-  // state, so it is only asked for where that card is shown.
-  async function askSoulseek() {
+  // Soulseek's warning and questions are built once, in soulseek_ask.js: Encore runs it, or the Host connects the slskd they already run.
+  async function askSoulseek(own = false) {
     try {
       const sheets = await import("/encore/web/soulseek_ask.js");
-      sheets.askSoulseek({
+      (own ? sheets.askOwnSlskd : sheets.askSoulseekCard)({
         onDone: async () => {
           listing = await api("GET", "/admin/addons");
           draft.delete(SOULSEEK);
@@ -207,15 +206,12 @@ export async function renderCards(root, { onDone, openPage = null, doneLabel = "
     );
   }
 
-  // "Connect what you already run": the card switches on Encore's own Soulseek program; a person's own is connected on the Higher quality page.
+  // "Connect what you already run": the card asks which way; this goes straight to the Host's own slskd.
   function yours(item) {
     if (item.id !== SOULSEEK || !item.states.includes("yours")) return null;
-    return el(
-      "p",
-      { class: "muted", "data-yours": item.id },
-      "Already run your own slskd? Connect it on the Higher quality page. ",
-      openPage ? button("Open Higher quality", "small", () => openPage("quality")) : null,
-    );
+    const own = button("Use your own", "small", () => askSoulseek(true));
+    own.setAttribute("data-yours", item.id);
+    return own;
   }
 
   // One cell per card that stands alone, with what needs it under it.

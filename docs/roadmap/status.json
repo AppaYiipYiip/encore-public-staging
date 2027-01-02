@@ -526,6 +526,12 @@
   "at": "2026-12-26T21:20:13Z",
   "by": "Claude"
  },
+ "N-66": {
+  "state": "built",
+  "evidence": "Setup, admin cards and terminal connect your own slskd (address and key); backup place and away address already offered; own music server is P3-11; tests with a fake slskd, not walked",
+  "at": "2027-01-02T17:03:18Z",
+  "by": "Claude"
+ },
  "P4-23": {
   "state": "built",
   "evidence": "Settings Playback Crossfade Off or 1-12 seconds, off by default, kept on the phone; album tracks stay gapless; second player slot behind AudioBackend.crossfadeTo; crossfade_test.dart and playback_engine_test.dart passed on encore-tests; not walked",
@@ -546,8 +552,8 @@
  },
  "N-56": {
   "state": "built",
-  "evidence": "Branch task/N-56-shared-playlists: server tests tests/test_shared_playlists.py, app tests test/data/encore/encore_shared_playlists_test.dart and test/features/shared_playlist_rows_test.dart; not walked on two phones",
-  "at": "2027-01-02T18:25:09Z",
+  "evidence": "Branch task/N-56-shared-playlists: server tests tests/test_shared_playlists.py, app tests test/data/encore/encore_shared_playlists_test.dart, test/features/shared_playlist_rows_test.dart and shared_playlist_invite_test.dart; not walked on two phones",
+  "at": "2027-01-02T19:22:19Z",
   "by": "Claude (Sonnet 5.6, worker)"
  }
 }

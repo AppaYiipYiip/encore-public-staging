@@ -21,6 +21,7 @@ SERVER_NAME=""
 OWNER=""
 YES=0
 CHOOSE_ARGS=()
+SLSKD_ADDRESS="" SLSKD_KEY_FILE=""
 LOG=/var/log/encore-install.log
 OWNER_PASSWORD="${ENCORE_OWNER_PASSWORD:-}"
 # The free space a disk must have before anything is kept: the keeper's own floor (`KeepSettings.min_free_gb`, `ENCORE_MIN_FREE_GB`), one number, checked below on the disk
@@ -63,6 +64,8 @@ Usage: sudo bash install.sh [options]
   --with NAMES           switch these on (youtube, lyrics, away, ... comma separated; a wrong name lists them)
   --without NAMES        switch these off
   --accept-responsibility with --with soulseek and nobody to ask: you accept the Soulseek warning
+  --slskd-address URL    connect the slskd you already run for Soulseek (with --slskd-key-file and --accept-responsibility)
+  --slskd-key-file F     read that slskd's API key from the first line of file F
 
 Without --owner, the account is made on a page you open afterwards (the link and a setup code are shown at the end). With --owner, the password is asked for, or read from a file (--owner-password-file), or from ENCORE_OWNER_PASSWORD. For a private image, sign in to
 GitHub first with  gh auth login --scopes read:packages  (the installer finds that login even under sudo), or give a token that may read
@@ -86,11 +89,18 @@ while [ $# -gt 0 ]; do
         --with) CHOOSE_ARGS+=(--with "${2:?--with needs a name}"); shift ;;
         --without) CHOOSE_ARGS+=(--without "${2:?--without needs a name}"); shift ;;
         --accept-responsibility) CHOOSE_ARGS+=(--accept-responsibility) ;;
+        --slskd-address) SLSKD_ADDRESS="${2:?--slskd-address needs an address}"; CHOOSE_ARGS+=(--slskd-address "$2"); shift ;;
+        --slskd-key-file)
+            # a file only: this installer is often itself what arrives on standard input
+            if [ ! -r "${2:?--slskd-key-file needs a file}" ] || [ -d "$2" ] || ! head -n 1 -- "$2" | grep -q '[^[:space:]]'; then die "The key file $2 cannot be read, or has no key on its first line."; fi
+            SLSKD_KEY_FILE="$2"; CHOOSE_ARGS+=(--slskd-key-file "$2"); shift ;;
         --help | -h) usage; exit 0 ;;
         *) printf 'Unknown option: %s\n\n' "$1" >&2; usage >&2; exit 2 ;;
     esac
     shift
 done
+
+if [ -n "$SLSKD_ADDRESS$SLSKD_KEY_FILE" ] && { [ -z "$SLSKD_ADDRESS" ] || [ -z "$SLSKD_KEY_FILE" ]; }; then die "--slskd-address and --slskd-key-file go together."; fi
 
 # The command this installs; a plain uninstall removes it and keeps the data.
 ENCORE_CMD=/usr/local/bin/encore
@@ -491,7 +501,12 @@ fi
 ok "Encore downloaded"
 log "images downloaded after $(since) s"
 
-mkdir -p "$DIR/data" "$DIR/navidrome"
+# What these two hold (accounts, sign-ins, the keys of add-ons) is for the servers alone, so they are made closed to this computer's other accounts. A folder that is
+# already there is closed by the servers themselves when they start (entrypoint.sh and compose.yaml), which an update by an older `encore` command reaches too.
+mkdir -p "$DIR"
+for folder in "$DIR/data" "$DIR/navidrome"; do
+    [ -d "$folder" ] || mkdir -m 700 "$folder"
+done
 # The deployment files travel inside the image, so they always match the version that was downloaded.
 docker run --rm --entrypoint cat "$IMAGE:$TAG" /app/deploy/compose.yaml >"$DIR/compose.yaml.new" 2>>"$LOG" || die "The image has no deployment files."
 mv "$DIR/compose.yaml.new" "$DIR/compose.yaml"

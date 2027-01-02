@@ -1,5 +1,3 @@
-import 'package:flutter/foundation.dart' show kIsWeb;
-
 /// The two sizes a cover is ever fetched at.
 ///
 /// A cover used to be fetched at the size of each widget (seven sizes), so a cover seen in a row (160 px) was not the one the
@@ -20,13 +18,11 @@ abstract final class CoverSize {
 
   /// The disk-cache key of a cover of this server at [size]. It never holds credentials (ADR-017).
   ///
-  /// A picture that is an address (the catalogue's picture of a song the server keeps no file of) is the same for every server, and on a phone at every size:
-  /// its key there is the address, which is also what a catalogue result's picture is cached under. In a browser the server answers a different picture for
-  /// each size ([web]), so the key says which one, or a row's small picture would be what the player shows.
-  static String key(int serverId, String coverArtId, int size,
-          {bool web = kIsWeb}) =>
+  /// A picture that is an address (the catalogue's picture of a song the server keeps no file of) is the same for every server. The server
+  /// answers a different picture for each size, so the key says which one, or a row's small picture would be what the player shows.
+  static String key(int serverId, String coverArtId, int size) =>
       coverArtId.startsWith('https://')
-          ? (web ? 'url:$size:$coverArtId' : 'url:$coverArtId')
+          ? 'url:$size:$coverArtId'
           : 'cover:$serverId:$coverArtId:$size';
 }
 
