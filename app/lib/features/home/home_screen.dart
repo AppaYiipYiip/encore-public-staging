@@ -73,7 +73,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     final load = ref.watch(libraryLoadProvider);
     // With the count or the account unreadable it never comes: say so, do not
     // spin.
-    final uncountable = tracks == null && count.hasError;
+    final uncountable = libraryUnreadable(count);
     final counting = tracks == null &&
         !uncountable &&
         !ref.watch(activeServerProvider).hasError;
@@ -119,7 +119,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           if (counting)
             const SliverFillRemaining(
               hasScrollBody: false,
-              child: Center(child: CircularProgressIndicator()),
+              child: LibraryCounting(),
             )
           else if (tracks == null || tracks == 0)
             SliverFillRemaining(

@@ -12,6 +12,67 @@ import '../auth/login_problem.dart';
 import '../providers.dart';
 import '../settings/diagnostics_screen.dart';
 
+/// The phone's own count of songs failed and there is no earlier answer: only then may a screen say it cannot read its music.
+/// (A later failure keeps the last count, and the songs on screen.)
+bool libraryUnreadable(AsyncValue<int> count) =>
+    count.hasError && count.value == null;
+
+/// The spinner while the phone counts its songs. A count that never answers gets a sentence and a button (REQ-ONB-10).
+class LibraryCounting extends ConsumerStatefulWidget {
+  const LibraryCounting({super.key});
+
+  @override
+  ConsumerState<LibraryCounting> createState() => _LibraryCountingState();
+}
+
+class _LibraryCountingState extends ConsumerState<LibraryCounting> {
+  Timer? _timer;
+  bool _slow = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _wait();
+  }
+
+  void _wait() {
+    _timer?.cancel();
+    _timer = Timer(LibraryWayOut.patience, () => setState(() => _slow = true));
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const CircularProgressIndicator(),
+          if (_slow) ...[
+            const SizedBox(height: Space.lg),
+            Text('Still reading the music saved on this phone',
+                style: context.text.bodyMedium, textAlign: TextAlign.center),
+            const SizedBox(height: Space.lg),
+            FilledButton(
+              onPressed: () {
+                ref.invalidate(trackCountProvider);
+                setState(() => _slow = false);
+                _wait();
+              },
+              child: const Text('Try again'),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
 /// The one button that fits a library with nothing to show (REQ-ONB-10): Home and Your Library offer the same one.
 ///
 /// Nothing here deletes anything: an unreadable copy on the phone is read again, never thrown away (it holds the downloads
@@ -62,7 +123,7 @@ class _LibraryWayOutState extends ConsumerState<LibraryWayOut> {
 
   @override
   Widget build(BuildContext context) {
-    final unreadable = ref.watch(trackCountProvider).hasError;
+    final unreadable = libraryUnreadable(ref.watch(trackCountProvider));
     final session = ref.watch(sessionProvider);
     final account = ref.watch(activeServerProvider);
     // A refused or missing login is not something to try again: the server counts wrong guesses and then locks everyone out.
@@ -83,15 +144,15 @@ class _LibraryWayOutState extends ConsumerState<LibraryWayOut> {
         ref.invalidate(trackCountProvider);
         _sync();
       };
-    } else if (widget.load == LibraryLoad.underWay) {
-      if (!_slow) return const SizedBox.shrink();
-      label = 'Try again';
-      onPressed = _sync;
     } else if (widget.load == LibraryLoad.answered) {
       return const SizedBox.shrink();
     } else if (signIn) {
       label = 'Sign in';
       onPressed = () => context.push('/sign-in-again');
+    } else if (widget.load == LibraryLoad.underWay) {
+      if (!_slow) return const SizedBox.shrink();
+      label = 'Try again';
+      onPressed = _sync;
     } else if (widget.load == LibraryLoad.unreachable) {
       label = 'Check your server';
       onPressed = _sync;

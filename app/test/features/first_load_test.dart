@@ -124,6 +124,21 @@ void main() {
     });
   });
 
+  testWidgets('a count that never answers gets a sentence and a button',
+      (tester) async {
+    final count = StreamController<int>();
+    addTearDown(count.close);
+    final app = await pumpApp(tester, overrides: [
+      trackCountProvider.overrideWith((ref) => count.stream),
+    ]);
+    await settle(tester);
+    await tester.pump(const Duration(seconds: 3));
+    expect(find.text('Still reading the music saved on this phone'),
+        findsOneWidget);
+    expect(find.widgetWithText(FilledButton, 'Try again'), findsOneWidget);
+    await closeApp(tester, app.db);
+  });
+
   testWidgets('an account that cannot be read is not "getting ready"',
       (tester) async {
     final app = await pumpApp(tester, overrides: [
@@ -175,6 +190,39 @@ void main() {
   });
 
   group('Library', () {
+    testWidgets('a count that fails after it answered claims nothing',
+        (tester) async {
+      final count = StreamController<int>();
+      addTearDown(count.close);
+      final app = await pumpApp(tester, overrides: [
+        trackCountProvider.overrideWith((ref) => count.stream),
+      ]);
+      GoRouter.of(tester.element(find.byType(Scaffold).first)).go('/library');
+      count.add(3);
+      await settle(tester);
+      count.addError(StateError('database is locked'));
+      await settle(tester);
+      expect(
+          find.text('This phone could not read its saved music'), findsNothing);
+      await closeApp(tester, app.db);
+    });
+
+    testWidgets('songs on the phone are never said not to have loaded',
+        (tester) async {
+      final app = await pumpApp(tester, session: building, overrides: [
+        // Other people's songs, none of this account's own.
+        trackCountProvider.overrideWith((ref) => Stream.value(5)),
+        scopedArtistsProvider.overrideWith((ref) => const <ArtistRow>[]),
+        scopedAlbumsProvider.overrideWith((ref, sort) => const <AlbumRow>[]),
+        syncStatusProvider.overrideWith((ref) => Stream.value(const SyncStatus(
+            initialSyncDone: true, lastFailure: NetworkFailure('no line')))),
+      ]);
+      GoRouter.of(tester.element(find.byType(Scaffold).first)).go('/library');
+      await settle(tester);
+      expect(find.text(unreachableInLibrary), findsNothing);
+      await closeApp(tester, app.db);
+    });
+
     testWidgets('before the first try it says the load is under way',
         (tester) async {
       await withEmptyLibrary(tester, notStarted, location: '/library',

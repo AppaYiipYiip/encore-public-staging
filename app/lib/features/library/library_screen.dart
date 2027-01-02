@@ -109,7 +109,7 @@ class LibraryScreen extends ConsumerWidget {
     final grid = ref.watch(libraryGridProvider);
     final sync = ref.watch(syncStatusProvider).value ?? const SyncStatus();
     // The phone's own copy of the library cannot be read: say so, whatever the sync did before.
-    final unreadable = ref.watch(trackCountProvider).hasError;
+    final count = ref.watch(trackCountProvider);
     // "Nothing here yet" would be a claim about a server that has not answered.
     final away = switch (ref.watch(libraryLoadProvider)) {
       LibraryLoad.unreachable || LibraryLoad.failed => true,
@@ -238,9 +238,9 @@ class LibraryScreen extends ConsumerWidget {
           ),
           if (filter == LibraryFilter.downloaded && entries.isEmpty)
             const SliverToBoxAdapter(child: _NothingDownloadedCard())
-          else if (unreadable ||
+          else if ((libraryUnreadable(count) && entries.length <= 1) ||
               (!sync.initialSyncDone && entries.length <= 1) ||
-              (nothingOfMine && filter == null && away))
+              (nothingOfMine && filter == null && away && count.value == 0))
             const SliverToBoxAdapter(child: _FirstSyncCard())
           else if (nothingOfMine && filter == null)
             const SliverToBoxAdapter(child: _NothingYetCard()),
@@ -893,7 +893,7 @@ class _FirstSyncCard extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final status = ref.watch(syncStatusProvider).value ?? const SyncStatus();
     final p = status.progress;
-    final unreadable = ref.watch(trackCountProvider).hasError;
+    final unreadable = libraryUnreadable(ref.watch(trackCountProvider));
     final load =
         unreadable ? LibraryLoad.failed : ref.watch(libraryLoadProvider);
     final syncing = status.isSyncing;
