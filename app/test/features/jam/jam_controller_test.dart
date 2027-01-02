@@ -10,6 +10,7 @@ import 'package:encore/data/jam/jam_server.dart';
 import 'package:encore/features/jam/jam_providers.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../support/fake_jam_server.dart';
 
@@ -719,6 +720,45 @@ void main() {
       await controller().start();
       final why = await controller().join('ABCDE-FGHJK');
       expect(why, 'You are already in a Jam. Leave it first.');
+    });
+  });
+
+  group('after the Jam this phone had is gone', () {
+    setUp(() => SharedPreferences.setMockInitialValues({}));
+
+    /// A Jam with a code given out; then the app is closed and opened again.
+    Future<void> hadAJamAndRestarted() async {
+      server.replies.add(Result.ok(
+          answerOf(snapshot(entries: const []), code: 'ABCDE-FGHJK')));
+      await controller().start();
+      await settle();
+      container.invalidate(jamControllerProvider);
+      await settle();
+      server.calls.clear();
+    }
+
+    Result<JamAnswer> newOne() => Result.ok(
+        answerOf(snapshot(id: 'jm_2', entries: const []), code: 'KLMNP-QRSTU'));
+
+    test('opening Jam says the new one is new, with a new code', () async {
+      await hadAJamAndRestarted();
+      server.replies.addAll([Result.ok(answerOf(null)), newOne()]);
+      await controller().open();
+      expect(server.calls, ['current', 'start plays=true']);
+      expect(session().message, contains('new code'));
+    });
+
+    test('nothing is said to a person who left it themselves', () async {
+      server.replies.add(Result.ok(
+          answerOf(snapshot(entries: const []), code: 'ABCDE-FGHJK')));
+      await controller().start();
+      await settle();
+      server.replies.add(Result.ok(answerOf(null)));
+      await controller().leave();
+      await settle();
+      server.replies.addAll([Result.ok(answerOf(null)), newOne()]);
+      await controller().open();
+      expect(session().message, isNull);
     });
   });
 

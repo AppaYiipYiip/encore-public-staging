@@ -133,8 +133,9 @@ abstract interface class JamServer {
   Future<Result<JamAnswer>> change(String jam,
       {bool? plays, bool? ready, JamCan? can});
 
-  /// This device leaves; with a person's last device the person leaves, and with the host the Jam ends.
-  Future<Result<JamAnswer>> leave(String jam);
+  /// This device leaves; with a person's last device the person leaves, and with the host the Jam ends. [everywhere]: the person leaves,
+  /// with every device of theirs (a server from before it takes this device out only).
+  Future<Result<JamAnswer>> leave(String jam, {bool everywhere = false});
   Future<Result<JamAnswer>> send(String jam, JamPress press);
 
   /// A press of [command] made on revision [baseRev].
@@ -149,8 +150,8 @@ class EncoreJamServer implements JamServer {
   final Random _random;
 
   Future<Result<JamAnswer>> _call(String method, String path,
-      [Object? body]) async {
-    final result = await _api.asDevice(method, path, body: body);
+      [Object? body, Map<String, String>? query]) async {
+    final result = await _api.asDevice(method, path, body: body, query: query);
     final data = result.valueOrNull;
     if (data == null) return Result.err(result.failureOrNull!);
     final answer = JamAnswer.fromJson(data);
@@ -198,8 +199,9 @@ class EncoreJamServer implements JamServer {
       });
 
   @override
-  Future<Result<JamAnswer>> leave(String jam) =>
-      _call('DELETE', '/jams/$jam/me');
+  Future<Result<JamAnswer>> leave(String jam, {bool everywhere = false}) =>
+      _call('DELETE', '/jams/$jam/me', null,
+          everywhere ? const {'everywhere': 'true'} : null);
 
   @override
   Future<Result<JamAnswer>> send(String jam, JamPress press) =>

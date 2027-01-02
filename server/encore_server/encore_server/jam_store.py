@@ -556,11 +556,17 @@ def change(
     return _finish(conn, place, before, done, told), told
 
 
-def detach(conn: sqlite3.Connection, place: Place, jam_id: str, person: str, device: str) -> tuple[dict[str, Any], Told]:
+def detach(
+    conn: sqlite3.Connection, place: Place, jam_id: str, person: str, device: str, *, everywhere: bool = False
+) -> tuple[dict[str, Any], Told]:
+    """This device leaves; with [everywhere] the person leaves, on every device of theirs."""
     _device_row(conn, person, device)
     told = Told(actor=device)
     before = _mine(place, _open(conn, place, jam_id, told), person)
-    done = jam.detach(before, place.ident(person), place.ident(device), now_ms=now_ms())
+    if everywhere:
+        done = jam.leave(before, place.ident(person), now_ms=now_ms())
+    else:
+        done = jam.detach(before, place.ident(person), place.ident(device), now_ms=now_ms())
     return _finish(conn, place, before, done, told), told
 
 
