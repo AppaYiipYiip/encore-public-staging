@@ -188,6 +188,64 @@ void main() {
   });
 
   testWidgets(
+      'an invitation opened at home while the away address cannot be reached '
+      'joins through the home one, and keeps both', (tester) async {
+    const knownId = 'mw3am46w5weex4a4fqrc3avnua';
+    final twoWays = findInviteLink(
+        'https://away.example/encore/join/ABCD-EFGH-JKLM?id=$knownId'
+        '&home=http%3A%2F%2F192.168.1.50%3A4540')!;
+    final asked = <String>[];
+    FakeResponse at(RecordedRequest request, FakeResponse answer) {
+      asked.add(request.uri.host);
+      return answer;
+    }
+
+    adapter = FakeHttpAdapter(routes: {
+      '/encore/api/v1/invites/check': (r) => at(
+          r,
+          const FakeResponse.json(
+              {'invitedBy': 'owner', 'expiresAt': 1792000000000})),
+      '/encore/api/v1/info': (_) =>
+          const FakeResponse.json({'name': 'Home music', 'apiVersion': '1.0'}),
+      '/encore/api/v1/auth/join': (r) => at(
+          r,
+          const FakeResponse.json({
+            'deviceToken': 'ed_phone',
+            'device': {'id': 'dv_7', 'name': 'Phone'},
+            'person': {'id': 'pn_1', 'name': 'mia', 'role': 'member'},
+          }, status: 201)),
+      'ping': (_) => FakeResponse.json(subsonicOk({})),
+    });
+    final app = await pumpApp(tester, seeded: false, overrides: [
+      credentialStoreProvider.overrideWithValue(InMemoryCredentialStore()),
+      peopleJoinClientProvider
+          .overrideWith((ref) => PeopleJoinClient(dio: fakeDio(adapter))),
+      serverSetupServiceProvider.overrideWith((ref) => ServerSetupService(
+            db: ref.watch(databaseProvider),
+            credentials: ref.watch(credentialStoreProvider),
+            dioFactory: () => fakeDio(adapter),
+            identity: _HomeOnly(knownId),
+          )),
+      serverIdentityProbeProvider.overrideWithValue(_HomeOnly(knownId)),
+    ]);
+    final element = tester.element(find.byType(Scaffold).first);
+    GoRouter.of(element).go('/join', extra: twoWays);
+    await wait(tester);
+
+    await fill(tester, 'mia', 'a long password');
+    await tester.tap(find.text('Join'));
+    await wait(tester);
+
+    expect(asked.toSet(), {'192.168.1.50'},
+        reason: 'nothing is sent to the address that did not answer');
+    final servers = await app.db.select(app.db.servers).get();
+    expect(servers, hasLength(1));
+    expect(servers.single.endpointsJson, contains('192.168.1.50'));
+    expect(servers.single.endpointsJson, contains('away.example'));
+    await closeApp(tester, app.db);
+  });
+
+  testWidgets(
       'a network that is not ready yet is tried again by itself, and the '
       'person never sees the failure', (tester) async {
     retryDelays = const [Duration.zero, Duration.zero, Duration.zero];
@@ -933,4 +991,17 @@ class _FailsOnceOnDeviceKey extends InMemoryCredentialStore {
     }
     await super.writeSecret(key, value);
   }
+}
+
+/// The home address proves the key; the away one does not answer.
+class _HomeOnly extends ServerIdentityProbe {
+  _HomeOnly(this.key);
+
+  final String key;
+
+  @override
+  Future<EndpointProof> check(Uri base, {String? expectedId}) async =>
+      base.host == '192.168.1.50'
+          ? EndpointProof(EndpointVerdict.verified, serverId: key)
+          : const EndpointProof(EndpointVerdict.unreachable);
 }
