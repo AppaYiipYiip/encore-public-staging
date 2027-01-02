@@ -351,7 +351,7 @@ class _TrackListState extends ConsumerState<_TrackList> {
         });
 
     final shown = only;
-    return SliverList.builder(
+    final list = SliverList.builder(
       itemCount: (shown?.length ?? tracks.length) + (_selected.isEmpty ? 0 : 1),
       itemBuilder: (context, row) {
         if (_selected.isNotEmpty && row == 0) {
@@ -447,6 +447,14 @@ class _TrackListState extends ConsumerState<_TrackList> {
           ),
         );
       },
+    );
+    // Back with songs selected lets go of them; it leaves the page only when nothing is selected.
+    return PopScope(
+      canPop: _selected.isEmpty,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop && !_working) _clear();
+      },
+      child: list,
     );
   }
 }
