@@ -142,11 +142,12 @@ def test_the_code_is_the_same_typed_in_any_case_with_or_without_dashes(rig: Rig)
     assert rig.join(code.lower().replace("-", "")).status_code == 201
 
 
-def test_an_invitation_may_make_another_owner(rig: Rig) -> None:
-    """AC-3: an owner-making invitation makes the new person an owner."""
-    code = rig.invite(role="owner")["code"]
+def test_an_invitation_never_makes_an_owner(rig: Rig) -> None:
+    """AC-3: an invitation never grants admin: asking for an owner still makes a member."""
+    made = rig.invite(role="owner")
+    assert made["role"] == "member"
 
-    assert rig.join(code, username="alex").json()["person"]["role"] == "owner"
+    assert rig.join(made["code"], username="alex").json()["person"]["role"] == "member"
 
 
 @pytest.mark.parametrize(
@@ -310,8 +311,9 @@ def test_the_last_owner_cannot_be_demoted_locked_or_removed_and_nobody_locks_the
     assert rig.client.patch(f"{V1}/people/{marwa}", params=creds("marwa"), json={"locked": True}).status_code == 409
     assert rig.client.delete(f"{V1}/people/{marwa}", params=creds("marwa")).status_code == 409
 
-    code = rig.invite(role="owner")["code"]
+    code = rig.invite()["code"]
     alex = rig.join(code, username="alex").json()["person"]["id"]
+    assert rig.client.patch(f"{V1}/people/{alex}", params=creds("marwa"), json={"role": "owner"}).status_code == 200
     assert rig.client.patch(f"{V1}/people/{marwa}", params=creds("marwa"), json={"role": "member"}).status_code == 200
     assert rig.client.patch(f"{V1}/people/{alex}", params=creds("marwa"), json={"role": "member"}).status_code == 403, (
         "marwa is a member now and may not change anybody"
