@@ -126,8 +126,17 @@ encore soulseek on --accept-responsibility >"$WORK/on3.out" 2>&1 || { cat "$WORK
 encore soulseek status | grep -q "Higher-quality songs: on" || fail "not on after accepting"
 ok "the saved slskd is kept; it is used again only after the new warning is accepted"
 
-step "from now on a program that cannot be downloaded stops nothing"
+step "from now on the program is not even asked for where the Host runs their own"
 broken second
+encore update >"$WORK/update3a.out" 2>&1 || { cat "$WORK/update3a.out"; fail "the new update stopped over a program this Host does not use"; }
+cat "$WORK/update3a.out"
+if grep -q "Soulseek program" "$WORK/update3a.out"; then fail "the program was asked for although the Host runs their own"; fi
+answers || fail "no answer after it"
+ok "an update leaves the program alone"
+
+step "and with Encore's own chosen, a program that cannot be downloaded stops nothing"
+encore soulseek setup --share nothing --accept-responsibility </dev/null >"$WORK/own.out" 2>&1 || { cat "$WORK/own.out"; fail "Encore's own could not be chosen"; }
+broken third
 encore update >"$WORK/update3.out" 2>&1 || { cat "$WORK/update3.out"; fail "the new update stopped over the Soulseek program"; }
 cat "$WORK/update3.out"
 grep -q "Soulseek program could not be started" "$WORK/update3.out" || fail "the person is not told"
