@@ -64,5 +64,6 @@
 | N-65 | ready-made playlists by mood on Home (Calm, Energetic, Sad, Focus) | The owner asked for Home to show mood playlists like a familiar music app, made from the person's own listening | M | Now |
 | N-66 | as a Host, to be offered "connect what you already run" at setup wherever an add-on can use mine | Your own slskd is offered by its card and the terminal, your own backup place and away address by theirs; your own music server is P3-11 | M | Now |
 | N-67 | to connect every other program I already run (Lidarr, for example) | Future work | L | Later |
+| N-68 | as a person, to be told why my library is empty, with one button that fits | An empty screen with no way on makes people close and reopen the app | S | Now |
 
 Already planned, so **not** proposals: Android Auto search and a home-screen widget (P4-12), recommendations and radio (P4-01), collaborative playlists (N-56 on one server, P4-10 across servers), compare tastes (P4-17), "Wrong song?" (P4-14), more languages and accessibility options (the owner will ask after daily use, `P6-later.md`).

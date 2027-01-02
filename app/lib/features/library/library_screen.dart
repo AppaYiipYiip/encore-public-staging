@@ -20,6 +20,7 @@ import '../common/collection_menu.dart';
 import '../common/cover_art.dart';
 import '../common/encore_sheet.dart';
 import '../common/format.dart';
+import '../common/library_way_out.dart';
 import '../common/playability.dart';
 import '../common/playlist_actions.dart';
 import '../common/widgets.dart';
@@ -108,6 +109,13 @@ class LibraryScreen extends ConsumerWidget {
     final sort = ref.watch(librarySortProvider);
     final grid = ref.watch(libraryGridProvider);
     final sync = ref.watch(syncStatusProvider).value ?? const SyncStatus();
+    // The phone's own copy of the library cannot be read: say so, whatever the sync did before.
+    final count = ref.watch(trackCountProvider);
+    // "Nothing here yet" would be a claim about a server that has not answered.
+    final away = switch (ref.watch(libraryLoadProvider)) {
+      LibraryLoad.unreachable || LibraryLoad.failed => true,
+      _ => false,
+    };
 
     // A server can be shared by a household: by default this list is the
     // signed-in account's own music, not everything on the server (ADR-049).
@@ -158,6 +166,14 @@ class LibraryScreen extends ConsumerWidget {
     if (filter == LibraryFilter.liked) {
       entries.removeWhere((e) => e.kind != _Kind.liked);
     }
+
+    // Never said over a song, an album or a playlist that is on the screen.
+    final unreadable = libraryUnreadable(count) &&
+        liked.isEmpty &&
+        artists.isEmpty &&
+        albums.isEmpty &&
+        playlists.isEmpty &&
+        pinned.isEmpty;
 
     return SafeArea(
       bottom: false,
@@ -231,8 +247,10 @@ class LibraryScreen extends ConsumerWidget {
           ),
           if (filter == LibraryFilter.downloaded && entries.isEmpty)
             const SliverToBoxAdapter(child: _NothingDownloadedCard())
-          else if (!sync.initialSyncDone && entries.length <= 1)
-            const SliverToBoxAdapter(child: _FirstSyncCard())
+          else if (unreadable ||
+              (!sync.initialSyncDone && entries.length <= 1) ||
+              (nothingOfMine && filter == null && away && count.value == 0))
+            SliverToBoxAdapter(child: _FirstSyncCard(unreadable: unreadable))
           else if (nothingOfMine && filter == null)
             const SliverToBoxAdapter(child: _NothingYetCard()),
           if (grid)
@@ -896,13 +914,16 @@ class _DownloadedFooter extends StatelessWidget {
 }
 
 class _FirstSyncCard extends ConsumerWidget {
-  const _FirstSyncCard();
+  const _FirstSyncCard({required this.unreadable});
+
+  final bool unreadable;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final status = ref.watch(syncStatusProvider).value ?? const SyncStatus();
     final p = status.progress;
-    final load = ref.watch(libraryLoadProvider);
+    final load =
+        unreadable ? LibraryLoad.failed : ref.watch(libraryLoadProvider);
     final syncing = status.isSyncing;
     return Container(
       margin: const EdgeInsets.all(Space.gutter),
@@ -916,6 +937,7 @@ class _FirstSyncCard extends ConsumerWidget {
         children: [
           Text(
             switch (load) {
+              _ when unreadable => 'This phone could not read its saved music',
               LibraryLoad.unreachable => 'Waiting for your server',
               LibraryLoad.failed => 'Your library could not be loaded',
               _ => 'Getting your music ready',
@@ -925,6 +947,7 @@ class _FirstSyncCard extends ConsumerWidget {
           const SizedBox(height: Space.xs),
           Text(
             switch (load) {
+              _ when unreadable => 'Your music is safe on your server.',
               LibraryLoad.unreachable => "We'll keep trying in the background.",
               LibraryLoad.failed =>
                 'You can check your server under Settings > Your server.',
@@ -941,6 +964,7 @@ class _FirstSyncCard extends ConsumerWidget {
               borderRadius: BorderRadius.circular(Radii.pill),
             ),
           ],
+          LibraryWayOut(load: load, unreadable: unreadable),
         ],
       ),
     );

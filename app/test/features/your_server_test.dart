@@ -153,7 +153,7 @@ void main() {
       final db = await openEmpty(tester,
           status: const SyncStatus(lastFailure: NetworkFailure('no line')));
 
-      expect(find.text('Your library will show up here'), findsOneWidget);
+      expect(find.text('Your server is not answering'), findsOneWidget);
       expect(find.textContaining('keep trying'), findsOneWidget);
       expect(find.text('Add your first music'), findsNothing);
       await closeApp(tester, db);
