@@ -486,6 +486,7 @@ def test_the_away_page_never_offers_to_set_tailscale_up_and_only_flips_a_set_up_
         browser.wait("document.querySelector('.hrow')")
         browser.click(".arail button", "Away from home")
         browser.wait("document.getElementById('away-on')")
+        assert browser.js("document.body.textContent.includes('sudo encore funnel on')"), "the command is there while it is off"
         browser.js("document.getElementById('away-on').click();")
         browser.wait("document.querySelector('[role=status]').textContent.indexOf('The away address is on.') === 0")
         assert "The server restarts" in browser.text("[role=status]") and helper.calls.count("away.on") == 1

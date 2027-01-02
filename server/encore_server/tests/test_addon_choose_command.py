@@ -33,6 +33,7 @@ note() { printf 'note %s\n' "$*"; }
 die() { printf 'die %s\n' "$*" >&2; exit 1; }
 guard_password_key() { :; }
 cmd_soulseek() { echo "soulseek $*" >>"$LOG"; }
+soulseek_program_start() { echo program >>"$LOG"; }
 wait_answers() { :; }
 dc() {
     if [ "$1" = restart ]; then echo restarted >>"$LOG"; return 0; fi
@@ -246,7 +247,7 @@ def test_soulseek_chosen_with_the_installers_flag_is_set_up_by_the_real_command(
     folder.mkdir()
     (folder / "encore-alive").write_text("idle\n", encoding="utf-8")
     choose(server, "--without", "lyrics", answers=None)
-    code, out, _ = choose(
+    code, out, log = choose(
         server,
         "--with",
         "soulseek,lyrics",
@@ -257,7 +258,7 @@ def test_soulseek_chosen_with_the_installers_flag_is_set_up_by_the_real_command(
     )
     assert code == 0, out
     assert chosen(server)["lossless"] == "runs" and chosen(server)["lyrics"] == "runs", out
-    assert "You are sharing nothing." in out
+    assert "You are sharing nothing." in out and "program" in log, "the program is downloaded for this choice"
 
 
 def accepted(tmp_path: Path, addon_id: str) -> int | None:

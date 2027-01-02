@@ -62,11 +62,21 @@ dc() {
         docker compose --project-directory "$DIR" "$@"
     fi
 }
-# Starts everything. The Soulseek program is the one service Encore does without: when it cannot be downloaded, the music server and Encore still start.
-dc_up() {
-    dc up -d >/dev/null 2>&1 && return 0
-    dc up -d navidrome encore-server encore-discovery >/dev/null 2>&1 || return 1
-    note "The Soulseek program could not be started (it may not have downloaded). Everything else runs. Run  sudo encore update  later to try again."
+# Starts what always runs. The Soulseek program (the fourth service, slskd) is not part of it: it is downloaded and started only for a person who chose
+# Encore's own (`soulseek_program_if_wanted`), so nobody else ever fetches it.
+dc_up() { dc up -d navidrome encore-server encore-discovery >/dev/null 2>&1; }
+# Downloads (the first time, or a newer one after an update) and starts Encore's own Soulseek program. It does nothing until the server writes its settings (docs/35).
+soulseek_program_start() { dc up -d slskd </dev/null >/dev/null 2>&1; }
+# What the server has stored: $1 = mode (off | runs | yours) or on (the one `on` would switch to). Empty when it cannot say.
+soulseek_mode() { dc exec -T encore-server python -m encore_server op soulseek mode </dev/null 2>/dev/null | sed -n "s/^$1=//p" | head -1; }
+# After a start, once the server answers: the program, for a person who chose Encore's own. A server that cannot say (an older one, after an undone update) counts
+# as "chosen": the program is then started, as it was for everybody before. Never fails what called it.
+soulseek_program_if_wanted() {
+    local mode
+    wait_answers >/dev/null 2>&1 || return 0
+    mode="$(soulseek_mode mode || true)"
+    case "$mode" in off | yours) return 0 ;; esac
+    soulseek_program_start || note "The Soulseek program could not be started (it may not have downloaded). Everything else runs. Run  sudo encore start  later to try again."
 }
 
 # BEGIN the settings file ---------------------------------------------------------------------------------------------------
@@ -725,6 +735,7 @@ undo_update() {
             && healthy; then
             rm -rf -- "$UNDO_DIR"
             forget_way_back
+            soulseek_program_if_wanted
             printf '  The update stopped before anything was replaced. The version from before runs.\n' >&2
         else
             printf '  The update stopped before anything was replaced, but the version from before is not answering. %s\n' "$(way_back)" >&2
@@ -744,6 +755,7 @@ undo_update() {
         && dc_up && healthy; then
         rm -rf -- "$UNDO_DIR"
         forget_way_back
+        soulseek_program_if_wanted
         # the admin Home says so until an update works (health.py)
         date +%s >"$UPDATE_UNDONE"
         write_host_status
@@ -867,6 +879,7 @@ cmd_update() {
     UNDO_ARMED=0
     # only the copy this run made: one a failed undo left, and pointed the person to, may be the only one
     [ "$undo" != 1 ] || rm -rf -- "$UNDO_DIR"
+    soulseek_program_if_wanted
     if [ "$made_key" = 1 ]; then note "The music server's passwords are now locked with a key of this install (in $DIR/.env, and in every backup)."; fi
     if ! backup_is_locked; then note "Your backups are not locked yet: run  sudo encore secure  once to lock them and to get the key that opens them."; fi
     after="$(server_version)"
@@ -1345,6 +1358,7 @@ cmd_restore() {
     # The record is not "before" anything any more, so it is not offered again. Nothing else is touched: .env keeps the image and
     # tag the person chose (a restore is not an update), and the tag it names stays on this computer.
     forget_way_back
+    soulseek_program_if_wanted
     if [ -n "$restored_public" ]; then
         printf '# The key that locks Encore backups: the key of the backup restored on %s. Its secret half is NOT kept on this computer.\n%s\n' "$(date -u +%F)" "$restored_public" >"$BACKUP_PUB"
         chmod 644 "$BACKUP_PUB"
@@ -1455,6 +1469,8 @@ soulseek_setup() { # $1 = 1 when the accept flag was given; the rest is what fol
         fi
         args+=(--name "$name")
     fi
+    say "  … Getting the Soulseek program (about 105 MB the first time)"
+    soulseek_program_start || die "The Soulseek program could not be downloaded, so nothing was changed. Check this computer's internet connection and run it again."
     printf '%s\n' "$password" | dc exec -T encore-server python -m encore_server op soulseek setup "${args[@]}" --risk-version "$SOULSEEK_VERSION"
 }
 
@@ -1489,9 +1505,16 @@ cmd_soulseek() {
             ;;
         on)
             soulseek_accept "$accept"
+            if [ "$(soulseek_mode on || true)" = runs ]; then
+                soulseek_program_start || die "The Soulseek program could not be downloaded, so nothing was changed. Check this computer's internet connection and run it again."
+            fi
             dc exec -T encore-server python -m encore_server op soulseek on --risk-version "$SOULSEEK_VERSION" </dev/null
             ;;
         setup) soulseek_setup "$accept" "$@" ;;
+        program)
+            # what the helper runs for the admin pages, and the installer on a re-run (--if-wanted)
+            if [ "${1:-}" = --if-wanted ]; then soulseek_program_if_wanted; else soulseek_program_start || die "The Soulseek program could not be downloaded."; fi
+            ;;
         status | off | find | get) dc exec -T encore-server python -m encore_server op soulseek "$sub" "$@" </dev/null ;;
         *) die "Use:  encore soulseek [setup | connect ADDRESS | downloads FOLDER | on | off | find WORDS | get ID]" ;;
     esac
@@ -1570,6 +1593,9 @@ cmd_addon() {
                 done
                 soulseek_accept "$accept"
                 set -- "$state" --risk-version "$SOULSEEK_VERSION" ${rest[@]+"${rest[@]}"}
+                if [ "$state" = runs ]; then
+                    soulseek_program_start || die "The Soulseek program could not be downloaded, so nothing was changed. Check this computer's internet connection and run it again."
+                fi
             fi
             dc exec -T encore-server python -m encore_server op addon set "$id" "$@"
             ;;
@@ -2064,6 +2090,17 @@ helper_long() { # ACTION "what was started" words...
         helper_job "$action" failed
     fi
 }
+# The download of Encore's own Soulseek program, asked for by the admin page when a person chooses it there. It takes no argument: which image, by its digest, is
+# written in this computer's own compose.yaml.
+helper_soulseek_start() {
+    if helper_detach soulseek program; then
+        helper_say "done: The Soulseek program is being downloaded and started."
+        helper_job soulseek.start ok
+    else
+        helper_say "failed: The Soulseek program could not be downloaded from here. On the computer that runs Encore, type: sudo encore soulseek program"
+        helper_job soulseek.start failed
+    fi
+}
 helper_restart() {
     local out
     # `encore restart` refuses, in words, when the key of the accounts is not the one they were locked with; nothing here can ask a question (no terminal is behind the helper)
@@ -2095,13 +2132,13 @@ cmd_helper_session() {
     action="${BASH_REMATCH[2]}"
     if [ "${#expected}" -lt 32 ] || [ "$token" != "$expected" ]; then helper_refuse "token"; return 0; fi
     case "$action" in
-        backup.make | away.on | away.off | restart | music.copy | move.pack)
+        backup.make | away.on | away.off | restart | music.copy | move.pack | soulseek.start)
             # one change at a time: a second request is told so, not queued
             exec 9>"$HELPER_LOCK" 2>/dev/null || { helper_say "failed: The helper could not take its lock."; helper_job "$action" failed; return 0; }
             flock -n 9 || { helper_say "failed: Another request is running. Try again in a minute."; helper_job "$action" busy; return 0; }
             ;;
     esac
-    case "$action" in backup.make | away.on | away.off | restart | music.copy | move.pack) helper_job "$action" started ;; esac
+    case "$action" in backup.make | away.on | away.off | restart | music.copy | move.pack | soulseek.start) helper_job "$action" started ;; esac
     case "$action" in
         status) helper_status ;;
         backup.list) helper_backup_list ;;
@@ -2117,6 +2154,7 @@ cmd_helper_session() {
         restart) helper_restart ;;
         music.copy) helper_long music.copy "The copy of your music has started." music-backup ;;
         move.pack) helper_long move.pack "Packing for the move has started." move pack --from-page ;;
+        soulseek.start) helper_soulseek_start ;;
         *) helper_refuse "unknown action" ;;
     esac
     # The Encore server learns a new away address by being recreated, and the caller is that server: it is recreated AFTER it has its answer, by a detached unit.
@@ -2400,7 +2438,7 @@ tidy_setup_code || true
 case "${1:-help}" in
     status) cmd_status ;;
     logs) shift; dc logs --tail 200 -f "$@" ;;
-    start) guard_password_key; dc_up && ok "Started" ;;
+    start) guard_password_key; dc_up && { soulseek_program_if_wanted; ok "Started"; } ;;
     stop) dc stop >/dev/null && ok "Stopped" ;;
     restart) guard_password_key; dc restart >/dev/null && wait_answers && ok "Restarted and answering" ;;
     update) shift; cmd_update "$@" ;;
