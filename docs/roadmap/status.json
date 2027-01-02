@@ -13,9 +13,9 @@
  },
  "P2-21": {
   "state": "built",
-  "evidence": "select many songs and act on them (playlist, queue, download, remove); playlist editing tests pass; playlist description and picture not built; not walked",
-  "at": "2026-12-26T20:33:26Z",
-  "by": "Claude"
+  "evidence": "select many songs and act on them (playlist, queue, download, remove); Back now clears the selection instead of leaving the page (test back_clears_selection_test.dart); playlist editing tests pass; playlist description and picture not built; not walked",
+  "at": "2027-01-02T18:17:05Z",
+  "by": "agent"
  },
  "P0-01": {
   "state": "walked",
