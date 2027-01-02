@@ -65,6 +65,7 @@ class Browser:
             "--no-default-browser-check",
             "--disable-extensions",
             "--disable-background-networking",
+            "--mute-audio",
         ]
         if os.environ.get("CI"):
             flags.append("--no-sandbox")  # a container's user may not be allowed the sandbox

@@ -9,6 +9,7 @@ import '../domain/album_names.dart';
 import '../features/player/playback_facade.dart';
 import 'download_engine_hold.dart';
 import 'library_browser.dart';
+import 'queue_model.dart';
 
 /// Android media session / notification / Android Auto bridge (ADR-035).
 ///
@@ -61,6 +62,15 @@ class EncoreAudioHandler extends BaseAudioHandler with SeekHandler {
   // the highlighted entry must be counted inside that window (B16).
   int _windowStart = 0;
   int _windowLength = 0;
+
+  // Each queue published gets a number: covers that arrive for an older one are remembered, never published.
+  int _queueGeneration = 0;
+  final Map<String, Uri> _queueArt = {};
+  static const int _coversAtOnce = 8;
+
+  // The same for the playing song: it moves when the server may have changed, and ids of two servers can be equal.
+  int _artGeneration = 0;
+  int _itemGeneration = 0;
 
   int? _inWindow(int absolute) {
     // No queue published yet (just attached): report the plain index.
@@ -160,6 +170,9 @@ class EncoreAudioHandler extends BaseAudioHandler with SeekHandler {
     }
     _subs.clear();
     _facade = null;
+    _queueGeneration++;
+    _artGeneration++;
+    _queueArt.clear(); // another server's ids may follow
   }
 
   /// Updates browsing without touching playback (server switched, or the
@@ -168,7 +181,11 @@ class EncoreAudioHandler extends BaseAudioHandler with SeekHandler {
     LibraryBrowser? browser, {
     Future<Uri?> Function(String coverArtId)? coverArt,
   }) {
-    if (coverArt != null) _coverArt = coverArt;
+    if (coverArt != null) {
+      _coverArt = coverArt;
+      _artGeneration++;
+      _queueArt.clear();
+    }
     _setBrowser(browser);
   }
 
@@ -222,10 +239,7 @@ class EncoreAudioHandler extends BaseAudioHandler with SeekHandler {
       _taken = false; // the library gives its service up with this
       return;
     }
-    // Not in a browser: its media controls would fetch an outside address themselves (ADR-R38).
-    final direct =
-        kIsWeb || track.imageUrl == null ? null : Uri.tryParse(track.imageUrl!);
-    final cover = track.coverArt == null ? direct : null;
+    // Artwork is a local file from the cover cache, never an outside address the lock screen would fetch itself (ADR-R38, ADR-017).
     final duration = s.duration > Duration.zero ? s.duration : track.duration;
     final item = MediaItem(
       id: track.id,
@@ -233,20 +247,22 @@ class EncoreAudioHandler extends BaseAudioHandler with SeekHandler {
       artist: track.artist,
       album: track.album,
       duration: duration,
-      artUri: cover,
+      artUri: null,
       extras: {
         'albumId': track.albumId,
         'artistId': track.artistId,
       },
     );
     final previous = mediaItem.valueOrNull;
-    if (previous?.id != item.id || previous?.duration != item.duration) {
+    final same = previous?.id == item.id && _itemGeneration == _artGeneration;
+    if (!same || previous?.duration != item.duration) {
       // Keep the artwork we already resolved for the same track.
-      mediaItem.add(previous?.id == item.id && previous?.artUri != null
+      _itemGeneration = _artGeneration;
+      mediaItem.add(same && previous?.artUri != null
           ? item.copyWith(artUri: previous!.artUri)
           : item);
     }
-    final artId = track.coverArt;
+    final artId = track.coverArt ?? track.imageUrl;
     if (artId != null && (mediaItem.valueOrNull?.artUri == null)) {
       unawaited(_attachArt(track.id, artId));
     }
@@ -277,11 +293,67 @@ class EncoreAudioHandler extends BaseAudioHandler with SeekHandler {
     if (_held && !_taken) _sayPlayingOnce();
   }
 
+  /// The queue is published at once, so that it and its highlight always agree, with the covers already known; the others follow,
+  /// a few at a time. A newer queue ends the work on this one.
+  void _showQueue(List<QueueItem> items) {
+    final generation = ++_queueGeneration;
+    final shown = [
+      for (final i in items)
+        MediaItem(
+          id: i.id,
+          title: i.title,
+          artist: i.artist,
+          album: i.album,
+          duration: i.duration,
+          artUri: _queueArt[i.coverArt ?? i.imageUrl],
+        ),
+    ];
+    queue.add(shown);
+    unawaited(_addCovers(generation, items, [...shown]));
+  }
+
+  Future<void> _addCovers(
+      int generation, List<QueueItem> items, List<MediaItem> shown) async {
+    for (var from = 0; from < items.length; from += _coversAtOnce) {
+      final batch = items.skip(from).take(_coversAtOnce);
+      final uris = await Future.wait(
+          [for (final i in batch) _artOf(i.coverArt ?? i.imageUrl)]);
+      if (generation != _queueGeneration) return;
+      var changed = false;
+      for (var i = 0; i < uris.length; i++) {
+        final uri = uris[i];
+        if (uri == null || uri == shown[from + i].artUri) continue;
+        shown[from + i] = shown[from + i].copyWith(artUri: uri);
+        changed = true;
+      }
+      if (changed) queue.add([...shown]);
+    }
+  }
+
+  Future<Uri?> _artOf(String? coverArtId) async {
+    final resolve = _coverArt;
+    if (resolve == null || coverArtId == null || coverArtId.isEmpty) {
+      return null;
+    }
+    try {
+      final uri = await resolve(coverArtId);
+      if (uri != null && identical(resolve, _coverArt)) {
+        _queueArt[coverArtId] = uri;
+      }
+      return uri;
+    } on Object catch (error) {
+      Log.debug('art', 'cover $coverArtId was not read: $error');
+      return null;
+    }
+  }
+
   Future<void> _attachArt(String trackId, String coverArtId) async {
     final resolve = _coverArt;
     if (resolve == null) return;
+    final generation = _artGeneration;
     final uri = await resolve(coverArtId);
     final current = mediaItem.valueOrNull;
+    if (generation != _artGeneration) return;
     if (uri == null || current == null || current.id != trackId) return;
     if (current.artUri == uri) return;
     mediaItem.add(current.copyWith(artUri: uri));
@@ -294,17 +366,7 @@ class EncoreAudioHandler extends BaseAudioHandler with SeekHandler {
     final items = q.items.skip(start).take(window).toList();
     _windowStart = start;
     _windowLength = items.length;
-    queue.add([
-      for (final i in items)
-        MediaItem(
-          id: i.id,
-          title: i.title,
-          artist: i.artist,
-          album: i.album,
-          duration: i.duration,
-          artUri: i.imageUrl == null ? null : Uri.tryParse(i.imageUrl!),
-        ),
-    ]);
+    _showQueue(items);
     // The window moved: point the highlight at the same song inside it.
     final facade = _facade;
     final shown = facade == null ? null : _inWindow(facade.snapshot.queueIndex);

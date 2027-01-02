@@ -209,11 +209,23 @@ if encore reset-password nobody-here --password-file "$WORK/pw2" >"$WORK/nobody.
 expect_match "in words" "$(cat "$WORK/nobody.out")" "nobody called"
 
 # ------------------------------------------------------------------------------------------------------------------------------------ what the computer tells the server
+# What the servers keep is for them and the administrator alone. "nobody" stands for any other account of the computer; the first line proves the question is a real one.
+closed_to_others() {
+    local file seen=0
+    runuser -u nobody -- test -r "$DIR/compose.yaml" || fail "the check is wrong: nobody cannot even reach $DIR"
+    while IFS= read -r file; do
+        seen=$((seen + 1))
+        if runuser -u nobody -- test -r "$file"; then fail "another account can read $file"; fi
+    done < <(find "$DIR/data" "$DIR/navidrome" -type f \( -name '*.db' -o -name '*.db-wal' -o -name '*.db-shm' \))
+    [ "$seen" -ge 2 ] || fail "the two databases were not found"
+    ok "no other account of this computer can read the databases ($seen files)"
+}
 step "a backup, and what Home says about it"
 encore backup --quiet >"$WORK/backup.out" 2>&1 || { cat "$WORK/backup.out"; fail "encore backup failed"; }
 [ -f "$DIR/data/host-status.json" ] || fail "no host-status.json after a backup"
 jq -e '.lastBackup.at and .lastBackup.locked == true' "$DIR/data/host-status.json" >/dev/null || fail "host-status.json does not tell of a locked backup: $(cat "$DIR/data/host-status.json")"
 ok "the computer told the server about the backup"
+closed_to_others
 HEALTH="$(curl -s "$API/admin/health" -H "Authorization: Bearer $TOKEN")"
 expect "the backup row says ok" "$(printf '%s' "$HEALTH" | jq -r '.rows[] | select(.id == "backup") | .state')" ok
 expect "the music server row says working" "$(printf '%s' "$HEALTH" | jq -r '.rows[] | select(.id == "music-server") | .state')" ok

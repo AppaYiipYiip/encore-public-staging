@@ -439,9 +439,9 @@ class Lossless:
         address, key = self._stored()
         return self._slskd(address, key) if address and key else None
 
-    def connect(self, address: object, key: object, *, by: str, risk_version: object = None) -> None:
+    def connect(self, address: object, key: object, *, by: str, risk_version: object = None, check: bool = False) -> None:
         """Saves where the Host's own slskd is and its key, once the warning is accepted. A key that is saved is never sent to another address: a new address
-        needs the key typed again."""
+        needs the key typed again. With [check], that slskd is asked first, and nothing is saved unless it answers and takes the key."""
         accepting = risk_version == ADDON.risk_text_version and not isinstance(risk_version, bool)
         if not accepting and not self.accepted():
             raise _accept_first()
@@ -458,6 +458,11 @@ class Lossless:
             if checked is None:
                 raise ApiError("validation", "That is not an slskd key: it is at least 8 characters with no spaces.")
             new_key = checked
+        if check:
+            try:
+                self._slskd(cleaned, new_key).status()
+            except SlskdProblem as problem:
+                raise ApiError("validation", str(problem)) from None
         settings = HostSettings(self._db)
         if accepting:
             settings.accept(ADDON.id, ADDON.risk_text_version, by)
