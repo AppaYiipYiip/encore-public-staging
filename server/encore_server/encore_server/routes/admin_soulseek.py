@@ -52,7 +52,13 @@ def soulseek_connect(
 ) -> JSONResponse:
     require_owner(p)
     service = _service(request)
-    service.connect(body.get("address"), body.get("key"), by=p.person_id, risk_version=body.get("riskTextVersion"))
+    service.connect(
+        body.get("address"),
+        body.get("key"),
+        by=p.person_id,
+        risk_version=body.get("riskTextVersion"),
+        check=body.get("check") is True,
+    )
     log.info("slskd's address and key were saved by %s", p.person_id)
     return _private(service.status())
 

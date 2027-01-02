@@ -229,17 +229,19 @@ export async function askOwnSlskd({ onDone, onCancel, status } = {}) {
     status.acceptLabel,
     own.complete,
     async () => {
-      const saved = await api("POST", "/admin/soulseek/connect", {
+      // "check": that slskd is asked first. A wrong key or a dead address is said here, and nothing is saved or changed.
+      await api("POST", "/admin/soulseek/connect", {
         address: own.address.value,
         key: own.key.value,
         riskTextVersion: status.riskTextVersion,
+        check: true,
       });
-      // A wrong key, or nothing answering at that address: say so and leave it off, to be put right here.
-      if (saved.connection.state === "unreachable") throw new Problem(0, "unreachable", saved.connection.words);
       await api("PUT", "/admin/addons/lossless", { state: "yours", riskTextVersion: status.riskTextVersion });
       own.key.value = "";
+      // asked again now that the Host's own is in use: before, this spoke of Encore's own where that one ran
+      const now = await api("GET", "/admin/soulseek");
       if (onDone) onDone();
-      if (!saved.downloads.ok) oneStepLeft(saved);
+      if (!now.downloads.ok) oneStepLeft(now);
     },
     onCancel,
   );

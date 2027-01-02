@@ -6,7 +6,7 @@ container, so the Host's terminal and (where there is one) the admin page run th
     python -m encore_server op addon cards                          the question list of `encore addon choose`, one card a line, its fields split by \x1f
     python -m encore_server op addon choose [--on ID]... [--off ID]... [--risk ID:N]...     several switches at once; prints `restart` when the server must restart
     python -m encore_server op soulseek status|warning|off|find WORDS|get REF
-    python -m encore_server op soulseek connect ADDRESS [--risk-version N]
+    python -m encore_server op soulseek connect ADDRESS [--use] [--risk-version N]      --use: check it, then switch to it
                                                                    slskd's key on standard input (an empty line keeps the saved one); never on the command line
     python -m encore_server op soulseek on [--risk-version N]      N: the warning the person accepted (`encore soulseek` asks them to type it)
     python -m encore_server op soulseek setup --share nothing|downloads|folder|library [--folder F] [--name N] --risk-version N
@@ -29,7 +29,7 @@ import time
 from collections.abc import Sequence
 from typing import Any, TextIO
 
-from ..addons import RETIRED, AddOn
+from ..addons import RETIRED, YOURS, AddOn
 from ..addons.lossless import ACCEPT_LABEL, ADDON
 from ..config import Settings
 from ..db import Database
@@ -168,16 +168,22 @@ def _soulseek(argv: Sequence[str], db: Database, settings: Settings, stdin: Text
         print(f"label={ACCEPT_LABEL}", file=out)
         print(ADDON.risk_text, file=out)
         return 0
+
+    def running_of(addon: AddOn) -> str:
+        return addon.running(settings)
+
+    # `--use` (setup's "I already run my own"): nothing is saved unless that slskd takes the key, and then it is the one in use, whatever ran before
+    use = rest[-1:] == ["--use"]
+    if use:
+        rest = rest[:-1]
     if what == "connect" and len(rest) == 1:
-        service.connect(rest[0], stdin.readline().strip(), by="command", risk_version=version)
+        service.connect(rest[0], stdin.readline().strip(), by="command", risk_version=version, check=use)
+        if use:
+            ops_addon.set_state(db, running_of, "lossless", YOURS, by="command", risk_text_version=ADDON.risk_text_version)
         check = service.connection()
         print(f"Saved. {check.words}", file=out)
         return 0
     if what in ("on", "off") and not rest:
-
-        def running_of(addon: AddOn) -> str:
-            return addon.running(settings)
-
         ops_addon.set_state(
             db, running_of, "lossless", service.on_door() if what == "on" else "off", by="command", risk_text_version=version
         )

@@ -15,11 +15,9 @@ import time
 import urllib.error
 import urllib.request
 from collections.abc import Iterator
-from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Any
 
-import httpx
 import pytest
 import uvicorn
 
@@ -30,7 +28,7 @@ from encore_server.helper import HelperAnswer
 from encore_server.host_settings import HostSettings
 from tests.conftest import FakeVerifier
 from tests.devtools import Browser, find_browser
-from tests.slskd_fake import KEY, FakeSlskd
+from tests.slskd_fake import KEY, FakeSlskd, served
 from tests.test_accounts import FakeAdmin
 from tests.test_lossless import FakeNavidrome, fake_fingerprint, flac_bytes
 
@@ -837,27 +835,9 @@ def test_real_albums_already_on_shows_its_warning_on_its_card(own_server: tuple[
 
 @pytest.fixture()
 def their_slskd() -> Iterator[str]:
-    """The Host's own slskd, played by the fake over real HTTP on this computer. Yields its address."""
-    fake = FakeSlskd()
-
-    class Handler(BaseHTTPRequestHandler):
-        def do_GET(self) -> None:
-            answer = fake.handle(httpx.Request("GET", f"http://slskd{self.path}", headers=dict(self.headers)))
-            self.send_response(answer.status_code)
-            self.send_header("Content-Length", str(len(answer.content)))
-            self.end_headers()
-            self.wfile.write(answer.content)
-
-        def log_message(self, format: str, *args: Any) -> None:
-            pass
-
-    running = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
-    threading.Thread(target=running.serve_forever, daemon=True).start()
-    try:
-        yield f"http://127.0.0.1:{running.server_address[1]}"
-    finally:
-        running.shutdown()
-        running.server_close()
+    """The Host's own slskd, played by the fake. Yields its address."""
+    with served(FakeSlskd()) as address:
+        yield address
 
 
 def test_connecting_your_own_slskd_from_the_card(server: Server, their_slskd: str) -> None:

@@ -18,6 +18,7 @@ from encore_server.config import Settings
 from encore_server.host_settings import HostSettings
 from encore_server.ops import cli
 from tests.conftest import FakeVerifier
+from tests.slskd_fake import KEY, FakeSlskd, served
 
 pytestmark = pytest.mark.skipif(sys.platform == "win32" or shutil.which("bash") is None, reason="needs a Linux bash")
 
@@ -144,8 +145,34 @@ def test_soulseek_is_asked_about_by_its_own_command(server: Path) -> None:
 def test_soulseek_can_be_the_one_the_host_already_runs(server: Path) -> None:
     code, out, log = choose(server, answers="y\n2\nhttp://slskd.example:5030\n", FAKE_CARDS=SOULSEEK)
     assert code == 0, out
-    assert "soulseek connect http://slskd.example:5030" in log and "soulseek on" in log, log
+    assert "soulseek connect http://slskd.example:5030 --use" in log and "soulseek on" not in log, log
     assert "soulseek setup" not in log and "soulseek downloads" in out
+
+
+def test_the_real_command_connects_ones_own_only_with_a_key_it_takes(server: Path) -> None:
+    """`encore soulseek connect` itself, after Encore had run Soulseek here once: choosing one's own ends on one's own, and a wrong key changes nothing."""
+    from encore_server.db import Database
+
+    store = HostSettings(Database(server / "data" / "encore.db"))
+    store.put("last.lossless", "runs", "test")
+
+    def pick(address: str, key: str) -> tuple[int, str]:
+        code, out, _ = choose(
+            server,
+            "--accept-responsibility",
+            answers=f"y\n2\n{address}\n{key}\n",
+            real_soulseek=True,
+            FAKE_CARDS=SOULSEEK,
+        )
+        return code, out
+
+    with served(FakeSlskd()) as address:
+        code, out = pick(address, "a-wrong-made-up-key")
+        assert code == 0 and "nothing was changed" in out, out
+        assert chosen(server).get("lossless") != "yours" and store.get("lossless.address") is None
+        code, out = pick(address, KEY)
+        assert code == 0 and chosen(server)["lossless"] == "yours", out
+        assert KEY not in out
 
 
 def test_soulseek_without_a_person_needs_the_accept_flag(server: Path) -> None:
