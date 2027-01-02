@@ -11,6 +11,7 @@ import sys
 from pathlib import Path
 
 import pytest
+import yaml
 
 DEPLOY = Path(__file__).resolve().parent.parent / "deploy"
 
@@ -553,7 +554,7 @@ docker() { echo "docker $*" >>"$DIR/calls"; }
     done = subprocess.run([BASH, "-c", body], capture_output=True, text=True, encoding="utf-8", check=False, timeout=60)
     assert "ok: Encore can now read" in done.stdout and "die: There is no folder /no/such/folder" in done.stdout, done.stderr
     calls = (install / "calls").read_text(encoding="utf-8").splitlines()
-    assert "compose.soulseek.yaml" in calls[0] and calls[0].endswith("up -d")
+    assert "compose.soulseek.yaml" in calls[0] and calls[0].endswith(f"up -d {ALWAYS_ON}")
     assert "compose.soulseek.yaml" not in calls[1] and calls[1].endswith("ps"), "a folder that is gone must not stop the server"
     override = (install / "compose.soulseek.yaml").read_text(encoding="utf-8")
     assert "read_only: true" in override and "ENCORE_SLSKD_DOWNLOADS: /slskd-downloads" in override
@@ -601,32 +602,37 @@ docker() { echo "docker $*" >>"$DIR/calls"; }
     assert (install / ".env").read_text(encoding="utf-8") == env, "a refusal changes nothing"
 
 
-@pytest.mark.parametrize(
-    ("fails", "started", "code"),
-    [("", ["up -d"], 0), ("slskd", ["up -d", "up -d navidrome encore-server encore-discovery"], 0), ("all", None, 1)],
-)
-def test_a_soulseek_program_that_cannot_be_started_never_stops_the_rest(
-    tmp_path: Path, fails: str, started: list[str] | None, code: int
+@pytest.mark.parametrize(("said", "started"), [("mode=runs", True), ("mode=off", False), ("mode=yours", False), ("", True)])
+def test_the_program_is_started_for_whoever_chose_encores_own_and_when_nobody_can_say(
+    tmp_path: Path, said: str, started: bool
 ) -> None:
-    """`dc_up`: everything, else everything but slskd (its image may not have downloaded), else a failure for the caller to say."""
+    """After an update, a restore or a start. A server that cannot say (an older one, after an undone update) keeps what every install had."""
     calls = tmp_path / "calls"
     body = "\n".join(
         [
             "set -Eeuo pipefail",
             'note() { echo "note: $*"; }',
-            f'dc() {{ echo "$*" >>"{shell_path(calls)}"; [ "{fails}" != all ] || return 1; [ "{fails}" != slskd ] || [ $# -gt 2 ]; }}',
-            function("dc_up"),
-            "dc_up",
+            "wait_answers() { :; }",
+            f"""dc() {{
+    case "$*" in
+        *"op soulseek mode") [ -n "{said}" ] || return 2; printf '%s\\non=runs\\n' "{said}" ;;
+        *) echo "$*" >>"{shell_path(calls)}" ;;
+    esac
+}}""",
+            function("soulseek_program_start"),
+            function("soulseek_mode"),
+            function("soulseek_program_if_wanted"),
+            "soulseek_program_if_wanted",
         ]
     )
     done = subprocess.run([BASH, "-c", body], capture_output=True, text=True, encoding="utf-8", check=False, timeout=60)
-    assert done.returncode == code, done.stderr
-    if started is not None:
-        assert calls.read_text(encoding="utf-8").splitlines() == started
-    assert ("Soulseek program could not be started" in done.stdout) is (fails == "slskd")
+    assert done.returncode == 0, done.stderr
+    assert (calls.read_text(encoding="utf-8").splitlines() if calls.exists() else []) == (["up -d slskd"] if started else [])
 
 
-def soulseek_command(tmp_path: Path, *arguments: str, stdin: str = "", accepted: int = 0) -> tuple[int, str, list[str], str]:
+def soulseek_command(
+    tmp_path: Path, *arguments: str, stdin: str = "", accepted: int = 0, download: int = 0
+) -> tuple[int, str, list[str], str]:
     """`encore soulseek ...` with the container stood in for: what it printed, what it asked the server, and what it fed in. No person is at the keyboard."""
     calls, fed = tmp_path / "calls", tmp_path / "fed"
     body = "\n".join(
@@ -636,6 +642,7 @@ def soulseek_command(tmp_path: Path, *arguments: str, stdin: str = "", accepted:
             'die() { echo "die: $*"; exit 1; }',
             "need_root() { :; }",
             f"""dc() {{
+    if [ "$1" = up ]; then echo "$*" >>"{shell_path(calls)}"; return {download}; fi
     shift 5
     echo "$*" >>"{shell_path(calls)}"
     case "$*" in
@@ -643,6 +650,8 @@ def soulseek_command(tmp_path: Path, *arguments: str, stdin: str = "", accepted:
         *) cat >>"{shell_path(fed)}" ;;
     esac
 }}""",
+            function("soulseek_program_start"),
+            function("soulseek_mode"),
             function("soulseek_accept"),
             function("soulseek_setup"),
             function("cmd_soulseek"),
@@ -685,3 +694,50 @@ def test_setup_without_a_person_shares_nothing_and_never_puts_the_password_on_a_
     assert code == 0, said
     assert asked[-1] == "encore_server op soulseek setup --share downloads --name Their Name --risk-version 2"
     assert "s3cret pass" in fed and not any("s3cret" in line for line in asked)
+
+
+# ------------------------------------------------------------------------------------------------ Encore's own slskd is downloaded only when chosen
+
+ALWAYS_ON = "navidrome encore-server encore-discovery"
+
+
+def test_starting_encore_never_downloads_the_soulseek_program(tmp_path: Path) -> None:
+    """`dc_up` is what `helper install` (part of every install), start, update and restore run: the Soulseek program is not part of it."""
+    calls = tmp_path / "calls"
+    body = "\n".join(
+        ["set -Eeuo pipefail", f'dc() {{ echo "$*" >>"{shell_path(calls)}"; }}', "note() { :; }", function("dc_up"), "dc_up"]
+    )
+    done = subprocess.run([BASH, "-c", body], capture_output=True, text=True, encoding="utf-8", check=False, timeout=60)
+    assert done.returncode == 0, done.stderr
+    assert calls.read_text(encoding="utf-8").splitlines() == [f"up -d {ALWAYS_ON}"]
+    services = set(yaml.safe_load((DEPLOY / "compose.yaml").read_text(encoding="utf-8"))["services"])
+    assert set(ALWAYS_ON.split()) == services - {"slskd"}, "a new service must be started by name too"
+
+
+def test_the_installer_downloads_and_starts_only_what_always_runs() -> None:
+    install = (DEPLOY / "install.sh").read_text(encoding="utf-8")
+    assert not re.search(r"dc (pull|up)[^\n]*slskd", install)
+    assert re.findall(r"dc up -d([^>|\n]*)", install) == [f" {ALWAYS_ON} "]
+
+
+def test_the_terminal_gets_the_program_only_when_encores_own_is_chosen(tmp_path: Path) -> None:
+    code, said, asked, _ = soulseek_command(tmp_path, "setup", "--accept-responsibility")
+    assert code == 0, said
+    assert asked.index("up -d slskd") < next(i for i, line in enumerate(asked) if "op soulseek setup" in line), asked
+    (tmp_path / "calls").unlink()
+    code, said, asked, _ = soulseek_command(
+        tmp_path, "connect", "http://slskd.invalid:5030", "--accept-responsibility", stdin="key-of-theirs\n"
+    )
+    assert code == 0, said
+    assert not any(line.startswith("up ") for line in asked), "a person's own slskd: nothing is downloaded"
+
+
+def test_a_program_that_cannot_be_downloaded_changes_nothing(tmp_path: Path) -> None:
+    code, said, asked, fed = soulseek_command(tmp_path, "setup", "--accept-responsibility", download=1)
+    assert code != 0 and "nothing was changed" in said, said
+    assert not any("op soulseek setup" in line for line in asked) and fed == ""
+
+
+def test_what_the_helper_runs_downloads_and_starts_the_program(tmp_path: Path) -> None:
+    code, said, asked, _ = soulseek_command(tmp_path, "program")
+    assert code == 0 and asked == ["up -d slskd"], said
