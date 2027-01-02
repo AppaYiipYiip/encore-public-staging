@@ -5,7 +5,7 @@ container, so the Host's terminal and (where there is one) the admin page run th
     python -m encore_server op addon set ID STATE [--risk-version N] [--json]
     python -m encore_server op addon cards                          the question list of `encore addon choose`, one card a line, its fields split by \x1f
     python -m encore_server op addon choose [--on ID]... [--off ID]... [--risk ID:N]...     several switches at once; prints `restart` when the server must restart
-    python -m encore_server op soulseek status|warning|off|find WORDS|get REF
+    python -m encore_server op soulseek status|mode|warning|off|find WORDS|get REF     mode: what is chosen (`encore` reads it before it starts slskd)
     python -m encore_server op soulseek connect ADDRESS [--use] [--risk-version N]      --use: check it, then switch to it
                                                                    slskd's key on standard input (an empty line keeps the saved one); never on the command line
     python -m encore_server op soulseek on [--risk-version N]      N: the warning the person accepted (`encore soulseek` asks them to type it)
@@ -50,7 +50,7 @@ SETUP_WAIT_S = 45
 USAGE = (
     "usage: op addon list [--json] | op addon set ID STATE [--risk-version N] [--json]"
     " | op reset-password NAME [--info] | op recovery-key [NAME] | op library --check | op seen --check"
-    " | op soulseek status|warning|on|off|connect ADDRESS|setup --share S [--folder F] [--name N]|find WORDS|get REF"
+    " | op soulseek status|mode|warning|on|off|connect ADDRESS|setup --share S [--folder F] [--name N]|find WORDS|get REF"
     " | op artist-repair [--apply|--undo]"
 )
 
@@ -171,6 +171,11 @@ def _soulseek(argv: Sequence[str], db: Database, settings: Settings, stdin: Text
 
     def running_of(addon: AddOn) -> str:
         return addon.running(settings)
+
+    if what == "mode" and not rest:
+        print(f"mode={service.mode()}", file=out)
+        print(f"on={service.on_door()}", file=out)
+        return 0
 
     # `--use` (setup's "I already run my own"): nothing is saved unless that slskd takes the key, and then it is the one in use, whatever ran before
     use = rest[-1:] == ["--use"]

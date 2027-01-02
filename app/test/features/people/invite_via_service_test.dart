@@ -1,5 +1,7 @@
 import 'dart:async';
 
+import 'package:encore/app/open_page.dart';
+import 'package:encore/app/providers.dart';
 import 'package:encore/app/share_out.dart';
 import 'package:encore/core/result.dart';
 import 'package:encore/data/db/app_database.dart';
@@ -176,13 +178,66 @@ void main() {
     expect(note, findsOneWidget);
     Finder inNote(String part) =>
         find.descendant(of: note, matching: find.textContaining(part));
-    expect(inNote('encore funnel on'), findsOneWidget,
-        reason: 'the one command, on the computer that runs the server');
-    expect(inNote('learns the new address by itself'), findsOneWidget,
-        reason: 'the server tells a signed-in phone its addresses (ADR-R40); '
-            'the link is made from them');
+    expect(inNote('encore funnel'), findsNothing,
+        reason: 'no command here: the page it links to has it');
+    expect(
+        find.descendant(of: note, matching: find.text('Open Away from home')),
+        findsOneWidget);
     expect(inNote('Add an address'), findsNothing,
         reason: 'nothing to type: that step is the fallback of a plain server');
+    await closeApp(tester, db);
+  });
+
+  Future<(AppDatabase, List<Uri>)> homeOnly(
+      WidgetTester tester, NetworkKind network) async {
+    final opened = <Uri>[];
+    final api = FakePeopleApi(me_: owner)
+      ..createAnswer = Result.ok(CreatedInvite(
+        id: '1',
+        url: 'http://192.168.50.133:4540/encore/join/ABCD-EFGH-JK1',
+        expiresAt: DateTime(2026, 10, 24),
+      ));
+    final app = await pumpApp(tester, size: const Size(390, 1800), overrides: [
+      peopleApiProvider.overrideWith((ref) async => api),
+      encorePeopleApiProvider.overrideWith((ref) async => api),
+      networkKindProvider.overrideWith((ref) => Stream.value(network)),
+      pageOpenerProvider.overrideWithValue((url) async {
+        opened.add(url);
+        return true;
+      }),
+    ]);
+    final element = tester.element(find.byType(Scaffold).first);
+    unawaited(GoRouter.of(element).push<void>('/settings/server'));
+    await settle(tester);
+    await tester.scrollUntilVisible(find.text('Invite someone'), 200,
+        scrollable: find.byType(Scrollable).first);
+    await settle(tester);
+    await tester.tap(find.text('Invite someone'));
+    await settle(tester);
+    await tester.tap(find.text('Create invitation link'));
+    await settle(tester);
+    await tester.ensureVisible(find.text('Open Away from home'));
+    await tester.tap(find.text('Open Away from home'));
+    await settle(tester);
+    return (app.db, opened);
+  }
+
+  testWidgets('the button opens the server\'s Away from home page',
+      (tester) async {
+    final (db, opened) = await homeOnly(tester, NetworkKind.wifi);
+    expect(opened, hasLength(1));
+    expect(opened.single.toString(),
+        'http://192.168.50.133:4540/encore/admin#/away');
+    await closeApp(tester, db);
+  });
+
+  testWidgets(
+      'on mobile data it says the pages open at home, and opens nothing',
+      (tester) async {
+    final (db, opened) = await homeOnly(tester, NetworkKind.mobile);
+    expect(opened, isEmpty);
+    expect(find.text('The admin pages open only on your home Wi-Fi.'),
+        findsOneWidget);
     await closeApp(tester, db);
   });
 

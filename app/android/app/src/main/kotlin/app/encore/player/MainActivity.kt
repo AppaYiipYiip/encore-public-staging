@@ -2,6 +2,7 @@ package app.encore.player
 
 import android.content.Intent
 import android.content.IntentFilter
+import android.net.Uri
 import android.media.AudioDeviceCallback
 import android.media.AudioDeviceInfo
 import android.media.AudioManager
@@ -357,6 +358,20 @@ class MainActivity : AudioServiceFragmentActivity() {
                         result.success(true)
                     } catch (e: Exception) {
                         result.success(false)
+                    }
+                }
+                // A web page in the phone's browser (the server's admin pages).
+                "open" -> {
+                    val address = Uri.parse(call.arguments as? String ?: "")
+                    if (address.scheme != "http" && address.scheme != "https") {
+                        result.success(false)
+                    } else {
+                        try {
+                            startActivity(Intent(Intent.ACTION_VIEW, address))
+                            result.success(true)
+                        } catch (e: Exception) {
+                            result.success(false)
+                        }
                     }
                 }
                 "saveFile" -> {
