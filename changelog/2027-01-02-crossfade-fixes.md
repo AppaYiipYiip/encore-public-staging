@@ -1,0 +1,1 @@
+* **Crossfade no longer gets in the way.** A next song that fails to load leaves the playing one alone, and calls, unplugged headphones, the equalizer and volume levelling now work during a fade and for the songs after it.

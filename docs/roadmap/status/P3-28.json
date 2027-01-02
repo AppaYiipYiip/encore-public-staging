@@ -1,0 +1,7 @@
+{
+ "state": "built",
+ "evidence": "docs/evidence/README.md#e09 (from a PC through the away address: two listeners and the live connection, 31 minutes, no stall, about 7.5 Mbit/s) and #e16 (home upload on its own: 16.5, 16.6, 6.2 Mbit/s; the ceiling is not settled). Owed: the phone on mobile data.",
+ "at": "2026-12-05T01:26:50Z",
+ "by": "Claude (Sonnet 5.5)",
+ "owner_step": "On your phone, turn Wi-Fi off so it uses mobile data. Open Encore and play three songs, then leave music playing for 30 minutes (about 40 MB of data). Tell Claude whether the songs started quickly and whether the music ever stopped."
+}

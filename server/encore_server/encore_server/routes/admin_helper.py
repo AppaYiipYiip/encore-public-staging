@@ -1,6 +1,6 @@
 """What the admin pages ask of the computer, through the helper (docs/36 sections 3 and 4): backups, the away address, a restart.
 
-Owner only, and a 404 to a public request, like every admin route. The server never does these things itself (it has no way to): each route sends one of the helper's nine actions and
+Owner only, and a 404 to a public request, like every admin route. The server never does these things itself (it has no way to): each route sends one of the helper's ten actions and
 answers with the helper's own sentence. A helper that is not installed is a calm answer on the pages that only read (`installed: false`, and how to get it) and a 503 with the same sentence on the
 ones that change something. A change leaves a line in `audit_log` (who asked, what the helper said, never a secret); a read does not.
 

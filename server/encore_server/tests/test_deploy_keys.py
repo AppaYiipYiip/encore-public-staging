@@ -220,7 +220,7 @@ def test_every_start_of_the_script_is_guarded_against_a_key_that_is_gone() -> No
 
 def test_the_installer_makes_the_key_before_the_first_start_and_never_lets_it_reach_the_log() -> None:
     install = (DEPLOY / "install.sh").read_text(encoding="utf-8")
-    assert install.index("env_line ENCORE_PASSWORD_KEY ") < install.index('dc up -d >>"$LOG"')
+    assert install.index("env_line ENCORE_PASSWORD_KEY ") < install.index("dc up -d navidrome")
     secure = [line for line in install.splitlines() if "encore secure --installer" in line]
     assert secure and all(">>" not in line and "$LOG" not in line and "tee" not in line for line in secure), secure
 

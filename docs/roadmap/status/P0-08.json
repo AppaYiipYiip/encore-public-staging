@@ -1,0 +1,4 @@
+{
+ "state": "walked",
+ "evidence": "AGENTS.md and docs/30 exist and the pre-commit hook enforces them"
+}

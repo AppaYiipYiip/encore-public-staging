@@ -37,7 +37,7 @@ deleted on 2026-10-22 (owner: "we are no longer related to that project").
 
 ```
 encore/                          one repository, one product
-├─ README.md  LICENSE  CHANGELOG.md  SECURITY.md  PRIVACY.md
+├─ README.md  LICENSE  CHANGELOG.md  changelog/  SECURITY.md  PRIVACY.md
 ├─ AGENTS.md                     rules for coding agents; CLAUDE.md = one line pointing to it
 ├─ app/                          the Android app (Flutter project root)
 │  ├─ lib/                       app, core, data, design, domain, features, playback

@@ -1,0 +1,6 @@
+{
+ "state": "built",
+ "evidence": "Settings Playback Crossfade Off or 1-12 seconds, off by default; album tracks stay gapless. Fixed after merge: a failed next song no longer counts against the playing one; both players take calls and headphones and carry equalizer and boost. crossfade_test.dart and just_audio_backend_crossfade_test.dart passed on encore-tests; not walked",
+ "at": "2027-01-02T20:23:29Z",
+ "by": "Claude"
+}

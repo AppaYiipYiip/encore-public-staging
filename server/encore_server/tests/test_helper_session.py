@@ -310,6 +310,15 @@ def test_restart_answers_before_it_acts_and_is_a_detached_unit(tmp_path: Path) -
     assert "--no-block" in ran and ran.strip().endswith("restart") and "encore-helper-restart-" in ran
 
 
+def test_the_soulseek_program_is_fetched_by_a_detached_unit_that_takes_no_word_from_the_page(tmp_path: Path) -> None:
+    rig = Rig(tmp_path)
+    result = rig.ask(f"{TOKEN} soulseek.start\n")
+    assert lines_of(result)[-1].startswith("done: "), result.stdout
+    ran = rig.run_log.read_text(encoding="utf-8")
+    assert "--no-block" in ran and "encore-helper-soulseek-" in ran and ran.strip().endswith("soulseek program")
+    assert rig.jobs_of()[-1]["result"] == "ok"
+
+
 def test_restart_refuses_in_words_when_the_accounts_key_is_not_the_one_they_were_locked_with(tmp_path: Path) -> None:
     """`encore restart` guards the key; behind the helper nothing could answer a question, so it must say so and stop, never wait."""
     rig = Rig(tmp_path)

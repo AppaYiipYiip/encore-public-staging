@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -50,6 +51,9 @@ class _JoinScreenState extends ConsumerState<JoinScreen> {
   final _formKey = GlobalKey<FormState>();
 
   InvitationInfo? _info;
+
+  /// The invitation as it is used: on its home address when the other one does not answer.
+  late InviteLink _link = widget.link;
   AppFailure? _problem;
   bool _checking = true;
   bool _reaching = false;
@@ -86,9 +90,21 @@ class _JoinScreenState extends ConsumerState<JoinScreen> {
   /// trusted for a server that proves that key and for nothing else: the password the new person chooses is never sent to anything
   /// that merely answers at the address (docs/11 ADR-R40).
   Future<Result<InvitationInfo>> _ask() async {
-    final proof = await ref
-        .read(serverIdentityProbeProvider)
-        .check(widget.link.server, expectedId: widget.link.serverId);
+    final probe = ref.read(serverIdentityProbeProvider);
+    var link = widget.link;
+    var proof = await probe.check(link.server, expectedId: link.serverId);
+    final home = link.home;
+    // The other address, only for a server that proves the key the link names.
+    if (proof.verdict == EndpointVerdict.unreachable &&
+        home != null &&
+        link.serverId != null) {
+      final there = await probe.check(home, expectedId: link.serverId);
+      if (there.verdict == EndpointVerdict.verified) {
+        link = link.at(home);
+        proof = there;
+      }
+    }
+    _link = link;
     switch (proof.verdict) {
       case EndpointVerdict.wrongKey:
         return const Result.err(ServerFailure(
@@ -101,7 +117,7 @@ class _JoinScreenState extends ConsumerState<JoinScreen> {
       case EndpointVerdict.legacy:
         _provenId = null;
     }
-    return ref.read(peopleJoinClientProvider).info(widget.link);
+    return ref.read(peopleJoinClientProvider).info(_link);
   }
 
   Future<void> _check() async {
@@ -163,7 +179,7 @@ class _JoinScreenState extends ConsumerState<JoinScreen> {
       if (account == null) {
         final joined = await ref
             .read(peopleJoinClientProvider)
-            .redeem(widget.link, username: name, password: password);
+            .redeem(_link, username: name, password: password);
         if (!mounted) return;
         if (joined case Err(:final failure)) {
           setState(() {
@@ -180,14 +196,10 @@ class _JoinScreenState extends ConsumerState<JoinScreen> {
       if (_savedServerId == null) {
         setState(() => _step = 'Signing you in…');
         final address = ServerSetupService.normalizeUrl(
-              '${account.address ?? _info?.address ?? widget.link.server}',
+              '${account.address ?? _info?.address ?? _link.server}',
             ) ??
-            widget.link.server;
-        final endpoints = [
-          ServerEndpoint(
-              label: ServerSetupService.firstAddressLabel(address),
-              url: address),
-        ];
+            _link.server;
+        final endpoints = _addresses(address);
         final service = ref.read(serverSetupServiceProvider);
         final checked = await service.check(
           endpoints: endpoints,
@@ -248,6 +260,26 @@ class _JoinScreenState extends ConsumerState<JoinScreen> {
         });
       }
     }
+  }
+
+  /// What is saved for the new account: every address the invitation carried (home first), so that the phone works at home and away
+  /// with nothing typed (REQ-ONB-15). A browser keeps to the page's own address.
+  List<ServerEndpoint> _addresses(Uri used) {
+    final home = widget.link.home;
+    final all = [
+      if (home != null && !kIsWeb) ...[
+        ServerEndpoint(label: 'Home', url: home),
+        ServerEndpoint(
+            label: 'Away',
+            url: ServerSetupService.normalizeUrl('${widget.link.server}') ??
+                widget.link.server),
+      ],
+    ];
+    if (!all.any((e) => e.url.origin == used.origin)) {
+      all.add(ServerEndpoint(
+          label: ServerSetupService.firstAddressLabel(used), url: used));
+    }
+    return all;
   }
 
   @override

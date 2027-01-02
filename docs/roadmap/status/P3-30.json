@@ -1,0 +1,6 @@
+{
+ "state": "built",
+ "evidence": "built in the P3-30 PR: password key made by the installer and update (measured on a throwaway Navidrome 0.64.2, docs/evidence e08), backups locked to a public key (age), restore with the key; tests: test_backup_encryption, test_deploy_keys, test_deploy_flow (the real script + the real tool, Docker stood in); not walked on a real install (P3-07)",
+ "at": "2026-11-26T19:49:30Z",
+ "by": "Claude"
+}

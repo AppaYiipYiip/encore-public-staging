@@ -94,10 +94,9 @@ else
     expect "a server without it says so" "$(status_of "$BASE/encore/play/")" 404
     expect_match "in words" "$(curl -s "$BASE/encore/play/")" "does not have the browser app"
 fi
-# the Soulseek program is installed and does nothing until the owner accepts its warning (docs/35); never switched on in this run
-for _ in $(seq 1 30); do [ "$(docker compose --project-directory "$DIR" exec -T slskd cat /app/encore-alive 2>/dev/null)" = idle ] && break; sleep 2; done
-expect "the Soulseek program waits" "$(docker compose --project-directory "$DIR" exec -T slskd cat /app/encore-alive)" idle
-expect "and publishes no port" "$(docker inspect "$(docker compose --project-directory "$DIR" ps -q slskd)" --format '{{range $p, $b := .NetworkSettings.Ports}}{{if $b}}{{$p}} {{end}}{{end}}')" ""
+# the Soulseek program is not part of a new install: it is downloaded only for a Host who chooses Encore's own (docs/35)
+expect "a new install has no Soulseek program" "$(docker compose --project-directory "$DIR" ps -aq slskd)" ""
+expect "and its image was not downloaded" "$(docker images -q slskd/slskd)" ""
 expect "the name reaches the server whole" "$(curl -s "$API/info" | jq -r .name)" "$NAME"
 
 step "the music server's first-account address is closed to everybody (the takeover the review found)"
@@ -362,6 +361,11 @@ expect_match "that sends the Host to the terminal" "$(jq -r '.error.message' "$W
 HEALTH="$(curl -s "$API/admin/health" "${auth[@]}")"
 expect "Home says the helper is ready" "$(printf '%s' "$HEALTH" | jq -r '.rows[] | select(.id == "helper") | .state')" ok
 expect "a refusal is in the audit log, with who asked" "$(docker compose --project-directory "$DIR" -f "$DIR/compose.yaml" -f "$DIR/compose.helper.yaml" exec -T encore-server python -c "import sqlite3; print(sum(1 for r in sqlite3.connect('/data/encore.db').execute(\"select detail from audit_log where kind = 'helper' and detail like 'away.on was asked from the admin pages by riley: refused:%'\")))")" 1
+step "choosing Encore's own Soulseek: the helper downloads and starts the program, which waits (it is never switched on in this run)"
+expect_match "asked through the real socket" "$(container_call soulseek.start)" "^done: "
+for _ in $(seq 1 150); do [ "$(docker compose --project-directory "$DIR" exec -T slskd cat /app/encore-alive 2>/dev/null)" = idle ] && break; sleep 2; done
+expect "the Soulseek program waits" "$(docker compose --project-directory "$DIR" exec -T slskd cat /app/encore-alive)" idle
+expect "and publishes no port" "$(docker inspect "$(docker compose --project-directory "$DIR" ps -q slskd)" --format '{{range $p, $b := .NetworkSettings.Ports}}{{if $b}}{{$p}} {{end}}{{end}}')" ""
 step "the helper's own record: the changes in job files, every request in the system log"
 CHANGES="$(grep -l '"action":"backup.make"' "$DIR"/jobs/*.json | wc -l)"
 [ "$CHANGES" -ge 2 ] || fail "the backup left only $CHANGES job records (started and ok are both expected)"

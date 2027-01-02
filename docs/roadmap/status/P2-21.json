@@ -1,0 +1,6 @@
+{
+ "state": "built",
+ "evidence": "select many songs and act on them (playlist, queue, download, remove); Back now clears the selection instead of leaving the page (test back_clears_selection_test.dart); playlist editing tests pass; playlist description and picture not built; not walked",
+ "at": "2027-01-02T18:17:05Z",
+ "by": "agent"
+}

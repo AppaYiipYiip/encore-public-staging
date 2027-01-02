@@ -15,7 +15,7 @@ idea / bug ─► board item or note (`roadmap.py`) ─► triage (planning agen
 * **Bug first rule:** an open S1 bug in the area you touch is fixed before new features there.
 * **Definition of Ready** (a task may start): story + acceptance criteria with numbers + test plan + files/context listed + dependencies done.
 * **Definition of Done** (a task may close): acceptance criteria met *on a device or VM as a person would*, evidence attached to the PR
-  (screenshots, timings, logs), tests added (unit + the right level from `07`), docs that describe the present updated, CHANGELOG
+  (screenshots, timings, logs), tests added (unit + the right level from `07`), docs that describe the present updated, one file in `changelog/`
   line if a person would notice, CI green, review approved, merged, the item marked (`roadmap.py mark`).
 
 ## 2. Git and GitHub rules
