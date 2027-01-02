@@ -13,7 +13,18 @@ from .. import jam, jam_page, jam_store, join_page, prepare
 from ..auth import Principal, bearer_token
 from ..errors import ApiError
 from ..jam_live import tell
-from .common import API_PREFIX, _ok, client_address, get_principal, json_body, limiter_of, services
+from ..notifications import JAM_INVITE
+from .common import (
+    API_PREFIX,
+    _ok,
+    client_address,
+    get_principal,
+    json_body,
+    limiter_of,
+    notifications_of,
+    require_owner,
+    services,
+)
 
 log = logging.getLogger("encore_server.api")
 
@@ -114,6 +125,45 @@ def current_jam(request: Request, p: Principal = Depends(jam_device)) -> JSONRes
             state, told = jam_store.current(conn, place, p.person_id, _device(p))
         tell(svc.hub, told)
     return _answer(place, state, p)
+
+
+@router.post("/jams/{jam_id}/invites")
+def invite_to_jam(
+    jam_id: str, request: Request, body: dict[str, Any] = Depends(json_body), p: Principal = Depends(jam_device)
+) -> JSONResponse:
+    """Asks a person of this server into the Jam: they find it in What's new. Owner only, as the list of people is."""
+    require_owner(p)
+    _within_pace(request, p)
+    place = place_of(request)
+    with services(request).db.tx() as conn:
+        invited, inviter, told = jam_store.invite(conn, place, jam_id, p.person_id, _device(p), body.get("person"))
+    tell(services(request).hub, told)
+    # after the commit; a second invitation to the same Jam makes no second card
+    notifications_of(request).tell(invited, "jam", f"{inviter} invited you to a Jam", dedupe=f"{JAM_INVITE}{jam_id}")
+    return _ok({"invited": True})
+
+
+@router.post("/jams/{jam_id}/invites/accept")
+def accept_jam_invite(
+    jam_id: str, request: Request, body: dict[str, Any] = Depends(json_body), p: Principal = Depends(jam_device)
+) -> JSONResponse:
+    _within_pace(request, p)
+    place = place_of(request)
+    with services(request).db.tx() as conn:
+        state, told = jam_store.accept(conn, place, jam_id, p.person_id, _device(p), body)
+    tell(services(request).hub, told)
+    return _answer(place, state, p)
+
+
+@router.post("/jams/{jam_id}/invites/decline")
+def decline_jam_invite(jam_id: str, request: Request, p: Principal = Depends(jam_device)) -> JSONResponse:
+    _within_pace(request, p)
+    with services(request).db.tx() as conn:
+        declined = jam_store.decline(conn, jam_id, p.person_id, _device(p))
+    if declined is not None:
+        inviter, name = declined
+        services(request).hub.publish(inviter, {"type": "jam.declined", "id": jam_id, "name": name})
+    return _ok({})
 
 
 @router.post("/jams/{jam_id}/me")

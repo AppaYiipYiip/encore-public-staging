@@ -41,6 +41,9 @@ class _JamAsked {
   /// "no Jam" in the middle of one.
   final Set<int> keeps = {};
 
+  /// The servers that also take invitations into a Jam.
+  final Set<int> invites = {};
+
   /// Questions in a row that got no answer, by server.
   final Map<int, int> unanswered = {};
 }
@@ -57,7 +60,9 @@ final jamServerProvider = FutureProvider<JamServer?>((ref) async {
   final here = await ref.watch(jamApiProvider.future);
   if (here == null) return null;
   final (:server, :api) = here;
-  if (asked.keeps.contains(server)) return EncoreJamServer(api);
+  if (asked.keeps.contains(server)) {
+    return EncoreJamServer(api, canInvite: asked.invites.contains(server));
+  }
   final result = await api.info();
   if (!ref.mounted) return null;
   final info = result.valueOrNull;
@@ -75,7 +80,8 @@ final jamServerProvider = FutureProvider<JamServer?>((ref) async {
   Log.info('jam', 'the server keeps Jams: ${info.hasJam}');
   if (!info.hasJam) return null;
   asked.keeps.add(server);
-  return EncoreJamServer(api);
+  if (info.hasJamInvite) asked.invites.add(server);
+  return EncoreJamServer(api, canInvite: info.hasJamInvite);
 });
 
 /// The server this phone is on has not answered what it offers yet. That is not "it keeps no Jam", and the Jam page says which of the two it is.
@@ -470,7 +476,12 @@ class JamController extends Notifier<JamSession> {
           _over(why);
         }
       case null:
-        if (event.type == 'resync') {
+        if (event.type == 'jam.declined') {
+          // Said to whoever invited, once: never a piece of news of its own.
+          if (state.jam?.id == event.data['id']) {
+            say('${event.data['name']} declined your invitation.');
+          }
+        } else if (event.type == 'resync') {
           unawaited(refresh());
         } else if ((event.type == 'device.takeover' ||
                 event.type == 'playback.changed') &&
@@ -902,6 +913,67 @@ class JamController extends Notifier<JamSession> {
     } finally {
       _entering = false;
     }
+  }
+
+  /// Comes into the Jam of an invitation, without a code. `null` when that worked, else why not (which has been said).
+  Future<String?> accept(String id) async {
+    if (state.phase != JamPhase.active) await refresh();
+    if (!ref.mounted) return null;
+    if (state.inJam && state.jam?.id == id) return null;
+    // A Jam of one's own that nobody uses is given up for a friend's, as with a code (the server does the giving up).
+    if (state.phase == JamPhase.active && !state.inUse) {
+      state = const JamSession();
+    }
+    final why = await _enter(
+        (server) => server.accept(id, plays: true, ready: true, can: kJamCan));
+    if (!ref.mounted) return why;
+    if (why != null) {
+      if (state.message != why) say(why);
+      unawaited(refresh());
+    }
+    return why;
+  }
+
+  Future<void> decline(String id) async {
+    final server = await ref.read(jamServerProvider.future);
+    if (server == null) return;
+    final result = await server.decline(id);
+    if (ref.mounted && result.failureOrNull != null) {
+      say(result.failureOrNull!.message);
+    }
+  }
+
+  /// The people of the server who are not in this Jam; `null` when they could not be asked for (said).
+  Future<List<JamGuest>?> invitable() async {
+    final server = await ref.read(jamServerProvider.future);
+    if (server == null) return null;
+    final result = await server.people();
+    if (!ref.mounted) return null;
+    final all = result.valueOrNull;
+    if (all == null) {
+      say(result.failureOrNull!.message);
+      return null;
+    }
+    final inside = {
+      for (final m in state.jam?.members ?? const <JamMember>[]) m.person.id
+    };
+    return [
+      for (final p in all)
+        if (!inside.contains(p.id)) p
+    ];
+  }
+
+  /// Asks [person] into this Jam; `true` when the server took it.
+  Future<bool> invite(String person) async {
+    final id = state.jam?.id;
+    if (!state.inJam || id == null) return false;
+    final server = await ref.read(jamServerProvider.future);
+    if (server == null) return false;
+    final result = await server.invite(id, person);
+    if (ref.mounted && result.failureOrNull != null) {
+      say(result.failureOrNull!.message);
+    }
+    return result.failureOrNull == null;
   }
 
   /// Sends a press; `true` when the server took it. A press that arrived late changes nothing and is not an error. A network failure is tried

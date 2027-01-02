@@ -6,6 +6,7 @@ User-visible changes, newest first. One line per change, in plain words.
 
 Everything below is built and tested but **not yet walked on a phone** (`docs/tasks/RELEASE-CANDIDATE.md`, the definition of pass); nothing here is released.
 
+* **Invite somebody of your server into a Jam.** An owner in a Jam taps "Invite someone here"; the person finds it in What's new and accepts without a code, or declines. Nothing is sent to the phone's notifications. Members still invite with the code. (Phone and server; built, not walked.)
 * **An invitation link lets the person choose a name and password and land signed in.** The owner sends the link; the person opens it, chooses their own name and password, and is signed in. The owner never sees that password. An invitation works once, lasts 7 days, can be withdrawn, never makes an owner, and is not open sign-up. (Server and browser; built, not walked.)
 * **New music shows up in the app within minutes.** An album you drop in the music folder, or a song Encore fetches, appears while the app is open without you pulling to refresh. The server does not rescan the whole library every minute, and a phone in the background is not woken. (Built, not walked.)
 

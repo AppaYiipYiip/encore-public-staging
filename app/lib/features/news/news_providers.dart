@@ -87,7 +87,10 @@ class NewsController extends Notifier<NewsState> {
   Future<void> refresh() async {
     final api = ref.read(newsApiProvider);
     if (api == null) return;
-    final since = state.loaded ? state.cursor : null;
+    // An open invitation changes on the server (answered elsewhere, the Jam over), which "what is newer" would never tell: asked whole then.
+    final since = state.loaded && !state.items.any((n) => n.jamState == 'open')
+        ? state.cursor
+        : null;
     final list = (await api.notifications(since: since)).valueOrNull;
     if (list == null) {
       state = state.copyWith(failed: true);

@@ -38,6 +38,8 @@ _OPERATION_ID = re.compile(r"^[A-Za-z0-9_-]{8,64}$")
 #: The one answer to a code that lets nobody in: unknown, ended, closed to newcomers, full, or the person was removed. Telling them apart would say
 #: which codes are real.
 NO_SUCH_CODE = "That code does not open a Jam. Ask for the current one."
+#: The one answer to an invitation that lets nobody in: never made, declined, the Jam ended, or the person was removed from it.
+NO_SUCH_INVITE = "That invitation does not work any more."
 _REFUSALS: dict[str, tuple[str, str]] = {
     "ended": ("not_found", "That Jam has ended."),
     "not_member": ("forbidden", "Join the Jam on this device first."),
@@ -488,19 +490,89 @@ def join(conn: sqlite3.Connection, place: Place, person: str, device: str, body:
     if row is None:
         raise ApiError("not_found", NO_SUCH_CODE)
     told = Told(actor=device)
-    before = _open(conn, place, row["id"], told)
+    return _enter(conn, place, row["id"], person, device, who, body, told, NO_SUCH_CODE), told
+
+
+def _enter(
+    conn: sqlite3.Connection,
+    place: Place,
+    jam_id: str,
+    person: str,
+    device: str,
+    who: sqlite3.Row,
+    body: dict[str, Any],
+    told: Told,
+    no_entry: str,
+) -> dict[str, Any]:
+    """Somebody let in, by a code or by an invitation: the one way into a Jam. [no_entry] is said for every reason it lets nobody in."""
+    before = _open(conn, place, jam_id, told)
     joined = jam.join(
         before, place.ident(person), who["person_name"], _device_said(place, device, who["device_name"], body), now_ms=now_ms()
     )
     if joined.refused in ("ended", "closed", "full", "removed"):
-        raise ApiError("not_found", NO_SUCH_CODE)
+        raise ApiError("not_found", no_entry)
     if joined.refused is not None:
         raise _refuse(joined.refused)
     # Only now, for a code that would let them in: asked before, "you are already in a Jam" would tell a closed Jam's code from a wrong one.
-    _give_up_own_empty(conn, place, person, row["id"], told)
-    _not_elsewhere(conn, place, person, row["id"], told)
+    _give_up_own_empty(conn, place, person, jam_id, told)
+    _not_elsewhere(conn, place, person, jam_id, told)
     _save(conn, place, before, joined.state, told, used=True)
-    return joined.state, told
+    return joined.state
+
+
+# ------------------------------------------------------------------------------------------------ invitations
+
+
+def invite(
+    conn: sqlite3.Connection, place: Place, jam_id: str, person: str, device: str, invited: object
+) -> tuple[str, str, Told]:
+    """An owner (the route checks) who is in the Jam asks a person of this server into it. One invitation per person and Jam: asking again
+    changes nothing. Returns who was asked and the inviter's name."""
+    who = _device_row(conn, person, device)
+    told = Told(actor=device)
+    state = _mine(place, _open(conn, place, jam_id, told), person)
+    if not isinstance(invited, str) or not is_id(invited, "pn"):
+        raise ApiError("not_found", "There is nobody with that id.")
+    if invited == person:
+        raise ApiError("validation", "You are in the Jam already.")
+    row = conn.execute("SELECT navidrome_user AS user FROM person WHERE id = ?", (invited,)).fetchone()
+    if row is None or music_account_locked(conn, row["user"]):
+        raise ApiError("not_found", "There is nobody with that id.")
+    if jam.member(state, place.ident(invited)) is not None:
+        raise ApiError("conflict", "They are in the Jam already.")
+    if place.ident(invited) in state["removed"]:
+        raise ApiError("conflict", "They were removed from this Jam.")
+    conn.execute(
+        "INSERT OR IGNORE INTO jam_invite (jam, person, inviter, state, created_at) VALUES (?,?,?,'open',?)",
+        (jam_id, invited, person, now_ms()),
+    )
+    return invited, who["person_name"], told
+
+
+def accept(
+    conn: sqlite3.Connection, place: Place, jam_id: str, person: str, device: str, body: dict[str, Any]
+) -> tuple[dict[str, Any], Told]:
+    """The invited person comes in, without a code. Asking again once in is answered again (a lost answer)."""
+    who = _device_row(conn, person, device)
+    row = conn.execute("SELECT state FROM jam_invite WHERE jam = ? AND person = ?", (jam_id, person)).fetchone()
+    if row is None or row["state"] == "declined" or (row["state"] == "accepted" and jam_of(conn, person) != jam_id):
+        raise ApiError("not_found", NO_SUCH_INVITE)
+    told = Told(actor=device)
+    state = _enter(conn, place, jam_id, person, device, who, body, told, NO_SUCH_INVITE)
+    conn.execute("UPDATE jam_invite SET state = 'accepted' WHERE jam = ? AND person = ?", (jam_id, person))
+    return state, told
+
+
+def decline(conn: sqlite3.Connection, jam_id: str, person: str, device: str) -> tuple[str, str] | None:
+    """The invited person says no. Returns the inviter and the person's name the first time, for the inviter to be told; nothing after."""
+    who = _device_row(conn, person, device)
+    row = conn.execute("SELECT inviter, state FROM jam_invite WHERE jam = ? AND person = ?", (jam_id, person)).fetchone()
+    if row is None:
+        raise ApiError("not_found", NO_SUCH_INVITE)
+    if row["state"] != "open":
+        return None
+    conn.execute("UPDATE jam_invite SET state = 'declined' WHERE jam = ? AND person = ?", (jam_id, person))
+    return row["inviter"], who["person_name"]
 
 
 def look(conn: sqlite3.Connection, place: Place, person: str, device: str) -> tuple[dict[str, Any] | None, bool]:

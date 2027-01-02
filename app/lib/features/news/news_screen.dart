@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -6,6 +8,7 @@ import '../../app/providers.dart';
 import '../../data/encore/encore_models.dart';
 import '../../design/tokens.dart';
 import '../common/widgets.dart';
+import '../jam/jam_providers.dart';
 import 'news_providers.dart';
 import 'news_time.dart';
 
@@ -22,6 +25,18 @@ class NewsScreen extends ConsumerStatefulWidget {
 class _NewsScreenState extends ConsumerState<NewsScreen> {
   /// Ids that were unread when this page first saw them: they stay under "New" for as long as the page is open, though they are read at once.
   final Set<int> _fresh = {};
+
+  @override
+  void initState() {
+    super.initState();
+    // Where an open invitation stands may have changed since the bell was last asked.
+    Future.microtask(() {
+      if (mounted &&
+          ref.read(newsProvider).items.any((n) => n.jamState == 'open')) {
+        ref.read(newsProvider.notifier).refresh();
+      }
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -80,18 +95,75 @@ class _NewsScreenState extends ConsumerState<NewsScreen> {
                 children: [
                   if (fresh.isNotEmpty) ...[
                     const _Heading('New'),
-                    for (final item in fresh)
+                    for (final item in fresh) ...[
                       _NewsRow(item: item, fresh: true, now: now),
+                      if (item.jamId != null) _Invitation(item: item),
+                    ],
                   ],
                   if (earlier.isNotEmpty) ...[
                     const _Heading('Earlier'),
-                    for (final item in earlier)
+                    for (final item in earlier) ...[
                       _NewsRow(item: item, fresh: false, now: now),
+                      if (item.jamId != null) _Invitation(item: item),
+                    ],
                   ],
                   const SizedBox(height: Space.xxl),
                 ],
               ),
       ),
+    );
+  }
+}
+
+/// What a Jam invitation's card offers under its words: Accept and Decline while it is open, else what became of it.
+class _Invitation extends ConsumerWidget {
+  const _Invitation({required this.item});
+
+  final EncoreNews item;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    // Read before the wait: the page may be gone when the answer comes.
+    final news = ref.read(newsProvider.notifier);
+    final jam = ref.read(jamControllerProvider.notifier);
+    final id = item.jamId!;
+    final said = switch (item.jamState) {
+      'joined' => 'You joined this Jam.',
+      'declined' => 'You declined.',
+      'ended' => 'This Jam has ended.',
+      _ => null,
+    };
+    return Padding(
+      // under the words, past the icon
+      padding: const EdgeInsets.fromLTRB(
+          Space.gutter + 40, 0, Space.gutter, Space.sm),
+      child: said != null
+          ? Text(said,
+              style: context.text.bodySmall
+                  ?.copyWith(color: context.colors.onBgMuted))
+          : item.jamState != 'open'
+              ? const SizedBox.shrink() // a state this app does not know
+              : Row(
+                  children: [
+                    FilledButton(
+                      onPressed: () async {
+                        final router = GoRouter.of(context);
+                        final why = await jam.accept(id);
+                        await news.refresh();
+                        if (why == null) unawaited(router.push('/home/jam'));
+                      },
+                      child: const Text('Accept'),
+                    ),
+                    const SizedBox(width: Space.sm),
+                    TextButton(
+                      onPressed: () async {
+                        await jam.decline(id);
+                        await news.refresh();
+                      },
+                      child: const Text('Decline'),
+                    ),
+                  ],
+                ),
     );
   }
 }
