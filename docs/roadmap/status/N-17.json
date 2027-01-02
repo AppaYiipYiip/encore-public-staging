@@ -1,0 +1,6 @@
+{
+ "state": "built",
+ "evidence": "app/test/data/sync/new_files_sync_test.dart (Rebuild tests), app/test/features/last_sync_test.dart; the 7 Nov empty-list report was never reproduced; not walked",
+ "at": "2027-01-02T20:14:56Z",
+ "by": "worker (Claude Sonnet 5.6)"
+}

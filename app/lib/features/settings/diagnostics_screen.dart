@@ -20,6 +20,7 @@ import '../../design/tokens.dart';
 import '../common/format.dart';
 import '../downloads/download_providers.dart';
 import '../providers.dart';
+import 'last_sync.dart';
 import 'settings_controller.dart';
 
 /// Which kind of server the session is talking to, in words (AUDIT F53): every mode-dependent behaviour (the first minutes after a sign-in, a tap
@@ -69,6 +70,7 @@ class DiagnosticsScreen extends ConsumerWidget {
     final server = ref.watch(activeServerProvider).value;
     final sync = ref.watch(syncStatusProvider).value;
     final tracks = ref.watch(trackCountProvider).value;
+    final lastSync = ref.watch(lastSyncAtProvider).value ?? sync?.lastSuccessAt;
     final network = ref.watch(networkKindProvider).value;
     final snapshot = ref.watch(playbackSnapshotProvider).value;
     final queue = ref.watch(playbackFacadeProvider).queue;
@@ -99,7 +101,7 @@ class DiagnosticsScreen extends ConsumerWidget {
           'name: ${server?.name ?? '-'}\n'
           'tracks in library: ${tracks ?? '-'}\n'
           'network: ${network?.name ?? '-'}\n'
-          'last sync: ${sync?.lastSuccessAt?.toIso8601String() ?? 'never'}\n'
+          'last sync: ${lastSync?.toIso8601String() ?? 'never'}\n'
           'syncing: ${sync?.isSyncing ?? false}\n'
           'background sync: ${backgroundSyncLabel(settings.backgroundSyncHours)}'
           ', last pass: ${background ?? 'never'}'

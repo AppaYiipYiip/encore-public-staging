@@ -19,6 +19,7 @@ import '../requests/download_service_sheet.dart';
 import '../requests/request_providers.dart';
 import 'encore_play_section.dart';
 import 'invite_someone.dart';
+import 'last_sync.dart';
 import 'server_addresses.dart';
 import 'settings_controller.dart';
 import 'settings_page.dart';
@@ -56,11 +57,12 @@ class YourServerScreen extends ConsumerWidget {
     // it only if the music server says they administer it (false while unknown).
     final isAdmin = ref.watch(isMusicServerAdminProvider).value ?? false;
     final now = ref.watch(clockProvider).now();
+    final lastSync = ref.watch(lastSyncAtProvider).value ?? sync.lastSuccessAt;
     final synced = sync.isSyncing
         ? 'syncing now'
-        : (sync.lastSuccessAt == null
+        : (lastSync == null
             ? 'not synced yet'
-            : 'synced ${_ago(now, sync.lastSuccessAt!)}');
+            : 'synced ${_ago(now, lastSync)}');
 
     return SettingsPage(
       title: 'Your server',
