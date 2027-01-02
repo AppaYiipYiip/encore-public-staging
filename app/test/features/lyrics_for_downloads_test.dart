@@ -54,8 +54,9 @@ void main() {
             state: const Value(2),
           ));
 
-  ProviderContainer build({WebLyrics? web}) {
+  ProviderContainer build({WebLyrics? web, List<Duration>? backoff}) {
     container = ProviderContainer(overrides: [
+      if (backoff != null) lyricsBackoffProvider.overrideWithValue(backoff),
       databaseProvider.overrideWithValue(db),
       networkKindProvider.overrideWith((ref) => Stream.value(network)),
       lyricsRepositoryProvider.overrideWith(
@@ -139,6 +140,36 @@ void main() {
     expect(lrclib.requests, isEmpty);
   });
 
+  test('a song whose service does not answer is not asked again and again',
+      () async {
+    final web = _DeadForOneSong('al1-t1');
+    await download('al1-t1');
+    await download('al2-t1');
+    build(web: web);
+
+    await Future<void>.delayed(const Duration(seconds: 3));
+
+    expect(web.asked.where((id) => id == 'al1-t1').length, 1,
+        reason:
+            'it waits longer than the server\'s moment before asking again');
+    expect(web.asked, contains('al2-t1'),
+        reason: 'one stuck song does not hold back the others');
+  });
+
+  test('after the last pause the stuck song is left for the next start',
+      () async {
+    final web = _DeadForOneSong('al1-t1');
+    await download('al1-t1');
+    build(web: web, backoff: const [
+      Duration(milliseconds: 100),
+      Duration(milliseconds: 100),
+    ]);
+
+    await Future<void>.delayed(const Duration(seconds: 3));
+
+    expect(web.asked.length, 3);
+  });
+
   test('a source that asks to wait is retried, not dropped', () async {
     // The server's 12 outside looks a minute: the 13th song is refused with
     // retryAfterMs. The song must go back in the queue, not be forgotten.
@@ -153,6 +184,36 @@ void main() {
         reason: 'the refused song was asked again after the wait');
     expect(web.asked.where((id) => id == 'al2-t1').length, 1);
   });
+}
+
+/// The service does not answer for [stuck]: the server says "busy, come back in a moment" every time.
+class _DeadForOneSong extends WebLyrics {
+  _DeadForOneSong(this.stuck);
+
+  final String stuck;
+  final List<String> asked = [];
+
+  @override
+  Future<Result<TrackLyrics?>> find({
+    required String trackId,
+    required String title,
+    String? artist,
+    String? album,
+    int? durationSec,
+  }) async {
+    asked.add(trackId);
+    if (trackId == stuck) {
+      return const Err(ServerFailure('The lyrics service is busy.',
+          statusCode: 503, code: 'source_busy', retryAfterMs: 50));
+    }
+    return const Ok(TrackLyrics(
+        lines: [LyricLine(startMs: null, text: 'words')],
+        synced: false,
+        source: 'lrclib'));
+  }
+
+  @override
+  bool get answerIsFinal => true;
 }
 
 /// Fails the first look with the server's rate limit, then answers.

@@ -39,6 +39,10 @@ class LyricsRepository {
   int get retryAfterMs => _retryAfterMs;
   int _retryAfterMs = 0;
 
+  /// The wait of [retryAfterMs] is the limit on looks (`429`), not trouble with this song or the lyrics service.
+  bool get rateLimited => _rateLimited;
+  bool _rateLimited = false;
+
   /// Negative results are remembered for a day so a track without lyrics does
   /// not hit the network on every play.
   static const Duration _negativeTtl = Duration(days: 1);
@@ -87,6 +91,7 @@ class LyricsRepository {
     bool allowNetwork = true,
   }) async {
     _retryAfterMs = 0;
+    _rateLimited = false;
     final row = await (_db.select(_db.lyrics)
           ..where(
               (l) => l.serverId.equals(_serverId) & l.trackId.equals(trackId)))
@@ -183,6 +188,7 @@ class LyricsRepository {
           // Network trouble: do not poison the cache with a "none".
           if (failure is ServerFailure) {
             _retryAfterMs = failure.retryAfterMs ?? 0;
+            _rateLimited = failure.code == 'rate_limited';
           }
           Log.debug('lyrics', 'web lyrics failed: ${failure.message}');
       }

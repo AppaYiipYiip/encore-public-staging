@@ -8,6 +8,14 @@ import '../../domain/album_names.dart';
 import '../providers.dart';
 import '../settings/settings_controller.dart';
 
+/// How long a song is left alone each time the server says it cannot look just now (busy, or the service does not answer). After the
+/// last one the song waits for the next start of the app: the server's own "come back in a moment" alone asked for the same song for ever.
+final lyricsBackoffProvider = Provider<List<Duration>>((ref) => const [
+      Duration(seconds: 30),
+      Duration(minutes: 2),
+      Duration(minutes: 10),
+    ]);
+
 /// "Download the songs *and their lyrics*": once a song is on the phone its
 /// lyrics are fetched too (the song's own file first, then the web by the kind
 /// of server) and cached, so the lyrics screen works offline for everything
@@ -18,9 +26,17 @@ import '../settings/settings_controller.dart';
 /// track that has no lyrics anywhere is remembered by the repository for a day.
 final lyricsForDownloadsProvider = Provider<void>((ref) {
   final handled = <String>{};
+  // Songs refused and waiting out their pause, and how often each was refused.
+  final resting = <String, Timer>{};
+  final refusals = <String, int>{};
   var running = false;
   var disposed = false;
-  ref.onDispose(() => disposed = true);
+  ref.onDispose(() {
+    disposed = true;
+    for (final timer in resting.values) {
+      timer.cancel();
+    }
+  });
 
   Future<void> drain() async {
     if (running) return;
@@ -40,7 +56,7 @@ final lyricsForDownloadsProvider = Provider<void>((ref) {
 
         String? next;
         for (final id in downloaded) {
-          if (!handled.contains(id)) {
+          if (!handled.contains(id) && !resting.containsKey(id)) {
             next = id;
             break;
           }
@@ -61,13 +77,29 @@ final lyricsForDownloadsProvider = Provider<void>((ref) {
         } on Object catch (error) {
           Log.debug('lyrics', 'download lyrics failed for $next: $error');
         }
-        // A source that asked to wait (the server's 12 looks a minute, or it is
-        // resting) is not hammered and the song is not given up: it goes back in
-        // the queue and the whole train waits what the server said. Hundreds of
-        // songs then take the time the limit allows instead of failing after 12.
+        // A source that asked to wait is not hammered and the song is not given
+        // up: the whole train waits what the server said. At the limit (the
+        // server's 12 looks a minute) the same song goes on next, so hundreds
+        // of songs take the time the limit allows instead of failing after 12.
+        // A song the service cannot answer for now waits by itself, longer each
+        // time, while the others go on.
         final waitMs = lyrics.retryAfterMs;
         if (waitMs > 0) {
-          handled.remove(next);
+          final song = next;
+          final pauses = ref.read(lyricsBackoffProvider);
+          if (lyrics.rateLimited) {
+            handled.remove(song);
+          } else {
+            final before = refusals[song] ?? 0;
+            if (before < pauses.length) {
+              refusals[song] = before + 1;
+              handled.remove(song);
+              resting[song] = Timer(pauses[before], () {
+                resting.remove(song);
+                unawaited(drain());
+              });
+            }
+          }
           await Future<void>.delayed(
             Duration(milliseconds: waitMs.clamp(250, 60000) + 250),
           );
