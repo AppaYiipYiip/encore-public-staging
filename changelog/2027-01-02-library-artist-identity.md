@@ -1,0 +1,1 @@
+* **Your server now decides which catalogue artist one of your artists is, once for everybody.** An artist page asks one question instead of several, every phone gets the same answer, and among namesakes the one whose albums you have is taken; a pure guess comes without a face. (Server and phone; built, not walked.)

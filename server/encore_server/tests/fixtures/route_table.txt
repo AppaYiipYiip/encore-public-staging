@@ -75,6 +75,7 @@ PUT /encore/api/v1/jams/{jam_id}/me change_in_jam routes.jam
 DELETE /encore/api/v1/jams/{jam_id}/me leave_jam routes.jam
 POST /encore/api/v1/jams/{jam_id}/commands jam_command routes.jam
 GET /encore/api/v1/catalogue/search catalogue_search routes.catalogue
+GET /encore/api/v1/catalogue/artist catalogue_library_artist routes.catalogue
 GET /encore/api/v1/catalogue/artists/{artist_id} catalogue_artist routes.catalogue
 GET /encore/api/v1/catalogue/albums/{album_id} catalogue_album routes.catalogue
 GET /encore/api/v1/catalogue/genres catalogue_genres routes.catalogue

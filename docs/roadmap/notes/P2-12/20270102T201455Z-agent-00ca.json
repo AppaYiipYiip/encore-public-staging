@@ -1,0 +1,9 @@
+{
+ "id": "20270102T201455Z-agent-00ca",
+ "item": "P2-12",
+ "role": "agent",
+ "by": "Claude (Sonnet 5.6)",
+ "at": "2027-01-02T20:14:55Z",
+ "type": "note",
+ "body": "Slice 3 built (2 Jan 2027, not walked): the server decides which catalogue artist a library artist is (table artist_catalogue, migration 0042, GET catalogue/artist) and the app's library artist page asks it once. Difference from the plan: no proof by a song, so no titles of the Host's own files go out. Still open: slices 2b, 5, 6, 7, 8."
+}

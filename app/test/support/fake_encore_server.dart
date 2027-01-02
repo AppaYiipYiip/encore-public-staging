@@ -878,6 +878,9 @@ class FakeEncoreServer {
   /// The `since` of every `GET artist-photos`, in order.
   final List<int> artistPhotoCalls = [];
 
+  /// `GET catalogue/artist`: library artist id to the catalogue artist it is, with how it was decided.
+  final Map<String, (String, String)> libraryArtists = {};
+
   /// `info` lists the `catalogue` feature (false: an older server, or one whose Host switched it off).
   bool hasCatalogue = true;
 
@@ -925,6 +928,16 @@ class FakeEncoreServer {
           'albums': _catalogueRows(catalogueAlbums, q).take(limit).toList(),
         if (types.contains('tracks'))
           'tracks': _catalogueRows(catalogueTracks, q).take(limit).toList(),
+      });
+    }
+    if (path == 'artist') {
+      final known =
+          libraryArtists[r.uri.queryParameters['libraryArtistId'] ?? ''];
+      final artist = known == null ? null : catalogueArtists[known.$1];
+      if (known == null || artist == null) return _error(404, 'not_found');
+      return _ok({
+        'artist': artist,
+        'identity': {'basis': known.$2, 'catalogueId': known.$1},
       });
     }
     if (path.startsWith('artists/')) {

@@ -98,7 +98,7 @@ ARTIST_PHOTO_FEATURES = ["artist-photos"]
 #: the word may stop asking `GET imports` every few seconds, N-43). An app that finds a feature missing does without it; it never tries a route to find out (docs/17 "Versions").
 KEEP_FEATURES = ["keep", "keep-ask", "import-kept"]
 #: What a server whose Host has not switched the catalogue off adds (`ENCORE_CATALOGUE=0`): the routes under `catalogue/` (docs/17 section 3).
-CATALOGUE_FEATURES = ["catalogue"]
+CATALOGUE_FEATURES = ["catalogue", "catalogue-library-artist"]
 #: What a server with the catalogue and the add-on `recommendations` on adds: `GET recs/radio` (song radio).
 RADIO_FEATURES = ["radio"]
 #: What a server with the add-on `recommendations` on adds, with or without the catalogue: `GET recs/home`, `recs/pool` and `recs/feedback`.

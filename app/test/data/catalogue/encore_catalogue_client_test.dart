@@ -84,6 +84,18 @@ void main() {
   });
 
   test(
+      'a library artist is one call, and a guessed namesake comes without a face',
+      () async {
+    server.libraryArtists['ar-1'] = ('1', 'overlap');
+    server.libraryArtists['ar-2'] = ('1', 'fans');
+    final sure = await client.libraryArtist('ar-1', 'Tool');
+    expect((sure?.id, sure?.imageUrl != null), ('1', true));
+    final guess = await client.libraryArtist('ar-2', 'Tool');
+    expect((guess?.id, guess?.imageUrl), ('1', null));
+    expect(await client.libraryArtist('ar-9', 'Nobody'), isNull);
+  });
+
+  test(
       'a search is ONE call of the server and its rows become the app\'s models',
       () async {
     final results = await client.search('tool');

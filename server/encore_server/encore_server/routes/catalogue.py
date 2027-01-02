@@ -7,9 +7,10 @@ import re
 from collections.abc import Callable
 from typing import Any
 
-from fastapi import APIRouter, Depends, Request
+from fastapi import APIRouter, Depends, Query, Request
 from fastapi.responses import JSONResponse
 
+from .. import artist_identity
 from ..auth import (
     Principal,
 )
@@ -96,6 +97,45 @@ def catalogue_search(
     return _catalogue_call(
         catalogue, lambda: flagged(request, p, catalogue.search(text, wanted, limit, charge=_catalogue_charge(request, p)))
     )
+
+
+#: A music server's artist id.
+LIBRARY_ID = re.compile(r"[A-Za-z0-9_-]{1,64}")
+
+
+@router.get("/catalogue/artist")
+def catalogue_library_artist(
+    request: Request,
+    library_artist_id: str = Query("", alias="libraryArtistId"),
+    name: str = "",
+    p: Principal = Depends(get_principal),
+) -> JSONResponse:
+    """The catalogue's page of a LIBRARY artist, in one call: which artist it is (decided once for everybody, `artist_identity`),
+    then the page. `name` is what the phone shows, used only while the music server does not answer."""
+    catalogue = _catalogue_of(request)
+    if LIBRARY_ID.fullmatch(library_artist_id) is None or len(name) > 200:
+        raise ApiError("validation", "Ask with the id of an artist of the library.")
+    svc = services(request)
+    charge = _catalogue_charge(request, p)
+
+    def work() -> dict[str, Any]:
+        if svc.music is None:
+            raise ApiError("server_busy", "The music server is not set up.")
+        try:
+            who = artist_identity.of_library_artist(
+                svc.db, svc.music.ask, catalogue, library_artist_id, hint=" ".join(name.split()), charge=charge
+            )
+        except artist_identity.NoSuchArtist:
+            raise ApiError("not_found", "The library has no such artist.") from None
+        except artist_identity.MusicServerAway:
+            raise ApiError("server_busy", "The music server is not answering just now.") from None
+        if who.catalogue_id is None:
+            raise NotInCatalogue(library_artist_id)
+        page = catalogue.artist_page(who.catalogue_id, ARTIST_PARTS, charge=charge)
+        page["identity"] = {"basis": who.basis, "catalogueId": who.catalogue_id}
+        return flagged(request, p, page)
+
+    return _catalogue_call(catalogue, work)
 
 
 @router.get("/catalogue/artists/{artist_id}")

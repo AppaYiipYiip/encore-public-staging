@@ -85,6 +85,30 @@ final catalogueClientProvider = Provider<CatalogueClient>((ref) {
   return const NoCatalogueClient();
 });
 
+/// The server's own answer to "which catalogue artist is this library artist"
+/// (P2-12), or `null` where it is not offered (a plain music server, an older
+/// Encore server, its words not learned yet): the phone then works it out from
+/// names itself. STOP-GAP(P2-12 slice 7): that path goes with the plain
+/// server's catalogue.
+final libraryArtistLookupProvider =
+    Provider<Future<CatalogueArtist?> Function(String id, String name)?>((ref) {
+  if (ref.watch(serverKindProvider) != ServerKind.encore) return null;
+  final words = ref.watch(serverFeaturesProvider).value ?? const <String>{};
+  if (!words.contains('catalogue-library-artist')) return null;
+  final row = ref.watch(activeServerProvider).value;
+  final session = ref.watch(sessionProvider).value;
+  final api = session?.encoreApi;
+  // While a switch is being made the session still holds the server or person before it.
+  if (session == null ||
+      api == null ||
+      (row != null &&
+          (session.server.id != row.id ||
+              session.server.username != row.username))) {
+    return null;
+  }
+  return EncoreCatalogueClient(api: api).libraryArtist;
+});
+
 /// Whether this server offers a catalogue at all (the Browse grid and the catalogue pages read it): true on a plain music
 /// server (the outside catalogue, as before); on an Encore server only when it lists the `catalogue` feature (an older server does
 /// not, and the Host can switch it off); false while the kind of server is not known yet (nothing may be asked before it is).
