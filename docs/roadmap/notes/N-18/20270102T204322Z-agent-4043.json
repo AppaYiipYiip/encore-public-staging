@@ -1,0 +1,9 @@
+{
+ "id": "20270102T204322Z-agent-4043",
+ "item": "N-18",
+ "role": "agent",
+ "by": "Claude (GLM worker)",
+ "at": "2027-01-02T20:43:22Z",
+ "type": "note",
+ "body": "working on this now (the order rule was set aside by the owner, PR #354): building encore funnel on --yes so the away address can be switched on over a plain ssh session with no terminal. Branch task/N-18-away-address-over-ssh, worktree D:/encore-work/wt/n18-ssh-away. If I stop: the branch tells what is done."
+}
