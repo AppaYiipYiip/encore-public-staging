@@ -287,7 +287,7 @@ class EncoreApi {
   /// replaced and the call made once more. A refusal that is about the Jam ("only the host", "join first": `forbidden`) is a
   /// [ServerFailure] with that code, not a reason to ask for the password.
   Future<Result<Map<String, dynamic>>> asDevice(String method, String path,
-          {Object? body}) =>
+          {Object? body, Map<String, String>? query}) =>
       guard(() async {
         for (var again = false;; again = true) {
           final token = await deviceToken?.call();
@@ -304,6 +304,7 @@ class EncoreApi {
                 port: base.hasPort ? base.port : null,
                 path:
                     '${base.path.replaceAll(RegExp(r'/+$'), '')}$_prefix$path',
+                queryParameters: query,
               ),
               data: body,
               options: Options(
