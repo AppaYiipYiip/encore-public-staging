@@ -106,10 +106,10 @@ def put_state(conn: sqlite3.Connection, person: str, body: dict[str, Any], devic
         raise ApiError("validation", "The context is a short text.")
 
     conn.execute(
-        "INSERT INTO playback_state (person, ref, position_ms, queue, idx, context, shuffle, repeat, playing, rev, updated_at)"
-        " VALUES (?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT(person) DO UPDATE SET ref=excluded.ref, position_ms=excluded.position_ms,"
+        "INSERT INTO playback_state (person, ref, position_ms, queue, idx, context, shuffle, repeat, playing, rev, updated_at, shareable)"
+        " VALUES (?,?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT(person) DO UPDATE SET ref=excluded.ref, position_ms=excluded.position_ms,"
         " queue=excluded.queue, idx=excluded.idx, context=excluded.context, shuffle=excluded.shuffle, repeat=excluded.repeat,"
-        " playing=excluded.playing, rev=excluded.rev, updated_at=excluded.updated_at",
+        " playing=excluded.playing, rev=excluded.rev, updated_at=excluded.updated_at, shareable=excluded.shareable",
         (
             person,
             ref,
@@ -122,6 +122,8 @@ def put_state(conn: sqlite3.Connection, person: str, body: dict[str, Any], devic
             1 if playing else 0,
             current["rev"] + 1,
             now_ms(),
+            # Friends may see what plays only when the device says it is not in private listening: saying nothing is not a yes (friends.py).
+            1 if body.get("private") is False else 0,
         ),
     )
     return get_state(conn, person)
@@ -149,7 +151,9 @@ def claim(
         return current, None, False
     conn.execute(
         "INSERT INTO playback_state (person, active_device, active_since, rev, updated_at) VALUES (?,?,?,1,0)"
-        " ON CONFLICT(person) DO UPDATE SET active_device=excluded.active_device, active_since=excluded.active_since, rev=playback_state.rev + 1",
+        " ON CONFLICT(person) DO UPDATE SET active_device=excluded.active_device, active_since=excluded.active_since, rev=playback_state.rev + 1,"
+        # The new device has said nothing about private listening yet.
+        " shareable=CASE WHEN playback_state.active_device IS excluded.active_device THEN playback_state.shareable ELSE 0 END",
         (person, device, started),
     )
     return get_state(conn, person), holder if holder != device else None, True

@@ -83,6 +83,7 @@ from .routes import admin_soulseek as admin_soulseek_routes
 from .routes import admin_storage as admin_storage_routes
 from .routes import ai as ai_routes
 from .routes import catalogue as catalogue_routes
+from .routes import friends as friends_routes
 from .routes import imports as imports_routes
 from .routes import info as info_routes
 from .routes import jam as jam_routes
@@ -528,6 +529,7 @@ def create_app(
         imports_routes,
         playback_routes,
         jam_routes,
+        friends_routes,
         catalogue_routes,
         music_routes,
         recs_routes,

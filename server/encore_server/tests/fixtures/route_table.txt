@@ -74,6 +74,16 @@ POST /encore/api/v1/jams/{jam_id}/me attach_to_jam routes.jam
 PUT /encore/api/v1/jams/{jam_id}/me change_in_jam routes.jam
 DELETE /encore/api/v1/jams/{jam_id}/me leave_jam routes.jam
 POST /encore/api/v1/jams/{jam_id}/commands jam_command routes.jam
+GET /encore/api/v1/friends list_friends routes.friends
+GET /encore/api/v1/friends/people people_here routes.friends
+GET /encore/api/v1/friends/blocked blocked_people routes.friends
+PUT /encore/api/v1/friends/settings change_settings routes.friends
+POST /encore/api/v1/friends/{person_id} ask_friend routes.friends
+POST /encore/api/v1/friends/{person_id}/accept accept_friend routes.friends
+DELETE /encore/api/v1/friends/{person_id} end_friendship routes.friends
+PUT /encore/api/v1/friends/{person_id}/block block_person routes.friends
+DELETE /encore/api/v1/friends/{person_id}/block unblock_person routes.friends
+POST /encore/api/v1/friends/{person_id}/report report_person routes.friends
 GET /encore/api/v1/catalogue/search catalogue_search routes.catalogue
 GET /encore/api/v1/catalogue/artists/{artist_id} catalogue_artist routes.catalogue
 GET /encore/api/v1/catalogue/albums/{album_id} catalogue_album routes.catalogue

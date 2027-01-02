@@ -18,7 +18,7 @@ from .live import Hub
 log = logging.getLogger("encore_server.notifications")
 
 #: What may be told. `release` and `jam` are made by their own services later (the recommendations, the Jam hub).
-KINDS = frozenset({"release", "jam", "invite_used", "import_done", "playlist"})
+KINDS = frozenset({"release", "jam", "invite_used", "import_done", "playlist", "friend"})
 
 #: How much a person keeps: this many items, none older than this many days. The oldest go when new news arrives.
 KEEP_AT_MOST = 200

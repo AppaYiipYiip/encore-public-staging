@@ -80,6 +80,8 @@ FEATURES = [
     "my-plays",
     "jam",
     "jam-link",
+    #: `friends`: friends on this server (docs/17 "Friends"); an app shows nothing of it without the word.
+    "friends",
     "device-auth",
     #: `playlist-edit`: a playlist carries a `comment` (its page's description) that a create and a PATCH take
     #: (docs/17 "A playlist's comment"). An app that does not find it shows no description field.
