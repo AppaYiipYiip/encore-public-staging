@@ -516,7 +516,7 @@ class Keeper:
             # No pause of its own: a music server that never finds the file (the music folder is not one of its libraries, it cannot read it)
             # is not a wait that ends by itself. The scheduler's pauses apply, and after the last it is recorded as failed with this reason (B7).
             raise Retry(MUSIC_SERVER_DID_NOT_FIND)
-        if touched and self._on_changed is not None:
+        if self._on_changed is not None:
             self._on_changed(touched)
 
     def _audio_key(self, path: Path) -> str | None:

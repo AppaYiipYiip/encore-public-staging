@@ -86,6 +86,8 @@ FEATURES = [
     "playlist-edit",
     #: artists, albums and songs carry `ai` when reported as AI; `ai/artists` and `PATCH me` `noAiMusic` (docs/17 "Reported as AI")
     "ai-labels",
+    #: `files.changed` on the live channel when the server has new files (P3-35). An app that does not find the word still learns of them on its next full sync.
+    "files-changed",
 ]
 #: What a server with a music-server account adds: `GET artist-photos`, the photo it settled for each artist.
 ARTIST_PHOTO_FEATURES = ["artist-photos"]

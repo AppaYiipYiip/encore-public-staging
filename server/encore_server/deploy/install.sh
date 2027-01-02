@@ -60,7 +60,7 @@ Usage: sudo bash install.sh [options]
   --dir PATH             where Encore keeps its files (default /opt/encore)
   --image NAME           the server image (default ghcr.io/appayiipyiip/encore-server)
   --tag TAG              the image version (default main)
-  --with NAMES           switch these on (youtube, catalogue, lyrics, ... comma separated; a wrong name lists them)
+  --with NAMES           switch these on (youtube, lyrics, away, ... comma separated; a wrong name lists them)
   --without NAMES        switch these off
   --accept-responsibility with --with soulseek and nobody to ask: you accept the Soulseek warning
 

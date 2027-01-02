@@ -1511,7 +1511,7 @@ class Lossless:
             if changed:
                 refs.touch_file(conn, ref_id)
             touched = library.touch_ref_holders(conn, ref_id)
-        if touched and self._on_changed is not None:
+        if self._on_changed is not None:
             self._on_changed(touched)
 
 

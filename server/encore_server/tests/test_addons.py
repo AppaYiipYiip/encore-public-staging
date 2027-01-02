@@ -63,7 +63,6 @@ def test_the_documents_table_and_the_manifest_list_the_same_add_ons() -> None:
 def test_only_built_add_ons_the_server_reads_at_start_have_a_setting() -> None:
     assert {a.id for a in ADDONS if a.setting} == {
         "youtube",
-        "catalogue",
         "album-pass",
         "music-web-page",
         "lyrics",
@@ -100,17 +99,19 @@ def test_a_stored_choice_is_put_over_the_environment_when_the_server_starts(tmp_
     _, again = make_app(tmp_path)
     with TestClient(again, client=PROXY):
         assert again.state.services.settings.album_pass is False, "the choice took effect at the next start"
-        assert again.state.services.settings.catalogue is True, "what was not chosen is what the environment says"
 
 
-def test_a_stored_choice_for_the_catalogue_removes_its_feature_at_the_next_start(tmp_path: Path) -> None:
-    _, app = make_app(tmp_path)
+@pytest.mark.parametrize("how", ["stored", "env"])
+def test_an_install_that_had_the_catalogue_off_comes_up_with_it_on_and_real_albums_held(tmp_path: Path, how: str) -> None:
+    more = {"catalogue_was_off": True} if how == "env" else {}
+    if how == "stored":
+        _, first = make_app(tmp_path)
+        with TestClient(first, client=PROXY):
+            host_settings.HostSettings(first.state.services.db).put("addon.catalogue", "off", "command")
+    _, app = make_app(tmp_path, **more)
     with TestClient(app, client=PROXY) as client:
         assert "catalogue" in client.get(f"{V1}/info", headers=HOME).json()["features"]
-        host_settings.HostSettings(app.state.services.db).put("addon.catalogue", "off", "command")
-    _, again = make_app(tmp_path)
-    with TestClient(again, client=PROXY) as client:
-        assert "catalogue" not in client.get(f"{V1}/info", headers=HOME).json()["features"]
+        assert app.state.services.settings.album_pass is False, "nobody accepted its warning: it does not start by itself"
 
 
 def test_a_stored_choice_for_lyrics_removes_its_feature_at_the_next_start(tmp_path: Path) -> None:
@@ -165,7 +166,7 @@ def test_the_owner_lists_every_add_on_with_its_state_and_what_it_needs(rig: Test
     assert list(found) == [a.id for a in ADDONS]
     album = found["album-pass"]
     assert album["state"] == "runs" and album["running"] == "runs" and album["restartNeeded"] is False
-    assert album["needs"] == ["catalogue"] and album["riskText"] and album["riskTextVersion"] == 1 and album["planned"] is None
+    assert album["needs"] == [] and album["riskText"] and album["riskTextVersion"] == 1 and album["planned"] is None
     assert found["federation"]["planned"] == "P4-09" and found["away"]["hostManaged"]
     assert found["federation"]["default"] == "off", "friends on other servers are opt-in (D-69)"
     assert found["lossless"]["state"] == "off" and found["lossless"]["riskText"].startswith("Soulseek is a network")
@@ -188,10 +189,6 @@ def test_a_choice_is_stored_says_it_waits_for_a_restart_and_survives_one(tmp_pat
     _, app = make_app(tmp_path)
     with TestClient(app, client=PROXY) as client:
         owner = token(client, "marwa")
-        done = client.put(
-            f"{V1}/admin/addons/catalogue", json={"state": "runs"}, headers=owner
-        )  # already running: stored, nothing waits
-        assert done.status_code == 200 and done.json()["addon"]["restartNeeded"] is False
         album = client.put(f"{V1}/admin/addons/album-pass", json={"state": "off"}, headers=owner)
         assert album.status_code == 200
         assert (
@@ -226,17 +223,6 @@ def test_what_cannot_be_chosen_is_refused_in_a_sentence_and_nothing_is_stored(ri
         answer = put(rig, owner, addon_id, **body)
         assert answer.status_code == status and words in answer.json()["error"]["message"], (addon_id, body, answer.text)
     assert all(i["state"] == i["running"] or i["planned"] or i["hostManaged"] for i in items(rig, owner).values())
-
-
-def test_an_add_on_needs_what_it_needs_both_ways(rig: TestClient) -> None:
-    owner = token(rig, "marwa")
-    refused = put(rig, owner, "catalogue", state="off")
-    assert refused.status_code == 409 and "Turn off “Real albums” first" in refused.json()["error"]["message"]
-    assert put(rig, owner, "album-pass", state="off").status_code == 200
-    assert put(rig, owner, "catalogue", state="off").status_code == 200
-    assert items(rig, token(rig, "marwa"))["recommendations"]["state"] == "runs", "the shelves can do without the catalogue"
-    again = put(rig, owner, "album-pass", state="runs", riskTextVersion=1)
-    assert again.status_code == 409 and "Turn on “Pictures, search and artist pages” first" in again.json()["error"]["message"]
 
 
 def test_a_risky_switch_on_needs_the_risk_text_in_its_present_words(rig: TestClient) -> None:
@@ -374,10 +360,8 @@ def test_the_readable_lines_say_the_state_and_what_stands_in_the_way(tmp_path: P
         assert "federation       off    Friends on other servers (not built yet: P4-09)" in text
         assert "away             off    Away from home (changed on the computer: encore funnel / autobackup)" in text
         done = io.StringIO()
-        assert cli.command(["addon", "set", "catalogue", "runs"], settings=settings, out=done, err=io.StringIO()) == 0
-        assert done.getvalue().startswith("catalogue") and "sudo encore restart" not in done.getvalue(), (
-            "already what the server is doing: nothing waits"
-        )
+        assert cli.command(["addon", "set", "catalogue", "off"], settings=settings, out=done, err=io.StringIO()) == 0
+        assert "always on" in done.getvalue()
         waits = io.StringIO()
         assert cli.command(["addon", "set", "album-pass", "off"], settings=settings, out=waits, err=io.StringIO()) == 0
         assert "sudo encore restart" in waits.getvalue()

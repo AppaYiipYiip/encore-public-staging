@@ -187,6 +187,8 @@ class FakeAudioBackend implements AudioBackend {
   Future<void> stop() async {
     _resumeAfterInterruption = false;
     calls.add('stop');
+    fading = false;
+    incoming = null;
     sources.clear();
     _setIndex(null);
     _setState(const BackendState());
@@ -207,6 +209,64 @@ class FakeAudioBackend implements AudioBackend {
   @override
   Future<void> setLoopOne(bool loop) async {
     loopOne = loop;
+  }
+
+  /// Incoming song of a fade, if one is running.
+  AudioSourceSpec? incoming;
+  bool fading = false;
+  double incomingVolume = 0;
+  double outgoingVolume = 1;
+  Duration fadeDuration = Duration.zero;
+
+  @override
+  bool get isCrossfading => fading;
+
+  @override
+  Future<void> crossfadeTo(
+    AudioSourceSpec next, {
+    required Duration duration,
+    required double fromVolume,
+    required double toVolume,
+  }) async {
+    calls.add('crossfadeTo(${next.uid})');
+    incoming = next;
+    fading = true;
+    fadeDuration = duration;
+    outgoingVolume = fromVolume;
+    incomingVolume = 0;
+    volume = fromVolume;
+  }
+
+  @override
+  Future<void> cancelCrossfade() async {
+    if (!fading) return;
+    calls.add('cancelCrossfade');
+    fading = false;
+    incoming = null;
+    incomingVolume = 0;
+    volume = outgoingVolume;
+  }
+
+  @override
+  Future<void> finishCrossfade() async {
+    calls.add('finishCrossfade');
+    final next = incoming;
+    fading = false;
+    incoming = null;
+    if (next != null) {
+      sources
+        ..clear()
+        ..add(next);
+      _setIndex(0);
+      _position = fadeDuration;
+      _position$.add(_position);
+    }
+    volume = incomingVolume > 0 ? incomingVolume : 1;
+    incomingVolume = 0;
+    _setState(BackendState(
+      playing: _state.playing,
+      processing: BackendProcessing.ready,
+    ));
   }
 
   @override
