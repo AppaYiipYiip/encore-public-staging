@@ -357,3 +357,27 @@ def test_the_default_source_counts_its_own_searches_in_the_same_count_as_its_ext
 
     assert isinstance(searcher, CountedSearcher)
     assert searcher._lookups is youtube.lookups  # noqa: SLF001
+
+
+def test_refusals_of_tries_that_were_under_way_together_count_once(tmp_path: Path) -> None:
+    """P3-29 (audit B-44): several songs are fetched at once, so one bad moment at YouTube comes back as several refusals. Each was counted as one
+    more "in a row": four at once rested the whole server for four hours instead of half an hour."""
+    rest = Rest(clock=Clock())
+
+    class Overlapping:
+        """The first try is still under way while three more are made and refused."""
+
+        left = 3
+
+        def extract(self, video_id: str, info: Path, cookiefile: str | None = None) -> None:
+            if self.left:
+                self.left -= 1
+                with pytest.raises(DownloadError):
+                    guarded.extract(video_id, info)
+            raise DownloadError("blocked", "not a bot")
+
+    guarded = Guarded(Overlapping(), rest)
+    with pytest.raises(DownloadError):
+        guarded.extract("video", tmp_path / "info.json")
+
+    assert rest.remaining() == 1800

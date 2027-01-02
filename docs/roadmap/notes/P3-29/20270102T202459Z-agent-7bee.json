@@ -1,0 +1,9 @@
+{
+ "id": "20270102T202459Z-agent-7bee",
+ "item": "P3-29",
+ "role": "agent",
+ "by": "Claude (Sonnet 5.6)",
+ "at": "2027-01-02T20:24:59Z",
+ "type": "note",
+ "body": "2 Jan 2027: fixed, not walked: YouTube refusals of tries under way together count once (part of audit B-44; four at once rested the server 4 hours, reproduced by a test). Measured: a 2,000-song import holds the write lock 0.3 s on the test machine, so imports were left as one write. Still open from the item: B-43 (the yt-dlp canary gets the server's whole environment)."
+}

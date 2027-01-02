@@ -45,10 +45,23 @@ class Rest:
         self._lock = threading.Lock()
         self._until, self._streak = store.load() if store is not None else (0.0, 0)
         self._last_probe = 0.0
+        #: How many refusals were counted since this process started: a try notes it before it goes (see [mark]).
+        self._counted = 0
 
-    def blocked(self) -> None:
-        """YouTube refused: rest, twice as long as last time when the last try also failed."""
+    def mark(self) -> int:
+        """Taken before a try goes to YouTube and given back to [blocked] if it is refused."""
         with self._lock:
+            return self._counted
+
+    def blocked(self, since: int | None = None) -> None:
+        """YouTube refused: rest, twice as long as last time when the last try also failed.
+
+        Several songs are fetched at once, so one bad moment comes back as several refusals. A try that was already under way when
+        another's refusal was counted ([since] is older than that) says nothing new: it is not one more "in a row"."""
+        with self._lock:
+            if since is not None and since != self._counted:
+                return
+            self._counted += 1
             self._streak += 1
             self._until = self._clock() + min(self._max, self._first * 2 ** (self._streak - 1))
             self._save()
@@ -154,12 +167,13 @@ class Guarded:
         if not self._rest.allow_probe():
             raise DownloadError("blocked", "YouTube is being given a rest")
         self.lookups.note()
+        began = self._rest.mark()
         try:
             self._inner.extract(video_id, info, cookiefile)
         except DownloadError as error:
             if error.code == "blocked":
                 log.warning("youtube refused the server (look-up %d today): resting", self.lookups.today)
-                self._rest.blocked()
+                self._rest.blocked(since=began)
             elif error.code in ("unavailable", "age_restricted", "not_found"):
                 self._rest.ok()  # YouTube answered, about this video
             raise
