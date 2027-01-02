@@ -181,7 +181,7 @@ def main(argv: list[str]) -> int:
     up = sub.add_parser("update", help="change your announcement"); up.add_argument("ref", help="an item id or a claim id"); up.add_argument("--by")
     up.add_argument("--doing"); up.add_argument("--state"); up.add_argument("--branch"); up.add_argument("--pr"); up.add_argument("--pause", action="store_true"); up.add_argument("--resume", action="store_true")
     dn = sub.add_parser("done", help="you stopped for good"); dn.add_argument("ref"); dn.add_argument("--by"); dn.add_argument("--result", default="")
-    mk = sub.add_parser("mark", help="set an item's state in status.json: todo, built or walked (the one writer; in the PR of the work; walked means the rule in docs/tasks/RELEASE-CANDIDATE.md section 1)")
+    mk = sub.add_parser("mark", help="set an item's state (docs/roadmap/status/ITEM.json): todo, built or walked (the one writer; in the PR of the work; walked means the rule in docs/tasks/RELEASE-CANDIDATE.md section 1)")
     mk.add_argument("item"); mk.add_argument("state", choices=list(rp.STATES)); mk.add_argument("--evidence", default=""); mk.add_argument("--by")
     mk.add_argument("--owner-step", default="", help="with built: the one step left is the owner's, and this is what he has to do (such an item does not hold up the plan)")
     sub.add_parser("working", help="claims and open pull requests")
@@ -251,8 +251,8 @@ def main(argv: list[str]) -> int:
             print(f"done: {', '.join(c['items'])}   {c['state']}")
         elif a.cmd == "mark":
             r = rp.mark(root, a.item, a.state, a.evidence, a.by or os.environ.get("ROADMAP_BY", ""), owner_step=a.owner_step)
-            print(f"marked {r['item']} as {r['state']}" + ("; it left the list (order.json)" if r["state"] == "walked" else "")
-                  + (f"; the generated lists in {rp.ROADMAP} were regenerated" if r["lists_changed"] else "") + f". Commit docs/roadmap/status.json, order.json and {rp.ROADMAP} with the work.")
+            print(f"marked {r['item']} as {r['state']}" + ("; it left the list" if r["state"] == "walked" else "")
+                  + f". Commit docs/roadmap/status/{r['item']}.json (and order.json if it changed) with the work.")
         elif a.cmd == "working":
             for c in rw.list_claims(root):
                 print(f"{c['status']:<7} {c['by']} ({c['role']}) {', '.join(c['items'])}: {c['doing']}  [quiet {c['hours_quiet']} h]{'  MAYBE STOPPED' if c['maybe_stopped'] else ''}")

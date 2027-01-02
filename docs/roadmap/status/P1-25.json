@@ -1,0 +1,6 @@
+{
+ "state": "walked",
+ "evidence": "7 Nov 2026, docs/evidence/README.md#e06: on the owner's Samsung A35 (build 136 arm64, pair 4: image ee121c1 + the same commit) with his Bluetooth speaker 'soundcore Sport X20' connected, the full player's output row reads 'soundcore Sport X20' with a Bluetooth icon and the Devices sheet ticks it ('The sound is playing here') with 'Choose another sound output' and 'Your other devices: not built yet' (pictures). A wired output was not connected.",
+ "at": "2026-11-07T13:43:49Z",
+ "by": "Claude (Sonnet 5.5)"
+}

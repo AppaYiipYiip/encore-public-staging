@@ -1,0 +1,6 @@
+{
+ "state": "walked",
+ "evidence": "7 Nov 2026, docs/evidence/README.md#e04: pair 2: server image 586bbba (VM 108) + APK build 132 from the same commit (build 133 from 620cbe8 for the lyrics recheck), emulators B and A and the owner's Samsung A35. The Lyrics card is always there at the same place and size (A35: same pixel rows with and without lyrics); a streamed song that is not saved shows its synced lyrics; Opeth 'Benighted' on the owner's A35 with build 133: 'Lyrics' (synced), a normal apostrophe, and a tap on a line jumped the song to it (1:37).",
+ "at": "2026-11-07T06:05:28Z",
+ "by": "Claude (Sonnet 5.5)"
+}

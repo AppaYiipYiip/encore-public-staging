@@ -1,0 +1,6 @@
+{
+ "state": "built",
+ "evidence": "app/test/features/artist_play_shuffle_test.dart (library page: Shuffle and Play play every song of the artist the server holds via playTracks with skipUnavailable, Play shows pause and toggles, both dimmed with no songs; catalogue page: Play runs the Popular list in page order, Shuffle runs it shuffled, both off with no popular songs), test/data/repos/artist_tracks_test.dart (one query for the page and Android Auto), test/features/instant_play_test.dart (a shuffled run); 1164 widget/unit tests in test/features test/app test/data/repos pass; built, not walked on a phone",
+ "at": "2026-11-13T23:20:19Z",
+ "by": "Claude"
+}

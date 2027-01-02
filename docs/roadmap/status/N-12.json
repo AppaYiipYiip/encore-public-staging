@@ -1,0 +1,6 @@
+{
+ "state": "built",
+ "evidence": "app/lib/features/common/track_menu.dart: when songArtistsProvider knows several artists of the song the menu shows one 'Go to <name>' line per artist (opened through openArtistByName with beforeOpen: close, because the sheet's own ref dies when it closes), else the single 'Go to artist' line as before. Widget tests in app/test/features/track_menu_test.dart through the whole app: 'a song by several artists offers Go to each of them' failed before (no 'Go to Periphery'), taps the SECOND artist and the artist's page opens; a guard keeps the single line for one artist; track_menu and streamed_song tests pass (30), dart analyze --fatal-infos clean. NOT walked: a song of several artists on a phone (the player already does the same with each name). Songs whose second artist is not in the phone's list open the catalogue page of that name, as in the player.",
+ "at": "2026-11-14T09:37:31Z",
+ "by": "Claude"
+}

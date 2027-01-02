@@ -1,0 +1,6 @@
+{
+ "state": "built",
+ "evidence": "PR #169 merged 27 Nov 2026: the native API names the real place (measured on the real music server 0.64.2), path_real + errand + trusted_file; integration job proves the finding, 105 ids whole, a moved file found again; not walked",
+ "at": "2026-11-27T10:07:06Z",
+ "by": "Claude"
+}

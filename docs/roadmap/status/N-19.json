@@ -1,0 +1,6 @@
+{
+ "state": "built",
+ "evidence": "NOT REPRODUCED as a defect (15 Nov 2026, A35, build 156 against VM 108): a downloaded song playing, Wi-Fi and data off, pause: no message and no strip at 1, 3 or 8 s (the strip 'You're offline. Downloaded music still plays.' shows once when the network goes, not on the pause); with the server container stopped (network present): no strip in 40 s idle, nor on play and pause. The yellow bar the owner saw is the dark tint of the playing cover (Jinjer Outlander, gold): identical playing, paused and with the server away. PINNED by 3 engine tests in test/playback/playback_engine_test.dart (group 'N-19': no network, server away, the next song not downloaded and the network goes: pause says nothing and play resumes); they pass on the code that was there, no code changed. Built, not walked: the owner or the release-candidate walk confirms on a real phone.",
+ "at": "2026-11-15T08:54:52Z",
+ "by": "Claude"
+}

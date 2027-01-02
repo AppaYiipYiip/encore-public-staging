@@ -2,13 +2,13 @@
 """The plain-words numbers at the top of the roadmap board, all computed, none typed by hand:
 
 * the finished line: how many roadmap items were finished at the end of each of the last six weeks,
-  read from the git history of docs/roadmap/status.json (flat where it was flat, never smoothed);
+  read from the git history of docs/roadmap/status/ (flat where it was flat, never smoothed);
 * the pages counts: from docs/roadmap/pages.json (one row per page, its stage and date; the counts are
   cumulative, so a built page also counts as drawn; no choice is recorded anywhere, so none is counted; on-phone
   is "not recorded yet" (None), never 0, until a page records it);
 * the fault fixes of the last seven days: the faults of docs/roadmap/progress/bugs.json whose fix (the PR,
   or the commit in its note) merged in that time;
-* what changed since yesterday: the states of docs/roadmap/status.json a day ago against now, one
+* what changed since yesterday: the states of docs/roadmap/status/ a day ago against now, one
   ordinary sentence per item that really changed (a rewrite of only its proof or date is not news).
 
 A shallow clone (or no git at all) has no history: every part then says so in a short state instead of
@@ -27,7 +27,8 @@ import roadmap_launch as launch
 WEEKS = 6
 MAX_CHANGED = 5     # a busy day must not bury the page
 STAGES = ("drawn", "chosen", "built", "tried", "on-phone")     # from first to farthest; counts are cumulative
-STATUS = "docs/roadmap/status.json"
+STATUS = "docs/roadmap/status"                   # one <ID>.json per item
+OLD_STATUS = "docs/roadmap/status.json"          # the one file it was before; still read from the history
 ITEMS = "docs/roadmap/items.json"
 BUGS = "docs/roadmap/progress/bugs.json"
 PAGES = "docs/roadmap/pages.json"
@@ -44,9 +45,9 @@ def _git(root: Path, args: list[str], runner=subprocess.run) -> str | None:
     return r.stdout if r.returncode == 0 else None
 
 
-def _commits(root: Path, rel: str, runner) -> list[tuple[str, int]] | None:
-    """The commits that touched one file, newest first, as (sha, unix time); None when git cannot answer."""
-    out = _git(root, ["log", "--format=%H %ct", "--", rel], runner)
+def _commits(root: Path, runner) -> list[tuple[str, int]] | None:
+    """The commits that touched the status files, newest first, as (sha, unix time); None when git cannot answer."""
+    out = _git(root, ["log", "--format=%H %ct", "--", STATUS, OLD_STATUS], runner)
     if out is None:
         return None
     commits = []
@@ -61,12 +62,36 @@ def _shallow(root: Path, runner) -> bool:
     return (_git(root, ["rev-parse", "--is-shallow-repository"], runner) or "").strip() == "true"
 
 
-def _at(root: Path, rel: str, commits: list[tuple[str, int]], when: datetime, runner) -> str | None:
-    """The file as it was at `when`: the newest commit at or before it, read from git; None when no commit is that old."""
+def _joined(texts: dict[str, str]) -> str:
+    """The per-item files as the one object the rest of this module reads."""
+    return json.dumps({k: _json(v.lstrip("\ufeff")) for k, v in texts.items()})
+
+
+def _at(root: Path, commits: list[tuple[str, int]], when: datetime, runner) -> str | None:
+    """The states as they were at `when`: the newest commit at or before it, read from git; None when no commit is that old."""
     for sha, ts in commits:                       # newest first
-        if ts <= when.timestamp():
-            return _git(root, ["show", f"{sha}:{rel}"], runner)
+        if ts > when.timestamp():
+            continue
+        old = _git(root, ["show", f"{sha}:{OLD_STATUS}"], runner)
+        if old is not None:
+            return old
+        out = _git(root, ["grep", "-e", "", sha, "--", STATUS], runner)          # every line of every file, in one call
+        if out is None:
+            return None
+        files: dict[str, list[str]] = {}
+        for line in out.split("\n"):
+            parts = line.split(":", 2)
+            if len(parts) == 3:
+                files.setdefault(Path(parts[1]).stem, []).append(parts[2])
+        return _joined({k: "\n".join(v) for k, v in files.items()})
     return None
+
+
+def _status_now(root: Path) -> str | None:
+    d = Path(root) / STATUS
+    if not d.is_dir():
+        return _read(Path(root) / OLD_STATUS)
+    return _joined({f.stem: _read(f) or "" for f in sorted(d.glob("*.json"))})
 
 
 def _read(path: Path) -> str | None:
@@ -161,20 +186,20 @@ def _mtime(path: Path) -> int:
 def _facts(root: Path, now: datetime, runner) -> dict:
     """Everything the top of the page shows that comes from history, computed once per file change and day
     (the board asks again every ten seconds; git is not run again for the same answer)."""
-    key = (str(Path(root).resolve()), now.date().isoformat(), _mtime(Path(root) / STATUS), _mtime(Path(root) / ITEMS),
+    key = (str(Path(root).resolve()), now.date().isoformat(), _status_now(root), _mtime(Path(root) / ITEMS),
            _mtime(Path(root) / BUGS), (_git(root, ["rev-parse", "HEAD"], runner) or "").strip())
     if key in _CACHE:
         return _CACHE[key]
     _CACHE.clear()
 
-    status_commits = _commits(root, STATUS, runner)
+    status_commits = _commits(root, runner)
     shallow = _shallow(root, runner)
 
-    # 1. finished at the end of each week, from the history of status.json
+    # 1. finished at the end of each week, from the history of the status files
     points = []
     for i in range(WEEKS, -1, -1):
         at = now - timedelta(weeks=i)
-        text = _read(root / STATUS) if i == 0 else (_at(root, STATUS, status_commits, at, runner) if status_commits is not None else None)
+        text = _status_now(root) if i == 0 else (_at(root, status_commits, at, runner) if status_commits is not None else None)
         points.append({"at": at.date().isoformat(), "finished": _walked(text)})
     if status_commits is None:
         history = {"state": "no-git", "points": points}
@@ -190,8 +215,8 @@ def _facts(root: Path, now: datetime, runner) -> dict:
     changed = {"state": "no-history", "since": "", "yesterday": yesterday, "lines": []}
     if status_commits is not None and not shallow:
         before_at = now - timedelta(days=1)
-        before_text = _at(root, STATUS, status_commits, before_at, runner)
-        before, after = _entries(before_text), _entries(_read(root / STATUS))
+        before_text = _at(root, status_commits, before_at, runner)
+        before, after = _entries(before_text), _entries(_status_now(root))
         since = next((ts for sha, ts in status_commits if ts <= before_at.timestamp()), None)
         if before is not None and after is not None:
             changed = {"state": "ok", "since": datetime.fromtimestamp(since, timezone.utc).date().isoformat() if since else "",

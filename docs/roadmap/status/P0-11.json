@@ -1,0 +1,6 @@
+{
+ "state": "walked",
+ "evidence": "7 Nov 2026, docs/evidence/README.md#e03: the newest completed run of App, Hygiene, Server image, Server and Server legacy on main has 0 annotations; today's Goldens run (after the upgrade) 0; Dependabot Updates carries only GitHub's own ubuntu-latest notice; main is protected; both release APKs (x64, arm64) build on the upgraded toolchain. The Kotlin plugin warning is P0-15.",
+ "at": "2026-11-07T05:16:18Z",
+ "by": "Claude (Sonnet 5.5)"
+}

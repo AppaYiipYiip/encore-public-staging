@@ -1,0 +1,6 @@
+{
+ "state": "built",
+ "evidence": "built, not walked: server tombstone_purge.py + migration 0016 (change_log.parent, stored import counts) + library.changes answers a gone id as deleted only when no row exists; the whole server suite, ruff, mypy and the Dart test of the saved response pass; the refs of a deleted playlist and an old import are retired by the janitor in one errand; nothing walked on VM 108 or a phone",
+ "at": "2026-11-15T13:28:32Z",
+ "by": "Claude"
+}
