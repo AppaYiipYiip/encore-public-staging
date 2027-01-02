@@ -164,6 +164,9 @@ class Tracks extends Table {
   TextColumn get coverUrl => text().nullable()();
   BoolColumn get explicit => boolean().withDefault(const Constant(false))();
 
+  /// (v13) The server's "Reported as AI" object as JSON, or null when there is no report. Never matched by artist name.
+  TextColumn get aiJson => text().nullable()();
+
   @override
   Set<Column> get primaryKey => {serverId, id};
 }

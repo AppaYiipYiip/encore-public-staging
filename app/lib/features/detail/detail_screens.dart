@@ -81,7 +81,6 @@ class _ActionRow extends ConsumerWidget {
     final isCurrent = snapshot?.sourceId == sourceId;
     final isPlaying = isCurrent && (snapshot?.isPlaying ?? false);
     final shuffle = isCurrent && (snapshot?.shuffle ?? false);
-
     return Row(
       children: [
         if (pinType != null && pinId != null)

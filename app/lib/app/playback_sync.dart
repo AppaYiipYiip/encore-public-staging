@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:math';
 
 import 'package:flutter/foundation.dart';
@@ -1566,6 +1567,7 @@ class PlaybackSync {
         album: ref.album,
         durationSec: ref.durationSec,
         remoteRef: true,
+        aiJson: ref.ai == null ? null : jsonEncode(ref.ai!.toJson()),
       );
 
   Future<bool> _replacePaused(

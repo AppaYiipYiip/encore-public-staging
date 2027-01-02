@@ -23,6 +23,12 @@ class AiReport {
         evidence: evidence is String ? evidence : null,
         date: date is String ? date : null);
   }
+
+  Map<String, Object> toJson() => {
+        'source': source,
+        if (evidence != null) 'evidence': evidence!,
+        if (date != null) 'date': date!,
+      };
 }
 
 /// An artist in the public music catalogue (not necessarily in the library).

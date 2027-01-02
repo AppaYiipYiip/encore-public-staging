@@ -67,7 +67,7 @@ class AppDatabase extends _$AppDatabase {
   /// Bump together with a migration step *and* a schema snapshot
   /// (`dart run drift_dev schema dump ...`) so migrations are testable.
   @override
-  int get schemaVersion => 12;
+  int get schemaVersion => 13;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -176,6 +176,19 @@ class AppDatabase extends _$AppDatabase {
             await customStatement('DROP TABLE IF EXISTS album_fts');
             await customStatement('DROP TABLE IF EXISTS artist_fts');
             await customStatement('DROP TABLE IF EXISTS search_meta');
+          }
+          if (from < 13) {
+            // v13: the server's "Reported as AI" mark of a held song, kept so library lists, the queue and a Jam can show it offline.
+            // A second opener that still reads an older version must not fail because the first already added the column.
+            final tracksCols =
+                await customSelect('PRAGMA table_info(tracks)').get();
+            if (!tracksCols
+                .any((row) => row.read<String>('name') == 'ai_json')) {
+              await m.addColumn(tracks, tracks.aiJson);
+              // The phone has already read past songs the server labelled: read the server's files once more.
+              await customStatement(
+                  "DELETE FROM sync_state WHERE key = 'encoreFilesCursor'");
+            }
           }
           // In the same transaction as the steps: a kill leaves either the
           // old version with nothing changed, or the new schema with the new
