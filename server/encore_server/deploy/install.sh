@@ -491,7 +491,12 @@ fi
 ok "Encore downloaded"
 log "images downloaded after $(since) s"
 
-mkdir -p "$DIR/data" "$DIR/navidrome"
+# What these two hold (accounts, sign-ins, the keys of add-ons) is for the servers alone, so they are made closed to this computer's other accounts. A folder that is
+# already there is closed by the servers themselves when they start (entrypoint.sh and compose.yaml), which an update by an older `encore` command reaches too.
+mkdir -p "$DIR"
+for folder in "$DIR/data" "$DIR/navidrome"; do
+    [ -d "$folder" ] || mkdir -m 700 "$folder"
+done
 # The deployment files travel inside the image, so they always match the version that was downloaded.
 docker run --rm --entrypoint cat "$IMAGE:$TAG" /app/deploy/compose.yaml >"$DIR/compose.yaml.new" 2>>"$LOG" || die "The image has no deployment files."
 mv "$DIR/compose.yaml.new" "$DIR/compose.yaml"

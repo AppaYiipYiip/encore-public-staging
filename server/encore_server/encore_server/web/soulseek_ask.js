@@ -1,5 +1,6 @@
 // The questions before Encore runs Soulseek itself (docs/35 "Runs"), as one sheet: the warning with the person's own yes under it, the account, what is shared (nothing is
-// ticked), and the router port, folded away. Used by the Higher quality page and by the setup cards: askSoulseek({ onDone(status), onCancel() }).
+// ticked), and the router port, folded away. Used by the Higher quality page: askSoulseek({ onDone(status), onCancel() }). The setup and admin cards use
+// askSoulseekCard, which also offers connecting the slskd the Host already runs.
 import { Problem, api } from "/encore/web/api.js";
 import { el, fold, sheet } from "/encore/web/dom.js";
 
@@ -127,6 +128,123 @@ async function folders() {
   } catch {
     return [];
   }
+}
+
+const OWN = "I already run my own";
+const RUNS = "Encore runs it";
+
+function ownFields(status) {
+  const address = el("input", {
+    type: "text",
+    id: "slskd-own-address",
+    autocomplete: "off",
+    autocapitalize: "none",
+    spellcheck: "false",
+    placeholder: "http://192.168.1.10:5030",
+  });
+  const key = el("input", { type: "password", id: "slskd-own-key", autocomplete: "off", spellcheck: "false" });
+  if (status.address) address.value = status.address;
+  key.placeholder = status.keySet ? "Saved. Leave empty to keep it" : "";
+  return {
+    address,
+    key,
+    node: el(
+      "div",
+      {},
+      el("p", {}, "The address and API key of the slskd you already run. Encore asks it only for the songs you pick, and does not start a second one."),
+      el("label", { for: "slskd-own-address" }, "Address"),
+      address,
+      el("label", { for: "slskd-own-key" }, "API key"),
+      key,
+      el("p", { class: "hint" }, "Set in slskd's own settings. It is not shown again after you save it."),
+      el("p", { class: "hint" }, "The address must be one this Encore server can reach. In Docker, localhost means Encore itself: use that computer's network address."),
+    ),
+    complete: () => Boolean(address.value) && (Boolean(key.value) || status.keySet),
+  };
+}
+
+// The setup and admin cards: Encore runs it, or the Host's own slskd. Where this computer cannot run the program, only the second is offered.
+export async function askSoulseekCard({ onDone, onCancel } = {}) {
+  let status;
+  try {
+    status = await api("GET", "/admin/soulseek");
+  } catch (error) {
+    return cannot(words(error, "This did not load. Try again."), onCancel);
+  }
+  if (!status.run.available) return askOwnSlskd({ onDone, onCancel, status });
+  const set = el(
+    "fieldset",
+    { class: "choices", "data-ask": "way" },
+    el("legend", {}, "How should Soulseek run?"),
+    choice("way", "runs", false, RUNS, "Encore sets up the Soulseek program on this computer."),
+    choice("way", "own", false, OWN, "Use the slskd you already run: its address and API key."),
+  );
+  let next = false;
+  const dialog = ask(
+    TITLE,
+    [set],
+    "Continue",
+    () => Boolean(picked(set)),
+    async () => {
+      next = true;
+      if (picked(set) === "own") await askOwnSlskd({ onDone, onCancel, status });
+      else await askSoulseek({ onDone, onCancel });
+    },
+    () => {
+      if (!next && onCancel) onCancel();
+    },
+  );
+  return dialog;
+}
+
+// Connected, but a song arrives only once Encore can read slskd's download folder, which is shared on the computer itself.
+function oneStepLeft(status) {
+  sheet(
+    TITLE,
+    el(
+      "div",
+      {},
+      el("p", {}, "Connected. One step is left before a song can arrive."),
+      el("p", {}, status.downloads.words),
+      el("p", {}, "On the computer that runs Encore:"),
+      el("p", {}, el("code", {}, status.downloadsCommand)),
+    ),
+    [{ label: "Close" }],
+  );
+}
+
+// Address and key of the Host's own slskd, the same save as the Higher quality page, then the add-on is Yours.
+export async function askOwnSlskd({ onDone, onCancel, status } = {}) {
+  if (!status) {
+    try {
+      status = await api("GET", "/admin/soulseek");
+    } catch (error) {
+      return cannot(words(error, "This did not load. Try again."), onCancel);
+    }
+  }
+  const own = ownFields(status);
+  return ask(
+    OWN,
+    [...warningLines(status), own.node],
+    status.acceptLabel,
+    own.complete,
+    async () => {
+      // "check": that slskd is asked first. A wrong key or a dead address is said here, and nothing is saved or changed.
+      await api("POST", "/admin/soulseek/connect", {
+        address: own.address.value,
+        key: own.key.value,
+        riskTextVersion: status.riskTextVersion,
+        check: true,
+      });
+      await api("PUT", "/admin/addons/lossless", { state: "yours", riskTextVersion: status.riskTextVersion });
+      own.key.value = "";
+      // asked again now that the Host's own is in use: before, this spoke of Encore's own where that one ran
+      const now = await api("GET", "/admin/soulseek");
+      if (onDone) onDone();
+      if (!now.downloads.ok) oneStepLeft(now);
+    },
+    onCancel,
+  );
 }
 
 export async function askSoulseek({ onDone, onCancel } = {}) {

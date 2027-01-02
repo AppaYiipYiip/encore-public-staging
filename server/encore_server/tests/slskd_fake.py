@@ -10,6 +10,10 @@ from __future__ import annotations
 
 import json
 import re
+import threading
+from collections.abc import Iterator
+from contextlib import contextmanager
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Any
 from urllib.parse import unquote
@@ -166,3 +170,27 @@ class FakeSlskd:
             number += 1
             target = folder / f"{Path(clean).stem}_{number}{Path(clean).suffix}"
         target.write_bytes(content)
+
+
+@contextmanager
+def served(fake: FakeSlskd) -> Iterator[str]:
+    """[fake] over real HTTP on this computer, for a server or a command that makes its own client. Yields its address. Looks only (GET)."""
+
+    class Handler(BaseHTTPRequestHandler):
+        def do_GET(self) -> None:
+            answer = fake.handle(httpx.Request("GET", f"http://slskd{self.path}", headers=dict(self.headers)))
+            self.send_response(answer.status_code)
+            self.send_header("Content-Length", str(len(answer.content)))
+            self.end_headers()
+            self.wfile.write(answer.content)
+
+        def log_message(self, format: str, *args: Any) -> None:
+            pass
+
+    running = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+    threading.Thread(target=running.serve_forever, daemon=True).start()
+    try:
+        yield f"http://127.0.0.1:{running.server_address[1]}"
+    finally:
+        running.shutdown()
+        running.server_close()

@@ -28,7 +28,7 @@ from encore_server.helper import HelperAnswer
 from encore_server.host_settings import HostSettings
 from tests.conftest import FakeVerifier
 from tests.devtools import Browser, find_browser
-from tests.slskd_fake import KEY, FakeSlskd
+from tests.slskd_fake import KEY, FakeSlskd, served
 from tests.test_accounts import FakeAdmin
 from tests.test_lossless import FakeNavidrome, fake_fingerprint, flac_bytes
 
@@ -376,12 +376,12 @@ def test_the_first_run_page_makes_the_owner_and_lands_signed_in(fresh_server: Se
 def first_run_cards(browser: Browser, server: Server) -> None:
     browser.wait("document.querySelector('.pcard')")
     assert "Where your songs come from" in browser.text("h1") and "Real albums" in browser.text(".cards")
-    # Soulseek's card is off until its own questions are answered; this server has no program for it, and the card says so when tapped
+    # Soulseek's card is off until its own questions are answered; this server has no program for it, so the card offers connecting the Host's own
     assert browser.js("document.querySelector('[data-addon=lossless]').getAttribute('aria-checked')") == "false"
     browser.click("[data-addon=lossless]")
     browser.wait("document.querySelector('dialog')")
-    assert "cannot run the Soulseek program" in browser.text("dialog")
-    browser.click("dialog button", "Close")
+    assert "I already run my own" in browser.text("dialog")
+    browser.click("dialog button", "Cancel")
     # the catalogue is no choice any more: no card; Real albums stands on its own
     assert browser.js("document.querySelector('[data-addon=catalogue]')") is None
     browser.click("[data-addon=album-pass]")
@@ -793,6 +793,9 @@ def test_the_soulseek_card_asks_its_own_questions_and_switches_it_on_and_off(own
         browser.click(".arail button", "Features")
         browser.wait(card)
         browser.js(f"{card}.click()")
+        browser.wait("document.querySelector('dialog.sheet input[name=way]')")
+        browser.js("document.querySelector('dialog.sheet input[value=runs]').click()")
+        browser.click("dialog.sheet button", "Continue")
         browser.wait("document.querySelector('dialog.sheet input[name=share]')")
         browser.js("document.querySelector('dialog.sheet input[value=nothing]').click()")
         browser.click("dialog.sheet button", "I have read this and I take responsibility")
@@ -828,3 +831,44 @@ def test_real_albums_already_on_shows_its_warning_on_its_card(own_server: tuple[
         assert store.accepted_version("album-pass") == 1
         browser.wait("document.querySelector('[data-addon=album-pass]')")
         assert browser.js("document.querySelector('[data-unread=album-pass]')") is None, "accepted: not shown again"
+
+
+@pytest.fixture()
+def their_slskd() -> Iterator[str]:
+    """The Host's own slskd, played by the fake. Yields its address."""
+    with served(FakeSlskd()) as address:
+        yield address
+
+
+def test_connecting_your_own_slskd_from_the_card(server: Server, their_slskd: str) -> None:
+    """This test server has no Soulseek program, so the card goes straight to the Host's own. A wrong key is said and leaves it off."""
+    token = server.sign_in("marwa")
+    card = "document.querySelector('[data-addon=lossless]')"
+
+    def send(key: str) -> None:
+        browser.js(
+            f"document.getElementById('slskd-own-address').value = {json.dumps(their_slskd)};"
+            f"document.getElementById('slskd-own-key').value = {json.dumps(key)};"
+            "document.getElementById('slskd-own-key').dispatchEvent(new Event('input', { bubbles: true }));"
+        )
+        browser.click("dialog.sheet button", "I have read this and I take responsibility")
+
+    with Browser(EXECUTABLE) as browser:  # type: ignore[arg-type]
+        sign_in_page(browser, server, "marwa", "pw-marwa")
+        browser.wait("document.querySelector('.arail')")
+        browser.click(".arail button", "Features")
+        browser.wait(card)
+        browser.click("[data-yours=lossless]")
+        browser.wait("document.getElementById('slskd-own-key')")
+        send("a-wrong-made-up-key")
+        browser.wait("document.querySelector('dialog.sheet .error').textContent.includes('did not accept the key')")
+        assert browser.js(f"{card}.getAttribute('aria-checked')") == "false"
+        send(KEY)
+        # no download folder is shared with this server: the step that is left is said
+        browser.wait("document.body.textContent.includes('encore soulseek downloads')")
+        browser.wait(f"{card}.getAttribute('aria-checked') === 'true'")
+        assert KEY not in browser.js("document.body.innerHTML")
+    status = server.api("GET", "/admin/soulseek", token=token)
+    assert status["address"] == their_slskd and status["keySet"] is True and status["mode"] == "yours"
+    assert KEY not in json.dumps(status)
+    server.api("PUT", "/admin/addons/lossless", {"state": "off"}, token=token)
