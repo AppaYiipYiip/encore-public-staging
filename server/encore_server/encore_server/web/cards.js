@@ -207,6 +207,17 @@ export async function renderCards(root, { onDone, openPage = null, doneLabel = "
     );
   }
 
+  // "Connect what you already run": the card switches on Encore's own Soulseek program; a person's own is connected on the Higher quality page.
+  function yours(item) {
+    if (item.id !== SOULSEEK || !item.states.includes("yours")) return null;
+    return el(
+      "p",
+      { class: "muted", "data-yours": item.id },
+      "Already run your own slskd? Connect it on the Higher quality page. ",
+      openPage ? button("Open Higher quality", "small", () => openPage("quality")) : null,
+    );
+  }
+
   // One cell per card that stands alone, with what needs it under it.
   function grid(list) {
     const mine = new Set(list.map((i) => i.id));
@@ -218,6 +229,7 @@ export async function renderCards(root, { onDone, openPage = null, doneLabel = "
           "div",
           { class: "cell" },
           card(item),
+          yours(item),
           ...children.map((c) => el("div", { class: "under" }, card(c, true))),
         );
       });

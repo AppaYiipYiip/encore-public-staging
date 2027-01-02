@@ -150,8 +150,7 @@ services:
       ENCORE_NAVIDROME_ADMIN_USER: ${ENCORE_NAVIDROME_ADMIN_USER:?missing in .env}
       ENCORE_NAVIDROME_ADMIN_PASSWORD: ${ENCORE_NAVIDROME_ADMIN_PASSWORD:?missing in .env}
       ENCORE_YOUTUBE: ${ENCORE_YOUTUBE:-1}
-      # The catalogue (Deezer's public search: pictures for songs and artists, and the app's search and artist pages through this server). 0 opens no connection to it
-      # at all (docs/11 ADR-R47, PRIVACY.md).
+      # No longer a switch: the catalogue (pictures, search, artist pages; PRIVACY.md) is always on. An old 0 here only keeps Real albums from starting by itself.
       ENCORE_CATALOGUE: ${ENCORE_CATALOGUE:-1}
       # Lyrics, asked of LRCLIB by this server once for everybody (REQ-PLR-15). 0 opens no connection to it at all, the app is not offered the
       # feature and shows only the lyrics a song's own file carries (docs/35, PRIVACY.md).

@@ -7,7 +7,7 @@ from pathlib import Path
 from typing import Any
 
 from .. import host_status
-from ..addons import ADDONS, OFF, RUNS, YOURS, AddOn, by_id
+from ..addons import ADDONS, OFF, RETIRED, RUNS, YOURS, AddOn, by_id
 from ..config import clean_url
 from ..db import Database
 from ..errors import ApiError
@@ -133,6 +133,7 @@ def choose(
     switched on (it is stored off, and returned). Only the add-ons the server reads when it starts are chosen here: a live one and a host-managed one have their own
     doors."""
     versions = risk_text_versions or {}
+    states = {k: v for k, v in states.items() if k not in RETIRED}  # an old page or installer naming one is not a refusal
     chosen = HostSettings(db).addon_states()
     final = {a.id: describe(a, running_of, chosen)["state"] for a in ADDONS}
     for addon_id, state in states.items():
