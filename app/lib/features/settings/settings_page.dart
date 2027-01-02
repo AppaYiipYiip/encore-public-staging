@@ -96,7 +96,8 @@ class QualityTile extends StatelessWidget {
         final picked = await showEncoreSheet<AudioQuality>(
           context: context,
           builder: (sheet) => SafeArea(
-            child: Column(
+            child: SingleChildScrollView(
+                child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -119,7 +120,7 @@ class QualityTile extends StatelessWidget {
                   ),
                 const SizedBox(height: Space.md),
               ],
-            ),
+            )),
           ),
         );
         if (picked != null) onChanged(picked);

@@ -31,22 +31,22 @@ class LrcLibWebLyrics extends WebLyrics {
       );
 
   @override
-  Future<TrackLyrics?> syncedUpgrade({
+  Future<Result<TrackLyrics?>> syncedUpgrade({
     required String trackId,
     required String title,
     String? artist,
     String? album,
     int? durationSec,
   }) async {
-    final found = (await _client.find(
+    final result = await _client.find(
       title: title,
       artist: artist,
       album: album,
       durationSec: durationSec,
       syncedOnly: true,
-    ))
-        .valueOrNull;
-    return found != null && found.synced && !found.isEmpty ? found : null;
+    );
+    return result.map((found) =>
+        found != null && found.synced && !found.isEmpty ? found : null);
   }
 
   @override

@@ -280,7 +280,8 @@ Future<void> _showCreateSheet(BuildContext context) {
   return showEncoreSheet<void>(
     context: context,
     builder: (sheet) => SafeArea(
-      child: Column(
+      child: SingleChildScrollView(
+          child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
           ListTile(
@@ -317,7 +318,7 @@ Future<void> _showCreateSheet(BuildContext context) {
           ),
           const SizedBox(height: Space.sm),
         ],
-      ),
+      )),
     ),
   );
 }

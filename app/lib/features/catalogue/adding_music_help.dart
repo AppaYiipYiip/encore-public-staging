@@ -68,7 +68,8 @@ class _AddingMusicHelp extends StatelessWidget {
             ),
           ];
     return SafeArea(
-      child: Padding(
+      child: SingleChildScrollView(
+          child: Padding(
         padding:
             const EdgeInsets.fromLTRB(Space.gutter, 0, Space.gutter, Space.xl),
         child: Column(
@@ -100,7 +101,7 @@ class _AddingMusicHelp extends StatelessWidget {
               ),
           ],
         ),
-      ),
+      )),
     );
   }
 }

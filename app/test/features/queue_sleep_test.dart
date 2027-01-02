@@ -124,6 +124,9 @@ void main() {
 
     await tester.tap(find.byTooltip('More options'));
     await settle(tester);
+    // The menu opens half high: the last lines are pulled up to.
+    await tester.ensureVisible(find.text('Sleep timer'));
+    await settle(tester);
     await tester.tap(find.text('Sleep timer'));
     await settle(tester);
     expect(find.text('15 minutes'), findsOneWidget);
@@ -140,6 +143,9 @@ void main() {
     final app = await pumpApp(tester, playing: samplePlaying());
     await openPlayer(tester);
     await tester.tap(find.byTooltip('More options'));
+    await settle(tester);
+    // The menu opens half high: the last lines are pulled up to.
+    await tester.ensureVisible(find.text('Sleep timer'));
     await settle(tester);
     await tester.tap(find.text('Sleep timer'));
     await settle(tester);

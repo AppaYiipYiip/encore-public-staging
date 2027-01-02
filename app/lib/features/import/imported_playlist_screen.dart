@@ -221,8 +221,6 @@ class ImportedPlaylistScreen extends ConsumerWidget {
     final messenger = ScaffoldMessenger.of(context);
     await showEncoreSheet<void>(
       context: context,
-      // Above the mini-player and the tab bar: the last row sat under them and was hidden (2026-10-18).
-      useRootNavigator: true,
       // The default sheet is at most a little over half the screen high and clipped its last row (2026-10-18).
       builder: (sheet) => SafeArea(
         child: SingleChildScrollView(
