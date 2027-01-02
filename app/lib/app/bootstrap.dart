@@ -11,6 +11,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../core/image_cache.dart';
 import '../core/logger.dart';
 import '../core/perf.dart';
+import '../data/auth/join_handoff.dart';
 import '../data/auth/platform_credential_store.dart'
     if (dart.library.js_interop) '../data/auth/platform_credential_store_web.dart';
 import '../data/db/open_database.dart'
@@ -66,6 +67,8 @@ Future<void> bootstrap() async {
   perf.end('settings.preload');
 
   final db = openAppDatabase();
+  // The invitation page may have just made this browser's account: take the device before the first frame, so Home opens signed in.
+  await takeJoinHandoff(db, platformCredentialStore());
   unawaited(_configureAudioSession());
   final backend = JustAudioBackend();
   final handler = _initAudioService();

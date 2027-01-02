@@ -16,6 +16,7 @@ nothing caches it.
 from __future__ import annotations
 
 import html
+import json
 import re
 from datetime import UTC, datetime
 
@@ -43,9 +44,21 @@ HEADERS = {
     "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
 }
 
+#: A live invitation may send its own form, like the password-reset page. The dead page keeps form-action 'none'.
+FORM_HEADERS = {
+    **HEADERS,
+    "Content-Security-Policy": HEADERS["Content-Security-Policy"].replace("form-action 'none'", "form-action 'self'"),
+}
+
+#: After a join the browser player is opened with a one-time handoff in this tab's sessionStorage. The success page may run that one script.
+DONE_HEADERS = {
+    **FORM_HEADERS,
+    "Content-Security-Policy": FORM_HEADERS["Content-Security-Policy"] + "; script-src 'unsafe-inline'",
+}
+
 #: The live page differs by the device that asks (the Open in Encore button is an Android phone's alone), so a cache between the
 #: friend and the server must keep the two apart. The dead page is the same for every device and keeps HEADERS as it is.
-VALID_HEADERS = {**HEADERS, "Vary": "User-Agent"}
+VALID_HEADERS = {**FORM_HEADERS, "Vary": "User-Agent"}
 
 _MONTHS = (
     "January",
@@ -139,6 +152,8 @@ def valid_page(
     expires_at_ms: object,
     app_url: str,
     android: bool,
+    problem: str | None = None,
+    username: str = "",
 ) -> str:
     """The page for a live invitation. Every value that came from a person, a setting or the request is escaped here, once.
 
@@ -179,4 +194,61 @@ def valid_page(
     until = expiry_text(expires_at_ms)
     if until:
         parts.append(f'<p class="muted">This invitation works until {html.escape(until)}.</p>')
+    parts.append(join_form(problem=problem, username=username))
     return shell(f"Join {server_name or 'this server'}", "".join(parts))
+
+
+def join_form(*, problem: str | None = None, username: str = "") -> str:
+    """The name and password the invited person chooses. Looking spends nothing; a refused password leaves the invitation live."""
+    said = f'<p role="alert"><strong>{html.escape(problem)}</strong></p>' if problem else ""
+    shown = html.escape(username)
+    return (
+        "<h3>Choose your name and password</h3>"
+        "<p>The owner of this server never sees the password you choose.</p>"
+        + said
+        + '<form method="post">'
+        + f'<p><label for="username">Your name</label><br><input type="text" id="username" name="username" '
+        f'autocomplete="username" minlength="3" maxlength="32" required value="{shown}"></p>'
+        + '<p class="muted">3 to 32 letters, digits, dots, dashes or underscores.</p>'
+        + '<p><label for="password">Password</label><br><input type="password" id="password" name="password" '
+        'autocomplete="new-password" minlength="8" maxlength="128" required></p>'
+        + '<p class="muted">At least 8 characters.</p>'
+        + '<p><label for="again">Once more</label><br><input type="password" id="again" name="again" '
+        'autocomplete="new-password" minlength="8" maxlength="128" required></p>'
+        + '<p><button class="btn" type="submit">Join and sign in</button></p></form>'
+    )
+
+
+def done_page(
+    *,
+    server_name: str,
+    username: str,
+    token: str,
+    device_id: str,
+    play: bool,
+) -> str:
+    """The account is made. When the browser player is on this server, this tab keeps the device and opens it signed in."""
+    name = html.escape(server_name or "this server")
+    who = html.escape(username)
+    fallback = (
+        f"<h2>You are in</h2><p>Your account <strong>{who}</strong> is made on {name}. "
+        "Open Encore and sign in with the name and password you just chose.</p>"
+        '<p><a class="btn" href="/encore/play/">Open Encore</a></p>'
+        if play
+        else f"<h2>You are in</h2><p>Your account <strong>{who}</strong> is made on {name}. "
+        "Open the Encore app and sign in with the name and password you just chose.</p>"
+    )
+    # json.dumps so a token or a name cannot break out of the script. The token is shown once, like a sign-in.
+    payload = json.dumps(
+        {"token": token, "deviceId": device_id, "username": username, "serverName": server_name or "this server"},
+        ensure_ascii=True,
+    )
+    go = "location.replace('/encore/play/');" if play else ""
+    script = (
+        "<script>(function(){try{sessionStorage.setItem('encore.join.handoff',"
+        + payload
+        + ");}catch(e){}"
+        + go
+        + "})();</script>"
+    )
+    return shell("You are in", fallback + script)

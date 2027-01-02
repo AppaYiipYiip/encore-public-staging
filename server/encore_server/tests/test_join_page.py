@@ -211,6 +211,8 @@ def test_the_answers_carry_the_headers_that_keep_the_code_from_leaking(rig: Rig)
         assert "style-src 'unsafe-inline'" in policy
         assert "frame-ancestors 'none'" in policy
         assert "script-src" not in policy, "nothing may run: default-src 'none' covers scripts"
+    assert "form-action 'self'" in live.headers["content-security-policy"]
+    assert "form-action 'none'" in dead.headers["content-security-policy"]
 
 
 def test_the_page_has_no_script_font_image_or_other_thing_to_load(rig: Rig) -> None:
