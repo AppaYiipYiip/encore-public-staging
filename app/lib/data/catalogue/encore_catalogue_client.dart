@@ -90,6 +90,33 @@ class EncoreCatalogueClient implements CatalogueClient {
 
   // ----------------------------------------------------------------- pages
 
+  /// The catalogue artist a LIBRARY artist is, decided by the server in one
+  /// call (feature `catalogue-library-artist`, P2-12); `null` when the catalogue
+  /// has none or the server could not say. [name] only serves a server whose
+  /// music server is away. A guess (`fans`) comes without its picture: nothing
+  /// says it is this artist's face.
+  Future<CatalogueArtist?> libraryArtist(
+      String libraryArtistId, String name) async {
+    final answer = await _api.catalogue('artist', query: {
+      'libraryArtistId': libraryArtistId,
+      'name': name,
+    });
+    if (answer case Ok(:final value)) {
+      final found = _artist(readMap(value['artist']) ?? const {});
+      if (found == null ||
+          readString(readMap(value['identity'])?['basis']) != 'fans') {
+        return found;
+      }
+      return CatalogueArtist(
+          id: found.id,
+          name: found.name,
+          fans: found.fans,
+          albumCount: found.albumCount,
+          ai: found.ai);
+    }
+    return null;
+  }
+
   @override
   Future<CatalogueArtist?> artist(String artistId) async {
     if (!_offered()) return null;

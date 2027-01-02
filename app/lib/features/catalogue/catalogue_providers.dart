@@ -159,6 +159,9 @@ final libraryArtistCatalogueProvider = FutureProvider.autoDispose
   if (network == NetworkKind.none) return null;
   final artist = await ref.watch(artistProvider(artistId).future);
   if (artist == null) return null;
+  // An Encore server that can say it does, once for everybody (P2-12): one call instead of the chain below.
+  final ask = ref.watch(libraryArtistLookupProvider);
+  if (ask != null) return ask(artistId, artist.name);
   final albums = await ref.watch(artistAlbumsProvider(artistId).future);
   final client = ref.watch(catalogueClientProvider);
 
