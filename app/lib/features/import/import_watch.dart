@@ -7,7 +7,6 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../app/app_in_front.dart';
 import '../../app/providers.dart';
 import '../../core/logger.dart';
-import '../../core/result.dart';
 import '../../data/encore/encore_api.dart';
 import '../../data/encore/encore_models.dart';
 import '../downloads/keep_providers.dart';
@@ -218,17 +217,14 @@ class ImportWatch extends Notifier<ImportWatchState> {
   Future<void> stop(String id) async {
     final api = _api;
     if (api == null) return;
-    _setStoppedHere({...state.stoppedHere, id});
+    // What was kept before this run is read first, or writing would lose it.
+    _setStoppedHere({...await _readStopped(), ...state.stoppedHere, id});
     // Written before the server is asked: a kill in between must not announce the person's own stop at the next start.
     await _writeStopped();
     final stopped = await api.stopImport(id);
+    // The mark stays even when the answer was lost or refused: it silences only an import that the server says is stopped.
     if (stopped.isErr) {
       Log.debug('import', 'could not stop $id: ${stopped.failureOrNull}');
-    }
-    if (stopped.failureOrNull is NetworkFailure) {
-      // The server never heard: it goes on, and how it ends is news again.
-      _setStoppedHere({...state.stoppedHere}..remove(id));
-      await _writeStopped();
     }
     await resync();
   }

@@ -162,9 +162,12 @@ final downloadCardJobsProvider = Provider<List<CardJob>>((ref) {
 
   final now = ref.read(clockProvider).now();
   for (final i in watch.imports) {
-    if (merged.contains(i.id) || watch.stoppedHere.contains(i.id)) continue;
-    // KNOWN GAP (docs/33 PB-43 (ii)): a failed import is dropped here, so its running card goes away with no word and no result card (the import
-    // page still says it failed). Removal trigger: a frame for it drawn in S-95.
+    // A stop pressed on this phone silences its own end only: an import that went on anyway is followed like any other.
+    if (merged.contains(i.id) ||
+        (i.state == 'stopped' && watch.stoppedHere.contains(i.id))) {
+      continue;
+    }
+    // A dead branch today (docs/33 PB-43 (ii)): the Encore server never writes `failed`.
     if (i.state == 'failed' || i.total < _kSmallestJob) continue;
     final job = _importJob(i, watch, keep, now, ownKey: beside.contains(i.id));
     if (job != null) jobs.add(job);

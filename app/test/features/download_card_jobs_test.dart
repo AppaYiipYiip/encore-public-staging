@@ -358,6 +358,26 @@ void main() {
       expect(all.map((j) => j.importId), [null, 'im_1']);
     });
 
+    test('a stop pressed here that did not take effect hides nothing',
+        () async {
+      for (final state in ['running', 'done']) {
+        final c = start(
+          targets: const [],
+          imports: ImportWatchState(imports: [
+            _import('im_1',
+                state: state,
+                matched: 214,
+                unmatched: 3,
+                pending: state == 'done' ? 0 : 3,
+                kept: 214),
+          ], stoppedHere: const {
+            'im_1'
+          }),
+        );
+        expect(await jobs(c), hasLength(1), reason: state);
+      }
+    });
+
     test('a list of liked songs makes no playlist', () async {
       final c = start(
         targets: const [],
