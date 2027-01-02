@@ -11,6 +11,7 @@ from dataclasses import dataclass
 from typing import Any
 from urllib.parse import urlparse
 
+import httpx
 from fastapi import Request
 from fastapi.responses import JSONResponse
 from starlette.concurrency import run_in_threadpool
@@ -153,6 +154,8 @@ class Services:
     suggestions: SuggestionWorker | None = None
     #: Makes the music server's account for the owner of a server that is being set up in the browser (`setup.run_setup`; a test puts its own).
     make_owner_account: Callable[[Settings, dict[str, Any]], Any] | None = None
+    #: The client a check of the Host's own music server uses (P3-11); None: one of its own. A test gives one.
+    own_server_client: httpx.Client | None = None
     #: The helper (docs/36 section 3): what the admin pages ask of the computer; `None` when this install has none.
     helper: HelperClient | None = None
     #: The server's own gateways and addresses, read once at start (`netaddr.read_own_network`); `None` when it cannot read them. What lets the server tell a visitor from the
@@ -230,6 +233,9 @@ def get_principal(request: Request) -> Principal:
         # a second row of the account must still hold here (docs/32 AC-22).
         locked = person is not None and music_account_locked(conn, user)
     if person is None:
+        if svc.settings.own_music_server:
+            # An account of the person's own music server is not an account of Encore until it was invited (P3-11, audit B-85).
+            raise ApiError("forbidden", NOT_INVITED)
         # A person seen for the first time. The music server is asked OUTSIDE any transaction: a slow answer (seconds) must not hold the
         # write lock, which would stop every other phone for as long (measured: B-18). `ensure_person` looks again inside its own transaction.
         admin = svc.verifier.is_admin(user, subsonic, salt)
@@ -336,6 +342,10 @@ LOCKED = "This account is locked. Ask the owner of this server to unlock it."
 #: What a newer app reads instead of the sentence (`details.reason`): the sentence is English and may be changed.
 #: The home door's Subsonic answer has no `details`, so there the code-0 refusal and the sentence are all it can carry.
 LOCKED_REASON = "account_locked"
+
+
+#: What an account of the person's own music server is told when nobody invited it (P3-11).
+NOT_INVITED = "This account is not part of Encore here yet. Ask the owner for an invitation."
 
 
 def _refuse_locked(svc: Services, user: str) -> None:

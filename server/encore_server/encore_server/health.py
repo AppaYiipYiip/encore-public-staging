@@ -50,6 +50,10 @@ class Facts:
     #: `library_listed` is how many the same pass did find.
     library_held_back: int = 0
     library_listed: int = 0
+    #: The person's own music server (P3-11): its address and account, and `ok`, `password-changed` or `unreachable`. Empty: the installed one.
+    own_server: str = ""
+    own_server_account: str = ""
+    own_server_health: str = ""
     #: The helper the admin pages ask for a backup or the away address: `ready`, `missing` (not installed: not a failure, the row says how to get it) or `cannot-open` (it is there and this
     #: server may not open it: the Host must act).
     helper: str = "missing"
@@ -96,7 +100,29 @@ def build(f: Facts) -> dict[str, Any]:
         quiet = f" The computer last reported {_plural(max(1, int((f.now - host.written_at) // DAY_MS)), 'day', 'days')} ago."
 
     # -- the music server
-    if f.music_answers is False:
+    if f.own_server:
+        where = f"Your own, at {f.own_server}, account {f.own_server_account}."
+        if f.own_server_health == "ok":
+            rows.append(_row("music-server", "Music library", "ok", "Working", where))
+        elif f.own_server_health == "password-changed":
+            rows.append(_row("music-server", "Music library", "down", "Password changed", where))
+            needs.append(
+                _need(
+                    "music-server",
+                    f"The password of {f.own_server_account} on your music server has changed.",
+                    "On the computer that runs Encore, run: sudo encore music-server password",
+                )
+            )
+        else:
+            rows.append(_row("music-server", "Music library", "down", "Not answering", where))
+            needs.append(
+                _need(
+                    "music-server",
+                    "Your own music server is not answering.",
+                    "Check that it is running and that this computer can reach it.",
+                )
+            )
+    elif f.music_answers is False:
         rows.append(_row("music-server", "Music library", "down", "Not answering", "It usually comes back by itself."))
         needs.append(
             _need(

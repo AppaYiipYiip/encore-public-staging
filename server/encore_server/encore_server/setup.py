@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import json
 import logging
+import sqlite3
 import sys
 import time
 from collections.abc import Callable
@@ -22,9 +23,10 @@ from typing import Any, TextIO
 
 import httpx
 
-from . import library
+from . import library, own_server
 from .accounts import clean_password, clean_username
 from .config import Settings
+from .db import Database
 from .errors import ApiError
 from .navidrome_admin import AdminUnavailable, NameTaken, NavidromeAdmin, post_login
 
@@ -151,6 +153,17 @@ def run_setup(settings: Settings, owner: dict[str, Any], *, client: httpx.Client
     return SetupResult(administrator=administrator, owner=made)
 
 
+def _own_music_server(settings: Settings) -> bool:
+    """Whether a music server of the person's own was connected (`own_server.py`), read from the database if there is one."""
+    if not settings.db_path.is_file():
+        return False
+    try:
+        with Database(settings.db_path).read() as conn:
+            return own_server.stored(conn) is not None
+    except sqlite3.OperationalError:
+        return False  # a database with no `setting` table yet
+
+
 def command(
     stdin: TextIO = sys.stdin,
     stdout: TextIO = sys.stdout,
@@ -161,9 +174,17 @@ def command(
 ) -> int:
     """`setup` on the command line: the owner as JSON on [stdin] (`username`, `password`, optional `name`). 0 when done, 2 for a sentence. With [administrator_only]
     (`setup --administrator-only`: nothing is read) only the music server's own administrator is made: what every install does, the owner being made in the browser."""
+    settings = settings or Settings.from_env()
+    if _own_music_server(settings):
+        # Their music server is theirs: this install makes no account in it (P3-11), and the spare one is asleep.
+        if not administrator_only:
+            stderr.write("setup: this install uses your own music server; sign in with your account on it.\n")
+            return 2
+        stdout.write("administrator=own\n")
+        return 0
     if administrator_only:
         try:
-            stdout.write(f"administrator={run_administrator(settings or Settings.from_env())}\n")
+            stdout.write(f"administrator={run_administrator(settings)}\n")
         except SetupError as error:
             stderr.write(f"setup: {error}\n")
             return 2
@@ -176,7 +197,7 @@ def command(
         stderr.write("setup: expected the owner's details as JSON on standard input.\n")
         return 2
     try:
-        result = run_setup(settings or Settings.from_env(), owner)
+        result = run_setup(settings, owner)
     except SetupError as error:
         stderr.write(f"setup: {error}\n")
         return 2

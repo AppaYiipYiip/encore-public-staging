@@ -29,6 +29,7 @@ import time
 from collections.abc import Sequence
 from typing import Any, TextIO
 
+from .. import own_server
 from ..addons import RETIRED, YOURS, AddOn
 from ..addons.lossless import ACCEPT_LABEL, ADDON
 from ..config import Settings
@@ -89,6 +90,7 @@ def command(
         print("The server has not started yet, so there is nothing to change: start it first.", file=err)
         return 1
     db = Database(settings.db_path)
+    settings = own_server.apply(settings, db)
     if head == "addon":
         return _addon(argv, db, settings, as_json, out, err)
     if head == "library":
@@ -110,7 +112,12 @@ def command(
         except ApiError as refusal:
             print(refusal.message, file=err)
             return 1
-    the_admin = admin or NavidromeAdmin(settings.navidrome_url, settings.navidrome_admin_user, settings.navidrome_admin_password)
+    the_admin = admin or NavidromeAdmin(
+        settings.navidrome_url,
+        settings.navidrome_admin_user,
+        settings.navidrome_admin_password,
+        read_only=settings.own_music_server,
+    )
     try:
         if head == "reset-password":
             return _reset_password(argv, db, the_admin, stdin or sys.stdin, out, err)

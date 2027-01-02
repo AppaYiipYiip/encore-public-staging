@@ -28,7 +28,7 @@ from .db import Database
 from .errors import ApiError
 from .ids import is_id, new_id, now_ms
 from .music_names import music_account_locked, music_user_key, people_of_music_user, person_of_music_user
-from .navidrome_admin import NameTaken, NavidromeAdmin
+from .navidrome_admin import NameTaken, NavidromeAdmin, ReadOnlyMusicServer
 from .notifications import Notifications
 
 log = logging.getLogger("encore_server.accounts")
@@ -357,7 +357,10 @@ class Accounts:
         notifications: Notifications | None = None,
         server_name: str = "this server",
         on_ended: Callable[[str, str | None], None] | None = None,
+        own_music_server: bool = False,
     ) -> None:
+        #: The music server is the person's own (P3-11): no account is made, removed or re-passworded there.
+        self._own_server = own_music_server
         self._db = db
         self._admin = admin
         self._clock = clock
@@ -370,6 +373,8 @@ class Accounts:
         self._reset_lock_guard = threading.Lock()
         #: One at a time for a change to who can sign in (a lock, a demotion, a removal), across every Accounts of this database.
         self._people_lock = _people_lock(db)
+        #: Wrong passwords typed on an invitation, on a music server of the person's own (P3-11).
+        self._join_guesses = Limiter()
 
     def _ended(self, person_id: str, user: str | None) -> None:
         """This person's devices (and, with [user], the music server's remembered yes for them) have ended: whoever holds a live connection or a
@@ -583,15 +588,20 @@ class Accounts:
         """The invited person chooses a name and a password: the music server makes the account, this server makes the person, the invitation
         is used up. Returns what a sign-in returns. The new person is always a member."""
         admin = self._need_admin()
-        name = clean_username(username)
-        secret = clean_password(password, name)
-        shown = library.person_name(display_name, name)
-        with self._db.read() as conn:
-            self._open_invite(conn, code)  # refuse a bad code before touching the music server
-        try:
-            admin.create_user(name, shown, secret)
-        except NameTaken:
-            raise ApiError("conflict", "That name is already taken. Choose another.") from None
+        # On a music server of the person's own nothing is made there (P3-11): the invited person brings an account of it.
+        own = self._own_server
+        if own:
+            name, shown = self._existing_account(admin, code, username, password, display_name)
+        else:
+            name = clean_username(username)
+            secret = clean_password(password, name)
+            shown = library.person_name(display_name, name)
+            with self._db.read() as conn:
+                self._open_invite(conn, code)  # refuse a bad code before touching the music server
+            try:
+                admin.create_user(name, shown, secret)
+            except NameTaken:
+                raise ApiError("conflict", "That name is already taken. Choose another.") from None
         try:
             with self._db.tx() as conn:
                 invite = self._open_invite(conn, code)  # another request may have used it meanwhile
@@ -607,7 +617,8 @@ class Accounts:
                 conn.execute("UPDATE invite SET used_by = ?, used_at = ? WHERE id = ?", (person_id, self._now_ms(), invite["id"]))
                 device_id, token = issue_device(conn, person_id, device_name, device_kind, app_version)
         except Exception:
-            admin.delete_user(name)  # nobody is left half-made
+            if not own:
+                admin.delete_user(name)  # nobody is left half-made
             raise
         log.info("%s joined", name)
         if self._notifications is not None and invite["created_by"]:
@@ -798,8 +809,42 @@ class Accounts:
                 self._ended(other, row["navidrome_user"])
         return next(p for p in self.people() if p["id"] == person_id)
 
+    #: Wrong passwords on invitations in a minute: for one name, and in all.
+    JOIN_GUESSES_NAME = (5, 60.0)
+    JOIN_GUESSES_ALL = (20, 60.0)
+
+    def _existing_account(
+        self, admin: NavidromeAdmin, code: str, username: object, password: object, display_name: object
+    ) -> tuple[str, str]:
+        """The invited person's account on the person's own music server, proved by its password: `(name, shown name)`. The invitation
+        is checked first, and an account that is already a person is refused before its password is looked at."""
+        how = "This server uses a music server of its own: type the name and password of your account there."
+        typed = username.strip() if isinstance(username, str) else ""
+        with self._db.read() as conn:
+            self._open_invite(conn, code)
+            if typed and person_of_music_user(conn, typed) is not None:
+                raise ApiError("conflict", "That account is already here. Sign in with it instead.")
+        if not typed or not isinstance(password, str) or not password:
+            raise ApiError("validation", how)
+        key = f"join-guess:{music_user_key(typed)}"
+        if self._join_guesses.peek(key, *self.JOIN_GUESSES_NAME) or self._join_guesses.peek("join-guess", *self.JOIN_GUESSES_ALL):
+            raise ApiError("rate_limited", "Too many wrong passwords. Try again in a minute.", retry_after_ms=60_000)
+        if not admin.signs_in(typed, password):
+            self._join_guesses.hit(key, self.JOIN_GUESSES_NAME[1])
+            self._join_guesses.hit("join-guess", self.JOIN_GUESSES_ALL[1])
+            raise ApiError("validation", how + " That name and password were not accepted.")
+        found = admin.find(typed)
+        name = str(found.get("userName") or typed) if found else typed
+        return name, library.person_name(display_name, library.person_name(found.get("name") if found else None, name))
+
+    def _refuse_own_server(self) -> None:
+        """A password of the person's own music server is changed there, never by Encore (P3-11)."""
+        if self._own_server:
+            raise ReadOnlyMusicServer()
+
     def remove_person(self, by: str, person_id: str) -> None:
         """Deletes the person: their account in the music server, their library, history and devices. The music files stay (docs/21 section 6).
+        On a music server of the person's own the account there is left as it is (P3-11), and without a person here it signs in to nothing.
 
         One music-server account may hold two rows (a database from before the case rule). Only the CHOSEN row is deleted,
         with its library and devices; the other rows are locked, and their devices ended, instead - a removal never
@@ -833,7 +878,7 @@ class Accounts:
             # up) before a removal may end the kept rows' links - else the kept row stays locked with a new password
             # that is live after an unlock, while its link looks dead.
             with self._reset_change(music_user_key(str(row["navidrome_user"]))):
-                if not others:
+                if not others and not self._own_server:
                     # The music-server account goes only with its LAST row. A row kept above is locked, not deleted, and an
                     # unlock must leave a person who can sign in again - else the last-owner rule counts a row nobody
                     # reaches (docs/32 AC-23, AC-26).
@@ -865,6 +910,7 @@ class Accounts:
         Nobody of a locked account gets one: the lock is the account's and ends every open link, so a link could only be a way
         round it. The menu does not offer it for a locked person either. The link is the ACCOUNT's too: a new one ends the
         open links of every row of it, not only the row it was asked for."""
+        self._refuse_own_server()
         code = new_code()
         now = self._now_ms()
         with self._db.read() as conn:
@@ -900,6 +946,7 @@ class Accounts:
         """The link's new password. Every device of the person is signed out; a device is made only when the caller
         names one (a page names none), and a lock is never lifted: a locked account's link is refused like a dead one."""
         admin = self._need_admin()
+        self._refuse_own_server()
         # All ordinary reset refusals are deliberately one answer.  In particular, a too-short password must not say whether the link is live.
         try:
             secret = clean_password(password)
@@ -998,6 +1045,7 @@ class Accounts:
             )
 
     def change_password(self, navidrome_user: str, password: object) -> None:
+        self._refuse_own_server()
         self._need_admin().set_password(navidrome_user, clean_password(password, navidrome_user))
 
     # ------------------------------------------------------------------ wrong passwords

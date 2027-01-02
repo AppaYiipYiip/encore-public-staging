@@ -549,5 +549,11 @@
   "evidence": "Built, not walked. A dataSync foreground service holds the process while a playlist download is running, with the one download card (id 7410). A swipe with nothing playing does not stop the media service, so the Flutter engine and the download manager stay. Unit and widget tests: download_keep_alive_test.dart, download_keep_alive_wiring_test.dart, download_engine_hold_test.dart, download_card_presenter_test.dart (keep-alive keeps the live card), download_card_notifications_test.dart (ongoing while held). No phone: swipe, leave, close, Wi-Fi-only resume and the 6 h Android 15 cap still need a real device.",
   "at": "2026-12-26T21:21:39Z",
   "by": "Claude"
+ },
+ "P3-11": {
+  "state": "built",
+  "evidence": "Setup (installer, first-run page, encore music-server) connects a Navidrome you already run and changes nothing there; tests with a fake server, a real-Navidrome integration test in GitHub's job; no real install walked; Traefik/nginx examples and published API file of the old task not done",
+  "at": "2027-01-02T20:02:23Z",
+  "by": "agent"
  }
 }

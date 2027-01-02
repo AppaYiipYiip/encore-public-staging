@@ -42,6 +42,7 @@ USAGE = """usage: python -m encore_server [command]
   setup          the first-install steps (reads its details from standard input); `setup --administrator-only` makes only the music server's own account
   backup         copy the databases (`encore backup` uses it)
   op             a Host's operation, the command door (`encore addon` uses it)
+  music-server   use | password | status: your own music server instead of the installed one (`encore music-server` uses it)
 """
 
 
@@ -104,13 +105,17 @@ def main(argv: list[str] | None = None) -> None:
     if args[:1] in (["--help"], ["-h"], ["help"]):
         sys.stdout.write(USAGE)
         raise SystemExit(0)
-    if args and args[0] not in ("setup", "backup", "music-copy", "op"):
+    if args and args[0] not in ("setup", "backup", "music-copy", "op", "music-server"):
         sys.stderr.write(f"encore_server: do not understand {args[0]!r}\n\n{USAGE}")
         raise SystemExit(2)
     if args[:1] == ["setup"]:
         from .setup import command
 
         raise SystemExit(command(administrator_only=args[1:] == ["--administrator-only"]))
+    if args[:1] == ["music-server"]:
+        from .own_server import command as own_server_command
+
+        raise SystemExit(own_server_command(args[1:], sys.stdin, sys.stdout, sys.stderr))
     if args[:1] == ["op"]:
         from .ops.cli import command as op_command
 

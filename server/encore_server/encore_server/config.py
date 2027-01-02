@@ -116,6 +116,8 @@ class Settings:
     #: The folder shared with Encore's own slskd (docs/35 "Runs"), set in the image; a test may name another Soulseek server (`host:port`) for slskd.
     slskd_dir: Path | None = None
     slskd_server: str = ""
+    #: The music server is one the person already runs (P3-11, `own_server.py`): never read from the environment, set from the database at start. Encore then changes nothing there.
+    own_music_server: bool = False
     #: The administrator the installer made in the music server, for scans and looking songs up. Nobody else's login.
     navidrome_admin_user: str = ""
     navidrome_admin_password: str = ""

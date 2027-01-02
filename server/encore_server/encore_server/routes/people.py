@@ -136,7 +136,7 @@ def join(request: Request, body: dict[str, Any] = Depends(json_body)) -> JSONRes
 @router.get("/people")
 def list_people(request: Request, p: Principal = Depends(get_principal)) -> JSONResponse:
     require_owner(p)
-    return _ok({"items": accounts_of(request).people()})
+    return _ok({"items": accounts_of(request).people(), "ownMusicServer": services(request).settings.own_music_server})
 
 
 @router.patch("/people/{person_id}")
@@ -278,6 +278,7 @@ def join_page(code: str, request: Request, key: str | None = Query(None, alias="
         app_url=svc.settings.app_url,
         android=join_pages.on_android(request.headers.get("user-agent")),
         home=_own_home(request, home),
+        own_account=svc.settings.own_music_server,
     )
     return HTMLResponse(page, headers=join_pages.VALID_HEADERS)
 
@@ -328,6 +329,7 @@ def _join_form(
         problem=problem,
         username=username,
         home=_own_home(request, home),
+        own_account=svc.settings.own_music_server,
     )
     return HTMLResponse(page, status_code=status, headers=join_pages.VALID_HEADERS)
 

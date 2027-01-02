@@ -22,6 +22,8 @@ OWNER=""
 YES=0
 CHOOSE_ARGS=()
 SLSKD_ADDRESS="" SLSKD_KEY_FILE=""
+# A music server the person already runs (P3-11), used instead of the one installed here. Nothing is changed on it.
+OWN_ADDRESS="" OWN_USER="" OWN_PASSWORD="${ENCORE_MUSIC_SERVER_PASSWORD:-}"
 LOG=/var/log/encore-install.log
 OWNER_PASSWORD="${ENCORE_OWNER_PASSWORD:-}"
 # The free space a disk must have before anything is kept: the keeper's own floor (`KeepSettings.min_free_gb`, `ENCORE_MIN_FREE_GB`), one number, checked below on the disk
@@ -66,6 +68,9 @@ Usage: sudo bash install.sh [options]
   --accept-responsibility with --with soulseek and nobody to ask: you accept the Soulseek warning
   --slskd-address URL    connect the slskd you already run for Soulseek (with --slskd-key-file and --accept-responsibility)
   --slskd-key-file F     read that slskd's API key from the first line of file F
+  --music-server ADDR    use the Navidrome you already run instead of installing one (nothing is changed on it); --music-dir must be the folder it reads
+  --music-server-user NAME        the name of an administrator there (it becomes Encore's owner)
+  --music-server-password-file F  read that password from the first line of file F (or set ENCORE_MUSIC_SERVER_PASSWORD)
 
 Without --owner, the account is made on a page you open afterwards (the link and a setup code are shown at the end). With --owner, the password is asked for, or read from a file (--owner-password-file), or from ENCORE_OWNER_PASSWORD. For a private image, sign in to
 GitHub first with  gh auth login --scopes read:packages  (the installer finds that login even under sudo), or give a token that may read
@@ -94,6 +99,12 @@ while [ $# -gt 0 ]; do
             # a file only: this installer is often itself what arrives on standard input
             if [ ! -r "${2:?--slskd-key-file needs a file}" ] || [ -d "$2" ] || ! head -n 1 -- "$2" | grep -q '[^[:space:]]'; then die "The key file $2 cannot be read, or has no key on its first line."; fi
             SLSKD_KEY_FILE="$2"; CHOOSE_ARGS+=(--slskd-key-file "$2"); shift ;;
+        --music-server) OWN_ADDRESS="${2:?--music-server needs an address}"; shift ;;
+        --music-server-user) OWN_USER="${2:?--music-server-user needs a name}"; shift ;;
+        --music-server-password-file)
+            [ -r "${2:?--music-server-password-file needs a file}" ] || die "The password file $2 cannot be read."
+            IFS= read -r OWN_PASSWORD <"$2" || true
+            shift ;;
         --help | -h) usage; exit 0 ;;
         *) printf 'Unknown option: %s\n\n' "$1" >&2; usage >&2; exit 2 ;;
     esac
@@ -101,6 +112,8 @@ while [ $# -gt 0 ]; do
 done
 
 if [ -n "$SLSKD_ADDRESS$SLSKD_KEY_FILE" ] && { [ -z "$SLSKD_ADDRESS" ] || [ -z "$SLSKD_KEY_FILE" ]; }; then die "--slskd-address and --slskd-key-file go together."; fi
+
+if [ -n "$OWN_ADDRESS" ] && [ -n "$OWNER" ]; then die "--owner and --music-server cannot go together: on your own music server its administrator is the owner."; fi
 
 # The command this installs; a plain uninstall removes it and keeps the data.
 ENCORE_CMD=/usr/local/bin/encore
@@ -193,6 +206,8 @@ say ""
 [ "$(id -u)" = 0 ] || die "This needs to run as the administrator of this computer: use  sudo bash install.sh"
 settle_dir
 refuse_second_install
+# An install that uses the person's own music server keeps the spare one asleep (compose.yaml).
+if [ -f "$DIR/data/own-music-server" ]; then export ENCORE_OWN_MUSIC_SERVER=1; fi
 # How a message tells the person to call the command before the folder is recorded.
 ENCORE_CALL="sudo ENCORE_DIR=$(printf '%q' "$DIR") encore"
 
@@ -413,6 +428,18 @@ if [ "$FRESH" = 0 ]; then
 else
     [ -n "$SERVER_NAME" ] || SERVER_NAME="$(ask 'What should this server be called?' "$(hostname)'s music")"
     if [ "$NEED_OWNER" = 1 ]; then ask_owner; fi
+    # The other door to a music server the person already runs: asked only of somebody at a terminal who made no choice on the command line.
+    if [ -z "$OWN_ADDRESS" ] && [ "$NEED_OWNER" = 0 ] && [ "$YES" != 1 ] && [ -n "$TTY" ]; then
+        case "$(ask 'Do you already run a music server (Navidrome) that Encore should use? (y/N)' n)" in
+            [Yy]*) OWN_ADDRESS="$(ask 'Its address (for example 192.168.1.10:4533):' "")" ;;
+        esac
+    fi
+    if [ -n "$OWN_ADDRESS" ]; then
+        [ -n "$OWN_USER" ] || OWN_USER="$(ask 'The name of an administrator there:' "")"
+        [ -n "$OWN_PASSWORD" ] || OWN_PASSWORD="$(ask_secret 'That password:')" || OWN_PASSWORD=""
+        if [ -z "$OWN_USER" ] || [ -z "$OWN_PASSWORD" ]; then die "An administrator's name and password are needed (--music-server-user and --music-server-password-file)."; fi
+        say "  Your music server keeps everything as it is. Give the folder it reads: Encore only adds its own folder, Encore, inside it."
+    fi
     MUSIC_DIR="$(ask 'Where is your music? (a folder; Encore never changes your files)' "$MUSIC_DIR")"
     [ -n "$SERVER_NAME" ] || SERVER_NAME="My music server"
 fi
@@ -664,6 +691,22 @@ if [ "$(env_value ENCORE_AUTOBACKUP)" != 0 ]; then
     fi
 fi
 
+# The person's own music server (P3-11): checked and stored by the server itself, once it runs. When it cannot be used the install stays as it is and
+# the setup pages are still open, so it can be tried again there or with `encore music-server use`.
+OWN_DONE=0
+if [ -n "$OWN_ADDRESS" ]; then
+    own_file="$(mktemp)"
+    chmod 600 "$own_file"
+    printf '%s\n' "$OWN_PASSWORD" >"$own_file"
+    if ENCORE_DIR="$DIR" /usr/local/bin/encore music-server use --address "$OWN_ADDRESS" --user "$OWN_USER" --password-file "$own_file"; then
+        OWN_DONE=1
+        export ENCORE_OWN_MUSIC_SERVER=1
+    else
+        note "Your music server was not connected (see above). Encore is installed; try again with  sudo encore music-server use"
+    fi
+    rm -f "$own_file"
+fi
+
 # What Encore does (the cards of the browser, REQ-INS-15). --with and --without are applied on every run. Otherwise only a first install at a terminal is asked: whoever makes the
 # account in the browser is shown the cards there, so here it is an offer that Enter declines. A choice that fails is a note: Encore is installed and runs.
 choose_features() { ENCORE_DIR="$DIR" /usr/local/bin/encore addon choose "$@" || note "That choice was not made. Run  $ENCORE_CALL addon choose  to try again."; }
@@ -714,6 +757,7 @@ else
     say ""
     say "        Address:   ${HOST_IP}:${PORT}"
     if [ "$NEED_OWNER" = 1 ]; then say "        Username:  ${OWNER}"; say "        Password:  the one you just chose"; fi
+    if [ "$OWN_DONE" = 1 ]; then say "        Username and password:  the ones of your music server"; fi
 fi
 say ""
 # No QR code here: it used to encode the bare address, which a phone's camera opens in the browser as the music server's own page, not Encore,

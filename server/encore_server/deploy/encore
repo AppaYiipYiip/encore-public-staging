@@ -15,6 +15,7 @@
 #   encore move restore FOLDER [--yes] [--key-file FILE]   on the new computer, after installing Encore there: put both back
 #   encore addon list | ID STATE   the optional things Encore does (docs/35): who runs each, and change one (the admin pages do the same)
 #   encore soulseek             lossless copies of songs from Soulseek (setup | connect | downloads FOLDER | on | off | find WORDS | get ID)
+#   encore music-server [use | password]   use a Navidrome you already run instead of the one Encore installed (or tell Encore its new password); nothing is changed there
 #   encore apply                recreate the Encore server so that it reads the settings now in .env (the helper runs it after an away address change)
 #   encore helper install       let the admin pages make a backup and switch the away address (a socket only the Encore server can open; docs/36 section 3)
 #   encore reset-password NAME  a new password for somebody who cannot sign in (an owner is asked for the recovery key shown once at setup; none is allowed here)
@@ -36,6 +37,8 @@ DIR="${ENCORE_DIR:-}"
 if [ -z "$DIR" ] && [ -r "$DIR_FILE" ]; then IFS= read -r DIR <"$DIR_FILE" || true; fi
 DIR="${DIR:-/opt/encore}"
 ENCORE_BIN="${ENCORE_BIN:-/usr/local/bin/encore}"
+# Your own music server (encore music-server): the server leaves this marker, and the spare one Encore installs is then kept asleep (compose.yaml).
+if [ -f "$DIR/data/own-music-server" ]; then export ENCORE_OWN_MUSIC_SERVER=1; fi
 
 # Everything here needs Docker and the install's private settings, so ask for the administrator's rights once, up front.
 if [ "$(id -u)" != 0 ] && [ "${1:-help}" != help ] && [ "${1:-help}" != "--help" ] && [ "${1:-help}" != "-h" ]; then
@@ -448,6 +451,8 @@ prove_password_key() {
 # Called after a start with the key: when the music server signs its administrator in with it, this key is the one from then on (the mark makes a missing or
 # different key a refusal, so it is written only on proof). When it does not, the mark is NOT written and the key can still be put right.
 prove_and_confirm_password_key() {
+    # With your own music server connected, this address leads to yours, and the spare one is asleep: there is nothing to prove through it.
+    if [ -f "$DIR/data/own-music-server" ]; then return 0; fi
     if [ ! -f "$KEY_MARK" ]; then
         prove_password_key || die "The music server did not accept its own administrator's login with the key of this install, so the key was NOT marked as the right one. See: encore logs. $(way_back)"
         confirm_password_key
@@ -580,6 +585,7 @@ cmd_status() {
     say "  ${BOLD}Encore${OFF} ${version:+$version }(version ${TAG:-$(env_value ENCORE_TAG)})"
     for service in encore-server navidrome; do
         local label="Encore server"; [ "$service" = navidrome ] && label="Music server"
+        if [ "$service" = navidrome ] && [ -f "$DIR/data/own-music-server" ]; then label="Spare music server (asleep, yours is used)"; fi
         local state; state="$(state_of "$service")"
         if [ -n "$state" ] && [ "${state#running}" != "$state" ]; then ok "$label: $state"; else printf '  %s✗%s %s: %s\n' "$RED" "$OFF" "$label" "${state:-not running}"; fi
     done
@@ -1351,6 +1357,8 @@ cmd_restore() {
     (umask 077 && settings_after_restore "$keep" >"$DIR/.env.new")
     chmod 600 "$DIR/.env.new"
     mv -- "$DIR/.env.new" "$DIR/.env"
+    # Which music server is used comes from the database just put back: the server leaves this note again if the copy had your own.
+    rm -f "$DIR/data/own-music-server"; unset ENCORE_OWN_MUSIC_SERVER
     dc_up || die "Encore could not be started again. The data from before is in $aside."
     wait_answers || die "Encore did not answer after the restore. See: encore logs. The data from before is in $aside."
     if grep -q ND_PASSWORDENCRYPTIONKEY "$DIR/compose.yaml"; then prove_and_confirm_password_key; fi
@@ -2427,6 +2435,61 @@ cmd_uninstall() {
     ok "Encore is removed"
 }
 
+# `encore music-server` (P3-11): a Navidrome the person already runs. The checks and the choice are the server's (own_server.py); here the questions are
+# asked, the password goes in on standard input, and the containers are started again.
+own_server_tool() { dc exec -T encore-server python -m encore_server music-server "$@"; }
+cmd_music_server() {
+    local word="${1:-status}" address="" user="" password="" file="" out
+    [ $# -gt 0 ] && shift
+    case "$word" in
+        status)
+            out="$(own_server_tool status </dev/null)" || die "The server did not answer: see  encore logs"
+            case "$out" in
+                own=no*) say "  This install uses the music server Encore installed." ;;
+                *) say "  Your own music server:  $(sed -n 's/^address=//p' <<<"$out")   account $(sed -n 's/^account=//p' <<<"$out")   $(sed -n 's/^health=//p' <<<"$out")" ;;
+            esac
+            ;;
+        use | password)
+            need_root "music-server $word"
+            while [ $# -gt 0 ]; do
+                case "$1" in
+                    --address) address="${2:?--address needs an address}"; shift ;;
+                    --user) user="${2:?--user needs a name}"; shift ;;
+                    --password-file)
+                        [ -r "${2:?--password-file needs a file}" ] || die "The password file $2 cannot be read."
+                        file="$2"; shift ;;
+                    *) die "Use:  encore music-server use [--address A] [--user NAME] [--password-file F]  |  password [--password-file F]" ;;
+                esac
+                shift
+            done
+            if [ "$word" = use ]; then
+                if [ -z "$address" ]; then read -r -p "  Address of your music server (for example 192.168.1.10:4533): " address </dev/tty || address=""; fi
+                if [ -z "$user" ]; then read -r -p "  Name of an administrator there: " user </dev/tty || user=""; fi
+            fi
+            if [ -n "$file" ]; then IFS= read -r password <"$file" || true; else password="$(ask_secret '  That password: ')" || password=""; fi
+            [ -n "$password" ] || die "A password is needed."
+            out="$(mktemp)"
+            printf '{"url":"%s","username":"%s","password":"%s"}' "$(json_string "$address")" "$(json_string "$user")" "$(json_string "$password")" \
+                | own_server_tool "$word" >"$out" 2>"$out.err" \
+                || { local why; why="$(sed -n 's/^music-server: //p' "$out.err" | head -1)"; rm -f "$out" "$out.err"; die "${why:-It could not be done: see  encore logs}"; }
+            if [ "$word" = use ]; then
+                ok "Your music server is connected: $(sed -n 's/^address=//p' "$out")"
+                sed -n 's/^songs=/    songs it holds: /p' "$out"
+                sed -n 's/^warning=/    note: /p' "$out"
+                note "Nothing was changed on it. Sign in to Encore with the name and password of $(sed -n 's/^owner=//p' "$out") there."
+                export ENCORE_OWN_MUSIC_SERVER=1
+            else
+                ok "The new password is stored"
+            fi
+            rm -f "$out" "$out.err"
+            # the spare music server goes to sleep (its settings changed), and the server starts again to read the choice
+            { dc_up && dc restart encore-server >/dev/null && wait_answers; } || die "Encore did not answer after the change. See: encore logs"
+            ok "Encore is running with it"
+            ;;
+        *) die "Use:  encore music-server [status | use | password]" ;;
+    esac
+}
+
 # The helper's session first: nothing else runs as root before its token has been checked.
 if [ "${1:-}" = helper-session ]; then
     cmd_helper_session
@@ -2453,6 +2516,7 @@ case "${1:-help}" in
     soulseek) shift; cmd_soulseek "$@" ;;
     helper) shift; cmd_helper "$@" ;;
     apply) cmd_apply ;;
+    music-server) shift; cmd_music_server "$@" ;;
     reset-password) shift; cmd_reset_password "$@" ;;
     artist-repair) shift; cmd_artist_repair "$@" ;;
     recovery-key) shift; cmd_recovery_key "$@" ;;
