@@ -139,7 +139,9 @@ step "and with Encore's own chosen, a program that cannot be downloaded stops no
 # Only the choice is stored, with no account: the server writes slskd no settings without one, so nothing here ever signs in to Soulseek. (`encore soulseek setup`
 # would also need the program, which the compose file of the step above cannot download.)
 dc exec -T encore-server python -c 'from encore_server.config import Settings; from encore_server.db import Database; from encore_server.host_settings import HostSettings, addon_key; HostSettings(Database(Settings.from_env().db_path)).put_many({addon_key("lossless"): "runs"}, "ci")'
-dc exec -T encore-server python -m encore_server op soulseek mode | grep -qx "mode=runs" || fail "Encore's own is not the choice"
+# read whole before it is searched: "grep -q" on the pipe would close it at the first line, and pipefail then fails a right answer
+said="$(dc exec -T encore-server python -m encore_server op soulseek mode)"
+grep -qx "mode=runs" <<<"$said" || fail "Encore's own is not the choice: $said"
 broken third
 encore update >"$WORK/update3.out" 2>&1 || { cat "$WORK/update3.out"; fail "the new update stopped over the Soulseek program"; }
 cat "$WORK/update3.out"
