@@ -50,7 +50,10 @@ class EditPlaylistScreen extends ConsumerWidget {
       return const Scaffold(body: Center(child: CircularProgressIndicator()));
     }
     final playlist = playlistAsync.value;
-    if (playlist == null || !isEditablePlaylist(playlist, username)) {
+    // The name and the description of a shared playlist are its maker's alone (N-56).
+    if (playlist == null ||
+        !isEditablePlaylist(playlist, username) ||
+        playlist.role == 'editor') {
       return const _NotAvailable();
     }
     return _EditPlaylistForm(

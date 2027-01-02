@@ -351,13 +351,19 @@ def add_member(conn: sqlite3.Connection, playlist_id: str, person: str) -> bool:
     _tell(conn, playlist_id, "playlist", playlist_id)
     # Every entry, for the person who joins; for the others too when this makes the playlist shared, so that their phones learn who added
     # each song. A person who was in before is also told the entries of that time, so that a removal they missed reaches them.
+    before = {
+        str(row["target"])
+        for row in conn.execute(
+            "SELECT DISTINCT target FROM change_log WHERE person = ? AND kind = 'entry' AND parent = ?", (person, playlist_id)
+        )
+    }
+    told = audience(conn, playlist_id) if first else [person]
     for entry in _entries(conn, playlist_id):
-        for who in [*(audience(conn, playlist_id) if first else [person])]:
+        before.discard(entry["id"])
+        for who in told:
             _touch(conn, who, "entry", entry["id"], playlist_id)
-    for old in conn.execute(
-        "SELECT DISTINCT target FROM change_log WHERE person = ? AND kind = 'entry' AND parent = ?", (person, playlist_id)
-    ).fetchall():
-        _touch(conn, person, "entry", old["target"], playlist_id)
+    for old in sorted(before):
+        _touch(conn, person, "entry", old, playlist_id)
     return True
 
 
@@ -456,6 +462,9 @@ def reorder(conn: sqlite3.Connection, person: str, playlist_id: str, entry_ids: 
         if live[entry_id]["position"] != position:
             conn.execute("UPDATE playlist_entry SET position = ? WHERE id = ?", (position, entry_id))
             _tell(conn, playlist_id, "entry", entry_id)
+        else:
+            # The asking phone has shown its own order meanwhile: it is told where every entry it named is, moved or not.
+            _touch(conn, person, "entry", entry_id, playlist_id)
 
 
 def _names(conn: sqlite3.Connection, people: set[str]) -> dict[str, str]:

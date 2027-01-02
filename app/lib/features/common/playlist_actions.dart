@@ -281,12 +281,16 @@ Future<bool> confirmDeletePlaylist(
   PlaylistRow playlist,
 ) async {
   final container = ProviderScope.containerOf(context, listen: false);
+  // A member of somebody else's playlist leaves it; only its maker deletes it (N-56).
+  final member = playlist.role == 'editor';
   final ok = await showDialog<bool>(
     context: context,
     builder: (ctx) => AlertDialog(
-      title: const Text('Delete playlist?'),
-      content: Text('"${playlist.name}" will be removed from your library '
-          'and from the server. The songs themselves stay.'),
+      title: Text(member ? 'Leave this playlist?' : 'Delete playlist?'),
+      content: Text(member
+          ? '"${playlist.name}" leaves your library. The songs stay with it.'
+          : '"${playlist.name}" will be removed from your library '
+              'and from the server. The songs themselves stay.'),
       actions: [
         TextButton(
           onPressed: () => Navigator.of(ctx).pop(false),
@@ -294,7 +298,7 @@ Future<bool> confirmDeletePlaylist(
         ),
         FilledButton(
           onPressed: () => Navigator.of(ctx).pop(true),
-          child: const Text('Delete'),
+          child: Text(member ? 'Leave' : 'Delete'),
         ),
       ],
     ),

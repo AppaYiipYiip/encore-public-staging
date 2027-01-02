@@ -35,6 +35,7 @@ import '../features/settings/playback_settings_screen.dart';
 import '../features/settings/requests_screen.dart';
 import '../features/settings/settings_screens.dart';
 import '../features/settings/your_server_screen.dart';
+import '../features/shared_playlists/join_playlist_screen.dart';
 import '../features/year/year_screen.dart';
 import 'orientation_policy.dart';
 import 'providers.dart';
@@ -263,6 +264,11 @@ final routerProvider = Provider<GoRouter>((ref) {
             ),
           ]),
         ],
+      ),
+      // A playlist link (N-56): the text that held it, when the app was opened with one.
+      _fullScreen(
+        path: '/join-playlist',
+        builder: (_, state) => JoinPlaylistScreen(text: state.extra as String?),
       ),
       _fullScreen(
         path: '/edit-playlist/:id',

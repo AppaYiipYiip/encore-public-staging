@@ -791,6 +791,29 @@ class EncoreApi {
       guard(() async => _send('PUT', '/playlists/$playlistId/order',
           body: {'entryIds': entryIds}));
 
+  // A playlist two people add to (N-56). These are asked while the person waits: none of them is queued.
+
+  /// A new invitation link's code for the person's own playlist, good for 7 days.
+  Future<Result<String>> playlistInvite(String playlistId) => guard(() async {
+        final body = await _send('POST', '/playlists/$playlistId/invite',
+            body: const {});
+        return readString(body['code']) ?? '';
+      });
+
+  /// Ends every invitation link of the playlist.
+  Future<Result<void>> withdrawPlaylistInvites(String playlistId) =>
+      guard(() async => _send('DELETE', '/playlists/$playlistId/invite'));
+
+  /// Takes an invitation: the playlist is in this person's library from now on.
+  Future<Result<EncorePlaylist>> joinPlaylist(String code) =>
+      guard(() async => EncorePlaylist.fromJson(
+          await _send('POST', '/playlists/join', body: {'code': code})));
+
+  /// The maker takes a person out of the playlist.
+  Future<Result<void>> removeFromPlaylist(String playlistId, String personId) =>
+      guard(() async => _send('DELETE',
+          '/playlists/$playlistId/people/${Uri.encodeComponent(personId)}'));
+
   /// A playlist as a CSV file, written by the server.
   Future<Result<String>> exportPlaylist(String playlistId) => guard(() async {
         // Same sign-in as the other playlist calls: a device key rides in the

@@ -6,6 +6,7 @@ User-visible changes, newest first. One line per change, in plain words.
 
 Everything below is built and tested but **not yet walked on a phone** (`docs/tasks/RELEASE-CANDIDATE.md`, the definition of pass); nothing here is released.
 
+* **Playlists you and a friend on your server both add to.** In a playlist's menu, Invite collaborators makes a link that works for 7 days. Both add, remove and move songs, each song says who added it, the maker can remove a person and a person can leave. Only that playlist is shared.
 * **An invitation link lets the person choose a name and password and land signed in.** The owner sends the link; the person opens it, chooses their own name and password, and is signed in. The owner never sees that password. An invitation works once, lasts 7 days, can be withdrawn, never makes an owner, and is not open sign-up. (Server and browser; built, not walked.)
 * **A playlist download keeps going after you leave or swipe the app away.** One quiet progress card stays in the shade. While the copy is held, the media service stays started so a swipe cannot throw away the download isolate, including when nothing has played yet. Wi-Fi only and the storage limit still apply. (Phone; built, not walked.)
 * **New music shows up in the app within minutes.** An album you drop in the music folder, or a song Encore fetches, appears while the app is open without you pulling to refresh. The server does not rescan the whole library every minute, and a phone in the background is not woken. (Built, not walked.)

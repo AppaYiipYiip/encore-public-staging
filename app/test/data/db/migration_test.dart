@@ -45,8 +45,9 @@ void main() {
 
   // Every shipped version before the current one (v8 is in the list since N-39: its step to v9 adds the stopped mark of a pin; v9 since N-38: its step to v10 adds the
   // old-formula key a downloaded copy remembers, v10 since N-45: its step to v11 adds the name of the download task of each attempt, v11 since SRC-06: its step to v12
-  // rebuilds the search index on the fold, so the raw-text one is dropped and written again at open; v12 since the AI mark: its step to v13 adds `ai_json`).
-  for (final from in const [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]) {
+  // rebuilds the search index on the fold, so the raw-text one is dropped and written again at open; v12 since the AI mark: its step to v13 adds `ai_json`; v13 since shared
+  // playlists, N-56: its step to v14 adds whose a playlist is and who added each song).
+  for (final from in const [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13]) {
     test('v$from upgrades to the current schema and keeps its rows', () async {
       final schema = await verifier.schemaAt(from);
 
@@ -68,18 +69,20 @@ void main() {
         ..execute('INSERT INTO playlists (server_id, id, name, song_count) '
             "VALUES (1, 'never', 'Empty', 9)")
         ..execute('INSERT INTO sync_state (server_id, "key", value) '
-            "VALUES (1, 'encoreFilesCursor', '42')");
+            "VALUES (1, 'encoreFilesCursor', '42')")
+        ..execute('INSERT INTO sync_state (server_id, "key", value) '
+            "VALUES (1, 'encoreChangesCursor', '7')");
 
       final db = AppDatabase(schema.newConnection());
       await verifier.migrateAndValidate(db, current);
 
       final downloads = await db.select(db.downloads).get();
       expect(downloads.single.trackId, 'old');
-      // v13: the server's files are read again, or labels the phone had read past would never arrive.
-      expect(
-          await db.select(db.syncState).get(),
-          isNot(
-              contains(predicate((s) => '$s'.contains('encoreFilesCursor')))));
+      // v13: the server's files are read again, or labels the phone had read past would never arrive. v14: the library's changes too, so
+      // a playlist the phone holds says whose it is.
+      final cursors = '${await db.select(db.syncState).get()}';
+      expect(cursors.contains('encoreFilesCursor'), from >= 13);
+      expect(cursors, isNot(contains('encoreChangesCursor')));
       expect(downloads.single.bytes, 99);
       expect(downloads.single.attempts, 0);
       expect(downloads.single.refreshQuality, isNull,

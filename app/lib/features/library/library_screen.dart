@@ -29,6 +29,7 @@ import '../downloads/download_status.dart';
 import '../instant/release_save.dart' show releasePinStateProvider;
 import '../providers.dart';
 import '../settings/settings_controller.dart';
+import '../shared_playlists/shared_playlists.dart';
 
 enum LibraryFilter { playlists, artists, albums, liked, downloaded }
 
@@ -276,6 +277,8 @@ class LibraryScreen extends ConsumerWidget {
 /// "+" in Your Library: a new playlist, or bring music over from another
 /// service.
 Future<void> _showCreateSheet(BuildContext context) {
+  final sharing = ProviderScope.containerOf(context, listen: false)
+      .read(sharedPlaylistsOnProvider);
   return showEncoreSheet<void>(
     context: context,
     builder: (sheet) => SafeArea(
@@ -291,6 +294,16 @@ Future<void> _showCreateSheet(BuildContext context) {
               unawaited(createPlaylistFlow(context, open: true));
             },
           ),
+          if (sharing)
+            ListTile(
+              leading: const Icon(Icons.group_add_outlined),
+              title: const Text('Join a playlist'),
+              subtitle: const Text('Paste a link somebody sent you.'),
+              onTap: () {
+                Navigator.of(sheet).pop();
+                unawaited(context.push('/join-playlist'));
+              },
+            ),
           ListTile(
             leading: const Icon(Icons.move_to_inbox_rounded),
             title: const Text('Import from Spotify or YouTube Music'),
@@ -311,6 +324,10 @@ enum _Kind { liked, playlist, artist, album, song }
 
 /// "Made for you", "by Sara" or the song count.
 String _playlistLine(PlaylistRow p, String? me) {
+  // Somebody else's playlist this person was let into (N-56).
+  if (p.role == 'editor' && (p.makerName ?? '').isNotEmpty) {
+    return 'by ${p.makerName}';
+  }
   switch (playlistOwnership(owner: p.owner, readonly: p.readonly, me: me)) {
     case PlaylistOwnership.madeForMe:
       return 'Made for you';

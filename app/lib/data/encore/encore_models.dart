@@ -369,6 +369,9 @@ class EncorePlaylist {
     this.deleted = false,
     this.entries = const [],
     this.sourceId,
+    this.role,
+    this.ownerName,
+    this.people = const [],
   });
 
   factory EncorePlaylist.fromJson(Map<String, dynamic> json) => EncorePlaylist(
@@ -386,10 +389,25 @@ class EncorePlaylist {
             EncoreEntry.fromJson(e)
         ],
         sourceId: readString(json['sourceId']),
+        role: readString(json['role']),
+        ownerName: readString(json['ownerName']),
+        people: [
+          for (final p in readObjectList(json['people']))
+            EncorePlaylistPerson.fromJson(p)
+        ],
       );
 
   final String id;
   final String name;
+
+  /// `owner` or `editor`, of the person asking; `null` from a server from before shared playlists (and for a deleted one).
+  final String? role;
+
+  /// The display name of who made it.
+  final String? ownerName;
+
+  /// Who can edit a shared playlist, the maker first; empty when it is not shared.
+  final List<EncorePlaylistPerson> people;
 
   /// Where the playlist came from (`nd:<the music server's playlist id>` for one brought over from it).
   final String? sourceId;
@@ -408,6 +426,28 @@ class EncorePlaylist {
   final List<EncoreEntry> entries;
 }
 
+/// Somebody who can edit a shared playlist (a display name, never a sign-in name).
+@immutable
+class EncorePlaylistPerson {
+  const EncorePlaylistPerson(
+      {required this.id, required this.name, required this.role});
+
+  factory EncorePlaylistPerson.fromJson(Map<String, dynamic> json) =>
+      EncorePlaylistPerson(
+        id: readString(json['id']) ?? '',
+        name: readString(json['name']) ?? '',
+        role: readString(json['role']) ?? 'editor',
+      );
+
+  final String id;
+  final String name;
+  final String role;
+
+  bool get isMaker => role == 'owner';
+
+  Map<String, Object> toJson() => {'id': id, 'name': name, 'role': role};
+}
+
 @immutable
 class EncoreEntry {
   const EncoreEntry({
@@ -417,6 +457,7 @@ class EncoreEntry {
     required this.position,
     this.addedAtMs,
     this.deleted = false,
+    this.addedByName,
   });
 
   factory EncoreEntry.fromJson(Map<String, dynamic> json) => EncoreEntry(
@@ -426,6 +467,7 @@ class EncoreEntry {
         position: readDouble(json['position']) ?? 0,
         addedAtMs: readInt(json['addedAt']),
         deleted: readBool(json['deleted']),
+        addedByName: readString(readMap(json['addedBy'])?['name']),
       );
 
   final String id;
@@ -435,6 +477,9 @@ class EncoreEntry {
   /// Fractional (docs/17 section 5): two devices' moves merge. Only the order matters.
   final double position;
   final int? addedAtMs;
+
+  /// The display name of who added it; `null` when the server did not say.
+  final String? addedByName;
   final bool deleted;
 }
 
@@ -1061,13 +1106,16 @@ class EncoreImportMade {
   final String? playlistId;
 }
 
-/// The four kinds of news the bell has and no others (docs/design S-24, ADR-R44): a release from an artist the person plays, a Jam
-/// invitation, an invitation of theirs that was used, an import that finished.
+/// The kinds of news the bell has and no others (docs/design S-24, ADR-R44): a release from an artist the person plays, a Jam
+/// invitation, an invitation of theirs that was used, an import that finished, and (N-56) news of a shared playlist.
 enum EncoreNewsKind {
   release('release'),
   jam('jam'),
   inviteUsed('invite_used'),
-  importDone('import_done');
+  importDone('import_done'),
+
+  /// Somebody joined a playlist of the person's, or the person was taken out of one (N-56).
+  playlist('playlist');
 
   const EncoreNewsKind(this.wire);
 
