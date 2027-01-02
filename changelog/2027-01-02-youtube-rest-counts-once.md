@@ -1,0 +1,1 @@
+* **A bad moment at YouTube rests your server for half an hour, not for hours.** Songs are fetched several at a time, and each refusal of the same moment was counted as one more in a row: four at once paused YouTube for everybody for four hours. (Server; tested, not seen against YouTube.)
