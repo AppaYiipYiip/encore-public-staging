@@ -1,0 +1,6 @@
+{
+ "state": "built",
+ "evidence": "Design in docs/35-add-ons.md and built in part (not walked): post-setup add-on cards, admin Features page, encore addon choose, install flags, and Soulseek add-on switches (https://github.com/AppaYiipYiip/encore-public-staging/pull/333, https://github.com/AppaYiipYiip/encore-public-staging/pull/334). Left: remaining docs/35 review items, helper-backed add-on buttons tied to P3-25, and real install walk.",
+ "at": "2026-12-26T16:06:38Z",
+ "by": "agent"
+}

@@ -1,0 +1,6 @@
+{
+ "state": "built",
+ "evidence": "Built, not walked: one reach state and one server-kind answer, PRs #60 (B-77, B-78), #66 (the state, resolver finding, strip presenter, readers, deleted notions), #67 (the player's one read and one recheck), #68 (serverKindProvider), #69 (encoreApi accessor, encoreMode private). Whole app suite green on each base; grep finds none of the deleted names; no emulator or phone. | 26 Dec update (built, not walked): Home and Library show loading state after sign-in instead of claiming server unreachable (https://github.com/AppaYiipYiip/encore-public-staging/pull/328). Left: phone walk, Search landing page unchanged, background-job hold state.",
+ "at": "2026-12-26T16:06:35Z",
+ "by": "agent"
+}

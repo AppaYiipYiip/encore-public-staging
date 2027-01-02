@@ -1,0 +1,6 @@
+{
+ "state": "walked",
+ "evidence": "7 Nov 2026, docs/evidence/README.md#e03: pair: server image 579dfea (VM 108; updated from the clean install of 9c09a7a) + APK build 131 from the same commit, emulators B and A and the owner's Samsung A35. All 154 per-song search jobs date from the first import (before #210); the second import (189 songs) created none; an imported song that is not saved ('Roc The Mic') was audible in 2.24 s with the server saying 'the song found in 0.0 s' and one look-up.",
+ "at": "2026-11-07T05:16:19Z",
+ "by": "Claude (Sonnet 5.5)"
+}

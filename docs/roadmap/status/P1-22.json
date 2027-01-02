@@ -1,0 +1,6 @@
+{
+ "state": "walked",
+ "evidence": "7 Nov 2026, docs/evidence/README.md#e04: pair 2: server image 586bbba (VM 108) + APK build 132 from the same commit (build 133 from 620cbe8 for the lyrics recheck), emulators B and A and the owner's Samsung A35. On the A35 the cover and controls spread over the full height and the seek bar, Play, Share and queue sit at the same rows for a song with and without lyrics; on the small profile-A phone the page scrolls and the bottom row and the card are reachable; widget tests at four phone shapes. The owner's own word on whether it is better is his.",
+ "at": "2026-11-07T06:05:28Z",
+ "by": "Claude (Sonnet 5.5)"
+}
