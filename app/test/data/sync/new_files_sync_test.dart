@@ -6,6 +6,7 @@ import 'package:encore/data/api/opensubsonic/opensubsonic_client.dart';
 import 'package:encore/data/db/app_database.dart';
 import 'package:encore/data/encore/encore_api.dart';
 import 'package:encore/data/encore/encore_sync.dart';
+import 'package:encore/data/sync/outbox.dart';
 import 'package:encore/data/sync/sync_engine.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -149,6 +150,25 @@ void main() {
     await engine.run(reason: SyncReason.manual, force: true);
 
     expect((await live()).single.starredAtMs, isNotNull);
+  });
+
+  test('Rebuild leaves an unsent unlike alone (N-17)', () async {
+    final song = encore.addRef('First Song', 'Bench Artist',
+        album: 'Bench Album', fileId: 'nd-1');
+    encore.otherDeviceLikes(song);
+    await engine.run(reason: SyncReason.manual);
+    // Unliked on this phone and not sent yet.
+    await (db.update(db.tracks)..where((t) => t.id.equals(song)))
+        .write(const TracksCompanion(starredAtMs: Value(null)));
+    await db.into(db.outbox).insert(OutboxCompanion.insert(
+        serverId: serverId,
+        kind: OutboxKind.unstar,
+        payloadJson: '{"songIds":["$song"]}',
+        createdAtMs: 0));
+
+    await engine.run(reason: SyncReason.manual, force: true);
+
+    expect((await live()).single.starredAtMs, isNull);
   });
 
   test('Rebuild with the server away leaves the library as it was (N-17)',
