@@ -1,0 +1,6 @@
+{
+ "state": "built",
+ "evidence": "PR of N-49: deploy/encore server_version never fails; tests/test_deploy_scripts.py::test_the_version_of_a_server_that_does_not_answer_is_empty_and_never_an_error (red before: exit 7 with no output) and its control; built, not walked: the script is also exercised for real on VM 108 (encore update with the server stopped)",
+ "at": "2026-11-26T00:14:42Z",
+ "by": "lead (Claude Sonnet 5.5)"
+}

@@ -253,6 +253,7 @@ def create_app(
     # not the pinned one (the image's, 3.12) does not start at all (P2-25; no setting turns this off). It would otherwise serve and write keys nothing ever re-checks.
     textnorm.require_pinned_unicode()
     settings = settings or Settings.from_env()
+    helper = helper or HelperClient.from_settings(settings)
     database = db or Database(settings.db_path)
     database.migrate(version=__version__)
     # The Host's stored choices for the add-ons are put over the environment's settings once, here, and what the server is doing is recorded (docs/35 section 4).
@@ -359,6 +360,7 @@ def create_app(
         host_music=settings.music_host,
         slskd_dir=settings.slskd_dir,
         slskd_server=settings.slskd_server,
+        helper=helper,
     )
     lossless_worker = LosslessWorker(lossless)
 
@@ -506,7 +508,7 @@ def create_app(
         lossless=lossless,
         storage=Meter(settings.music_dir, settings.data_dir, settings.music_dir / KEPT_FOLDER),
         make_owner_account=make_owner_account or default_owner_account,
-        helper=helper or HelperClient.from_settings(settings),
+        helper=helper,
     )
     app.add_middleware(InFlightMiddleware, tracker=in_flight)
     app.add_middleware(BodyLimit)
@@ -552,6 +554,8 @@ def create_app(
     app.add_api_route("/encore/reset/{code}", people_routes.reset_link_send, methods=["POST"], include_in_schema=False)
     # The same for a Jam's link (P4-02): public, and it looks nothing up.
     app.add_api_route("/encore/jam/{code}", jam_routes.link_page, methods=["GET", "HEAD"], include_in_schema=False)
+    # And a playlist's invitation link (N-56): the same kind of page.
+    app.add_api_route("/encore/playlist/{code}", playlists_routes.link_page, methods=["GET", "HEAD"], include_in_schema=False)
     # The admin site (docs/36 section 2): under /encore/, before the music server's catch-all, a 404 to a public request. /admin is the address a Host is told to type.
     app.add_api_route("/encore/admin", admin_site_routes.admin_page, methods=["GET", "HEAD"], include_in_schema=False)
     app.add_api_route("/encore/web/{path:path}", admin_site_routes.web_file, methods=["GET", "HEAD"], include_in_schema=False)

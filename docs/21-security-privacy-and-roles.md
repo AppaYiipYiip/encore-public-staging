@@ -20,7 +20,7 @@ could try. Binding for P2–P4.
 
 | Data | The person | Owner (Host) | Other members | Remote friends | Jam participants |
 |------|-----------|--------------|---------------|----------------|------------------|
-| Their library, playlists, likes | ✓ | ✗ | ✗ (unless shared/collaborative) | ✗ (unless sent) | ✗ |
+| Their library, playlists, likes | ✓ | ✗ | ✗ (a playlist: only the people its maker let in, N-56, and only that playlist) | ✗ (unless sent) | ✗ |
 | History, Year in Music, recommendation profile | ✓ | ✗ | ✗ | ✗ | ✗ |
 | What they play now | ✓ | ✗ | only if they share activity | only if they share activity | the Jam's queue only |
 | Their devices | ✓ | names and last seen | ✗ | ✗ | ✗ |
@@ -35,7 +35,7 @@ The server's logs never contain song titles tied to a person (only ids), passwor
 | Route | Home network | Public address (Funnel) |
 |-------|--------------|-------------------------|
 | App API, live channel, streams | ✓ | ✓ |
-| Invite/join, Jam join, the pages their links open (`/encore/join/{code}`, `/encore/jam/{code}`: the Jam's looks nothing up) | ✓ | ✓ |
+| Invite/join, Jam join, the pages their links open (`/encore/join/{code}`, `/encore/jam/{code}`, `/encore/playlist/{code}`: the Jam's and the playlist's look nothing up) | ✓ | ✓ |
 | Server-to-server (`/encore/federation/…`) | — | ✓ (only if D-13 allows) |
 | Setup wizard | ✓ with the setup code (`15` §1) | ✗ |
 | Admin site | ✓ | ✗ (reach it remotely only through the Host's own Tailscale, Advanced) |

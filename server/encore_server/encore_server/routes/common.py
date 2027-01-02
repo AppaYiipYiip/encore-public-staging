@@ -84,6 +84,8 @@ FEATURES = [
     #: `playlist-edit`: a playlist carries a `comment` (its page's description) that a create and a PATCH take
     #: (docs/17 "A playlist's comment"). An app that does not find it shows no description field.
     "playlist-edit",
+    #: a playlist can be shared with other people of this server (docs/17 "Playlists two people add to")
+    "shared-playlists",
     #: artists, albums and songs carry `ai` when reported as AI; `ai/artists` and `PATCH me` `noAiMusic` (docs/17 "Reported as AI")
     "ai-labels",
     #: `files.changed` on the live channel when the server has new files (P3-35). An app that does not find the word still learns of them on its next full sync.

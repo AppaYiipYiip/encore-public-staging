@@ -1,0 +1,4 @@
+{
+ "state": "walked",
+ "evidence": "CI runs on every change (workflows app, server, docs, goldens, server-image)"
+}

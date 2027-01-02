@@ -13,6 +13,8 @@ import '../../core/logger.dart';
 import '../../data/db/app_database.dart';
 import '../../design/tokens.dart';
 import '../providers.dart';
+import '../shared_playlists/playlist_order_screen.dart';
+import '../shared_playlists/shared_playlists.dart';
 import 'encore_sheet.dart';
 import 'playlist_actions.dart';
 import 'queue_words.dart';
@@ -212,7 +214,47 @@ class _CollectionMenuState extends ConsumerState<_CollectionMenu> {
               title: const Text('Export as CSV file'),
               onTap: exportPlaylist,
             ),
-          if (widget.playlist != null)
+          if (widget.playlist != null &&
+              tracks.length > 1 &&
+              ref.watch(serverKindProvider) == ServerKind.encore)
+            ListTile(
+              key: const Key('collection-change-order'),
+              leading: const Icon(Icons.swap_vert_rounded),
+              title: const Text('Change order'),
+              onTap: () {
+                final id = widget.playlist!.id;
+                final navigator =
+                    Navigator.of(widget.parent, rootNavigator: true);
+                Navigator.of(context).pop();
+                unawaited(navigator.push(MaterialPageRoute<void>(
+                    builder: (_) => PlaylistOrderScreen(playlistId: id))));
+              },
+            ),
+          // A playlist two people add to (N-56): its maker invites and removes; anybody else sees who is in it, and leaves.
+          if (widget.playlist != null &&
+              ref.watch(sharedPlaylistsOnProvider) &&
+              (isMadeByMe(widget.playlist!) ||
+                  widget.playlist!.peopleJson != null))
+            ListTile(
+              key: const Key('collection-collaborators'),
+              leading: const Icon(Icons.group_add_outlined),
+              title: Text(isMadeByMe(widget.playlist!)
+                  ? 'Invite collaborators'
+                  : 'People in this playlist'),
+              onTap: () {
+                final parent = widget.parent;
+                final id = widget.playlist!.id;
+                final leave = widget.leaveAfterDelete;
+                Navigator.of(context).pop();
+                unawaited(
+                    showPlaylistPeople(parent, playlistId: id, onLeft: () {
+                  if (leave && parent.mounted) {
+                    Navigator.of(parent).maybePop();
+                  }
+                }));
+              },
+            ),
+          if (widget.playlist != null && isMadeByMe(widget.playlist!))
             ListTile(
               leading: const Icon(Icons.edit_outlined),
               title: const Text('Edit playlist'),
@@ -223,8 +265,12 @@ class _CollectionMenuState extends ConsumerState<_CollectionMenu> {
             ),
           if (widget.playlist != null)
             ListTile(
-              leading: const Icon(Icons.delete_outline_rounded),
-              title: const Text('Delete playlist'),
+              leading: Icon(isMadeByMe(widget.playlist!)
+                  ? Icons.delete_outline_rounded
+                  : Icons.logout_rounded),
+              title: Text(isMadeByMe(widget.playlist!)
+                  ? 'Delete playlist'
+                  : 'Leave playlist'),
               onTap: () async {
                 Navigator.of(context).pop();
                 final deleted = await confirmDeletePlaylist(

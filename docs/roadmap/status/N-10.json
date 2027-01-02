@@ -1,0 +1,6 @@
+{
+ "state": "built",
+ "evidence": "PR #6 (merged 13 Nov 2026): the keeper writes each artist of a song as its own tag (an ARTISTS tag, not one joined string), proved on the music server's own version (Navidrome 0.64.2) in a throwaway container as audit B-119; the server suite passed in CI (encore-server and encore-server-navidrome jobs). Built for songs kept FROM NOW ON; songs already kept keep their old tag (the 178 old duplicates and old tags are N-11's repair, PR #29, #35, phone half in flight). NOT walked: re-keep a song of several artists on VM 108 and look at the music server's artist list.",
+ "at": "2026-11-14T09:17:14Z",
+ "by": "Claude"
+}

@@ -1,0 +1,1 @@
+* **An empty library says why and gives you a button.** "Check your server" when it does not answer, "Sign in" when this phone is no longer signed in, "Try again" when the first load takes more than 3 seconds or fails, and a plain sentence with "Details" when the phone cannot read its saved music. Nothing on the phone is deleted. (Phone and browser; built, not walked.)

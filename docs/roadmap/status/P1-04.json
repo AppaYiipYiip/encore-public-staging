@@ -1,0 +1,6 @@
+{
+ "state": "walked",
+ "evidence": "7 Nov 2026, docs/evidence/README.md#e05: pair 4 (image ee121c1 + build 136 from the same commit). Next to a song the server prepared: median 640 ms on the owner's A35 (9 changes, 373-1148 ms, eight of nine under 1 s) and about 830 ms on emulator B (12-song album 626-1173 ms; a 10-song run median 888 ms); before the fix 2399 and 2380 ms. Seven of 35 changes measured were over 1 s (max 1551 ms), so 'each change under 1 s' is NOT met; the owner saw the numbers and accepted them. Rapid skipping (a Next every 2 s) stays slow for unprepared songs (1820, 4335 ms).",
+ "at": "2026-11-07T11:50:41Z",
+ "by": "Claude (Sonnet 5.5)"
+}
