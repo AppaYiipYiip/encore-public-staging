@@ -244,19 +244,36 @@ void main() {
   });
 
   test(
-      'P2-20: a catalogue picture stays its own address, and a plain music server keeps its own cover address and login',
+      'a plain music server keeps a catalogue picture as its own address, and its own cover address and login',
       () async {
-    await start(capabilities: {'encore': true});
+    await start();
     expect(
         session.coverArtUrl('https://cdn.example/a.jpg')!.host, 'cdn.example');
-    await session.dispose();
-    await db.close();
-
-    await start();
     final url = session.coverArtUrl('al-1', size: 300)!;
 
     expect(url.path, endsWith('/rest/getCoverArt'));
     expect(url.queryParameters['u'], 'tester');
+  });
+
+  test(
+      'on an Encore server a phone asks for a YouTube thumbnail through the server, at the size it needs',
+      () async {
+    await start(capabilities: {'encore': true});
+    const thumb = 'https://i.ytimg.com/vi/abcdefghijk/mqdefault.jpg';
+
+    expect(session.coverArtUrl(thumb, size: 768), isNull,
+        reason: 'no ticket yet: a placeholder, not YouTube itself');
+
+    await session.covers.ensure();
+    final url = session.coverArtUrl(thumb, size: 768)!;
+
+    expect(url.host, 'home.test');
+    expect(url.path, '/encore/picture');
+    expect(url.queryParameters['u'], thumb);
+    expect(url.queryParameters['size'], '768');
+    expect(url.queryParameters['sig'], 'coversig');
+    expect(music.adapter.requests, isEmpty,
+        reason: 'the music server was not asked anything');
   });
 
   test(

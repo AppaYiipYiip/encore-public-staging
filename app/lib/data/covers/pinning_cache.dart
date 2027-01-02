@@ -155,7 +155,7 @@ class PinningCacheManager extends CacheManager {
           !CoverFileService.isWholePicture(bytes)) {
         throw HttpExceptionWithStatus(
             response.statusCode, 'That was not a whole picture.',
-            uri: Uri.parse(url));
+            uri: CoverFileService.bare(Uri.parse(url)));
       }
       await putFile(url, bytes,
           key: key, maxAge: const Duration(days: 1), fileExtension: 'jpg');
