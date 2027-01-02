@@ -127,3 +127,20 @@ def test_a_catalogue_that_cannot_be_asked_stores_nothing_and_none_found_is_remem
     assert none.status_code == 404 and none.json()["error"]["details"]["reason"] == "not_in_catalogue"
     assert rig.stored() == [("ar-1", None, "none")]
     assert "catalogue-library-artist" in rig.client.get(f"{V1}/info").json()["features"]
+
+
+def test_namesakes_that_match_the_library_equally_are_not_told_apart_and_nothing_is_remembered(rig: Rig) -> None:
+    rig.library["ar-1"]["albums"] = ["Greatest Hits"]
+    rig.catalogue_knows(("11", 9000, ["Greatest Hits"]), ("22", 30, ["Greatest Hits", "First Room"]))
+    assert rig.page().json()["identity"]["basis"] == "fans", "a guess: no face, never called a match"
+    assert rig.stored() == []
+    rig.library["ar-1"]["albums"] = ["Greatest Hits", "First Room"]  # now one of them matches better
+    assert rig.page().json()["identity"] == {"basis": "overlap", "catalogueId": "22"}
+    assert rig.stored() == [("ar-1", "22", "overlap")]
+
+
+def test_a_namesake_that_could_not_be_asked_leaves_the_match_undecided(rig: Rig) -> None:
+    rig.catalogue_knows(("11", 9000, ["Second Room"]), ("22", 30, ["Second Room"]))
+    rig.upstream.overrides["/artist/22/albums"] = httpx.ConnectTimeout("down")
+    assert rig.page().status_code == 503
+    assert rig.stored() == []

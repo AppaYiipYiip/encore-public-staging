@@ -5,11 +5,12 @@ remembers it for the household (`artist_catalogue`), and every client asks one q
 
 The rule, by cost: (1) the catalogue has one artist of that name: that one; (2) several: the one, among the three best known, whose
 releases match the most of the library's album titles; (3) none matches: the best known, marked a guess (`fans`), which a client
-shows without its face; no artist of that name: remembered as none.
+shows without its face; no artist of that name: remembered as none. Two namesakes that match equally well are not told apart: the
+better known one is answered as a guess and nothing is remembered.
 
 Only the artist's name goes to the catalogue; album titles are compared here. What the name and albums ARE comes from the music
 server, by the artist's id, never from the phone: the answer is stored for everybody, so one phone's word must not decide it.
-A catalogue that could not be asked decides and stores nothing.
+A catalogue that could not be asked, even about one namesake, decides and stores nothing.
 """
 
 from __future__ import annotations
@@ -39,6 +40,8 @@ NAMESAKES = 3
 class Identity:
     catalogue_id: str | None
     basis: str
+    #: False: nothing told the namesakes apart just now (a tie). It is answered, never remembered.
+    sure: bool = True
 
 
 def _albums_hash(albums: list[str]) -> str:
@@ -58,25 +61,23 @@ def identify(catalogue: Catalogue, name: str, albums: list[str], *, charge: Call
         return Identity(same[0]["id"], "only")
     same.sort(key=lambda a: a.get("fans") or 0, reverse=True)
     mine = {title_key(a) for a in albums}
-    best: str | None = None
-    matched = 0
-    unasked = False
+    #: candidate -> how many of the library's album titles it released, in the order of how known they are
+    counts: dict[str, int] = {}
     for candidate in same[:NAMESAKES] if mine else []:
         try:
             page = catalogue.artist_page(candidate["id"], ("releases",), charge=charge)
         except NotInCatalogue:
             continue
         if "releases" in page.get("unavailable", []):
-            unasked = True
-            continue
-        count = len(mine & {title_key(r["title"]) for r in page.get("releases", [])})
-        if count > matched:
-            best, matched = candidate["id"], count
-    if best is not None:
-        return Identity(best, "overlap")
-    if unasked:
-        raise LookupUnavailable("the namesakes could not all be asked")
-    return Identity(same[0]["id"], "fans")
+            raise LookupUnavailable("the namesakes could not all be asked")
+        counts[candidate["id"]] = len(mine & {title_key(r["title"]) for r in page.get("releases", [])})
+    matched = max(counts.values(), default=0)
+    if matched == 0:
+        return Identity(same[0]["id"], "fans")
+    leaders = [ident for ident, count in counts.items() if count == matched]
+    if len(leaders) == 1:
+        return Identity(leaders[0], "overlap")
+    return Identity(leaders[0], "fans", sure=False)
 
 
 class NoSuchArtist(Exception):
@@ -129,6 +130,9 @@ def of_library_artist(
             return Identity(row["catalogue_id"], row["basis"])  # an old answer is better than none
         raise
     with db.tx() as conn:
+        if not decided.sure:
+            conn.execute("DELETE FROM artist_catalogue WHERE artist_id = ?", (artist_id,))  # an older answer no longer holds
+            return decided
         conn.execute(
             "INSERT OR REPLACE INTO artist_catalogue (artist_id, name, catalogue_id, basis, albums, decided_at, recheck_at)"
             " VALUES (?,?,?,?,?,?,?)",
