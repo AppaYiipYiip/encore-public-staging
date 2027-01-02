@@ -61,6 +61,9 @@ class CleanTitleTest(unittest.TestCase):
             "The Type (Performance Video)",
             "The Type (Lyrics)",
             "The Type | Official Video",
+            "The Type with Lyrics",
+            "The Type with Lyrics HQ",
+            "The Type Lyrics",
         ):
             self.assertEqual(clean_title(raw), "The Type", raw)
 
@@ -71,6 +74,8 @@ class CleanTitleTest(unittest.TestCase):
     def test_a_version_that_is_the_song_is_kept(self):
         self.assertEqual(clean_title("Windowpane (Live at Shepherd's Bush)"), "Windowpane (Live at Shepherd's Bush)")
         self.assertEqual(clean_title("Blackwater Park (2008 Remaster)"), "Blackwater Park (2008 Remaster)")
+        self.assertEqual(clean_title("Dancing with Myself"), "Dancing with Myself")
+        self.assertEqual(clean_title("Lyrics"), "Lyrics")
 
 
 class SplitArtistTitleTest(unittest.TestCase):

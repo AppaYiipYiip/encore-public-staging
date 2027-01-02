@@ -85,7 +85,6 @@ ENCORE_NAVIDROME_ADMIN_USER=encore-admin
 ENCORE_NAVIDROME_ADMIN_PASSWORD=$(head -c 24 /dev/urandom | base64 | tr -d '/+=\n')
 ENCORE_PASSWORD_KEY=$(head -c 96 /dev/urandom | base64 -w0 | tr -d '/+=\n' | cut -c1-48)
 ENCORE_YOUTUBE=0
-ENCORE_CATALOGUE=0
 ENCORE_LYRICS=0
 ENCORE_AUTO_TOOLS=0
 EOF
@@ -96,6 +95,7 @@ services:
   encore-server:
     environment:
       ENCORE_SLSKD_SERVER: soulseek:2271
+      ENCORE_TEST_NO_CATALOGUE: "1"
     extra_hosts: ["vps.slsknet.org:127.0.0.1"]
   slskd:
     extra_hosts: ["vps.slsknet.org:127.0.0.1"]

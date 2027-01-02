@@ -18,6 +18,7 @@
 #   encore apply                recreate the Encore server so that it reads the settings now in .env (the helper runs it after an away address change)
 #   encore helper install       let the admin pages make a backup and switch the away address (a socket only the Encore server can open; docs/36 section 3)
 #   encore reset-password NAME  a new password for somebody who cannot sign in (an owner is asked for the recovery key shown once at setup; none is allowed here)
+#   encore artist-repair [--apply|--undo]   list stored uploads whose title names the performer; --apply rewrites them; --undo puts the names back
 #   encore recovery-key [NAME]  a new recovery key for an owner (the old one stops working)
 #   encore secure [--check]     lock the music server's passwords and the backups with keys of this install (--check: is the key you saved the right one)
 #   encore uninstall [--everything]   remove it; the music is never touched
@@ -1615,6 +1616,8 @@ addon_choose() {
     done
     with="${with//,/ }"; without="${without//,/ }"
     [ -z "$with$without" ] || ask=0
+    # "catalogue" (pictures and search) is always on now: an old script that still names it is not refused
+    with=" $with "; with="${with// catalogue / }"; without=" $without "; without="${without// catalogue / }"
     CHOOSE_TTY="${ENCORE_TTY:-}"
     if [ "$nobody" = 1 ]; then
         CHOOSE_TTY=""
@@ -1799,6 +1802,23 @@ show_new_recovery_key() {
     say "        ${BOLD}${key}${OFF}"
     say ""
     say "  If it is lost, make a new one with:  sudo encore recovery-key"
+}
+
+cmd_artist_repair() {
+    need_root artist-repair
+    local apply="" undo=""
+    while [ $# -gt 0 ]; do
+        case "$1" in
+            --apply) apply=1; shift ;;
+            --undo) undo=1; shift ;;
+            *) die "Use:  encore artist-repair [--apply|--undo]" ;;
+        esac
+    done
+    [ -z "$apply" ] || [ -z "$undo" ] || die "Use one of --apply or --undo."
+    local args=()
+    [ -z "$apply" ] || args+=(--apply)
+    [ -z "$undo" ] || args+=(--undo)
+    dc exec -T encore-server python -m encore_server op artist-repair "${args[@]}" </dev/null
 }
 
 cmd_reset_password() {
@@ -2334,6 +2354,7 @@ case "${1:-help}" in
     helper) shift; cmd_helper "$@" ;;
     apply) cmd_apply ;;
     reset-password) shift; cmd_reset_password "$@" ;;
+    artist-repair) shift; cmd_artist_repair "$@" ;;
     recovery-key) shift; cmd_recovery_key "$@" ;;
     uninstall) shift; cmd_uninstall "$@" ;;
     version) server_version ;;
