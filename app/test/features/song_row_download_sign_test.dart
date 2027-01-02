@@ -91,7 +91,7 @@ void main() {
       final app = await openAlbum(tester);
       expect(waiting(), findsNothing);
 
-      await tester.longPress(row());
+      await tester.tap(find.byTooltip('More options').at(1));
       await settle(tester);
       await tester.tap(find.text('Download'));
       await tester.pump(const Duration(milliseconds: 600));

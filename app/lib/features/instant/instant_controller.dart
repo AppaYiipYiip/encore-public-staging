@@ -19,6 +19,7 @@ import '../../data/repos/downloads_repository.dart';
 import '../../data/repos/request_repository.dart';
 import '../../data/sync/endpoint_resolver.dart';
 import '../../domain/text_match.dart';
+import '../ai/ai_providers.dart';
 import '../auth/login_problem.dart';
 import '../catalogue/catalogue_providers.dart';
 import '../downloads/download_providers.dart';
@@ -318,6 +319,10 @@ class InstantController extends Notifier<Map<String, InstantStatus>> {
     await for (final status in service.fetch(track, bulk: bulk)) {
       last = status;
       _set(track.id, status);
+      final row = status.track;
+      if (row != null && track.ai != null) {
+        ref.read(seenAiProvider)[row.id] = track.ai!;
+      }
       if (status.isFailed && status.error == 'login') {
         ref.read(loginProblemProvider.notifier).rejected(fromAction: true);
       } else if (status.isFailed && status.error == 'unavailable') {

@@ -7,6 +7,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../data/repos/downloads_repository.dart' show SongDownload;
 import '../../design/tokens.dart';
 import '../../playback/queue_model.dart';
+import '../ai/ai_label.dart';
+import '../ai/ai_providers.dart';
 import '../common/cover_art.dart';
 import '../common/encore_sheet.dart';
 import '../common/format.dart';
@@ -258,11 +260,15 @@ class _QueueRow extends ConsumerWidget {
     final download =
         item.isLibraryTrack ? ref.watch(songDownloadProvider(item.id)) : null;
     final failed = download == SongDownload.failed;
-    final subtitle = [
+    // A Jam's entries have no library row behind them here, so the server is asked about each one shown.
+    final ai = item.directUri?.scheme == 'jam'
+        ? ref.watch(songAiProvider(item.id)).value
+        : aiOfJson(item.aiJson) ?? ref.read(seenAiProvider)[item.id];
+    final subtitle = aiFirst(ai, [
       if (failed) songDownloadWords(download!),
       if (item.artist != null) item.artist!,
       if (item.duration != null) formatClock(item.duration!),
-    ].join(' • ');
+    ]).join(' • ');
     return ListTile(
       onTap: onTap,
       leading: SizedBox.square(

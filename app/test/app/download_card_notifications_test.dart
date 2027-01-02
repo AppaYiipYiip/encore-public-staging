@@ -88,6 +88,20 @@ void main() {
     expect(d['indeterminate'], isFalse);
   });
 
+  test('while the keep-alive holds, the one card is ongoing', () async {
+    await notifications.post(const CardPost(
+      id: kRunningCardId,
+      kind: CardKind.running,
+      spec: live,
+      ongoing: true,
+    ));
+
+    expect(shown(0)['id'], kRunningCardId);
+    expect(details(0)['ongoing'], isTrue);
+    expect(details(0)['silent'], isTrue);
+    expect(details(0)['channelId'], kDownloadsChannelId);
+  });
+
   test('a card that has just started has a bar with no end yet', () async {
     await notifications.post(const CardPost(
       id: kRunningCardId,

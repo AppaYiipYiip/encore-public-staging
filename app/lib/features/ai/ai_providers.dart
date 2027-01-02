@@ -20,10 +20,16 @@ final aiApiProvider = Provider<EncoreApi?>((ref) {
   return ref.watch(sessionProvider).value?.encoreApi;
 });
 
+/// The labels of catalogue songs that got a row in this run. The server marks a song only once it holds a file of it, so until then
+/// the row and the queue learn the label from the catalogue answer the person tapped.
+final seenAiProvider = Provider<Map<String, AiReport>>((ref) => {});
+
 /// What the server says of one song it knows (`GET refs/{id}`): the player asks for the song it shows, because the phone's library
 /// rows carry no flag. `null` for no report, another kind of id, or an ask that failed.
 final songAiProvider =
     FutureProvider.autoDispose.family<AiReport?, String>((ref, id) async {
+  final seen = ref.read(seenAiProvider)[id];
+  if (seen != null) return seen;
   final api = ref.watch(aiApiProvider);
   if (api == null || !id.startsWith('sr_')) return null;
   return (await api.ref(id)).valueOrNull?.ai;

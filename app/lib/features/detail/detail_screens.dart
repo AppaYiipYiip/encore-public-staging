@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart' show kIsWeb, listEquals;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -12,6 +13,7 @@ import '../../core/perf.dart';
 import '../../data/db/app_database.dart';
 import '../../data/encore/encore_models.dart' show EncoreUnavailable;
 import '../../data/repos/downloads_repository.dart';
+import '../../data/sync/playlist_mutations.dart';
 import '../../design/tokens.dart';
 import '../../domain/album_names.dart';
 import '../../domain/artwork_color.dart';
@@ -32,6 +34,7 @@ import '../common/track_menu.dart';
 import '../common/track_swipe.dart';
 import '../common/widgets.dart';
 import '../downloads/download_line_providers.dart';
+import '../downloads/download_notifications_prompt.dart';
 import '../downloads/download_providers.dart';
 import '../downloads/download_status.dart';
 import '../downloads/storage_widgets.dart';
@@ -78,7 +81,6 @@ class _ActionRow extends ConsumerWidget {
     final isCurrent = snapshot?.sourceId == sourceId;
     final isPlaying = isCurrent && (snapshot?.isPlaying ?? false);
     final shuffle = isCurrent && (snapshot?.shuffle ?? false);
-
     return Row(
       children: [
         if (pinType != null && pinId != null)
@@ -105,26 +107,32 @@ class _ActionRow extends ConsumerWidget {
           // Through the one place library rows are played from: a song the server already knows it cannot get is left out (N-13, B-128).
           onShuffle: tracks.isEmpty
               ? null
-              : () => playLibraryTracks(ref, tracks,
-                  sourceName: sourceName,
-                  sourceId: sourceId,
-                  shuffle: true,
-                  skipUnavailable: true),
+              : () => playLibraryTracks(
+                    ref,
+                    tracks,
+                    sourceName: sourceName,
+                    sourceId: sourceId,
+                    shuffle: true,
+                    skipUnavailable: true,
+                  ),
           onPlay: tracks.isEmpty
               ? null
               : () => isCurrent
                   ? facade.togglePlayPause()
-                  : playLibraryTracks(ref, tracks,
+                  : playLibraryTracks(
+                      ref,
+                      tracks,
                       sourceName: sourceName,
                       sourceId: sourceId,
-                      skipUnavailable: true),
+                      skipUnavailable: true,
+                    ),
         ),
       ],
     );
   }
 }
 
-class _TrackList extends ConsumerWidget {
+class _TrackList extends ConsumerStatefulWidget {
   const _TrackList({
     required this.tracks,
     required this.sourceName,
@@ -133,6 +141,7 @@ class _TrackList extends ConsumerWidget {
     this.showAlbum = false,
     this.editablePlaylist,
     this.positions,
+    this.entryIds,
     this.only,
   });
 
@@ -149,11 +158,177 @@ class _TrackList extends ConsumerWidget {
 
   /// The playlist this list shows, when the user may remove entries from it;
   /// [positions] are the entries' positions, parallel to [tracks].
+  /// [entryIds] are those entries' ids, also parallel to [tracks]; a bulk
+  /// remove uses them so a rewrite of the list cannot take a different song.
   final PlaylistRow? editablePlaylist;
   final List<int>? positions;
+  final List<String?>? entryIds;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<_TrackList> createState() => _TrackListState();
+}
+
+class _TrackListState extends ConsumerState<_TrackList> {
+  final Set<int> _selected = {};
+
+  /// Identity captured when each row was selected, so a later rewrite of the
+  /// list still removes the songs the person picked.
+  final Map<int, PlaylistSelection> _selectedRows = {};
+  bool _working = false;
+
+  // The selection is by place in the list: when the list changes under it (a sync, another device), a place may hold another song, so nothing
+  // stays selected and no bulk action can touch a song the person did not pick.
+  @override
+  void didUpdateWidget(_TrackList old) {
+    super.didUpdateWidget(old);
+    if (!listEquals([for (final t in old.tracks) t.id],
+        [for (final t in widget.tracks) t.id])) {
+      _selected.clear();
+      _selectedRows.clear();
+    }
+  }
+
+  List<TrackRow> get _selectedTracks => [
+        for (var i = 0; i < widget.tracks.length; i++)
+          if (_selected.contains(i)) widget.tracks[i],
+      ];
+
+  void _toggle(int index) {
+    setState(() {
+      if (!_selected.add(index)) {
+        _selected.remove(index);
+        _selectedRows.remove(index);
+      } else {
+        final ids = widget.entryIds;
+        final id = ids != null && index < ids.length ? ids[index] : null;
+        final trackId = widget.tracks[index].id;
+        var occurrence = 0;
+        for (var j = 0; j < index; j++) {
+          if (widget.tracks[j].id == trackId) occurrence++;
+        }
+        _selectedRows[index] = (
+          entryId: id,
+          trackId: trackId,
+          occurrence: occurrence,
+          copies: widget.tracks.where((t) => t.id == trackId).length,
+        );
+      }
+    });
+  }
+
+  void _clear() {
+    if (mounted) {
+      setState(() {
+        _selected.clear();
+        _selectedRows.clear();
+      });
+    }
+  }
+
+  Future<void> _addToPlaylist() async {
+    final tracks = _selectedTracks;
+    _clear();
+    await showAddToPlaylistSheet(
+      context,
+      trackIds: [for (final t in tracks) t.id],
+    );
+  }
+
+  Future<void> _queue() async {
+    if (_working) return;
+    final tracks = _selectedTracks;
+    setState(() => _working = true);
+    final facade = ref.read(playbackFacadeProvider);
+    var added = 0;
+    try {
+      for (final track in tracks) {
+        if (!await facade.addToQueue(track)) break;
+        added++;
+      }
+      if (mounted) {
+        final message = added == tracks.length
+            ? 'Added ${plural(added, 'song')} to queue'
+            : 'Could not add every song to the queue.';
+        ScaffoldMessenger.of(context)
+          ..hideCurrentSnackBar()
+          ..showSnackBar(SnackBar(content: Text(message)));
+      }
+    } finally {
+      if (mounted) setState(() => _working = false);
+      _clear();
+    }
+  }
+
+  Future<void> _download() async {
+    if (_working) return;
+    final tracks = {for (final t in _selectedTracks) t.id};
+    setState(() => _working = true);
+    try {
+      final actions = ref.read(downloadActionsProvider);
+      for (final id in tracks) {
+        await actions.pin(PinTargetType.track, id);
+      }
+      if (mounted) {
+        await askAboutDownloadNotifications(context, ref);
+        if (mounted) {
+          ScaffoldMessenger.of(context)
+            ..hideCurrentSnackBar()
+            ..showSnackBar(
+              SnackBar(
+                content: Text('Downloading ${plural(tracks.length, 'song')}'),
+              ),
+            );
+        }
+      }
+    } finally {
+      if (mounted) setState(() => _working = false);
+      _clear();
+    }
+  }
+
+  Future<void> _removeFromPlaylist() async {
+    final playlist = widget.editablePlaylist;
+    final positions = widget.positions;
+    if (_working || playlist == null || positions == null) return;
+    final selected = [
+      for (final i in _selected)
+        if (_selectedRows[i] != null) _selectedRows[i]!,
+    ];
+    setState(() => _working = true);
+    try {
+      final session = await ref.read(sessionProvider.future);
+      if (session == null) return;
+      final removed =
+          await session.playlists.removeSelected(playlist.id, selected);
+      if (mounted) {
+        ScaffoldMessenger.of(context)
+          ..hideCurrentSnackBar()
+          ..showSnackBar(
+            SnackBar(
+              content: Text(
+                removed == selected.length
+                    ? 'Removed ${plural(removed, 'song')} from "${playlist.name}"'
+                    : 'Could not remove every song.',
+              ),
+            ),
+          );
+      }
+    } finally {
+      if (mounted) setState(() => _working = false);
+      _clear();
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final tracks = widget.tracks;
+    final sourceName = widget.sourceName;
+    final sourceId = widget.sourceId;
+    final numbered = widget.numbered;
+    final showAlbum = widget.showAlbum;
+    final editablePlaylist = widget.editablePlaylist;
+    final positions = widget.positions;
+    final only = widget.only;
     final snapshot = ref.watch(playbackSnapshotProvider).value;
     final downloaded = ref.watch(downloadedIdsProvider).value ?? const {};
     final playable = ref.watch(playabilityProvider);
@@ -166,17 +341,65 @@ class _TrackList extends ConsumerWidget {
     TrackList stretchOf(int place) =>
         stretches.putIfAbsent(place ~/ kSongMarksPerAsk, () {
           final from = (place ~/ kSongMarksPerAsk) * kSongMarksPerAsk;
-          return TrackList(const [], refIds: [
-            for (final t in tracks.skip(from).take(kSongMarksPerAsk))
-              if (t.mayBeUnavailable && !downloaded.contains(t.id)) t.id,
-          ]);
+          return TrackList(
+            const [],
+            refIds: [
+              for (final t in tracks.skip(from).take(kSongMarksPerAsk))
+                if (t.mayBeUnavailable && !downloaded.contains(t.id)) t.id,
+            ],
+          );
         });
 
     final shown = only;
     return SliverList.builder(
-      itemCount: shown?.length ?? tracks.length,
+      itemCount: (shown?.length ?? tracks.length) + (_selected.isEmpty ? 0 : 1),
       itemBuilder: (context, row) {
-        final i = shown == null ? row : shown[row];
+        if (_selected.isNotEmpty && row == 0) {
+          return Material(
+            color: context.colors.surfaceHigh,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: Space.gutter),
+              child: Wrap(
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  Text(
+                    '${_selected.length} selected',
+                    semanticsLabel: '${_selected.length} songs selected',
+                  ),
+                  IconButton(
+                    tooltip: 'Add to playlist',
+                    onPressed: _working ? null : _addToPlaylist,
+                    icon: const Icon(Icons.playlist_add_rounded),
+                  ),
+                  IconButton(
+                    tooltip: 'Add to queue',
+                    onPressed: _working ? null : _queue,
+                    icon: const Icon(Icons.queue_music_rounded),
+                  ),
+                  if (!kIsWeb)
+                    IconButton(
+                      tooltip: 'Download selected songs',
+                      onPressed: _working ? null : _download,
+                      icon: const Icon(Icons.download_rounded),
+                    ),
+                  if (editablePlaylist != null)
+                    IconButton(
+                      tooltip: 'Remove from playlist',
+                      onPressed: _working ? null : _removeFromPlaylist,
+                      icon: const Icon(Icons.remove_circle_outline_rounded),
+                    ),
+                  IconButton(
+                    tooltip: 'Clear selection',
+                    onPressed: _working ? null : _clear,
+                    icon: const Icon(Icons.close_rounded),
+                  ),
+                ],
+              ),
+            ),
+          );
+        }
+        final listRow = row - (_selected.isEmpty ? 0 : 1);
+        final i = shown == null ? listRow : shown[listRow];
         final t = tracks[i];
         final current = snapshot?.track?.id == t.id;
         final download = ref.watch(songDownloadProvider(t.id));
@@ -198,17 +421,26 @@ class _TrackList extends ConsumerWidget {
               onRetryDownload: () => retrySongDownload(ref, t.id),
               available: playable(t.id),
               mark: mark,
-              onTap: () => playLibraryTracks(ref, tracks,
-                  startIndex: i, sourceName: sourceName, sourceId: sourceId),
+              selected: _selected.contains(i),
+              onTap: _selected.isEmpty
+                  ? () => playLibraryTracks(
+                        ref,
+                        tracks,
+                        startIndex: i,
+                        sourceName: sourceName,
+                        sourceId: sourceId,
+                      )
+                  : () => _toggle(i),
+              onLongPress: () => _toggle(i),
               onMore: () => showTrackMenu(
                 context,
                 t,
                 fromPlaylist: editablePlaylist == null || positions == null
                     ? null
                     : (
-                        playlistId: editablePlaylist!.id,
-                        playlistName: editablePlaylist!.name,
-                        position: positions![i],
+                        playlistId: editablePlaylist.id,
+                        playlistName: editablePlaylist.name,
+                        position: positions[i],
                       ),
               ),
             ),
@@ -268,8 +500,12 @@ class AlbumScreen extends ConsumerWidget {
     }
     final total = tracks.fold<int>(0, (s, t) => s + (t.durationSec ?? 0));
     final swatch = ref
-        .watch(artworkSwatchProvider(
-            (albumId: album.id, coverArtId: album.coverArt)))
+        .watch(
+          artworkSwatchProvider((
+            albumId: album.id,
+            coverArtId: album.coverArt,
+          )),
+        )
         .value;
     final tint = swatch == null ? null : backdropFor(swatch);
 
@@ -294,9 +530,12 @@ class AlbumScreen extends ConsumerWidget {
               child: Align(
                 alignment: Alignment.centerLeft,
                 widthFactor: 1,
-                child: Text(album.artist!,
-                    style: context.text.titleMedium
-                        ?.copyWith(fontWeight: FontWeight.w700)),
+                child: Text(
+                  album.artist!,
+                  style: context.text.titleMedium?.copyWith(
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
               ),
             ),
           ),
@@ -360,7 +599,8 @@ List<Widget> _missingSongs(WidgetRef ref, AlbumRow album, AlbumGap gap) {
   ref.watch(songMarksCheckProvider(TrackList(gap.missing)));
   return [
     const SliverToBoxAdapter(
-        child: SectionHeader(title: 'Not in your library')),
+      child: SectionHeader(title: 'Not in your library'),
+    ),
     SliverList.builder(
       itemCount: gap.missing.length,
       itemBuilder: (context, i) {
@@ -376,10 +616,15 @@ List<Widget> _missingSongs(WidgetRef ref, AlbumRow album, AlbumGap gap) {
           isPlaying: current && (snapshot?.isPlaying ?? false),
           status: status,
           mark: ref.watch(songMarkProvider(t.id)),
-          onTap: () => unawaited(tapPlayRun(ref, gap.missing,
+          onTap: () => unawaited(
+            tapPlayRun(
+              ref,
+              gap.missing,
               startIndex: i,
               sourceName: albumDisplayName(album.name),
-              sourceId: sourceId)),
+              sourceId: sourceId,
+            ),
+          ),
         );
       },
     ),
@@ -400,9 +645,11 @@ class PlaylistScreen extends ConsumerStatefulWidget {
 class _PlaylistScreenState extends ConsumerState<PlaylistScreen> {
   // "Find in playlist" (N-25, docs/design S-17): whether the finding page is open, the words typed and the positions the last answer named;
   // the same state as Liked Songs' finding keeps (N-32), so it lives in one place.
-  late final _finder = ListFinder<List<int>>(onChanged: () {
-    if (mounted) setState(() {});
-  });
+  late final _finder = ListFinder<List<int>>(
+    onChanged: () {
+      if (mounted) setState(() {});
+    },
+  );
 
   @override
   void didUpdateWidget(PlaylistScreen oldWidget) {
@@ -442,8 +689,10 @@ class _PlaylistScreenState extends ConsumerState<PlaylistScreen> {
     }
     PerfMonitor.instance.pageShell('playlist');
     if (entries.isNotEmpty) {
-      PerfMonitor.instance
-          .pageFull('playlist', detail: '${entries.length} songs');
+      PerfMonitor.instance.pageFull(
+        'playlist',
+        detail: '${entries.length} songs',
+      );
     }
     if (_finder.open && entries.isNotEmpty) {
       return _findingPage(playlist, entries, editable);
@@ -459,8 +708,12 @@ class _PlaylistScreenState extends ConsumerState<PlaylistScreen> {
     final swatch = first == null
         ? null
         : ref
-            .watch(artworkSwatchProvider(
-                (albumId: first.albumId, coverArtId: first.coverArt)))
+            .watch(
+              artworkSwatchProvider((
+                albumId: first.albumId,
+                coverArtId: first.coverArt,
+              )),
+            )
             .value;
 
     return CollectionScaffold(
@@ -497,8 +750,9 @@ class _PlaylistScreenState extends ConsumerState<PlaylistScreen> {
         ),
         // How far the two stages of the download have got (docs/design S-17); nothing when it is not downloaded or finished.
         DownloadStatus(
-            name: playlist.name,
-            target: DownloadTarget.pin(PinTargetType.playlist, playlist.id)),
+          name: playlist.name,
+          target: DownloadTarget.pin(PinTargetType.playlist, playlist.id),
+        ),
       ],
       actions: _ActionRow(
         tracks: tracks,
@@ -568,6 +822,7 @@ class _PlaylistScreenState extends ConsumerState<PlaylistScreen> {
             showAlbum: true,
             editablePlaylist: editable,
             positions: [for (final e in entries) e.position],
+            entryIds: [for (final e in entries) e.entryId],
           ),
       ],
     );
@@ -578,14 +833,17 @@ class _PlaylistScreenState extends ConsumerState<PlaylistScreen> {
   /// shown, not what plays), by the entry's place and not by the song, so a song that is in the playlist twice plays from the right one.
   Widget _findingPage(
     PlaylistRow playlist,
-    List<({int position, TrackRow track})> entries,
+    List<({int position, TrackRow track, String? entryId})> entries,
     PlaylistRow? editable,
   ) {
     final query = _finder.query;
     final held = query.isEmpty
         ? null
-        : _finder.hold(ref.watch(
-            playlistFindProvider((playlistId: playlist.id, query: query))));
+        : _finder.hold(
+            ref.watch(
+              playlistFindProvider((playlistId: playlist.id, query: query)),
+            ),
+          );
     // Positions to places in the list, now: an edit can land between two answers.
     List<int>? shown;
     if (held != null) {
@@ -607,6 +865,7 @@ class _PlaylistScreenState extends ConsumerState<PlaylistScreen> {
         showAlbum: true,
         editablePlaylist: editable,
         positions: [for (final e in entries) e.position],
+        entryIds: [for (final e in entries) e.entryId],
         only: shown,
       ),
     );
@@ -737,7 +996,8 @@ class _FindingPage extends StatelessWidget {
                     else
                       list,
                     const SliverToBoxAdapter(
-                        child: SizedBox(height: Space.xxl)),
+                      child: SizedBox(height: Space.xxl),
+                    ),
                   ],
                 ),
               ),
@@ -777,10 +1037,12 @@ class ArtistScreen extends ConsumerWidget {
     final c = context.colors;
     final firstAlbum = albums.firstOrNull;
     final swatch = ref
-        .watch(artworkSwatchProvider((
-          albumId: firstAlbum?.id,
-          coverArtId: artist.coverArt ?? firstAlbum?.coverArt,
-        )))
+        .watch(
+          artworkSwatchProvider((
+            albumId: firstAlbum?.id,
+            coverArtId: artist.coverArt ?? firstAlbum?.coverArt,
+          )),
+        )
         .value;
 
     // What the catalogue knows of this artist: its popular songs and everything it released, next to what the library holds. Only
@@ -789,13 +1051,19 @@ class ArtistScreen extends ConsumerWidget {
     final catalogueArtist = catalogueLookup.value;
     final releasesAsync = catalogueArtist == null
         ? null
-        : ref.watch(catalogueArtistReleasesProvider(
-            (catalogueArtist.id, catalogueArtist.name)));
+        : ref.watch(
+            catalogueArtistReleasesProvider((
+              catalogueArtist.id,
+              catalogueArtist.name,
+            )),
+          );
     final releases = releasesAsync?.value;
     PerfMonitor.instance.pageShell('artist');
     if (releases != null) {
-      PerfMonitor.instance
-          .pageFull('artist', detail: '${releases.length} releases');
+      PerfMonitor.instance.pageFull(
+        'artist',
+        detail: '${releases.length} releases',
+      );
     }
     final popularSource = 'catalogue-artist:${catalogueArtist?.id}';
 
@@ -939,8 +1207,13 @@ class _ArtistNotOnThisPhoneState extends ConsumerState<_ArtistNotOnThisPhone> {
     final name = await repo?.artistNameOf(widget.artistId);
     if (!mounted) return;
     if (name != null &&
-        await openArtistByName(context, ref, name,
-            replace: true, quiet: true)) {
+        await openArtistByName(
+          context,
+          ref,
+          name,
+          replace: true,
+          quiet: true,
+        )) {
       return;
     }
     if (mounted) setState(() => _missing = true);
@@ -963,9 +1236,11 @@ class LikedScreen extends ConsumerStatefulWidget {
 class _LikedScreenState extends ConsumerState<LikedScreen> {
   // "Find in Liked Songs" (N-32, docs/design S-15): the same finding as a playlist's (S-17), the same state in `ListFinder`, the same finding
   // page; only its answer differs (the ids of the liked songs that match) and the words, which name the list ([FindWords.liked]).
-  late final _finder = ListFinder<List<String>>(onChanged: () {
-    if (mounted) setState(() {});
-  });
+  late final _finder = ListFinder<List<String>>(
+    onChanged: () {
+      if (mounted) setState(() {});
+    },
+  );
 
   @override
   void dispose() {
@@ -987,7 +1262,9 @@ class _LikedScreenState extends ConsumerState<LikedScreen> {
       find: tracks.isEmpty
           ? null
           : PlaylistFindField(
-              onTap: _finder.openFinding, words: FindWords.liked),
+              onTap: _finder.openFinding,
+              words: FindWords.liked,
+            ),
       art: DecoratedBox(
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(Radii.hero),

@@ -412,6 +412,20 @@ void main() {
           '150 of 214 were ready at 9:03. Open Encore to see how far it is now.');
     });
 
+    test(
+        'while the keep-alive holds, leaving the app keeps the live progress card',
+        () async {
+      final job = _job('playlist:p1', 'Prog snob');
+      await presenter.update(jobs: [job], foreground: true, keepAlive: true);
+      await presenter.update(jobs: [job], foreground: false, keepAlive: true);
+
+      final live = sink.running.last;
+      expect(live.id, kRunningCardId);
+      expect(live.spec.dated, isFalse);
+      expect(live.ongoing, isTrue);
+      expect(live.timeoutAfter, isNull);
+    });
+
     test('coming back brings the live card back on the same id', () async {
       final job = _job('playlist:p1', 'Prog snob');
       await presenter.update(jobs: [job], foreground: true);

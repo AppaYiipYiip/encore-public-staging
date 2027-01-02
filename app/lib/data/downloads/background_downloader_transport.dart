@@ -14,10 +14,10 @@ import 'download_transport.dart';
 /// **It posts no notification of its own** (docs/33 PB-38, docs/design S-95, P2-29): no group card is configured, so none exists. The one card of a
 /// download is the app's (`DownloadCardPresenter`): it says both stages, which a card of the phone's stage alone could not.
 ///
-/// **What survives the app being killed is only the files already handed over** (at most `DownloadPolicy.maxInFlight`, four; read in the code of the
-/// downloader and of the manager, not run): the manager that feeds the downloader lives in the app's own process, and nothing else starts it (the
-/// periodic job syncs and never runs it). The rest waits for the app to be opened again. Board item N-40 ("A download keeps going after you close the
-/// app") is the proper fix; until it is built nothing here may say that downloads carry on with the app closed (audit row B-135 is about the sentence that used to be here).
+/// **A swipe used to kill the process and stop the copy** (measured on a phone, 26 Nov 2026; audit row B-135). The manager that feeds the
+/// downloader lives in the app's own process. N-40 holds that process with a dataSync foreground service while a playlist is still copying, so
+/// the manager can hand over the next files after the person leaves or swipes the app away. The periodic job still syncs and never runs the
+/// manager.
 class BackgroundDownloaderTransport implements DownloadTransport {
   BackgroundDownloaderTransport({this.group = 'encore-downloads'}) {
     _sub = FileDownloader().updates.listen(_forward);

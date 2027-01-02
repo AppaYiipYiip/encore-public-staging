@@ -552,4 +552,38 @@ void main() {
       expect(idx, [0, 2]);
     });
   });
+
+  group('removing a selection', () {
+    test(
+        'a second copy of the song added elsewhere removes nothing, not the wrong row',
+        () async {
+      // Selected: the second t1 of [t1, t2, t1]. Another device then put one
+      // more t1 at the front, and these rows carry no entry id.
+      final id =
+          await playlists.create('Mix', trackIds: ['t1', 't1', 't2', 't1']);
+
+      final removed = await playlists.removeSelected(id, [
+        (entryId: null, trackId: 't1', occurrence: 1, copies: 2),
+      ]);
+
+      expect(removed, 0);
+      expect(await entries(id), ['t1', 't1', 't2', 't1']);
+    });
+
+    test(
+        'with the copies unchanged the picked one goes, and one word is queued per row',
+        () async {
+      final id = await playlists.create('Mix', trackIds: ['t1', 't2', 't1']);
+      queued = 0;
+
+      final removed = await playlists.removeSelected(id, [
+        (entryId: null, trackId: 't1', occurrence: 1, copies: 2),
+        (entryId: null, trackId: 't2', occurrence: 0, copies: 1),
+      ]);
+
+      expect(removed, 2);
+      expect(await entries(id), ['t1']);
+      expect(queued, 1);
+    });
+  });
 }

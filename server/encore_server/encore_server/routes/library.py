@@ -18,7 +18,7 @@ from ..auth import (
 from ..errors import ApiError
 from ..keep_progress import MAX_RELEASE_SONGS
 from ..scheduler import PROMOTE_MANY
-from .common import API_PREFIX, _changed, _keep_state, _ok, get_principal, optional_body, services, want_kept
+from .common import API_PREFIX, _changed, _keep_state, _ok, flagged, get_principal, optional_body, services, want_kept
 
 log = logging.getLogger("encore_server.api")
 
@@ -32,7 +32,7 @@ router = APIRouter(prefix=API_PREFIX)
 def library_changes(request: Request, since: str = "0", p: Principal = Depends(get_principal)) -> JSONResponse:
     cursor = library.cursor_number(since)
     with services(request).db.read() as conn:
-        return _ok(library.changes(conn, p.person_id, cursor))
+        return _ok(flagged(request, p, library.changes(conn, p.person_id, cursor)))
 
 
 @router.get("/artist-photos")
@@ -62,7 +62,13 @@ def library_files(
     gone_cursor = None if gone_since is None else library.cursor_number(gone_since)
     with services(request).db.read() as conn:
         return _ok(
-            library.files_since(conn, p.person_id, cursor, max(1, min(limit, library.FILES_PAGE)), merges_cursor, gone_cursor)
+            flagged(
+                request,
+                p,
+                library.files_since(
+                    conn, p.person_id, cursor, max(1, min(limit, library.FILES_PAGE)), merges_cursor, gone_cursor
+                ),
+            )
         )
 
 

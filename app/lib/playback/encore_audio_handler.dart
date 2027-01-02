@@ -7,6 +7,7 @@ import 'package:rxdart/rxdart.dart';
 import '../core/logger.dart';
 import '../domain/album_names.dart';
 import '../features/player/playback_facade.dart';
+import 'download_engine_hold.dart';
 import 'library_browser.dart';
 import 'queue_model.dart';
 
@@ -463,6 +464,11 @@ class EncoreAudioHandler extends BaseAudioHandler with SeekHandler {
   Future<void> onTaskRemoved() async {
     // The user swiped the app away: keep playing if music is on, otherwise
     // let the service end so the process can be reclaimed.
+    // A playlist copy still running must keep this service: stopping it
+    // destroys the cached Flutter engine, and the download manager lives
+    // in that isolate (N-40). Starting AudioService for the hold is what
+    // keeps a never-played swipe from destroying the engine on unbind.
+    if (DownloadEngineHold.held) return;
     if (!(_facade?.snapshot.isPlaying ?? false)) await stop();
   }
 

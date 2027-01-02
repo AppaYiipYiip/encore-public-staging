@@ -16,10 +16,10 @@ export '../../domain/download_card.dart'
 /// * **In front of the person (the app is open): the live card**, S-16's line word for word, posted with a time to live ([liveTimeout]) and re-posted
 ///   every [heartbeat] while nothing changes. A killed app refreshes nothing, so the card goes away by itself instead of showing numbers that stopped
 ///   being true.
-/// * **Outside the app: the dated card**, on the SAME id, with no time to live: it says what the server had ready and when, so that freezing when the
-///   process is killed leaves it true (the owner's "no notification" complaint of 6 Nov 2026 is what a card that is only right while refreshes keep
-///   coming would bring back). It is refreshed for as long as the phone lets the app run; no reason ("resting until", "waiting for Wi-Fi") is ever
-///   said outside the app.
+/// * **Outside the app, with the keep-alive holding the process (N-40): the live progress card**, on the SAME id, kept up to date because the
+///   copy is still going.
+/// * **Outside the app, with nothing holding the process: the dated card**, on the SAME id, with no time to live: it says what the server had ready
+///   and when, so that freezing when the process is killed leaves it true. No reason ("resting until", "waiting for Wi-Fi") is said then.
 /// * Nothing is posted without the notification permission, and a card is never posted faster than [minGap] (the phone drops what comes faster).
 class DownloadCardPresenter {
   DownloadCardPresenter({
@@ -52,6 +52,7 @@ class DownloadCardPresenter {
   final CardBar _bar = CardBar();
   List<CardJob> _jobs = const [];
   bool _foreground = true;
+  bool _keepAlive = false;
   bool _disposed = false;
 
   /// What the running card says now (as last handed to the notification manager), or `null` when there is none.
@@ -93,6 +94,7 @@ class DownloadCardPresenter {
     required bool foreground,
     Set<String>? pinned,
     String account = '',
+    bool keepAlive = false,
   }) {
     if (_disposed) return _queue;
     if (account != _account) {
@@ -103,12 +105,13 @@ class DownloadCardPresenter {
     }
     if (pinned != null) _switching = false;
     final results = resultsBetween(_jobs, jobs, _words);
-    final left = foreground != _foreground;
+    final left = foreground != _foreground || keepAlive != _keepAlive;
     // While the new account's list is being read, the jobs may still be the old one's.
     _jobs = _switching ? const [] : jobs;
     // The bar follows every look, the app in front or not: a job that ends while the app is left is still part of the card when it comes back.
     _bar.apply(jobs);
     _foreground = foreground;
+    _keepAlive = keepAlive;
     if (pinned != null) {
       _enqueue(() => _forgetRemoved(account, pinned));
       _enqueue(() => _settle(account, jobs));
@@ -135,7 +138,8 @@ class DownloadCardPresenter {
   void _decide({required bool force}) {
     if (_disposed) return;
     CardSpec? wanted;
-    if (_foreground) {
+    // While the keep-alive holds the process the copy is still going, so the live progress card stays true outside the app too (N-40).
+    if (_foreground || _keepAlive) {
       final live = liveCard(_jobs, _words);
       if (live != null) {
         // A bar with no end yet only before it has shown anything: once it has a value it keeps one (a job starting next to one that ended).
@@ -182,13 +186,15 @@ class DownloadCardPresenter {
     _later = null;
     final spec = wanted;
     final foreground = _foreground;
+    final keepAlive = _keepAlive;
     _lastPostAt = _now();
     // Counted as shown at once: a second look before the first card has gone out must not post it twice (undone below when nothing can be shown).
     _shown = spec;
-    _enqueue(() => _postRunning(spec, foreground));
+    _enqueue(() => _postRunning(spec, foreground, keepAlive));
   }
 
-  Future<void> _postRunning(CardSpec spec, bool foreground) async {
+  Future<void> _postRunning(
+      CardSpec spec, bool foreground, bool keepAlive) async {
     if (_disposed) return;
     if (!await _sink.canPost()) {
       _shown = null;
@@ -199,19 +205,21 @@ class DownloadCardPresenter {
       id: kRunningCardId,
       kind: CardKind.running,
       spec: spec,
-      timeoutAfter: foreground ? liveTimeout : null,
+      timeoutAfter: foreground && !keepAlive ? liveTimeout : null,
+      ongoing: keepAlive,
     ));
-    _armHeartbeat(foreground);
+    _armHeartbeat(foreground || keepAlive);
   }
 
-  /// A live card nothing changes would time out while the person looks at the app: post it again now and then. Outside the app there is no beat:
-  /// the dated card does not expire, and nothing is gained by waking the phone.
-  void _armHeartbeat(bool foreground) {
+  /// A live card nothing changes would time out while the person looks at the app: post it again now and then. Outside the app, with no
+  /// keep-alive, there is no beat: the dated card does not expire. While the keep-alive holds, the beat keeps the progress card true.
+  void _armHeartbeat(bool live) {
     _beat?.cancel();
     _beat = null;
-    if (!foreground || _disposed) return;
+    if (!live || _disposed) return;
     _beat = Timer.periodic(heartbeat, (_) {
-      if (_disposed || !_foreground || _shown == null) return;
+      if (_disposed || _shown == null) return;
+      if (!_foreground && !_keepAlive) return;
       _decide(force: true);
     });
   }
