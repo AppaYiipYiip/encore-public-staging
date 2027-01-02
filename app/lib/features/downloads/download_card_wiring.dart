@@ -28,6 +28,26 @@ final downloadCardPaceProvider =
 class PreferencesResultCardStore implements ResultCardStore {
   static const _key = 'encore.downloadCard.results';
   static const _toldKey = 'encore.downloadCard.told';
+  static const _followedKey = 'encore.downloadCard.followedImports';
+
+  @override
+  Future<List<String>> readFollowed() async {
+    try {
+      return (await _prefs).getStringList(_followedKey) ?? const [];
+    } on Object catch (error) {
+      Log.debug('notify', 'the imports followed were not remembered: $error');
+      return const [];
+    }
+  }
+
+  @override
+  Future<void> writeFollowed(List<String> followed) async {
+    try {
+      await (await _prefs).setStringList(_followedKey, followed);
+    } on Object catch (error) {
+      Log.debug('notify', 'the imports followed were not remembered: $error');
+    }
+  }
 
   @override
   Future<Map<String, String>> readTold() async {

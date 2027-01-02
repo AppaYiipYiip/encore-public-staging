@@ -11,5 +11,5 @@ import 'import_watch.dart';
 /// (D-52): at the first Import as at the first Download, our sentence first, never twice, and the import never waits for the answer.
 void importStarted(BuildContext context, WidgetRef ref) {
   unawaited(ref.read(importWatchProvider.notifier).resync());
-  unawaited(askAboutDownloadNotifications(context, ref));
+  unawaited(askAboutDownloadNotifications(context, ref, forImport: true));
 }

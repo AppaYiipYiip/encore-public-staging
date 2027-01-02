@@ -339,6 +339,25 @@ void main() {
       expect(await jobs(here), isEmpty);
     });
 
+    test(
+        'stopped somewhere else while its playlist downloads: the download and the stopped import are two jobs',
+        () async {
+      final c = start(
+        line: const DownloadLine('12 of 217 on this phone', twoStages: true),
+        imports: ImportWatchState(imports: [
+          _import('im_1',
+              playlistId: 'pl_1', state: 'stopped', matched: 24, pending: 0),
+        ]),
+      );
+
+      final all = await jobs(c);
+      expect(all.map((j) => (j.key, j.kind, j.phase)), [
+        ('pin:playlist:pl_1', CardJobKind.download, CardPhase.running),
+        ('import:im_1', CardJobKind.import, CardPhase.stopped),
+      ]);
+      expect(all.map((j) => j.importId), [null, 'im_1']);
+    });
+
     test('a list of liked songs makes no playlist', () async {
       final c = start(
         targets: const [],

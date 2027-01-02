@@ -70,6 +70,7 @@ class DownloadCardPresenter {
   /// again, or a swiped card tells nothing twice (PB-43). A download's entry is dropped when the download is removed (downloading the same list
   /// again is a new story).
   Map<String, String>? _told;
+  List<String>? _followed;
 
   /// Whose downloads the looks are about ([update]'s `account`), and whether that changed and the new account's list has not been read yet.
   String _account = '';
@@ -115,6 +116,7 @@ class DownloadCardPresenter {
     if (pinned != null) {
       _enqueue(() => _forgetRemoved(account, pinned));
       _enqueue(() => _settle(account, jobs));
+      _enqueue(() => _followImports(account, jobs));
     }
     if (results.isNotEmpty) {
       _enqueue(() => _postResults(account, results));
@@ -263,6 +265,38 @@ class DownloadCardPresenter {
       changed = true;
     }
     if (changed) await _memory?.writeTold(told);
+  }
+
+  /// How many imports are remembered at once; the oldest is forgotten first.
+  static const _kFollowed = 50;
+
+  /// An import can stop or end while this phone does not watch it: on another device while its Download keeps the card busy, or after a stall, or
+  /// while the app was not running (N-42, docs/33 PB-43). What was seen running is remembered between runs; the first look that finds it over says
+  /// so, once (the told ledger covers an end the look before saw too). An import the server's list no longer calls recent has no job and says nothing.
+  Future<void> _followImports(String account, List<CardJob> jobs) async {
+    final memory = _memory;
+    if (memory == null || jobs.every((j) => j.importId == null)) return;
+    final followed = _followed ??= [...await memory.readFollowed()];
+    final before = followed.join('\n');
+    final ended = <CardResult>[];
+    for (final job in jobs) {
+      final id = job.importId;
+      if (id == null) continue;
+      final entry = '$account/$id';
+      final isImport = job.kind == CardJobKind.import;
+      if (isImport ? job.running : !job.importOver) {
+        if (!followed.contains(entry)) followed.add(entry);
+      } else if (followed.remove(entry) && isImport) {
+        final result = resultOf(job, _words);
+        if (result != null) ended.add(result);
+      }
+    }
+    if (followed.length > _kFollowed) {
+      followed.removeRange(0, followed.length - _kFollowed);
+    }
+    // Forgotten before it is posted: a card may be lost to a kill, never said twice.
+    if (followed.join('\n') != before) await memory.writeFollowed(followed);
+    if (ended.isNotEmpty) await _postResults(account, ended);
   }
 
   /// One card for the results of this look (and any the card on screen already names). A card that was dismissed is not brought back:

@@ -4,6 +4,7 @@ User-visible changes, newest first. One line per change, in plain words.
 
 ## Unreleased
 
+* **The phone tells you when an import stops somewhere else or finishes while you were away.** One quiet card, once; a stop you pressed yourself stays quiet. The import page says when nothing has changed for 30 minutes, and the first Import asks for notifications in its own words. (Phone; built, not walked.)
 Everything below is built and tested but **not yet walked on a phone** (`docs/tasks/RELEASE-CANDIDATE.md`, the definition of pass); nothing here is released.
 
 * **What the server keeps is readable by the server only.** Its data folders are closed to the other accounts on the computer it runs on; the administrator still reads them. New installs start that way and `sudo encore update` does it for yours; what an earlier `encore restore` set aside is closed at the next backup. Your music, backup and download folders are left as they are. (Server; built, not walked.)

@@ -2,10 +2,12 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:meta/meta.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../app/app_in_front.dart';
 import '../../app/providers.dart';
 import '../../core/logger.dart';
+import '../../core/result.dart';
 import '../../data/encore/encore_api.dart';
 import '../../data/encore/encore_models.dart';
 import '../downloads/keep_providers.dart';
@@ -42,7 +44,7 @@ class ImportWatchState {
   /// seconds, no card) until something about it changes.
   final Set<String> stalled;
 
-  /// Imports the person stopped on THIS phone: ending one of these leaves no card (the person knows).
+  /// Imports the person stopped on THIS phone: ending one of these leaves no card (the person knows). Kept between runs (N-42).
   final Set<String> stoppedHere;
 }
 
@@ -67,11 +69,15 @@ class ImportWatch extends Notifier<ImportWatchState> {
   final Map<String, String> _seen = {};
   final Map<String, DateTime> _changedAt = {};
 
+  static const _stoppedKey = 'encore.import.stoppedHere';
+  bool _stoppedRead = false;
+
   @override
   ImportWatchState build() {
     final generation = ++_generation;
     _timer?.cancel();
     _pushesKept = null;
+    _stoppedRead = false;
     _seen.clear();
     _changedAt.clear();
     final api = _api = ref.watch(keepApiProvider);
@@ -113,6 +119,12 @@ class ImportWatch extends Notifier<ImportWatchState> {
       final info = (await api.info()).valueOrNull;
       if (generation != _generation) return;
       _pushesKept = info?.hasImportKept;
+    }
+    if (!_stoppedRead) {
+      final kept = await _readStopped();
+      if (generation != _generation) return;
+      _stoppedRead = true;
+      _setStoppedHere({...kept, ...state.stoppedHere});
     }
     final result = await api.imports();
     if (generation != _generation) return;
@@ -206,16 +218,49 @@ class ImportWatch extends Notifier<ImportWatchState> {
   Future<void> stop(String id) async {
     final api = _api;
     if (api == null) return;
-    state = ImportWatchState(
-      imports: state.imports,
-      saving: state.saving,
-      stalled: state.stalled,
-      stoppedHere: {...state.stoppedHere, id},
-    );
+    _setStoppedHere({...state.stoppedHere, id});
+    // Written before the server is asked: a kill in between must not announce the person's own stop at the next start.
+    await _writeStopped();
     final stopped = await api.stopImport(id);
     if (stopped.isErr) {
       Log.debug('import', 'could not stop $id: ${stopped.failureOrNull}');
     }
+    if (stopped.failureOrNull is NetworkFailure) {
+      // The server never heard: it goes on, and how it ends is news again.
+      _setStoppedHere({...state.stoppedHere}..remove(id));
+      await _writeStopped();
+    }
     await resync();
+  }
+
+  void _setStoppedHere(Set<String> stoppedHere) {
+    state = ImportWatchState(
+      imports: state.imports,
+      saving: state.saving,
+      stalled: state.stalled,
+      stoppedHere: stoppedHere,
+    );
+  }
+
+  Future<List<String>> _readStopped() async {
+    try {
+      return (await SharedPreferences.getInstance())
+              .getStringList(_stoppedKey) ??
+          const [];
+    } on Object catch (error) {
+      Log.debug('import', 'stops made here were not remembered: $error');
+      return const [];
+    }
+  }
+
+  Future<void> _writeStopped() async {
+    try {
+      final all = state.stoppedHere.toList();
+      // The newest 50: an import is over long before 50 more were stopped.
+      await (await SharedPreferences.getInstance()).setStringList(
+          _stoppedKey, all.sublist(all.length > 50 ? all.length - 50 : 0));
+    } on Object catch (error) {
+      Log.debug('import', 'stops made here were not remembered: $error');
+    }
   }
 }

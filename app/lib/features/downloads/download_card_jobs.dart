@@ -105,8 +105,10 @@ final downloadCardJobsProvider = Provider<List<CardJob>>((ref) {
     // An import that made this playlist and is still going is the same job, its words first.
     final made = t.playlistId == null ? null : importOf[t.playlistId];
     // A stuck import (the server says running, nothing has changed for half an hour) lends the Download nothing: it is a Download again.
-    // KNOWN GAP (docs/33 PB-43 (i)): an import stopped on another device while this Download goes on leaves no "Import stopped" card: the one job
-    // is the Download, and its line is the download's. Removal trigger: a frame for it drawn in S-95.
+    // Stopped on another device (or by the server): that is news of its own beside this Download (N-42).
+    final stoppedElsewhere = made != null &&
+        made.state == 'stopped' &&
+        !watch.stoppedHere.contains(made.id);
     final going = made != null &&
         made.state != 'stopped' &&
         made.state != 'failed' &&
@@ -118,7 +120,9 @@ final downloadCardJobsProvider = Provider<List<CardJob>>((ref) {
     // For as long as the Download is stopped the import is a job of its own, whatever state it is in (running, saving, over): it is the import loop
     // below that decides what it says and whether it is history. If it were merged away the moment it stopped "going", its job would drop off the
     // list between two looks and its end card would never be posted.
-    if (made != null) (line.stopped ? beside : merged).add(made.id);
+    if (made != null) {
+      (line.stopped || stoppedElsewhere ? beside : merged).add(made.id);
+    }
     final importing = finding != null;
     if (finding != null) songs = finding.total;
     if (songs < _kSmallestJob && !line.starting) continue;
@@ -147,6 +151,12 @@ final downloadCardJobsProvider = Provider<List<CardJob>>((ref) {
       importing: importing,
       progressDone: bar.done,
       progressOf: bar.of,
+      // Merged into this job, the import is followed while it finds songs, and covered by this card once it is over.
+      importId: made == null || beside.contains(made.id) ? null : made.id,
+      importOver: made != null &&
+          made.state == 'done' &&
+          made.pending == 0 &&
+          !watch.saving.contains(made.id),
     ));
   }
 
@@ -220,6 +230,7 @@ CardJob? _importJob(
         : 'pin:playlist:$playlist',
     name: i.name,
     kind: CardJobKind.import,
+    importId: i.id,
     text: text,
     songs: i.total,
     serverTotal: finding ? null : i.matched,
