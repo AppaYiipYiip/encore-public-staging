@@ -16,6 +16,7 @@ import android.os.PowerManager
 import android.os.StatFs
 import android.provider.OpenableColumns
 import android.provider.Settings
+import com.ryanheise.audioservice.AudioService
 import com.ryanheise.audioservice.AudioServiceFragmentActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
@@ -207,12 +208,21 @@ class MainActivity : AudioServiceFragmentActivity() {
 
         // Keep a playlist copy going after the person leaves or swipes the app
         // away (N-40). Started only while the activity is in front.
+        // "start" also starts AudioService: a swipe unbinds the activity, and
+        // audio_service 0.18.19 destroys a media service that was never
+        // started (nothing ever played), which disposes the cached Flutter
+        // engine. "releaseMedia" takes that start back.
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, DOWNLOAD_KEEP_CHANNEL)
             .setMethodCallHandler { call, result ->
                 when (call.method) {
                     "start" -> {
                         try {
                             DownloadKeepAliveService.start(this)
+                            // After the keep-alive: its foreground service is
+                            // what lets a start from the background through.
+                            applicationContext.startService(
+                                Intent(applicationContext, AudioService::class.java),
+                            )
                             result.success(true)
                         } catch (e: Exception) {
                             result.success(false)
@@ -221,6 +231,18 @@ class MainActivity : AudioServiceFragmentActivity() {
                     "stop" -> {
                         try {
                             DownloadKeepAliveService.stop(this)
+                            result.success(true)
+                        } catch (e: Exception) {
+                            result.success(false)
+                        }
+                    }
+                    "releaseMedia" -> {
+                        try {
+                            // The application context: a swipe may already have
+                            // destroyed this activity.
+                            applicationContext.stopService(
+                                Intent(applicationContext, AudioService::class.java),
+                            )
                             result.success(true)
                         } catch (e: Exception) {
                             result.success(false)

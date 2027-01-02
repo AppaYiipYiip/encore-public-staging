@@ -20,9 +20,10 @@ import android.os.PowerManager
  * starts the next file. This service is started while the app is in front,
  * stays after the task is removed (`stopWithTask=false`), and uses the same
  * notification id as the one download card so the person still sees one card.
- * The Dart isolate is kept by not stopping the media service on that swipe
- * (`DownloadEngineHold`): stopping it would let audio_service destroy the
- * cached Flutter engine, and this service alone cannot run the manager.
+ * The Dart isolate is kept by starting AudioService while the copy is held:
+ * a swipe unbinds the activity, and a media service that was never started
+ * (nothing ever played) is destroyed, which disposes the cached Flutter
+ * engine. This service alone cannot run the manager.
  *
  * Android 15 caps a dataSync service at 6 hours per 24 hours: [onTimeout]
  * then lets the process go, and the copy resumes the next time the app is

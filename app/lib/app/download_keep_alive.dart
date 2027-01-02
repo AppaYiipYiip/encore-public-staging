@@ -10,6 +10,11 @@ import '../domain/download_card.dart';
 /// foreground service of type dataSync is running. The service uses the one
 /// download card ([kRunningCardId]), never a second notification.
 ///
+/// [start] also starts AudioService. audio_service 0.18.19 only starts it when
+/// playing becomes true; a swipe unbinds the activity, and a media service
+/// that was never started is destroyed, which disposes the cached Flutter
+/// engine. [releaseMedia] takes that start back once the copy has ended.
+///
 /// Wi-Fi only and the storage limit stay in the manager: this only keeps the
 /// process, it never starts a transfer.
 abstract interface class DownloadKeepAlive {
@@ -18,6 +23,10 @@ abstract interface class DownloadKeepAlive {
   Future<bool> start();
 
   Future<void> stop();
+
+  /// Takes back the start of AudioService. Only call it while no song is
+  /// loaded: with the activity gone it ends the media service.
+  Future<void> releaseMedia();
 }
 
 /// Whether the phone still has a download the person is waiting for. An
@@ -58,6 +67,16 @@ class MethodChannelDownloadKeepAlive implements DownloadKeepAlive {
       Log.warn('downloads', 'could not release the download keep-alive', error);
     }
   }
+
+  @override
+  Future<void> releaseMedia() async {
+    if (!_android) return;
+    try {
+      await _channel.invokeMethod<void>('releaseMedia');
+    } on Object catch (error) {
+      Log.warn('downloads', 'could not release the media service', error);
+    }
+  }
 }
 
 /// A keep-alive that records what it was asked, for tests.
@@ -78,4 +97,7 @@ class RecordingDownloadKeepAlive implements DownloadKeepAlive {
     calls.add('stop');
     held = false;
   }
+
+  @override
+  Future<void> releaseMedia() async => calls.add('releaseMedia');
 }

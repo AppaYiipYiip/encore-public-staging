@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:audio_service/audio_service.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -57,7 +58,7 @@ final downloadKeepAliveApplyProvider = Provider<void>((ref) {
           await keep.stop();
           DownloadEngineHold.held = false;
           ref.read(downloadKeepAliveHeldProvider.notifier).set(false);
-          await _releaseEngineIfSwipedAway(ref);
+          await _releaseMediaService(ref, keep);
         }
         if (need == wanted) break;
       }
@@ -77,14 +78,20 @@ final downloadKeepAliveApplyProvider = Provider<void>((ref) {
   look();
 });
 
-/// After the copy ends, a swipe that already happened left the media service
-/// running so the engine would stay. Stop it now if nothing is playing, so
-/// audio_service can release the engine.
-Future<void> _releaseEngineIfSwipedAway(Ref ref) async {
+/// After the copy ends: a swipe that already happened left the media service
+/// running so the engine would stay, so stop it if nothing is playing. With no
+/// song loaded, also take back the start the hold made, or a later swipe would
+/// leave an idle service behind.
+Future<void> _releaseMediaService(Ref ref, DownloadKeepAlive keep) async {
   try {
-    if (ref.read(appInFrontProvider)) return;
     final handler = await ref.read(audioHandlerProvider);
-    if (!handler.playbackState.value.playing) await handler.stop();
+    if (!ref.read(appInFrontProvider) && !handler.playbackState.value.playing) {
+      await handler.stop();
+    }
+    if (handler.playbackState.value.processingState ==
+        AudioProcessingState.idle) {
+      await keep.releaseMedia();
+    }
   } on Object catch (error) {
     Log.warn('downloads',
         'could not release the media service after a download', error);

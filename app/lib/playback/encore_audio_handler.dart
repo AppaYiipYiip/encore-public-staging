@@ -404,7 +404,8 @@ class EncoreAudioHandler extends BaseAudioHandler with SeekHandler {
     // let the service end so the process can be reclaimed.
     // A playlist copy still running must keep this service: stopping it
     // destroys the cached Flutter engine, and the download manager lives
-    // in that isolate (N-40).
+    // in that isolate (N-40). Starting AudioService for the hold is what
+    // keeps a never-played swipe from destroying the engine on unbind.
     if (DownloadEngineHold.held) return;
     if (!(_facade?.snapshot.isPlaying ?? false)) await stop();
   }
