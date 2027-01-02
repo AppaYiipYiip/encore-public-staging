@@ -70,6 +70,8 @@ void main() {
       await withEmptyLibrary(tester, offline, () async {
         expect(find.textContaining(unreachableOnHome), findsOneWidget);
         expect(find.text(underWay), findsNothing);
+        expect(find.widgetWithText(FilledButton, 'Check your server'),
+            findsOneWidget);
       });
     });
 
@@ -145,7 +147,10 @@ void main() {
     ]);
     await settle(tester);
     expect(find.byType(CircularProgressIndicator), findsNothing);
-    expect(find.text('Your library could not be loaded'), findsOneWidget);
+    expect(
+        find.text('This phone could not read its saved music'), findsOneWidget);
+    expect(find.widgetWithText(FilledButton, 'Try again'), findsOneWidget);
+    expect(find.text('Details'), findsOneWidget);
     await closeApp(tester, app.db);
   });
 
@@ -156,7 +161,17 @@ void main() {
     await settle(tester);
     expect(find.text(underWay), findsNothing);
     expect(find.text('Your library could not be loaded'), findsOneWidget);
+    // Nothing to try again with: the way on is to sign in.
+    expect(find.widgetWithText(FilledButton, 'Sign in'), findsOneWidget);
     await closeApp(tester, app.db);
+  });
+
+  testWidgets('a first load that takes more than 3 s offers a button',
+      (tester) async {
+    await withEmptyLibrary(tester, notStarted, () async {
+      await tester.pump(const Duration(seconds: 3));
+      expect(find.widgetWithText(FilledButton, 'Try again'), findsOneWidget);
+    });
   });
 
   group('Library', () {

@@ -17,6 +17,7 @@ import '../../domain/household.dart';
 import '../auth/login_problem.dart';
 import '../common/cover_art.dart';
 import '../common/format.dart';
+import '../common/library_way_out.dart';
 import '../common/playability.dart';
 import '../common/widgets.dart';
 import '../downloads/download_providers.dart' show PinEntry, pinEntriesProvider;
@@ -124,7 +125,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             SliverFillRemaining(
               hasScrollBody: false,
               child: _EmptyLibrary(
-                  status: sync, load: uncountable ? LibraryLoad.failed : load),
+                  status: sync,
+                  load: uncountable ? LibraryLoad.failed : load,
+                  unreadable: uncountable),
             )
           else ...[
             if (_chip == null)
@@ -571,10 +574,14 @@ class _PlaylistCard extends ConsumerWidget {
 }
 
 class _EmptyLibrary extends ConsumerWidget {
-  const _EmptyLibrary({required this.status, required this.load});
+  const _EmptyLibrary(
+      {required this.status, required this.load, required this.unreadable});
 
   final SyncStatus status;
   final LibraryLoad load;
+
+  /// The phone's own copy of the library cannot be read.
+  final bool unreadable;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -602,6 +609,7 @@ class _EmptyLibrary extends ConsumerWidget {
                     style: context.text.bodyMedium)
               else if (!status.initialSyncDone)
                 Text('This only happens once.', style: context.text.bodyMedium),
+              LibraryWayOut(load: load),
             ],
           ),
         ),
@@ -686,18 +694,36 @@ class _EmptyLibrary extends ConsumerWidget {
         ),
       );
     }
-    if (load == LibraryLoad.unreachable) {
-      return const EmptyState(
+    final EmptyState says;
+    if (unreadable) {
+      says = const EmptyState(
         icon: Icons.library_music_outlined,
-        title: 'Your library will show up here',
-        message: "We'll keep trying to reach your server. You can check what "
-            'it provides under Settings > Your server.',
+        title: 'This phone could not read its saved music',
+        message: 'Your music is safe on your server.',
+      );
+    } else if (load == LibraryLoad.unreachable) {
+      says = const EmptyState(
+        icon: Icons.library_music_outlined,
+        title: 'Your server is not answering',
+        message: "We'll keep trying to reach your server. Your library shows "
+            'up here when it answers.',
+      );
+    } else {
+      says = const EmptyState(
+        icon: Icons.library_music_outlined,
+        title: 'Your library could not be loaded',
+        message: 'You can check your server under Settings > Your server.',
       );
     }
-    return const EmptyState(
-      icon: Icons.library_music_outlined,
-      title: 'Your library could not be loaded',
-      message: 'You can check your server under Settings > Your server.',
+    return Center(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          says,
+          LibraryWayOut(load: load),
+          const SizedBox(height: Space.xxl),
+        ],
+      ),
     );
   }
 }

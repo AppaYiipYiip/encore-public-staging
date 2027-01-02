@@ -1,0 +1,127 @@
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+
+import '../../app/providers.dart';
+import '../../core/result.dart';
+import '../../data/sync/sync_scheduler.dart';
+import '../../design/tokens.dart';
+import '../auth/login_problem.dart';
+import '../providers.dart';
+import '../settings/diagnostics_screen.dart';
+
+/// The one button that fits a library with nothing to show (REQ-ONB-10): Home and Your Library offer the same one.
+///
+/// Nothing here deletes anything: an unreadable copy on the phone is read again, never thrown away (it holds the downloads
+/// and the edits that were not sent yet).
+class LibraryWayOut extends ConsumerStatefulWidget {
+  const LibraryWayOut({super.key, required this.load});
+
+  final LibraryLoad load;
+
+  /// How long a load may run before a button is offered with its sentence.
+  static const patience = Duration(seconds: 3);
+
+  @override
+  ConsumerState<LibraryWayOut> createState() => _LibraryWayOutState();
+}
+
+class _LibraryWayOutState extends ConsumerState<LibraryWayOut> {
+  Timer? _timer;
+  bool _slow = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _wait();
+  }
+
+  @override
+  void didUpdateWidget(LibraryWayOut old) {
+    super.didUpdateWidget(old);
+    if (old.load != widget.load) _wait();
+  }
+
+  void _wait() {
+    _timer?.cancel();
+    _slow = false;
+    if (widget.load != LibraryLoad.underWay) return;
+    _timer = Timer(LibraryWayOut.patience, () => setState(() => _slow = true));
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  void _sync() =>
+      ref.read(sessionProvider).value?.scheduler.requestSync(force: false);
+
+  @override
+  Widget build(BuildContext context) {
+    final unreadable = ref.watch(trackCountProvider).hasError;
+    final session = ref.watch(sessionProvider);
+    final account = ref.watch(activeServerProvider);
+    // A refused or missing login is not something to try again: the server counts wrong guesses and then locks everyone out.
+    final signIn =
+        ref.watch(loginProblemProvider.select((s) => s.needsSignIn)) ||
+            ref.watch(syncStatusProvider).value?.lastFailure is AuthFailure ||
+            (!account.hasError &&
+                account.value != null &&
+                !session.isLoading &&
+                session.hasValue &&
+                session.value == null);
+
+    final String label;
+    final VoidCallback onPressed;
+    if (unreadable) {
+      label = 'Try again';
+      onPressed = () {
+        ref.invalidate(trackCountProvider);
+        _sync();
+      };
+    } else if (widget.load == LibraryLoad.underWay) {
+      if (!_slow) return const SizedBox.shrink();
+      label = 'Try again';
+      onPressed = _sync;
+    } else if (widget.load == LibraryLoad.answered) {
+      return const SizedBox.shrink();
+    } else if (signIn) {
+      label = 'Sign in';
+      onPressed = () => context.push('/sign-in-again');
+    } else if (widget.load == LibraryLoad.unreachable) {
+      label = 'Check your server';
+      onPressed = _sync;
+    } else {
+      label = 'Try again';
+      onPressed = () {
+        // The account or its session could not be read: read both again.
+        if (account.hasError || session.value == null) {
+          ref.invalidate(activeServerProvider);
+          ref.invalidate(sessionProvider);
+        } else {
+          _sync();
+        }
+      };
+    }
+    return Padding(
+      padding: const EdgeInsets.only(top: Space.lg),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          FilledButton(onPressed: onPressed, child: Text(label)),
+          if (unreadable)
+            TextButton(
+              onPressed: () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                      builder: (_) => const DiagnosticsScreen())),
+              child: const Text('Details'),
+            ),
+        ],
+      ),
+    );
+  }
+}

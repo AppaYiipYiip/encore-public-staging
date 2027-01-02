@@ -1445,5 +1445,14 @@
   "needs": [],
   "from": "owner",
   "proposal": true
+ },
+ "N-68": {
+  "kind": "feature",
+  "title": "An empty library says why and offers a button",
+  "note": "When there is nothing to show, the app says which it is (server not answering, not signed in, first load still running, saved music unreadable) and offers the one button that fits.",
+  "size": "S",
+  "needs": [],
+  "from": "owner",
+  "proposal": true
  }
 }
