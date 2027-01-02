@@ -50,6 +50,7 @@ class EncoreWriter {
       videoId: Value(ref.videoId),
       coverUrl: Value(ref.coverUrl),
       explicit: Value(ref.explicit),
+      aiJson: Value(ref.ai == null ? null : jsonEncode(ref.ai!.toJson())),
       albumId: Value(file?.albumId),
       artistId: Value(file?.artistId),
       album: Value(ref.album),

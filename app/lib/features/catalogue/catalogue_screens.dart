@@ -12,6 +12,7 @@ import '../../data/repos/downloads_repository.dart';
 import '../../design/tokens.dart';
 import '../../domain/blocked_artists.dart';
 import '../ai/ai_label.dart';
+import '../ai/ai_providers.dart';
 import '../common/away_words.dart';
 import '../common/cover_art.dart';
 import '../common/download_button.dart';
@@ -623,18 +624,34 @@ Future<void> playAllOfArtist(
   final messenger = ScaffoldMessenger.maybeOf(ref.context);
   final client = ref.read(catalogueClientProvider);
   final blocked = ref.read(blockedArtistsProvider).keys.toSet();
+  final noAi = ref.read(noAiMusicProvider).value == true;
   messenger?.showSnackBar(const SnackBar(
       content: Text('Getting all the songs...'),
       duration: Duration(seconds: 2)));
+  final matcher = ref.read(libraryMatcherProvider);
   final all = await catalogueArtistTracks(client, artistId, artistName);
   if (!ref.context.mounted) return;
-  final run = [
-    for (final t in all.isEmpty ? fallback : all)
-      if (!byBlockedArtist(blocked, artist: t.artistName, artistsJson: null)) t,
-  ];
+  var reported = 0;
+  final run = <CatalogueTrack>[];
+  for (final t in all.isEmpty ? fallback : all) {
+    if (byBlockedArtist(blocked, artist: t.artistName, artistsJson: null)) {
+      continue;
+    }
+    // "No AI music" leaves out what the person does not have; their own songs always play.
+    if (noAi &&
+        t.ai != null &&
+        await matcher?.findTrack(t.artistName, t.title) == null) {
+      reported++;
+      continue;
+    }
+    run.add(t);
+  }
+  if (!ref.context.mounted) return;
   if (run.isEmpty) {
-    messenger?.showSnackBar(
-        const SnackBar(content: Text('There is nothing here that can play.')));
+    messenger?.showSnackBar(SnackBar(
+        content: Text(reported > 0
+            ? 'Reported as AI, and "No AI music" is on.'
+            : 'There is nothing here that can play.')));
     return;
   }
   await tapPlayRun(ref, run,

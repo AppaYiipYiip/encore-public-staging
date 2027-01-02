@@ -10,6 +10,8 @@ import '../../data/db/app_database.dart';
 import '../../data/jam/jam_models.dart';
 import '../../design/tokens.dart';
 import '../../domain/album_names.dart';
+import '../ai/ai_label.dart';
+import '../ai/ai_providers.dart';
 import '../common/cover_art.dart';
 import '../common/queue_words.dart';
 import '../common/track_menu.dart';
@@ -148,6 +150,8 @@ class _EndedSongState extends ConsumerState<_EndedSong> {
     final here = found == null || found.deletedAtMs != null ? null : found;
     final mark =
         here == null ? null : ref.watch(libraryMarkProvider(here.markKey));
+    final ai = (here == null ? null : aiOfTrack(here)) ??
+        ref.watch(songAiProvider(widget.entry.ref)).value;
     final facade = ref.watch(playbackFacadeProvider);
     final words = ref.watch(queueWordsProvider);
     final session = ref.watch(sessionProvider).value;
@@ -197,8 +201,11 @@ class _EndedSongState extends ConsumerState<_EndedSong> {
                           overflow: TextOverflow.ellipsis,
                           style: context.text.bodyLarge
                               ?.copyWith(fontWeight: FontWeight.w500)),
-                      if (song.artist != null)
-                        Text(song.artist!,
+                      if (song.artist != null || ai != null)
+                        Text(
+                            aiFirst(ai, [
+                              if (song.artist != null) song.artist!,
+                            ]).join(' • '),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: context.text.bodyMedium),

@@ -352,10 +352,10 @@ final playlistTracksProvider =
   (ref, id) => _repo(ref)?.watchPlaylistTracks(id) ?? _none(),
 );
 
-/// Like [playlistTracksProvider] but with each entry's position, which
+/// Like [playlistTracksProvider] but with each entry's position and id, which
 /// editing needs.
 final playlistEntriesProvider = StreamProvider.autoDispose
-    .family<List<({int position, TrackRow track})>, String>(
+    .family<List<({int position, TrackRow track, String? entryId})>, String>(
   (ref, id) => _repo(ref)?.watchPlaylistEntries(id) ?? _none(),
 );
 

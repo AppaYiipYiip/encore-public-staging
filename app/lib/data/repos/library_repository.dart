@@ -516,11 +516,11 @@ class LibraryRepository {
       watchPlaylistEntries(playlistId)
           .map((entries) => [for (final e in entries) e.track]);
 
-  /// Tracks of a playlist with the position of each entry. Entries whose
+  /// Tracks of a playlist with the position and entry id of each entry. Entries whose
   /// track is unknown or deleted are skipped, so list index and position can
-  /// differ - editing must use the position.
-  Stream<List<({int position, TrackRow track})>> watchPlaylistEntries(
-      String playlistId) {
+  /// differ - editing must use the position, and a bulk remove must use the entry id.
+  Stream<List<({int position, TrackRow track, String? entryId})>>
+      watchPlaylistEntries(String playlistId) {
     final e = _db.playlistEntries;
     final t = _db.tracks;
     final query = _db.select(e).join([
@@ -539,7 +539,11 @@ class LibraryRepository {
         .watch()
         .map((rows) => [
               for (final r in rows)
-                (position: r.readTable(e).position, track: r.readTable(t)),
+                (
+                  position: r.readTable(e).position,
+                  track: r.readTable(t),
+                  entryId: r.readTable(e).entryId
+                ),
             ])
         .distinct((a, b) => listEquals(a, b));
   }

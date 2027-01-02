@@ -230,6 +230,33 @@ def test_a_held_song_of_a_reported_artist_is_marked_and_leaves_the_shelves_with_
     switch(rig, False)
     assert ids_of(songs_of(rig.get("home"))) == offered
 
+    files = get(rig, "library/files")
+    marked = {r["id"]: r.get("ai") for r in files["refs"]}
+    assert marked[theirs[0]] == FLAG
+    assert marked[other] is None
+
+
+def test_a_label_that_changes_reaches_the_files_feed_again(rig: Rig, monkeypatch: pytest.MonkeyPatch) -> None:
+    rig.listener()
+    theirs = held(rig, "Lantern Held", 2000, REPORTED)
+    worker(rig).run_once()
+
+    def since(cursor: str) -> list[tuple[str, Any]]:
+        return [(r["id"], r.get("ai")) for r in get(rig, "library/files", since=cursor)["refs"]]
+
+    cursor = get(rig, "library/files")["cursor"]
+    assert since(cursor) == []
+    answer = rig.client.put(f"{V1}/ai/artists/{REPORTED}", params=creds("marwa"), json={"verdict": "not_ai"})
+    assert answer.status_code == 200, answer.text
+    assert since(cursor) == [(theirs, None)], "a phone must hear that the label went"
+
+    assert rig.client.delete(f"{V1}/ai/artists/{REPORTED}", params=creds("marwa")).status_code == 200
+    cursor = get(rig, "library/files")["cursor"]
+    monkeypatch.setattr(ai_artists, "listed", lambda: a_list(version=2))  # the next server drops the artist
+    with rig.db.tx() as conn:
+        ai_artists.announce_list(conn)
+    assert since(cursor) == [(theirs, None)]
+
 
 def test_what_was_chosen_because_of_a_reported_artist_goes_with_them(rig: Rig) -> None:
     rig.listener()

@@ -22,6 +22,7 @@ from fastapi.responses import JSONResponse
 
 from . import (
     __version__,
+    ai_artists,
     deezer,
     gateway,
     jam_live,
@@ -276,6 +277,7 @@ def create_app(
     with database.tx() as conn:
         identity = load_or_create(conn)
         stream_key = stream_secret(conn)
+        ai_artists.announce_list(conn)
     notifications = Notifications(database, hub)
     catalogue = catalogue or _default_catalogue(settings)
     # The outside lyrics source (REQ-PLR-15): made only when the Host has the add-on on, so a server with it off never even holds a client to
