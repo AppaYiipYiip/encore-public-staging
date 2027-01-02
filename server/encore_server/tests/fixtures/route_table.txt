@@ -53,6 +53,10 @@ DELETE /encore/api/v1/playlists/{playlist_id} delete_playlist routes.playlists
 POST /encore/api/v1/playlists/{playlist_id}/entries add_entries routes.playlists
 DELETE /encore/api/v1/playlists/{playlist_id}/entries remove_entries routes.playlists
 PUT /encore/api/v1/playlists/{playlist_id}/order reorder_playlist routes.playlists
+POST /encore/api/v1/playlists/join join_playlist routes.playlists
+POST /encore/api/v1/playlists/{playlist_id}/invite invite_to_playlist routes.playlists
+DELETE /encore/api/v1/playlists/{playlist_id}/invite withdraw_playlist_invites routes.playlists
+DELETE /encore/api/v1/playlists/{playlist_id}/people/{person_id} remove_from_playlist routes.playlists
 GET /encore/api/v1/me/plays my_plays routes.playlists
 POST /encore/api/v1/plays post_play routes.playlists
 POST /encore/api/v1/imports create_import routes.imports
@@ -122,6 +126,7 @@ POST /encore/join/{code} join_page_send routes.people
 GET,HEAD /encore/reset/{code} reset_link_page routes.people
 POST /encore/reset/{code} reset_link_send routes.people
 GET,HEAD /encore/jam/{code} link_page routes.jam
+GET,HEAD /encore/playlist/{code} link_page routes.playlists
 GET,HEAD /encore/admin admin_page routes.admin_site
 GET,HEAD /encore/web/{path:path} web_file routes.admin_site
 GET,HEAD /admin short_admin routes.admin_site

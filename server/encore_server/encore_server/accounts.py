@@ -884,6 +884,9 @@ class Accounts:
                     # reaches (docs/32 AC-23, AC-26).
                     admin.delete_user(row["navidrome_user"])
                 with self._db.tx() as conn:
+                    # Shared playlists first (N-56): what this person added to other people's playlists stays there, and everybody
+                    # who loses or gains anything is told. Then their own playlists and songs go with them.
+                    library.forget_in_playlists(conn, person_id)
                     conn.execute("DELETE FROM playlist_entry WHERE added_by = ?", (person_id,))
                     conn.execute("DELETE FROM person WHERE id = ?", (person_id,))
                     for other in others:

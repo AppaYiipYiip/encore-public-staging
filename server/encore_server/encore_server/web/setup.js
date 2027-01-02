@@ -233,7 +233,7 @@ async function connected(found) {
   }
   const go = el("button", { class: "primary", type: "button" }, "Continue");
   go.addEventListener("click", choose);
-  const count = typeof found.songs === "number" ? ` It holds ${found.songs} songs.` : "";
+  const count = typeof found.songs === "number" ? ` It holds ${found.songs} ${found.songs === 1 ? "song" : "songs"}.` : "";
   show(
     gate(
       el(

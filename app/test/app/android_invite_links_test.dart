@@ -3,7 +3,8 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 
 /// A tapped invitation (a link in a message) must be offered to Encore on both kinds of server, and nothing else of the web may be:
-/// the people service's `/people/join/` and an Encore server's `/encore/join/`, the second also over plain http for a home network.
+/// the people service's `/people/join/` and an Encore server's `/encore/join/` and `/encore/playlist/` (N-56), the last two also over plain
+/// http for a home network.
 void main() {
   final manifest =
       File('android/app/src/main/AndroidManifest.xml').readAsStringSync();
@@ -36,15 +37,22 @@ void main() {
     expect(https, hasLength(1));
     expect(https.single, contains('android:pathPrefix="/people/join/"'));
     expect(https.single, contains('android:pathPrefix="/encore/join/"'));
+    expect(https.single, contains('android:pathPrefix="/encore/playlist/"'));
   });
 
-  test('an invitation on a home network (http) opens Encore, only that path',
+  test(
+      'an invitation on a home network (http) opens Encore, only those two paths',
       () {
     final http = filters.where((f) => f.contains('android:scheme="http"'));
     expect(http, hasLength(1));
-    expect(http.single, contains('android:pathPrefix="/encore/join/"'));
-    expect(RegExp('android:pathPrefix=').allMatches(http.single), hasLength(1),
-        reason: 'no other http link may be offered to Encore');
+    expect([
+      for (final m
+          in RegExp('android:pathPrefix="([^"]*)"').allMatches(http.single))
+        m.group(1)
+    ], [
+      '/encore/join/',
+      '/encore/playlist/'
+    ], reason: 'no other http link may be offered to Encore');
     expect(http.single, isNot(contains('android:pathPattern')));
   });
 }

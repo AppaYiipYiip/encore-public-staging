@@ -31,6 +31,7 @@ from tests.devtools import Browser, find_browser
 from tests.slskd_fake import KEY, FakeSlskd, served
 from tests.test_accounts import FakeAdmin
 from tests.test_lossless import FakeNavidrome, fake_fingerprint, flac_bytes
+from tests.test_own_music_server import TheirServer, library
 
 EXECUTABLE = find_browser()
 pytestmark = pytest.mark.skipif(
@@ -870,3 +871,51 @@ def test_connecting_your_own_slskd_from_the_card(server: Server, their_slskd: st
     assert status["address"] == their_slskd and status["keySet"] is True and status["mode"] == "yours"
     assert KEY not in json.dumps(status)
     server.api("PUT", "/admin/addons/lossless", {"state": "off"}, token=token)
+
+
+def test_the_first_run_page_connects_a_music_server_the_host_already_runs(tmp_path: Path) -> None:
+    """P3-11: the button on the first-run page, its words when it is refused, and where it ends."""
+    theirs = TheirServer()
+    settings = Settings(
+        data_dir=tmp_path / "data",
+        music_dir=library(tmp_path),
+        navidrome_url="http://navidrome.invalid",
+        youtube=False,
+        server_name="Our music",
+        setup_code="7KQ-4MZ",
+    )
+    app = create_app(settings, verifier=FakeVerifier())
+    running = uvicorn.Server(uvicorn.Config(app, host="127.0.0.1", port=0, log_level="warning"))
+    thread = threading.Thread(target=running.run, daemon=True)
+    thread.start()
+    deadline = time.monotonic() + 15
+    while not running.started and time.monotonic() < deadline:
+        time.sleep(0.05)
+    assert running.started, "the test server did not start"
+    app.state.services.own_server_client = theirs.client()
+    base = f"http://127.0.0.1:{running.servers[0].sockets[0].getsockname()[1]}"
+    try:
+        with Browser(EXECUTABLE) as browser:  # type: ignore[arg-type]
+            browser.go(f"{base}/encore/setup?code=7KQ-4MZ")
+            browser.wait("document.getElementById('again')")
+            browser.js("document.querySelector('details').open = true; document.querySelector('details button').click();")
+            browser.wait("document.getElementById('address')")
+            assert "changes no account, playlist or file" in browser.text(".login")
+            fill(browser, address="music.example:4533", user="alex", password="not it")
+            browser.js("document.querySelector('form').requestSubmit();")
+            browser.wait("document.querySelector('.error').textContent.length > 0")
+            assert "did not accept that name and password" in browser.text(".error")
+            fill(browser, password="pw-alex")
+            browser.js("document.querySelector('form').requestSubmit();")
+            browser.wait(
+                "document.querySelector('.login h1') && document.querySelector('.login h1').textContent.includes('connected')"
+            )
+            assert "It holds 1 song." in browser.text(".login")
+            assert browser.js("sessionStorage.getItem('encore.admin.token') !== null") is True
+            browser.js("document.querySelector('button.primary').click();")
+            browser.wait("document.querySelector('.wizard')")
+        assert theirs.writes() == []
+    finally:
+        running.should_exit = True
+        running.force_exit = True
+        thread.join(timeout=5)

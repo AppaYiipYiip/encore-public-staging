@@ -190,6 +190,13 @@ class Playlists extends Table {
   IntColumn get createdAtMs => integer().nullable()();
   IntColumn get changedAtMs => integer().nullable()();
 
+  /// (v14) `owner` (this person made it) or `editor` (its maker let them in); null for a server that does not say.
+  TextColumn get role => text().nullable()();
+
+  /// (v14) The display name of who made it, and who can edit a shared one (`[{"id","name","role"}]`, the maker first); null when it is not shared.
+  TextColumn get makerName => text().nullable()();
+  TextColumn get peopleJson => text().nullable()();
+
   /// Hash of the *set* of track ids (order-insensitive); used to decide if a
   /// shuffled smart playlist really changed (ADR-025).
   TextColumn get memberSetHash => text().withDefault(const Constant(''))();
@@ -224,6 +231,9 @@ class PlaylistEntries extends Table {
   /// (v6) Where the Encore server puts this entry: a fractional position, so two devices' moves merge. [position] above is the entry's index in
   /// this order, counted again whenever the playlist changes; only the order of this column matters.
   RealColumn get serverPosition => real().nullable()();
+
+  /// (v14) The display name of who added it, as the server says it; null until the server has.
+  TextColumn get addedByName => text().nullable()();
 
   @override
   Set<Column> get primaryKey => {serverId, playlistId, position};
