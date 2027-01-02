@@ -426,7 +426,7 @@ class EncorePlaylist {
   final List<EncoreEntry> entries;
 }
 
-/// Somebody who can edit a shared playlist (a display name, never a sign-in name).
+/// Somebody who can edit a shared playlist, by display name (the sign-in name of a person who never chose one).
 @immutable
 class EncorePlaylistPerson {
   const EncorePlaylistPerson(

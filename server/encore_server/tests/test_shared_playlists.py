@@ -115,14 +115,31 @@ def test_nobody_else_gets_in_not_even_the_servers_owner_and_a_member_cannot_do_w
     assert {member[k] for k in ("rename", "invite", "withdraw", "remove-maker")} == {403}, member
 
     stranger = world.every_door("marwa")
-    assert set(stranger.values()) <= {404, 200}, stranger
-    # Taking yourself or the maker out of a list you are not in says nothing and changes nothing.
-    assert stranger["remove-maker"] == 404
+    assert set(stranger.values()) == {404}, stranger
     assert [p["id"] for p in world.client.get(f"{V1}/playlists", params=creds("marwa")).json()["items"]] == []
     assert world.client.delete(f"{V1}/playlists/{world.list}", params=creds("marwa")).json()["changed"] is False
     feed = world.changes("marwa")
     assert feed["playlists"] == [] and feed["entries"] == [] and feed["refs"] == []
     assert world.client.get(f"{V1}/playlists/{world.list}", params=creds("nina")).json()["name"] == "Road trip"
+
+
+def test_being_in_one_playlist_shows_nothing_else_of_the_makers(world: World) -> None:
+    assert world.join("mia", world.invite()).status_code == 200
+    other = new_id("pl")
+    made = world.client.post(f"{V1}/playlists", params=creds("nina"), json={"id": other, "name": "Only mine"})
+    assert made.status_code == 201, made.text
+    (entry,) = [new_id("pe")]
+    added = world.client.post(
+        f"{V1}/playlists/{other}/entries", params=creds("nina"), json={"songs": [{"ref": world.songs[4], "id": entry}]}
+    )
+    assert added.status_code == 201, added.text
+
+    assert world.client.get(f"{V1}/playlists/{other}", params=creds("mia")).status_code == 404
+    assert other not in [p["id"] for p in world.client.get(f"{V1}/playlists", params=creds("mia")).json()["items"]]
+    feed = world.changes("mia")
+    assert other not in [p["id"] for p in feed["playlists"]]
+    assert entry not in [e["id"] for e in feed["entries"]]
+    assert world.songs[4] not in [r["id"] for r in feed["refs"]]
 
 
 def test_a_removed_person_is_told_it_is_gone_and_nothing_else_and_the_old_link_is_dead(world: World) -> None:

@@ -86,24 +86,28 @@ Future<bool> _ask(BuildContext context,
   return yes == true;
 }
 
-/// The list of who can edit [playlistId]. The maker takes people out and makes links there; anybody else may leave.
-/// [onLeft] runs after this person left.
+/// The list of who can edit [playlistId]. The maker takes people out and hands out the link there; anybody else may leave.
+/// With [makeLink] the maker's link is made as the list opens. [onLeft] runs after this person left.
 Future<void> showPlaylistPeople(
   BuildContext context, {
   required String playlistId,
+  bool makeLink = false,
   VoidCallback? onLeft,
 }) {
   return showEncoreSheet<void>(
     context: context,
     useRootNavigator: true,
-    builder: (_) => _PeopleSheet(playlistId: playlistId, onLeft: onLeft),
+    builder: (_) => _PeopleSheet(
+        playlistId: playlistId, makeLink: makeLink, onLeft: onLeft),
   );
 }
 
 class _PeopleSheet extends ConsumerStatefulWidget {
-  const _PeopleSheet({required this.playlistId, this.onLeft});
+  const _PeopleSheet(
+      {required this.playlistId, required this.makeLink, this.onLeft});
 
   final String playlistId;
+  final bool makeLink;
   final VoidCallback? onLeft;
 
   @override
@@ -113,6 +117,10 @@ class _PeopleSheet extends ConsumerStatefulWidget {
 class _PeopleSheetState extends ConsumerState<_PeopleSheet> {
   /// This person's id on the server, asked once: which row says "you".
   String? _me;
+
+  /// The link made while this list is open: "Invite someone" hands out the same one. Forgotten when the server ends it.
+  String? _link;
+  bool _linkWorksAway = true;
   String? _problem;
   bool _working = false;
 
@@ -120,6 +128,7 @@ class _PeopleSheetState extends ConsumerState<_PeopleSheet> {
   void initState() {
     super.initState();
     unawaited(_learn());
+    if (widget.makeLink) unawaited(Future.microtask(_makeLink));
   }
 
   Future<void> _learn() async {
@@ -158,6 +167,8 @@ class _PeopleSheetState extends ConsumerState<_PeopleSheet> {
       if (session == null || api == null) return 'Not connected.';
       final done = await api.removeFromPlaylist(widget.playlistId, person.id);
       if (done.isErr) return done.failureOrNull!.message;
+      // Taking somebody out ends every link on the server.
+      if (mounted) setState(() => _link = null);
       await session.sync.refreshPlaylist(widget.playlistId);
       return null;
     });
@@ -180,73 +191,45 @@ class _PeopleSheetState extends ConsumerState<_PeopleSheet> {
     widget.onLeft?.call();
   }
 
-  Future<void> _invite(PlaylistRow playlist) => _run(() async {
-        final session = await ref.read(sessionProvider.future);
-        final api = session?.encoreApi;
-        if (session == null || api == null) return 'Not connected.';
-        // A playlist made a moment ago may not have reached the server yet.
-        await session.outbox.flush();
-        final code = await api.playlistInvite(playlist.id);
-        if (code.isErr) return code.failureOrNull!.message;
-        final address = EncorePeopleApi.invitationAddress(
-            [for (final e in session.endpoints.candidates) e.url],
-            session.endpoints.current.url);
-        final link = PlaylistLink.build(address, code.valueOrNull!,
+  /// Asks the server for a link, unless this list already holds one.
+  Future<void> _makeLink() async {
+    if (_link != null || _working) return;
+    await _run(() async {
+      final session = await ref.read(sessionProvider.future);
+      final api = session?.encoreApi;
+      if (session == null || api == null) return 'Not connected.';
+      // A playlist made a moment ago may not have reached the server yet.
+      await session.outbox.flush();
+      final code = await api.playlistInvite(widget.playlistId);
+      if (code.isErr) return code.failureOrNull!.message;
+      final address = EncorePeopleApi.invitationAddress(
+          [for (final e in session.endpoints.candidates) e.url],
+          session.endpoints.current.url);
+      if (!mounted) return null;
+      setState(() {
+        _link = PlaylistLink.build(address, code.valueOrNull!,
                 serverId: session.knownKey)
             .toString();
-        if (!mounted) return null;
-        await _showLink(link, worksAway: EncorePeopleApi.worksAway(address));
-        return null;
+        _linkWorksAway = EncorePeopleApi.worksAway(address);
       });
+      return null;
+    });
+  }
 
-  Future<void> _showLink(String link, {required bool worksAway}) {
-    return showDialog<void>(
-      context: context,
-      builder: (dialog) => AlertDialog(
-        title: const Text('Invite someone'),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const Text('Send this link to somebody who has an account on your '
-                'server. It works for 7 days.'),
-            if (!worksAway) ...[
-              const SizedBox(height: Space.sm),
-              const Text('It works on your home network only.'),
-            ],
-            const SizedBox(height: Space.md),
-            SelectableText(link),
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () async {
-              final messenger = ScaffoldMessenger.of(context);
-              await Clipboard.setData(ClipboardData(text: link));
-              if (!dialog.mounted) return;
-              Navigator.of(dialog).pop();
-              messenger
-                  .showSnackBar(const SnackBar(content: Text('Link copied.')));
-            },
-            child: const Text('Copy link'),
-          ),
-          FilledButton(
-            onPressed: () async {
-              final messenger = ScaffoldMessenger.of(context);
-              final opened = await ref.read(shareOutProvider).text(link);
-              if (!dialog.mounted) return;
-              if (opened) {
-                Navigator.of(dialog).pop();
-              } else {
-                messenger.showSnackBar(const SnackBar(
-                    content: Text('Could not open sharing. Copy the link.')));
-              }
-            },
-            child: const Text('Share'),
-          ),
-        ],
-      ),
-    );
+  Future<void> _share() async {
+    await _makeLink();
+    final link = _link;
+    if (link == null || !mounted) return;
+    final opened = await ref.read(shareOutProvider).text(link);
+    if (!opened && mounted) {
+      setState(() => _problem = 'Could not open sharing. Copy the link.');
+    }
+  }
+
+  Future<void> _copy(String link) async {
+    final messenger = ScaffoldMessenger.of(context);
+    await Clipboard.setData(ClipboardData(text: link));
+    messenger.showSnackBar(const SnackBar(content: Text('Link copied.')));
   }
 
   Future<void> _withdraw() => _run(() async {
@@ -256,6 +239,7 @@ class _PeopleSheetState extends ConsumerState<_PeopleSheet> {
         final done = await api.withdrawPlaylistInvites(widget.playlistId);
         if (done.isErr) return done.failureOrNull!.message;
         if (mounted) {
+          setState(() => _link = null);
           ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
               content: Text('Links sent before no longer work.')));
         }
@@ -334,8 +318,33 @@ class _PeopleSheetState extends ConsumerState<_PeopleSheet> {
             leading: const Icon(Icons.person_add_alt_outlined),
             title: const Text('Invite someone'),
             subtitle: const Text('A link that works for 7 days.'),
-            onTap: () => _invite(playlist),
+            onTap: _share,
           ),
+          if (_link case final link?)
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: Space.gutter),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  SelectableText(link),
+                  const Text('For somebody who has an account on your server.'),
+                  if (!_linkWorksAway)
+                    const Text('It works on your home network only.'),
+                  Row(
+                    children: [
+                      TextButton(
+                        onPressed: () => unawaited(_copy(link)),
+                        child: const Text('Copy link'),
+                      ),
+                      TextButton(
+                        onPressed: () => unawaited(_share()),
+                        child: const Text('Share'),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
           ListTile(
             enabled: !_working,
             leading: const Icon(Icons.link_off_rounded),

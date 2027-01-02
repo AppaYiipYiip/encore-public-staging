@@ -277,8 +277,6 @@ class LibraryScreen extends ConsumerWidget {
 /// "+" in Your Library: a new playlist, or bring music over from another
 /// service.
 Future<void> _showCreateSheet(BuildContext context) {
-  final sharing = ProviderScope.containerOf(context, listen: false)
-      .read(sharedPlaylistsOnProvider);
   return showEncoreSheet<void>(
     context: context,
     builder: (sheet) => SafeArea(
@@ -294,16 +292,20 @@ Future<void> _showCreateSheet(BuildContext context) {
               unawaited(createPlaylistFlow(context, open: true));
             },
           ),
-          if (sharing)
-            ListTile(
-              leading: const Icon(Icons.group_add_outlined),
-              title: const Text('Join a playlist'),
-              subtitle: const Text('Paste a link somebody sent you.'),
-              onTap: () {
-                Navigator.of(sheet).pop();
-                unawaited(context.push('/join-playlist'));
-              },
-            ),
+          // The server's words may arrive while the sheet is up: this is the one place to paste a link.
+          Consumer(
+            builder: (_, ref, __) => ref.watch(sharedPlaylistsOnProvider)
+                ? ListTile(
+                    leading: const Icon(Icons.group_add_outlined),
+                    title: const Text('Join a playlist'),
+                    subtitle: const Text('Paste a link somebody sent you.'),
+                    onTap: () {
+                      Navigator.of(sheet).pop();
+                      unawaited(context.push('/join-playlist'));
+                    },
+                  )
+                : const SizedBox.shrink(),
+          ),
           ListTile(
             leading: const Icon(Icons.move_to_inbox_rounded),
             title: const Text('Import from Spotify or YouTube Music'),

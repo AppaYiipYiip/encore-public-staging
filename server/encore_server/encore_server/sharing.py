@@ -16,8 +16,8 @@ from .ids import now_ms
 
 INVITE_TTL_MS = 7 * 24 * 3600 * 1000
 
-#: Live links one playlist keeps; making one more ends the oldest.
-MAX_LIVE_INVITES = 20
+#: Live links one playlist keeps; making one more ends the oldest. The app makes one each time the maker opens "Invite collaborators".
+MAX_LIVE_INVITES = 100
 
 
 def create_invite(conn: sqlite3.Connection, person: str, playlist_id: str) -> dict[str, Any]:

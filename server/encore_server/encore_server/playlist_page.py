@@ -26,14 +26,14 @@ def link_page(*, server_name: str, code: str, key: str, origin: tuple[str, str] 
     name = html.escape(server_name or "this server")
     parts = [f"<h2>A playlist on {name}</h2>", "<p>This is an invitation to a playlist you can add songs to, in Encore.</p>"]
     if origin is None:
-        parts.append("<p>Copy the link you were sent and paste it in Encore: Library, then Join a playlist.</p>")
+        parts.append("<p>Copy the link you were sent and paste it in Encore: Library, the + button, Join a playlist.</p>")
     else:
         proto, host = origin
         path = f"/encore/playlist/{code}?id={key}"
         intent = f"intent://{host}{path}#Intent;scheme={proto};package={join_page.APP_PACKAGE};end"
         parts.append(f'<p><a class="btn" href="{html.escape(intent, quote=True)}">Open in Encore</a></p>')
         parts.append(
-            "<p>Or copy this link and paste it in Encore: Library, then Join a playlist.</p>"
+            "<p>Or copy this link and paste it in Encore: Library, the + button, Join a playlist.</p>"
             f'<p class="box">{html.escape(f"{proto}://{host}{path}")}</p>'
         )
     parts.append(

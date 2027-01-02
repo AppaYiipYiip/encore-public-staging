@@ -129,6 +129,9 @@ void main() {
             knownKey: null,
             addresses: [Uri.parse('https://other.example.net')]),
         isFalse);
-    expect(findInviteLink('$link'), isNull);
+    expect(
+        findInviteLink(
+            'https://music.example.net/encore/playlist/AAAA-BBBB-CCCC?id=$key'),
+        isNull);
   });
 }

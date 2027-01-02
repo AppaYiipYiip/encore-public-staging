@@ -245,9 +245,11 @@ class _CollectionMenuState extends ConsumerState<_CollectionMenu> {
                 final parent = widget.parent;
                 final id = widget.playlist!.id;
                 final leave = widget.leaveAfterDelete;
+                // For the maker, "Invite collaborators" makes the link as the list opens.
+                final invite = isMadeByMe(widget.playlist!);
                 Navigator.of(context).pop();
-                unawaited(
-                    showPlaylistPeople(parent, playlistId: id, onLeft: () {
+                unawaited(showPlaylistPeople(parent,
+                    playlistId: id, makeLink: invite, onLeft: () {
                   if (leave && parent.mounted) {
                     Navigator.of(parent).maybePop();
                   }

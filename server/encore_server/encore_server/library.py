@@ -468,7 +468,7 @@ def reorder(conn: sqlite3.Connection, person: str, playlist_id: str, entry_ids: 
 
 
 def _names(conn: sqlite3.Connection, people: set[str]) -> dict[str, str]:
-    """The display name of each of [people]; never a sign-in name beyond what a person's own display name holds."""
+    """The display name of each of [people]. A person who never chose one has their sign-in name as display name (`ensure_person`)."""
     found: dict[str, str] = {}
     for person in people:
         row = conn.execute("SELECT display_name FROM person WHERE id = ?", (person,)).fetchone()
