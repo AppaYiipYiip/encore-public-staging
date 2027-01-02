@@ -11,6 +11,12 @@
   "at": "2026-12-26T20:42:26Z",
   "by": "Claude"
  },
+ "P2-21": {
+  "state": "built",
+  "evidence": "select many songs and act on them (playlist, queue, download, remove); playlist editing tests pass; playlist description and picture not built; not walked",
+  "at": "2026-12-26T20:33:26Z",
+  "by": "Claude"
+ },
  "P0-01": {
   "state": "walked",
   "evidence": "README State: P0 done; gitleaks runs in CI"
