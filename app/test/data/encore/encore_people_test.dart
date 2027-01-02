@@ -184,6 +184,45 @@ void main() {
     expect(server.calls.keys.where((k) => k.contains('activity')), isEmpty);
   });
 
+  test('with an away address the link goes there and carries the home one too',
+      () async {
+    server
+      ..serverId = 'mw3am46w5weex4a4fqrc3avnua'
+      ..addresses.addAll([
+        ('home', 'http://192.168.50.133:4540'),
+        ('away', 'https://music.example.ts.net'),
+      ]);
+    final keyed = EncorePeopleApi(
+      api: EncoreApi(
+        dio: Dio()..httpClientAdapter = server.adapter,
+        baseUrl: () => Uri.parse('http://192.168.50.133:4540'),
+        auth: () => {'u': 'marwa', 't': 'tok', 's': 'salt'},
+      ),
+      // The phone has not yet learned the away address: it is at home.
+      address: () => Uri.parse('http://192.168.50.133:4540'),
+      serverId: () => 'mw3am46w5weex4a4fqrc3avnua',
+    );
+
+    final made = Uri.parse((await keyed.createInvite()).getOrThrow().url);
+
+    expect(made.origin, 'https://music.example.ts.net');
+    expect(made.queryParameters, {
+      'id': 'mw3am46w5weex4a4fqrc3avnua',
+      'home': 'http://192.168.50.133:4540',
+    });
+    final read = findInviteLink('$made')!;
+    expect(read.serverId, 'mw3am46w5weex4a4fqrc3avnua');
+    expect(read.home, Uri.parse('http://192.168.50.133:4540'));
+  });
+
+  test('a home address in a link that a password may not cross is dropped', () {
+    final read = findInviteLink(
+        'https://music.example.ts.net/encore/join/ABCD-EFGH'
+        '?id=mw3am46w5weex4a4fqrc3avnua&home=http%3A%2F%2Fmusic.example.org')!;
+    expect(read.server, Uri.parse('https://music.example.ts.net'));
+    expect(read.home, isNull);
+  });
+
   group('the link an invitation is sent as', () {
     const knownId = 'mw3am46w5weex4a4fqrc3avnua';
 
