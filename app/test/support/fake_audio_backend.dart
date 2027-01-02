@@ -144,6 +144,7 @@ class FakeAudioBackend implements AudioBackend {
   @override
   Future<void> play() async {
     calls.add('play');
+    incomingPlaying = fading;
     if (refusePlay) {
       _setState(BackendState(playing: true, processing: _state.processing));
       unawaited(Future<void>(() => _setState(
@@ -164,9 +165,16 @@ class FakeAudioBackend implements AudioBackend {
   bool _resumeAfterInterruption = false;
 
   void beginInterruption() {
+    incomingPlaying = false;
     if (!_state.playing) return;
     _setState(BackendState(playing: false, processing: _state.processing));
     _resumeAfterInterruption = true;
+  }
+
+  /// The headphones are pulled out or Bluetooth goes: paused, and no resume.
+  void unplugHeadphones() {
+    incomingPlaying = false;
+    _setState(BackendState(playing: false, processing: _state.processing));
   }
 
   Future<void> endInterruption() async {
@@ -178,6 +186,7 @@ class FakeAudioBackend implements AudioBackend {
   Future<void> pause() async {
     if (_state.playing) _resumeAfterInterruption = false;
     calls.add('pause');
+    incomingPlaying = false;
     _setState(BackendState(playing: false, processing: _state.processing));
     final answer = pauseGate;
     if (answer != null) await answer.future;
@@ -187,8 +196,8 @@ class FakeAudioBackend implements AudioBackend {
   Future<void> stop() async {
     _resumeAfterInterruption = false;
     calls.add('stop');
-    fading = false;
-    incoming = null;
+    _fade++;
+    _dropIncoming();
     sources.clear();
     _setIndex(null);
     _setState(const BackendState());
@@ -211,58 +220,93 @@ class FakeAudioBackend implements AudioBackend {
     loopOne = loop;
   }
 
-  /// Incoming song of a fade, if one is running.
+  /// Incoming song of a fade, if one is running, and its player: whether it
+  /// sounds, how loud, and with how much boost.
   AudioSourceSpec? incoming;
   bool fading = false;
+  bool incomingPlaying = false;
   double incomingVolume = 0;
+  double incomingBoostDb = 0;
+  double _incomingTarget = 0;
   double outgoingVolume = 1;
   Duration fadeDuration = Duration.zero;
+
+  /// When set, the incoming song is still loading until it completes.
+  Completer<void>? incomingGate;
+
+  /// The incoming song cannot be loaded.
+  bool failIncomingLoad = false;
+  int _fade = 0;
 
   @override
   bool get isCrossfading => fading;
 
   @override
-  Future<void> crossfadeTo(
+  Future<bool> crossfadeTo(
     AudioSourceSpec next, {
     required Duration duration,
     required double fromVolume,
     required double toVolume,
+    double toBoostDb = 0,
   }) async {
+    await cancelCrossfade();
+    final fade = ++_fade;
     calls.add('crossfadeTo(${next.uid})');
+    await incomingGate?.future;
+    if (fade != _fade) return false;
+    if (failIncomingLoad) return false;
+    // A call or unplugged headphones while it loaded.
+    if (!_state.playing) return false;
     incoming = next;
     fading = true;
+    incomingPlaying = true;
     fadeDuration = duration;
     outgoingVolume = fromVolume;
     incomingVolume = 0;
+    _incomingTarget = toVolume;
+    incomingBoostDb = toBoostDb;
     volume = fromVolume;
+    return true;
+  }
+
+  /// The incoming player's stream fails during the overlap.
+  void failIncoming([String message = 'Source error']) {
+    final uid = incoming!.uid;
+    _fade++;
+    _dropIncoming();
+    volume = outgoingVolume;
+    _errors$.add(BackendError(message, incomingUid: uid));
   }
 
   @override
   Future<void> cancelCrossfade() async {
+    _fade++;
     if (!fading) return;
     calls.add('cancelCrossfade');
+    _dropIncoming();
+    volume = outgoingVolume;
+  }
+
+  void _dropIncoming() {
     fading = false;
     incoming = null;
+    incomingPlaying = false;
     incomingVolume = 0;
-    volume = outgoingVolume;
   }
 
   @override
   Future<void> finishCrossfade() async {
     calls.add('finishCrossfade');
     final next = incoming;
-    fading = false;
-    incoming = null;
-    if (next != null) {
-      sources
-        ..clear()
-        ..add(next);
-      _setIndex(0);
-      _position = fadeDuration;
-      _position$.add(_position);
-    }
-    volume = incomingVolume > 0 ? incomingVolume : 1;
-    incomingVolume = 0;
+    if (next == null) return;
+    _dropIncoming();
+    sources
+      ..clear()
+      ..add(next);
+    _setIndex(0);
+    _position = fadeDuration;
+    _position$.add(_position);
+    volume = _incomingTarget;
     _setState(BackendState(
       playing: _state.playing,
       processing: BackendProcessing.ready,

@@ -588,14 +588,22 @@ class PlaybackEngine implements PlaybackFacade {
   /// 0 = off (gapless, as today). 1..12 = overlap that many seconds.
   int _crossfadeSeconds;
 
-  /// A fade is running: Next, seek and a lost connection end it.
+  /// A fade is loading or running: Next, seek, a pause and a lost connection
+  /// end it.
   bool _crossfading = false;
+
+  /// Counts the fades asked for, so a late answer of an old one is ignored.
+  int _fadeAttempt = 0;
+
+  /// The song the fade brings in, and where it is loaded from.
+  AudioSourceSpec? _fadeInto;
+
+  /// The pair of songs whose fade could not be made: not asked again at every
+  /// tick. The second one is loaded, and judged, when the first has ended.
+  (int, int)? _failedFade;
 
   /// The next song's address is being asked for, so a second start is not queued.
   bool _crossfadeStarting = false;
-
-  /// Incoming song's ReplayGain volume, held until the fade finishes.
-  double _crossfadeToVolume = 1;
 
   // ------------------------------------------------------------ facade: read
 
@@ -1244,20 +1252,6 @@ class PlaybackEngine implements PlaybackFacade {
     return next;
   }
 
-  double _gainOf(QueueItem item) {
-    final s = _replayGain();
-    return planReplayGain(
-      mode: s.mode,
-      trackGain: item.rgTrackGain,
-      albumGain: item.rgAlbumGain,
-      trackPeak: item.rgTrackPeak,
-      albumPeak: item.rgAlbumPeak,
-      preampDb: s.preampDb,
-      untaggedDb: s.untaggedDb,
-      maxBoostDb: s.allowBoost ? 9 : 0,
-    ).volume;
-  }
-
   Future<void> _abortCrossfade(String why) async {
     if (!_crossfading && !_backend.isCrossfading) return;
     _trace('crossfade aborted: $why');
@@ -1285,6 +1279,7 @@ class PlaybackEngine implements PlaybackFacade {
     final remaining = duration - position;
     if (remaining > fade || remaining <= Duration.zero) return;
     if (next.uid == current.uid) return;
+    if (_failedFade == (current.uid, next.uid)) return;
 
     _crossfadeStarting = true;
     AudioSourceSpec spec;
@@ -1299,21 +1294,55 @@ class PlaybackEngine implements PlaybackFacade {
     if (_disposed || !_loaded || _crossfading) return;
     if (_queue.current?.uid != current.uid) return;
     if (!spec.isLocal && !_canReach()) return;
+    if (!_backend.state.playing || _queue.peekNext?.uid != next.uid) return;
 
-    _crossfadeToVolume = _gainOf(next);
     _crossfading = true;
+    _fadeInto = spec;
     _trace('crossfade: ${fade.inSeconds}s into the next song');
+    // Not awaited: a song that is slow to load must not hold up Next, or the
+    // end of this one.
+    unawaited(_startCrossfade(
+        ++_fadeAttempt, (current.uid, next.uid), spec, _planGain(next),
+        duration: remaining < fade ? remaining : fade));
+  }
+
+  Future<void> _startCrossfade(
+    int attempt,
+    (int, int) pair,
+    AudioSourceSpec spec,
+    GainPlan level, {
+    required Duration duration,
+  }) async {
+    var started = false;
     try {
-      await _backend.crossfadeTo(
+      started = await _backend.crossfadeTo(
         spec,
-        duration: remaining < fade ? remaining : fade,
+        duration: duration,
         fromVolume: _gainVolume,
-        toVolume: _crossfadeToVolume,
+        toVolume: level.volume,
+        toBoostDb: level.boostDb,
       );
     } on Object catch (error) {
       Log.warn('playback', 'crossfade did not start', error);
-      await _abortCrossfade('the incoming song did not start');
     }
+    if (started) return;
+    _fire(() async {
+      // Ended by something else meanwhile (a pause, Next): nothing failed.
+      if (attempt != _fadeAttempt || !_crossfading) return;
+      if (_backend.state.playing) _failedFade = pair;
+      await _abortCrossfade('the next song could not be faded in');
+    });
+  }
+
+  /// The song a fade was bringing in failed: this one plays on to its end.
+  Future<void> _incomingFailed(int uid, String why) async {
+    final current = _queue.current;
+    // It is the current song by now: it was loaded, and is judged, as one.
+    if (current == null || current.uid == uid) return;
+    Log.warn('playback', 'the next song failed during the fade: $why');
+    _failedFade = (current.uid, uid);
+    // A fade asked for since is another song's.
+    if (_fadeInto?.uid == uid) await _abortCrossfade('the next song failed');
   }
 
   /// Whether a finished load or skip may start audio: only when nobody paused
@@ -2130,6 +2159,10 @@ class PlaybackEngine implements PlaybackFacade {
     // A new load takes the place of whatever waited; when it cannot be made it waits itself.
     _waitingSince = null;
     _abandoned = false;
+    // Nor does a fade go on under a load; the player drops it with the old
+    // sources, and this one forgets what could not be faded.
+    _failedFade = null;
+    await _abortCrossfade('another song is being loaded');
     final item = _queue.current;
     if (item == null) {
       await _backend.stop();
@@ -2317,6 +2350,10 @@ class PlaybackEngine implements PlaybackFacade {
     if (item == null) return;
     _handOverTheNextSongs();
     await _backend.setLoopOne(_loopOne);
+    if (_crossfading &&
+        (_loopOne || _sleepAtEnd || _queue.peekNext?.uid != _fadeInto?.uid)) {
+      await _abortCrossfade('what comes next changed');
+    }
     final index = _lastIndex ?? 0;
 
     // Drop everything behind the playing source.
@@ -2390,6 +2427,14 @@ class PlaybackEngine implements PlaybackFacade {
       }
     } else if (wasPlaying) {
       _schedulePersist(immediate: true);
+    }
+    // Paused by the platform player itself (a call, unplugged headphones):
+    // both songs stop there, and the fade is made again if this one plays on.
+    // At once, not through the queue of commands.
+    if (!state.playing &&
+        _crossfading &&
+        state.processing != BackendProcessing.completed) {
+      unawaited(_abortCrossfade('the player was paused'));
     }
     if (state.processing == BackendProcessing.completed && _loaded) {
       final serial = _loadSerial;
@@ -2468,10 +2513,12 @@ class PlaybackEngine implements PlaybackFacade {
     // window's completion once.
     if (!_loaded || serial != _loadSerial || _completedSerial == serial) return;
     _completedSerial = serial;
-    if (_crossfading || _backend.isCrossfading) {
+    if (_backend.isCrossfading) {
       await _finishCrossfadeAdvance();
       return;
     }
+    // Still loading when this one ended: the next song is loaded the usual way.
+    await _abortCrossfade('the next song was not ready');
     _trace('the window ran out');
     _finishItem();
     if (_sleepAtEnd) {
@@ -2497,6 +2544,8 @@ class PlaybackEngine implements PlaybackFacade {
   /// becomes the player, and the queue follows once.
   Future<void> _finishCrossfadeAdvance() async {
     _trace('crossfade: the outgoing song ended');
+    _crossfading = false;
+    _failedFade = null;
     try {
       await _backend.finishCrossfade();
     } on Object catch (error) {
@@ -2513,7 +2562,7 @@ class PlaybackEngine implements PlaybackFacade {
       }
       return;
     }
-    _crossfading = false;
+    _currentSpec = _fadeInto;
     _finishItem();
     if (_sleepAtEnd) {
       _sleepAtEnd = false;
@@ -2574,6 +2623,11 @@ class PlaybackEngine implements PlaybackFacade {
   }
 
   void _onBackendError(BackendError error) {
+    final incoming = error.incomingUid;
+    if (incoming != null) {
+      _fire(() => _incomingFailed(incoming, error.message));
+      return;
+    }
     // Which load the error belongs to: the backend says it for an error of its own load. An error with no
     // attempt is the current load's, as before. (The abort of a replaced load never gets here: B-178.)
     final attempt = error.loadAttempt ?? _loadAttempt;
@@ -2908,8 +2962,15 @@ class PlaybackEngine implements PlaybackFacade {
   }
 
   Future<void> _applyGain(QueueItem item) async {
+    final plan = _planGain(item);
+    _gainVolume = plan.volume;
+    await _backend.setVolume(plan.volume);
+    await _effects?.setLoudnessBoost(plan.boostDb);
+  }
+
+  GainPlan _planGain(QueueItem item) {
     final s = _replayGain();
-    final plan = planReplayGain(
+    return planReplayGain(
       mode: s.mode,
       trackGain: item.rgTrackGain,
       albumGain: item.rgAlbumGain,
@@ -2919,9 +2980,6 @@ class PlaybackEngine implements PlaybackFacade {
       untaggedDb: s.untaggedDb,
       maxBoostDb: s.allowBoost ? 9 : 0,
     );
-    _gainVolume = plan.volume;
-    await _backend.setVolume(plan.volume);
-    await _effects?.setLoudnessBoost(plan.boostDb);
   }
 
   void _notify(PlaybackNotice notice) {
