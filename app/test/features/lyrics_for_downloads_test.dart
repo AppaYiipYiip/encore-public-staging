@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:drift/drift.dart' hide isNull, isNotNull;
 import 'package:drift/native.dart';
 import 'package:encore/app/providers.dart';
@@ -55,18 +57,26 @@ void main() {
             state: const Value(2),
           ));
 
-  ProviderContainer build({WebLyrics? web, List<Duration>? pauses}) {
+  /// [otherWeb]: the web source of any other server; giving it makes the repository follow the server in use.
+  ProviderContainer build(
+      {WebLyrics? web, WebLyrics? otherWeb, List<Duration>? pauses}) {
     container = ProviderContainer(overrides: [
       if (pauses != null) lyricsPausesProvider.overrideWithValue(pauses),
       databaseProvider.overrideWithValue(db),
       networkKindProvider.overrideWith((ref) => Stream.value(network)),
-      lyricsRepositoryProvider.overrideWith(
-        (ref) => LyricsRepository(
+      lyricsRepositoryProvider.overrideWith((ref) {
+        final inUse = otherWeb == null
+            ? serverId
+            : ref.watch(activeServerProvider).value?.id;
+        if (inUse == null) return null;
+        return LyricsRepository(
           db: db,
-          serverId: serverId,
-          web: web ?? LrcLibWebLyrics(LrcLibClient(dio: fakeDio(lrclib))),
-        ),
-      ),
+          serverId: inUse,
+          web: inUse != serverId
+              ? otherWeb
+              : web ?? LrcLibWebLyrics(LrcLibClient(dio: fakeDio(lrclib))),
+        );
+      }),
     ]);
     container.listen(lyricsForDownloadsProvider, (_, __) {});
     return container;
@@ -185,18 +195,108 @@ void main() {
     expect(service.asks, 1);
   });
 
-  test(
-      'a song the service never answers for is tried three times, the others get their words',
+  test('a song the service never answers for does not hold back the others',
       () async {
-    final web = _DeadForOneSong('al1-t1');
+    final web = _DeadForOneSong('al1-t1', failOnce: 'al2-t1');
     await download('al1-t1');
     await download('al2-t1');
-    build(web: web, pauses: const [Duration(milliseconds: 100)]);
+    build(web: web, pauses: const [Duration(milliseconds: 500)]);
 
     await Future<void>.delayed(const Duration(seconds: 3));
 
-    expect(web.asked.where((id) => id == 'al1-t1').length, 3);
-    expect(web.asked.where((id) => id == 'al2-t1').length, 1);
+    expect(await cachedCount(), 1, reason: 'al2-t1 got its words');
+    expect(web.asked.where((id) => id == 'al1-t1').length, lessThanOrEqualTo(7),
+        reason: 'once a pause, no more');
+  });
+
+  test('after a long outage every queued song still gets its words', () async {
+    // Long enough for each song to have failed three times.
+    final web = _Recovering(6);
+    await download('al1-t1');
+    await download('al2-t1');
+    build(web: web, pauses: const [Duration(milliseconds: 50)]);
+
+    await Future<void>.delayed(const Duration(seconds: 3));
+
+    expect(await cachedCount(), 2);
+  });
+
+  group('after a switch to another server', () {
+    late int otherId;
+
+    /// A second server on the phone whose songs carry the same ids.
+    Future<void> addOtherServer(List<String> downloaded) async {
+      otherId = await db.into(db.servers).insert(ServersCompanion.insert(
+            name: 'Other server',
+            username: 'ann',
+            endpointsJson: '[]',
+            createdAtMs: 0,
+          ));
+      for (final id in downloaded) {
+        final track = await (db.select(db.tracks)
+              ..where((t) => t.serverId.equals(serverId) & t.id.equals(id)))
+            .getSingle();
+        await db.into(db.tracks).insert(track.copyWith(serverId: otherId));
+        await db.into(db.downloads).insert(DownloadsCompanion.insert(
+              serverId: otherId,
+              trackId: id,
+              updatedAtMs: 0,
+              state: const Value(2),
+            ));
+      }
+    }
+
+    Future<void> switchOver() =>
+        (db.update(db.servers)..where((s) => s.id.equals(otherId)))
+            .write(const ServersCompanion(lastUsedAtMs: Value(1)));
+
+    Future<List<String>> keptThere() async => [
+          for (final row in await (db.select(db.lyrics)
+                ..where((l) => l.serverId.equals(otherId)))
+              .get())
+            row.trackId,
+        ];
+
+    test('a song with an id already done on the first is fetched', () async {
+      await download('al1-t1');
+      await addOtherServer(['al1-t1']);
+      build(web: _Recovering(0), otherWeb: _Recovering(0));
+      await Future<void>.delayed(const Duration(milliseconds: 800));
+
+      await switchOver();
+      await Future<void>.delayed(const Duration(seconds: 2));
+
+      expect(await keptThere(), ['al1-t1']);
+    });
+
+    test('the pause the first one earned is not waited out', () async {
+      await download('al1-t1');
+      await addOtherServer(['al3-t1']);
+      final dead = _Recovering(1000);
+      build(web: dead, otherWeb: _Recovering(0));
+      await Future<void>.delayed(const Duration(milliseconds: 800));
+      expect(dead.asks, 1, reason: 'the worker is in its first pause');
+
+      await switchOver();
+      await Future<void>.delayed(const Duration(seconds: 2));
+
+      expect(await keptThere(), ['al3-t1']);
+    });
+
+    test('a look still out at the first one does not hold it up', () async {
+      await download('al1-t1');
+      await addOtherServer(['al3-t1']);
+      final gate = Completer<void>();
+      build(web: _Recovering(1000, gate: gate), otherWeb: _Recovering(0));
+      await Future<void>.delayed(const Duration(milliseconds: 800));
+
+      await switchOver();
+      await Future<void>.delayed(const Duration(seconds: 2));
+      expect(await keptThere(), ['al3-t1']);
+
+      gate.complete();
+      await Future<void>.delayed(const Duration(milliseconds: 200));
+    });
   });
 
   test('a source that asks to wait is retried, not dropped', () async {
@@ -254,11 +354,46 @@ class _DeadLyricsService {
       }, status: status);
 }
 
-/// The service gives no answer for [stuck], and does for every other song.
+/// The service gives no answer to the first [deadAsks] looks, and answers every one after.
+class _Recovering extends WebLyrics {
+  _Recovering(this.deadAsks, {this.gate});
+
+  final int deadAsks;
+
+  /// When there, no look answers before it completes.
+  final Completer<void>? gate;
+  var asks = 0;
+
+  @override
+  Future<Result<TrackLyrics?>> find({
+    required String trackId,
+    required String title,
+    String? artist,
+    String? album,
+    int? durationSec,
+  }) async {
+    final look = ++asks;
+    await gate?.future;
+    if (look <= deadAsks) {
+      return const Err(ServerFailure('The lyrics service did not answer.',
+          statusCode: 502, code: 'source_unreachable'));
+    }
+    return const Ok(TrackLyrics(
+        lines: [LyricLine(startMs: null, text: 'words')],
+        synced: false,
+        source: 'lrclib'));
+  }
+
+  @override
+  bool get answerIsFinal => true;
+}
+
+/// The service gives no answer for [stuck], one time none for [failOnce], and answers every other look.
 class _DeadForOneSong extends WebLyrics {
-  _DeadForOneSong(this.stuck);
+  _DeadForOneSong(this.stuck, {this.failOnce});
 
   final String stuck;
+  final String? failOnce;
   final List<String> asked = [];
 
   @override
@@ -270,7 +405,9 @@ class _DeadForOneSong extends WebLyrics {
     int? durationSec,
   }) async {
     asked.add(trackId);
-    if (trackId == stuck) {
+    if (trackId == stuck ||
+        (trackId == failOnce &&
+            asked.where((id) => id == trackId).length == 1)) {
       return const Err(ServerFailure('The lyrics service did not answer.',
           statusCode: 502, code: 'source_unreachable'));
     }

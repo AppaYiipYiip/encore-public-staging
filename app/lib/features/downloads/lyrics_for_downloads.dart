@@ -26,9 +26,12 @@ final lyricsPausesProvider = Provider<List<Duration>>((ref) => const [
 /// when there is a connection (and Wi-Fi when downloads are Wi-Fi only), and a
 /// track that has no lyrics anywhere is remembered by the repository for a day.
 final lyricsForDownloadsProvider = Provider<void>((ref) {
+  // A new worker for each server: what is done, what waits and how long belong to one, and its song ids mean something else on another.
+  ref.watch(activeServerProvider.select((s) => s.value?.id));
   final handled = <String>{};
-  // Songs the service gave no answer for, and how often: they go to the end of the line.
-  final unanswered = <String, int>{};
+  // Songs the service gave no answer for, the longest waiting first: they go behind all others and are not given up, or they would stay
+  // without words when the service is back.
+  final unanswered = <String>{};
   var failedInARow = 0;
   var running = false;
   var disposed = false;
@@ -45,21 +48,30 @@ final lyricsForDownloadsProvider = Provider<void>((ref) {
             ref.read(settingsProvider).wifiOnlyDownloads) {
           return;
         }
-        final downloaded = ref.read(downloadedIdsProvider).value;
+        // Just after a switch it still holds the other server's songs.
+        final ids = ref.read(downloadedIdsProvider);
+        final downloaded = ids.isLoading ? null : ids.value;
         final lyrics = ref.read(lyricsRepositoryProvider);
         final library = ref.read(libraryRepositoryProvider);
         if (downloaded == null || lyrics == null || library == null) return;
 
         String? next;
         for (final id in downloaded) {
-          if (handled.contains(id)) continue;
-          next ??= id;
-          if (!unanswered.containsKey(id)) {
+          if (!handled.contains(id) && !unanswered.contains(id)) {
             next = id;
             break;
           }
         }
+        if (next == null) {
+          for (final id in unanswered) {
+            if (downloaded.contains(id)) {
+              next = id;
+              break;
+            }
+          }
+        }
         if (next == null) return;
+        unanswered.remove(next);
         handled.add(next);
 
         final track = await library.watchTrack(next).first;
@@ -75,15 +87,16 @@ final lyricsForDownloadsProvider = Provider<void>((ref) {
         } on Object catch (error) {
           Log.debug('lyrics', 'download lyrics failed for $next: $error');
         }
+        // The server was switched while the look was out: this worker is over.
+        if (disposed) return;
         // The service is down or resting: asking about the next song would only
         // ask the same dead service again, so the whole train waits, longer each
-        // time. The song is tried again later, three times in all for one run.
+        // time. The song goes to the end of the line.
         final waitMs = lyrics.retryAfterMs;
         if (lyrics.serviceDown) {
-          final song = next;
-          final tries = unanswered[song] = (unanswered[song] ?? 0) + 1;
+          handled.remove(next);
+          unanswered.add(next);
           final pauses = ref.read(lyricsPausesProvider);
-          if (tries < 3) handled.remove(song);
           var pause = pauses[min(failedInARow, pauses.length - 1)];
           failedInARow++;
           final asked = Duration(milliseconds: waitMs.clamp(0, 60000));
