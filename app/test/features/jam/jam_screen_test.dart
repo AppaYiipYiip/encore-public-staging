@@ -5,8 +5,10 @@ import 'package:encore/core/result.dart';
 import 'package:encore/data/db/app_database.dart';
 import 'package:encore/data/jam/jam_models.dart';
 import 'package:encore/data/jam/jam_server.dart';
+import 'package:encore/data/people/people_client.dart';
 import 'package:encore/features/jam/jam_providers.dart';
 import 'package:encore/features/jam/jam_screen.dart';
+import 'package:encore/features/people/people_providers.dart';
 import 'package:encore/features/providers.dart' show playbackFacadeProvider;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -66,6 +68,21 @@ class _Shows extends JamController {
   @override
   Future<void> attachHere({bool plays = false}) async =>
       did.add('attach $plays');
+
+  @override
+  Future<List<JamGuest>?> invitable() async => [(id: 'pn_nina', name: 'Nina')];
+
+  @override
+  Future<bool> invite(String person) async {
+    did.add('invite $person');
+    return true;
+  }
+}
+
+class _Owner extends PeopleNotifier {
+  @override
+  Future<PeopleMe?> build() async => const PeopleMe(
+      user: 'owner', isAdmin: true, sharing: false, role: PersonRole.owner);
 }
 
 /// A server on which the person has no Jam yet; starting gives an empty one.
@@ -432,6 +449,26 @@ void main() {
     expect(find.text('Friends open Encore, tap Jam, then Join, and type it.'),
         findsOneWidget);
     await closeApp(tester, db);
+  });
+
+  testWidgets('an owner asks a person of the server into the Jam',
+      (tester) async {
+    final app = await pumpApp(tester, size: const Size(390, 1800), overrides: [
+      jamServerProvider.overrideWith((ref) async => FakeJamServer()),
+      jamControllerProvider.overrideWith(
+          () => _Shows(inJam(snapshot(), code: 'ABCDE-FGHJK'), did)),
+      peopleProvider.overrideWith(() => _Owner()),
+    ]);
+    final element = tester.element(find.byType(Scaffold).first);
+    unawaited(GoRouter.of(element).push<void>('/home/jam'));
+    await settle(tester);
+    await tester.tap(find.text('Invite someone here'));
+    await settle(tester);
+    await tester.tap(find.widgetWithText(TextButton, 'Invite'));
+    await settle(tester);
+    expect(did, ['invite pn_nina']);
+    expect(find.text('Invited'), findsOneWidget);
+    await closeApp(tester, app.db);
   });
 
   testWidgets('a guest sees whose Jam it is and can only leave',

@@ -118,7 +118,22 @@ class JamStart {
       {'refs': refs, 'index': index, 'posMs': posMs, 'playing': playing};
 }
 
+/// A person of the server who can be asked into a Jam.
+typedef JamGuest = ({String id, String name});
+
 abstract interface class JamServer {
+  /// The server knows invitations (feature `jam-invite`).
+  bool get canInvite;
+
+  /// Everybody on the server (an owner's list), to choose who to ask.
+  Future<Result<List<JamGuest>>> people();
+  Future<Result<void>> invite(String jam, String person);
+
+  /// Into the Jam of an invitation, without a code.
+  Future<Result<JamAnswer>> accept(String jam,
+      {required bool plays, required bool ready, required JamCan can});
+  Future<Result<void>> decline(String jam);
+
   /// The Jam this PERSON is in, and whether this device is attached. Asked after every reconnect.
   Future<Result<JamAnswer>> current();
   Future<Result<JamAnswer>> start(
@@ -143,8 +158,11 @@ abstract interface class JamServer {
 }
 
 class EncoreJamServer implements JamServer {
-  EncoreJamServer(this._api, {Random? random})
+  EncoreJamServer(this._api, {Random? random, this.canInvite = false})
       : _random = random ?? Random.secure();
+
+  @override
+  final bool canInvite;
 
   final EncoreApi _api;
   final Random _random;
@@ -159,6 +177,31 @@ class EncoreJamServer implements JamServer {
         ? const Result.err(
             ServerFailure('The server sent a Jam the app cannot read'))
         : Result.ok(answer);
+  }
+
+  @override
+  Future<Result<List<JamGuest>>> people() async {
+    final result = await _api.people();
+    return result
+        .map((list) => [for (final p in list) (id: p.id, name: p.name)]);
+  }
+
+  @override
+  Future<Result<void>> invite(String jam, String person) async {
+    final result = await _api
+        .asDevice('POST', '/jams/$jam/invites', body: {'person': person});
+    return result.map((_) {});
+  }
+
+  @override
+  Future<Result<JamAnswer>> accept(String jam,
+          {required bool plays, required bool ready, required JamCan can}) =>
+      _call('POST', '/jams/$jam/invites/accept', _brings(plays, ready, can));
+
+  @override
+  Future<Result<void>> decline(String jam) async {
+    final result = await _api.asDevice('POST', '/jams/$jam/invites/decline');
+    return result.map((_) {});
   }
 
   static Map<String, Object?> _brings(bool plays, bool ready, JamCan can) =>

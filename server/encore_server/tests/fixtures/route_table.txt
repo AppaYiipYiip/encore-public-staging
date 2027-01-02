@@ -66,6 +66,9 @@ POST /encore/api/v1/playback/claim claim_playback routes.playback
 POST /encore/api/v1/jams create_jam routes.jam
 POST /encore/api/v1/jams/join join_jam routes.jam
 GET /encore/api/v1/jams/current current_jam routes.jam
+POST /encore/api/v1/jams/{jam_id}/invites invite_to_jam routes.jam
+POST /encore/api/v1/jams/{jam_id}/invites/accept accept_jam_invite routes.jam
+POST /encore/api/v1/jams/{jam_id}/invites/decline decline_jam_invite routes.jam
 POST /encore/api/v1/jams/{jam_id}/me attach_to_jam routes.jam
 PUT /encore/api/v1/jams/{jam_id}/me change_in_jam routes.jam
 DELETE /encore/api/v1/jams/{jam_id}/me leave_jam routes.jam

@@ -762,6 +762,22 @@ void main() {
     });
   });
 
+  test('a person who declined an invitation is said to the one who sent it',
+      () async {
+    await join();
+    await push('jam.declined', {'id': 'jm_1', 'name': 'Nina'});
+    expect(session().message, 'Nina declined your invitation.');
+  });
+
+  test('accepting an invitation comes into the Jam without a code', () async {
+    server.replies.add(Result.ok(answerOf(null)));
+    server.replies.add(Result.ok(answerOf(snapshot(
+        devices: [device('pn_nina', 'dv_n'), device('pn_me', 'dv_me')]))));
+    expect(await controller().accept('jm_1'), isNull);
+    expect(server.calls, ['current', 'accept jm_1 plays=true']);
+    expect(session().inJam, isTrue);
+  });
+
   test('a code replaced on another device is no longer shown here', () async {
     server.replies.add(
         Result.ok(answerOf(snapshot(entries: const [1]), code: 'ABCDE-FGHJK')));

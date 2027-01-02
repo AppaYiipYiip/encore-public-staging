@@ -20,6 +20,9 @@ log = logging.getLogger("encore_server.notifications")
 #: What may be told. `release` and `jam` are made by their own services later (the recommendations, the Jam hub).
 KINDS = frozenset({"release", "jam", "invite_used", "import_done"})
 
+#: How the card of a Jam invitation is told apart: its `dedupe` is this and the Jam's id.
+JAM_INVITE = "jam-invite:"
+
 #: How much a person keeps: this many items, none older than this many days. The oldest go when new news arrives.
 KEEP_AT_MOST = 200
 KEEP_DAYS = 90
@@ -93,6 +96,7 @@ class Notifications:
                 "SELECT * FROM notification WHERE person = ? AND id > ? ORDER BY id DESC LIMIT ?", (person, since, limit)
             ).fetchall()
             unread = self._unread(conn, person)
+            invites = {r["id"]: self._invitation(conn, person, r["dedupe"]) for r in rows if r["kind"] == "jam"}
         return {
             "items": [
                 {
@@ -103,12 +107,28 @@ class Notifications:
                     "route": r["route"],
                     "createdAt": r["created_at"],
                     "read": r["read_at"] is not None,
+                    **({"jam": invites[r["id"]]} if invites.get(r["id"]) else {}),
                 }
                 for r in rows
             ],
             "unread": unread,
             "cursor": str(rows[0]["id"]) if rows else str(since),
         }
+
+    @staticmethod
+    def _invitation(conn: sqlite3.Connection, person: str, dedupe: str | None) -> dict[str, str] | None:
+        """Where a Jam invitation stands now: `open`, `joined`, `declined`, or `ended` (the Jam and its invitations are gone)."""
+        if dedupe is None or not dedupe.startswith(JAM_INVITE):
+            return None
+        jam = dedupe.removeprefix(JAM_INVITE)
+        row = conn.execute(
+            "SELECT state, (SELECT jam FROM jam_member WHERE person = ?) AS inside FROM jam_invite WHERE jam = ? AND person = ?",
+            (person, jam, person),
+        ).fetchone()
+        if row is None:
+            return {"id": jam, "state": "ended"}
+        joined = row["state"] == "accepted" or (row["state"] == "open" and row["inside"] == jam)
+        return {"id": jam, "state": "joined" if joined else row["state"]}
 
     def mark_read(self, person: str, up_to: int | None = None) -> int:
         """Marks the person's news read, all of it or up to an id; safe to repeat. Returns how many are still unread."""

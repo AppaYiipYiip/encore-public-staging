@@ -10,6 +10,7 @@ import '../../data/jam/jam_server.dart';
 import '../../design/tokens.dart';
 import '../ai/ai_label.dart';
 import '../ai/ai_providers.dart';
+import '../people/people_providers.dart';
 import 'jam_ended.dart';
 import 'jam_faces.dart';
 import 'jam_faces_model.dart';
@@ -261,6 +262,64 @@ class _Elsewhere extends ConsumerWidget {
   }
 }
 
+/// Who of this server to ask into the Jam (an owner's list). Each is asked once; they find it in What's new.
+class _InviteSheet extends ConsumerStatefulWidget {
+  const _InviteSheet();
+
+  @override
+  ConsumerState<_InviteSheet> createState() => _InviteSheetState();
+}
+
+class _InviteSheetState extends ConsumerState<_InviteSheet> {
+  late final Future<List<JamGuest>?> _people =
+      ref.read(jamControllerProvider.notifier).invitable();
+  final Set<String> _asked = {};
+
+  Future<void> _ask(String person) async {
+    if (await ref.read(jamControllerProvider.notifier).invite(person) &&
+        mounted) {
+      setState(() => _asked.add(person));
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => FutureBuilder<List<JamGuest>?>(
+        future: _people,
+        builder: (context, answer) {
+          final people = answer.data;
+          if (answer.connectionState != ConnectionState.done) {
+            return const Padding(
+              padding: EdgeInsets.all(Space.xl),
+              child: Center(child: CircularProgressIndicator()),
+            );
+          }
+          if (people == null || people.isEmpty) {
+            return Padding(
+              padding: const EdgeInsets.all(Space.xl),
+              child: Text(people == null
+                  ? 'Your server did not give its list of people.'
+                  : 'There is nobody else on this server to invite.'),
+            );
+          }
+          return ListView(
+            shrinkWrap: true,
+            children: [
+              for (final p in people)
+                ListTile(
+                  title: Text(p.name),
+                  trailing: _asked.contains(p.id)
+                      ? const Text('Invited')
+                      : TextButton(
+                          onPressed: () => unawaited(_ask(p.id)),
+                          child: const Text('Invite'),
+                        ),
+                ),
+            ],
+          );
+        },
+      );
+}
+
 // ------------------------------------------------------------------ in a Jam
 
 class _InJam extends ConsumerWidget {
@@ -310,6 +369,16 @@ class _InJam extends ConsumerWidget {
           Text('A new code stops the old one working.',
               style: context.text.bodySmall?.copyWith(color: c.onBgMuted)),
         ]),
+      if ((ref.watch(jamServerProvider).value?.canInvite ?? false) &&
+          (ref.watch(peopleProvider).value?.canManage ?? false)) ...[
+        const SizedBox(height: Space.sm),
+        OutlinedButton.icon(
+          onPressed: () => unawaited(showModalBottomSheet<void>(
+              context: context, builder: (_) => const _InviteSheet())),
+          icon: const Icon(Icons.person_add_alt_outlined),
+          label: const Text('Invite someone here'),
+        ),
+      ],
       if (session.ownEmpty) ...[
         const SizedBox(height: Space.sm),
         Row(

@@ -211,6 +211,32 @@ class FakeJamServer implements JamServer {
       _next(everywhere ? 'leave $jam everywhere' : 'leave $jam');
 
   @override
+  bool canInvite = true;
+
+  /// Who `people()` answers with.
+  List<JamGuest> others = const [(id: 'pn_nina', name: 'Nina')];
+
+  @override
+  Future<Result<List<JamGuest>>> people() async => Result.ok(others);
+
+  @override
+  Future<Result<void>> invite(String jam, String person) async {
+    calls.add('invite $jam $person');
+    return const Result.ok(null);
+  }
+
+  @override
+  Future<Result<JamAnswer>> accept(String jam,
+          {required bool plays, required bool ready, required JamCan can}) =>
+      _next('accept $jam plays=$plays');
+
+  @override
+  Future<Result<void>> decline(String jam) async {
+    calls.add('decline $jam');
+    return const Result.ok(null);
+  }
+
+  @override
   Future<Result<JamAnswer>> send(String jam, JamPress press) {
     sent.add(press);
     return _next('send ${press.command.op}');

@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:dio/dio.dart';
 import 'package:encore/data/encore/encore_api.dart';
 import 'package:encore/data/encore/encore_live.dart';
+import 'package:encore/features/jam/jam_providers.dart';
 import 'package:encore/features/news/news_providers.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -289,4 +290,83 @@ void main() {
       await closeApp(tester, app.db);
     });
   });
+
+  group('a Jam invitation (REQ-BRW-08)', () {
+    Future<void> openNews(WidgetTester tester) async {
+      final element = tester.element(find.byType(Scaffold).first);
+      GoRouter.of(element).go('/home/news');
+      await settle(tester);
+    }
+
+    void invited(String state) {
+      add('jam', 'Nina invited you to a Jam', createdAt: at(15, 20, 50));
+      server.news.last['jam'] = {'id': 'jm_1', 'state': state};
+    }
+
+    testWidgets('has Accept and Decline on its card', (tester) async {
+      invited('open');
+      final did = <String>[];
+      final app = await pumpApp(tester, overrides: [
+        ...bell(),
+        jamControllerProvider.overrideWith(() => _Answers(did)),
+      ]);
+      await openNews(tester);
+
+      await tester.tap(find.text('Accept'));
+      await settle(tester);
+      expect(did, ['accept jm_1']);
+      await closeApp(tester, app.db);
+    });
+
+    testWidgets('Decline answers it', (tester) async {
+      invited('open');
+      final did = <String>[];
+      final app = await pumpApp(tester, overrides: [
+        ...bell(),
+        jamControllerProvider.overrideWith(() => _Answers(did)),
+      ]);
+      await openNews(tester);
+
+      await tester.tap(find.text('Decline'));
+      await settle(tester);
+      expect(did, ['decline jm_1']);
+      await closeApp(tester, app.db);
+    });
+
+    for (final (state, said) in [
+      ('ended', 'This Jam has ended.'),
+      ('joined', 'You joined this Jam.'),
+      ('declined', 'You declined.'),
+    ]) {
+      testWidgets('that is $state says so and offers nothing', (tester) async {
+        invited(state);
+        final app = await pumpApp(tester, overrides: bell());
+        await openNews(tester);
+
+        expect(find.text(said), findsOneWidget);
+        expect(find.text('Accept'), findsNothing);
+        expect(find.text('Decline'), findsNothing);
+        await closeApp(tester, app.db);
+      });
+    }
+  });
+}
+
+/// The Jam's controller as the bell meets it: it notes what was asked.
+class _Answers extends JamController {
+  _Answers(this.did);
+
+  final List<String> did;
+
+  @override
+  JamSession build() => const JamSession();
+
+  @override
+  Future<String?> accept(String id) async {
+    did.add('accept $id');
+    return 'Not now.'; // stays on the page
+  }
+
+  @override
+  Future<void> decline(String id) async => did.add('decline $id');
 }

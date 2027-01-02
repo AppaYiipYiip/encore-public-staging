@@ -676,6 +676,9 @@ class EncoreInfo {
   /// The server keeps Jams itself (docs/17, feature `jam`).
   bool get hasJam => features.contains('jam');
 
+  /// An owner in a Jam can invite a person of the server into it (feature `jam-invite`).
+  bool get hasJamInvite => features.contains('jam-invite');
+
   /// The server keeps songs of its own and tells a phone how it goes (`keep/progress`, `keep/watch`, `keep/retry`).
   bool get hasKeep => features.contains('keep');
 
@@ -1093,6 +1096,8 @@ class EncoreNews {
     this.route,
     required this.createdAtMs,
     required this.read,
+    this.jamId,
+    this.jamState,
   });
 
   /// `null` for a kind this app does not know (a newer server): such news is left out, not shown wrongly.
@@ -1109,6 +1114,11 @@ class EncoreNews {
       route: readString(json['route']),
       createdAtMs: readInt(json['createdAt']) ?? 0,
       read: readBool(json['read']),
+      jamId: switch (json['jam']) { {'id': final String id} => id, _ => null },
+      jamState: switch (json['jam']) {
+        {'state': final String state} => state,
+        _ => null,
+      },
     );
   }
 
@@ -1116,6 +1126,10 @@ class EncoreNews {
   final EncoreNewsKind kind;
   final String title;
   final String? body;
+
+  /// A Jam invitation: which Jam, and where it stands now (`open`, `joined`, `declined`, `ended`).
+  final String? jamId;
+  final String? jamState;
 
   /// Where a tap goes in the app (`/settings/import`), when it goes anywhere.
   final String? route;
@@ -1130,6 +1144,8 @@ class EncoreNews {
         route: route,
         createdAtMs: createdAtMs,
         read: true,
+        jamId: jamId,
+        jamState: jamState,
       );
 }
 
