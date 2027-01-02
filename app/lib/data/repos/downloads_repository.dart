@@ -244,11 +244,12 @@ SELECT p.target_id AS id, ${DownloadState.queued} AS state FROM pins p
 SELECT t.id AS id, t.title AS title, t.artist AS artist, d.last_error AS error
   FROM downloads d JOIN tracks t ON t.server_id = d.server_id AND t.id = d.track_id
  WHERE d.server_id = ?1 AND d.orphaned_at_ms IS NULL AND d.state = ${DownloadState.failed}
-   AND t.file_id IS NULL AND t.deleted_at_ms IS NULL AND d.last_error LIKE ?2
+   AND t.file_id IS NULL AND t.deleted_at_ms IS NULL AND (d.last_error = ?2 OR d.last_error LIKE ?3)
  ORDER BY d.updated_at_ms DESC
 ''',
         variables: [
           Variable.withInt(serverId),
+          Variable.withString(kServerCouldNotGet),
           Variable.withString('$kServerCouldNotGet [%'),
         ],
         readsFrom: {_db.downloads, _db.tracks},

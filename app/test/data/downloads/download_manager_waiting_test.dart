@@ -73,6 +73,41 @@ void main() {
   Future<DownloadRow> row(String id) async => (await repo.rowsFor([id])).single;
 
   test(
+      'upgrade: a song an older version recorded as refused is left alone, is listed, and is fetched once the server has a file',
+      () async {
+    await db.into(db.tracks).insert(TracksCompanion.insert(
+          serverId: serverId,
+          id: 'r1',
+          title: 'Refused',
+          suffix: const Value('opus'),
+          isRef: const Value(true),
+        ));
+    // The row exactly as the older version wrote it, its back-off long over.
+    await db.into(db.downloads).insert(DownloadsCompanion.insert(
+          serverId: serverId,
+          trackId: 'r1',
+          state: const Value(DownloadState.failed),
+          lastError: const Value('The server could not get this song'),
+          attempts: const Value(1),
+          updatedAtMs: 0,
+        ));
+    await repo.pin(PinTargetType.track, 'r1', quality: AudioQuality.high);
+
+    await manager.reconcile();
+
+    expect((await row('r1')).state, DownloadState.failed);
+    expect(transport.started, isEmpty);
+    expect((await repo.watchCannotSongs().first).map((s) => s.ref), ['r1']);
+
+    await (db.update(db.tracks)..where((t) => t.id.equals('r1')))
+        .write(const TracksCompanion(fileId: Value('nd-r1')));
+    serverHas = {'r1'};
+    await manager.reconcile();
+
+    expect((await row('r1')).state, DownloadState.downloading);
+  });
+
+  test(
       'PB-35: a song the server does not keep yet waits: not failed, not started, still queued',
       () async {
     await repo.pin(PinTargetType.track, 't1', quality: AudioQuality.high);

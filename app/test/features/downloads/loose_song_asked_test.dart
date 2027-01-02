@@ -98,7 +98,9 @@ void main() {
     encore.keepStates[song] = 'failed';
     await m.reconcile();
     expect((await row()).state, DownloadState.failed);
-    expect((await row()).lastError, contains('could not get'));
+    // No `cannot` from the server: a failure that may pass, not the bare sentence an older version wrote for a refusal.
+    expect((await row()).lastError,
+        'The server could not get this song [may_pass]');
 
     // The back-off tries the download again on its own: it looks, and starts no new search on the server.
     encore.keepSongCalls.clear();

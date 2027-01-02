@@ -91,6 +91,21 @@ void main() {
           updatedAtMs: 0,
         ));
 
+    // The row an older version left: the sentence alone, no reason.
+    await app.db.into(app.db.pins).insert(PinsCompanion.insert(
+          serverId: app.serverId,
+          targetType: 'track',
+          targetId: 'al4-t2',
+          createdAtMs: 1,
+        ));
+    await app.db.into(app.db.downloads).insert(DownloadsCompanion.insert(
+          serverId: app.serverId,
+          trackId: 'al4-t2',
+          state: const Value(3),
+          lastError: const Value('The server could not get this song'),
+          updatedAtMs: 0,
+        ));
+
     final element = tester.element(find.byType(Scaffold).first);
     GoRouter.of(element).go('/library');
     await settle(tester);
@@ -100,13 +115,14 @@ void main() {
     await tester.tap(find.text('Downloaded'));
     await settle(tester);
 
-    expect(find.text('Cannot be downloaded • 3'), findsOneWidget);
-    await tester.tap(find.text('Cannot be downloaded • 3'));
+    expect(find.text('Cannot be downloaded • 4'), findsOneWidget);
+    await tester.tap(find.text('Cannot be downloaded • 4'));
     await settle(tester);
 
     expect(find.text('Needs an age check'), findsOneWidget);
     expect(find.text('Removed from YouTube'), findsOneWidget);
     expect(find.text('Not found'), findsOneWidget);
+    expect(find.text('Other reasons'), findsOneWidget);
     expect(find.text('Paper Boats'), findsOneWidget);
     expect(find.textContaining('in Liked Songs, Prog Snob'), findsOneWidget);
     expect(find.text('Slow Kettle'), findsNothing);
@@ -114,7 +130,7 @@ void main() {
     // The page a download's notification opens has the same list, though nothing is downloaded.
     GoRouter.of(element).go('/library/downloaded');
     await settle(tester);
-    expect(find.text('Cannot be downloaded • 3'), findsOneWidget);
+    expect(find.text('Cannot be downloaded • 4'), findsOneWidget);
     expect(find.text('Nothing downloaded yet'), findsNothing);
     await closeApp(tester, app.db);
   });

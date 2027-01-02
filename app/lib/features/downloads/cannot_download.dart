@@ -40,7 +40,7 @@ CannotReason _reasonOf(String code) => switch (code) {
       ),
     CannotReason.other => (
         title: 'Other reasons',
-        sentence: 'Your server cannot keep these songs.',
+        sentence: 'Your server could not get these songs.',
       ),
   };
 }

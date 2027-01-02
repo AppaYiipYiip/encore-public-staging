@@ -195,18 +195,24 @@ class DownloadLine {
 /// failure.)
 const String kDownloadStoppedReason = 'The download was stopped';
 
-/// What a song's row records when the server says it cannot get the song, and its code when asking again cannot change that (docs/17 "Keep
-/// progress": `cannot`).
+/// What a song's row records when the server says it cannot get the song. A code always follows in brackets: why, when asking again cannot change it
+/// (docs/17 "Keep progress": `cannot`), else [_kMayPass]. The sentence alone is what an older version wrote for every refusal.
 const String kServerCouldNotGet = 'The server could not get this song';
 
-String serverCouldNotGetError(String? cannot) =>
-    cannot == null ? kServerCouldNotGet : '$kServerCouldNotGet [$cannot]';
+const String _kMayPass = 'may_pass';
 
-/// The code in [recorded] (`age_restricted`, `removed`, `not_found`, `other`), or `null` for every other failure.
-String? cannotCodeOf(String? recorded) =>
-    RegExp('^$kServerCouldNotGet \\[([a-z_]+)\\]\$')
-        .firstMatch(recorded ?? '')
-        ?.group(1);
+String serverCouldNotGetError(String? cannot) =>
+    '$kServerCouldNotGet [${cannot ?? _kMayPass}]';
+
+/// The code of a song the server refused (`age_restricted`, `removed`, `not_found`, `other`), or `null` for a failure that may pass and every other
+/// failure. A row of an older version does not say why: it is `other`, and it is left alone like the rest until the person asks again.
+String? cannotCodeOf(String? recorded) {
+  if (recorded == kServerCouldNotGet) return 'other';
+  final code = RegExp('^$kServerCouldNotGet \\[([a-z_]+)\\]\$')
+      .firstMatch(recorded ?? '')
+      ?.group(1);
+  return code == _kMayPass ? null : code;
+}
 
 /// Why the phone could not take a song, in plain words. [recorded] is what the downloader wrote down (an exception class, a path, an HTTP status): it
 /// is read to pick the sentence and is never shown.

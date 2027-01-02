@@ -124,8 +124,15 @@ void main() {
 
     expect(plan(noServerFile: true, error: refused).toQueue, isEmpty);
     expect(plan(noServerFile: false, error: refused).toQueue, ['a']);
+    // The sentence alone is an older version's refusal.
     expect(
         plan(noServerFile: true, error: 'The server could not get this song')
+            .toQueue,
+        isEmpty);
+    expect(
+        plan(
+                noServerFile: true,
+                error: 'The server could not get this song [may_pass]')
             .toQueue,
         ['a']);
   });
