@@ -552,6 +552,8 @@ def create_app(
     app.add_api_route("/encore/reset/{code}", people_routes.reset_link_send, methods=["POST"], include_in_schema=False)
     # The same for a Jam's link (P4-02): public, and it looks nothing up.
     app.add_api_route("/encore/jam/{code}", jam_routes.link_page, methods=["GET", "HEAD"], include_in_schema=False)
+    # And a playlist's invitation link (N-56): the same kind of page.
+    app.add_api_route("/encore/playlist/{code}", playlists_routes.link_page, methods=["GET", "HEAD"], include_in_schema=False)
     # The admin site (docs/36 section 2): under /encore/, before the music server's catch-all, a 404 to a public request. /admin is the address a Host is told to type.
     app.add_api_route("/encore/admin", admin_site_routes.admin_page, methods=["GET", "HEAD"], include_in_schema=False)
     app.add_api_route("/encore/web/{path:path}", admin_site_routes.web_file, methods=["GET", "HEAD"], include_in_schema=False)

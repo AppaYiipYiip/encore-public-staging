@@ -1,7 +1,7 @@
 """The bell (docs/tasks P2-15, docs/11 ADR-R44): news kept per person, said in words, so a phone, a browser and a TV show the same list.
 
-Four kinds and no others, as drawn (docs/design S-24): a release from an artist the person plays, a Jam invitation, an invitation of theirs that was
-used, an import that finished. Nothing here reaches a phone's notification shade: the app decides that, and it is off until the person says so.
+Five kinds and no others: as drawn (docs/design S-24) a release from an artist the person plays, a Jam invitation, an invitation of theirs that was
+used and an import that finished, and (N-56) somebody joining a playlist of theirs or being taken out of one. Nothing here reaches a phone's notification shade: the app decides that, and it is off until the person says so.
 """
 
 from __future__ import annotations
@@ -18,7 +18,7 @@ from .live import Hub
 log = logging.getLogger("encore_server.notifications")
 
 #: What may be told. `release` and `jam` are made by their own services later (the recommendations, the Jam hub).
-KINDS = frozenset({"release", "jam", "invite_used", "import_done"})
+KINDS = frozenset({"release", "jam", "invite_used", "import_done", "playlist"})
 
 #: How much a person keeps: this many items, none older than this many days. The oldest go when new news arrives.
 KEEP_AT_MOST = 200

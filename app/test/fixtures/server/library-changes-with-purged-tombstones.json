@@ -11,6 +11,9 @@
       "comment": null,
       "collaborative": false,
       "sourceId": null,
+      "role": "owner",
+      "ownerName": "marwa",
+      "people": [],
       "createdAt": 1000,
       "updatedAt": 2000,
       "deleted": false
@@ -22,6 +25,9 @@
       "comment": null,
       "collaborative": false,
       "sourceId": null,
+      "role": "owner",
+      "ownerName": "marwa",
+      "people": [],
       "createdAt": 2000,
       "updatedAt": 5000,
       "deleted": true

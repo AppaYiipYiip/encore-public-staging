@@ -109,6 +109,46 @@ def latest_cursor(conn: sqlite3.Connection, person: str) -> int:
     return int(row["seq"])
 
 
+# ----------------------------------------------------------------------------------------------- who a playlist is for
+
+OWNER = "owner"
+EDITOR = "editor"
+
+
+def members(conn: sqlite3.Connection, playlist_id: str) -> list[str]:
+    """The people the maker let in and who are still in (N-56), the first to join first. The maker is not one of them."""
+    return [
+        str(row["person"])
+        for row in conn.execute(
+            "SELECT person FROM playlist_member WHERE playlist = ? AND removed_at IS NULL ORDER BY joined_at, person",
+            (playlist_id,),
+        )
+    ]
+
+
+def audience(conn: sqlite3.Connection, playlist_id: str) -> list[str]:
+    """Everybody whose library holds this playlist: its maker, then its members. Nobody when there is no such playlist."""
+    row = conn.execute("SELECT owner FROM playlist WHERE id = ?", (playlist_id,)).fetchone()
+    return [] if row is None else [str(row["owner"]), *members(conn, playlist_id)]
+
+
+def role_of(conn: sqlite3.Connection, person: str, playlist: sqlite3.Row) -> str | None:
+    """`owner` (the maker), `editor` (let in by the maker) or `None`: for [person] the playlist does not exist. The server's own owner has
+    no say in anybody's playlist (docs/21): only who made it and who the maker let in."""
+    if playlist["owner"] == person:
+        return OWNER
+    found = conn.execute(
+        "SELECT 1 FROM playlist_member WHERE playlist = ? AND person = ? AND removed_at IS NULL", (playlist["id"], person)
+    ).fetchone()
+    return EDITOR if found is not None else None
+
+
+def _tell(conn: sqlite3.Connection, playlist_id: str, kind: str, target: str) -> None:
+    """Logs that [target] (the playlist, or one of its entries) was touched, for everybody who has the playlist."""
+    for person in audience(conn, playlist_id):
+        _touch(conn, person, kind, target, playlist_id if kind == "entry" else None)
+
+
 def touch_ref_holders(conn: sqlite3.Connection, ref_id: str) -> dict[str, int]:
     """The song's file changed (kept, replaced, linked): everybody who has it liked or in a playlist is told it changed, so their
     apps learn the song can now be played from the server's copy. Returns each such person's new cursor."""
@@ -116,11 +156,12 @@ def touch_ref_holders(conn: sqlite3.Connection, ref_id: str) -> dict[str, int]:
     for row in conn.execute("SELECT person FROM library_item WHERE kind = 'like' AND target = ?", (ref_id,)).fetchall():
         touched[row["person"]] = _touch(conn, row["person"], "like", ref_id)
     for row in conn.execute(
-        "SELECT e.id AS entry, e.playlist AS playlist, p.owner AS owner FROM playlist_entry e JOIN playlist p ON p.id = e.playlist"
+        "SELECT e.id AS entry, e.playlist AS playlist FROM playlist_entry e JOIN playlist p ON p.id = e.playlist"
         " WHERE e.ref = ? AND e.deleted_at IS NULL AND p.deleted_at IS NULL",
         (ref_id,),
     ).fetchall():
-        touched[row["owner"]] = _touch(conn, row["owner"], "entry", row["entry"], row["playlist"])
+        for person in audience(conn, row["playlist"]):
+            touched[person] = _touch(conn, person, "entry", row["entry"], row["playlist"])
     return touched
 
 
@@ -196,11 +237,21 @@ def _clean_comment(comment: object) -> str | None:
     return text or None
 
 
-def _own_playlist(conn: sqlite3.Connection, person: str, playlist_id: str, *, include_deleted: bool = False) -> sqlite3.Row:
+def _open_playlist(conn: sqlite3.Connection, person: str, playlist_id: str) -> sqlite3.Row:
+    """A live playlist [person] may read and change the songs of: its maker's, or one the maker let them into."""
     row = conn.execute("SELECT * FROM playlist WHERE id = ?", (playlist_id,)).fetchone()
-    if row is None or row["owner"] != person or (row["deleted_at"] is not None and not include_deleted):
+    if row is None or row["deleted_at"] is not None or role_of(conn, person, row) is None:
         raise ApiError("not_found", "That playlist does not exist (any more).")
     return row  # type: ignore[no-any-return]
+
+
+def _own_playlist(conn: sqlite3.Connection, person: str, playlist_id: str) -> sqlite3.Row:
+    """A live playlist [person] made: its name, description, picture, people and its deletion are theirs alone. A member is told so; anybody
+    else is told there is no such playlist."""
+    row = _open_playlist(conn, person, playlist_id)
+    if row["owner"] != person:
+        raise ApiError("forbidden", "Only the person who made this playlist can do that.")
+    return row
 
 
 def create_playlist(
@@ -233,18 +284,80 @@ def patch_playlist(conn: sqlite3.Connection, person: str, playlist_id: str, body
         "UPDATE playlist SET name = ?, cover = ?, comment = ?, updated_at = ? WHERE id = ?",
         (name, cover, comment, now_ms(), playlist_id),
     )
-    _touch(conn, person, "playlist", playlist_id)
+    _tell(conn, playlist_id, "playlist", playlist_id)
     return conn.execute("SELECT * FROM playlist WHERE id = ?", (playlist_id,)).fetchone()  # type: ignore[no-any-return]
 
 
 def delete_playlist(conn: sqlite3.Connection, person: str, playlist_id: str) -> bool:
     row = conn.execute("SELECT * FROM playlist WHERE id = ?", (playlist_id,)).fetchone()
-    if row is None or row["owner"] != person:
+    if row is None or row["deleted_at"] is not None:
         return False  # deleting what is not there is a success: the answer is the same either way
-    if row["deleted_at"] is not None:
-        return False
+    if row["owner"] != person:
+        # A member who deletes it takes it out of their OWN library: they leave. (An app from before N-56 only knows "delete"; answering
+        # a success that changed nothing would leave its screen saying something else than the server.)
+        return remove_member(conn, person, playlist_id, person)
     conn.execute("UPDATE playlist SET deleted_at = ?, updated_at = ? WHERE id = ?", (now_ms(), now_ms(), playlist_id))
-    _touch(conn, person, "playlist", playlist_id)
+    conn.execute("DELETE FROM playlist_invite WHERE playlist = ?", (playlist_id,))
+    _tell(conn, playlist_id, "playlist", playlist_id)
+    return True
+
+
+def remove_member(conn: sqlite3.Connection, person: str, playlist_id: str, who: str) -> bool:
+    """[person] takes [who] out of the playlist: the maker anybody, a member only themself (they leave). The songs [who] added stay. Being
+    taken out also ends every invitation link of the playlist, or the link they joined with would let them back in. `True` when [who] was in."""
+    row = conn.execute("SELECT * FROM playlist WHERE id = ?", (playlist_id,)).fetchone()
+    if who == person:
+        if row is None or role_of(conn, person, row) != EDITOR:
+            return False  # not in it (any more): the answer is the same either way
+    else:
+        row = _own_playlist(conn, person, playlist_id)
+    changed = conn.execute(
+        "UPDATE playlist_member SET removed_at = ? WHERE playlist = ? AND person = ? AND removed_at IS NULL",
+        (now_ms(), playlist_id, who),
+    ).rowcount
+    if not changed:
+        return False
+    if who != person:
+        conn.execute("DELETE FROM playlist_invite WHERE playlist = ?", (playlist_id,))
+    _count_shared(conn, playlist_id)
+    _touch(conn, who, "playlist", playlist_id)  # answered to them as gone (`changes`)
+    _tell(conn, playlist_id, "playlist", playlist_id)
+    return True
+
+
+def _count_shared(conn: sqlite3.Connection, playlist_id: str) -> None:
+    """`collaborative` says whether anybody besides the maker is in the playlist."""
+    conn.execute(
+        "UPDATE playlist SET updated_at = ?, collaborative ="
+        " EXISTS (SELECT 1 FROM playlist_member m WHERE m.playlist = playlist.id AND m.removed_at IS NULL) WHERE id = ?",
+        (now_ms(), playlist_id),
+    )
+
+
+def add_member(conn: sqlite3.Connection, playlist_id: str, person: str) -> bool:
+    """Puts [person] into the playlist and tells everybody. `False` when they are in it already (its maker always is). The caller has checked
+    that they were invited."""
+    row = conn.execute("SELECT * FROM playlist WHERE id = ?", (playlist_id,)).fetchone()
+    if row is None or role_of(conn, person, row) is not None:
+        return False
+    first = not members(conn, playlist_id)
+    conn.execute(
+        "INSERT INTO playlist_member (playlist, person, joined_at) VALUES (?,?,?)"
+        " ON CONFLICT (playlist, person) DO UPDATE SET joined_at = excluded.joined_at, removed_at = NULL",
+        (playlist_id, person, now_ms()),
+    )
+    _count_shared(conn, playlist_id)
+    # The playlist first, then its songs: the feed comes in pages, and a phone drops a song of a playlist it does not know yet.
+    _tell(conn, playlist_id, "playlist", playlist_id)
+    # Every entry, for the person who joins; for the others too when this makes the playlist shared, so that their phones learn who added
+    # each song. A person who was in before is also told the entries of that time, so that a removal they missed reaches them.
+    for entry in _entries(conn, playlist_id):
+        for who in [*(audience(conn, playlist_id) if first else [person])]:
+            _touch(conn, who, "entry", entry["id"], playlist_id)
+    for old in conn.execute(
+        "SELECT DISTINCT target FROM change_log WHERE person = ? AND kind = 'entry' AND parent = ?", (person, playlist_id)
+    ).fetchall():
+        _touch(conn, person, "entry", old["target"], playlist_id)
     return True
 
 
@@ -266,7 +379,7 @@ def add_entries(
 ) -> list[str]:
     """Adds songs ([items]: `{ref, id?}`; the client's own `pe_` ids make a retry harmless) at the end, or after the entry [after].
     Returns the ids of the entries that were added now."""
-    _own_playlist(conn, person, playlist_id)
+    _open_playlist(conn, person, playlist_id)
     if not items or len(items) > MAX_ENTRIES_PER_CALL:
         raise ApiError("validation", f"Add between 1 and {MAX_ENTRIES_PER_CALL} songs at a time.")
     # Songs merged into another (N-11) are added as the survivor.
@@ -307,16 +420,16 @@ def add_entries(
             "INSERT INTO playlist_entry (id, playlist, position, ref, added_by, at) VALUES (?,?,?,?,?,?)",
             (entry_id, playlist_id, position, item["ref"], person, now),
         )
-        _touch(conn, person, "entry", entry_id, playlist_id)
+        _tell(conn, playlist_id, "entry", entry_id)
         added.append(entry_id)
     if added:
         conn.execute("UPDATE playlist SET updated_at = ? WHERE id = ?", (now, playlist_id))
-        _touch(conn, person, "playlist", playlist_id)
+        _tell(conn, playlist_id, "playlist", playlist_id)
     return added
 
 
 def remove_entries(conn: sqlite3.Connection, person: str, playlist_id: str, entry_ids: list[str]) -> list[str]:
-    _own_playlist(conn, person, playlist_id)
+    _open_playlist(conn, person, playlist_id)
     removed: list[str] = []
     for entry_id in entry_ids:
         cursor = conn.execute(
@@ -324,46 +437,95 @@ def remove_entries(conn: sqlite3.Connection, person: str, playlist_id: str, entr
             (now_ms(), entry_id, playlist_id),
         )
         if cursor.rowcount:
-            _touch(conn, person, "entry", entry_id, playlist_id)
+            _tell(conn, playlist_id, "entry", entry_id)
             removed.append(entry_id)
     if removed:
         conn.execute("UPDATE playlist SET updated_at = ? WHERE id = ?", (now_ms(), playlist_id))
-        _touch(conn, person, "playlist", playlist_id)
+        _tell(conn, playlist_id, "playlist", playlist_id)
     return removed
 
 
 def reorder(conn: sqlite3.Connection, person: str, playlist_id: str, entry_ids: list[str]) -> None:
     """Puts the listed entries in this order, in the places they occupy now: an entry another device added meanwhile, or one that
     is not listed, stays where it is, and an entry that was removed elsewhere is simply left out."""
-    _own_playlist(conn, person, playlist_id)
+    _open_playlist(conn, person, playlist_id)
     live = {row["id"]: row for row in _entries(conn, playlist_id)}
     wanted = [entry_id for entry_id in entry_ids if entry_id in live]
     slots = sorted(live[entry_id]["position"] for entry_id in wanted)
     for entry_id, position in zip(wanted, slots, strict=True):
         if live[entry_id]["position"] != position:
             conn.execute("UPDATE playlist_entry SET position = ? WHERE id = ?", (position, entry_id))
-            _touch(conn, person, "entry", entry_id, playlist_id)
+            _tell(conn, playlist_id, "entry", entry_id)
 
 
-def playlist_json(conn: sqlite3.Connection, row: sqlite3.Row, *, with_entries: bool = False) -> dict[str, Any]:
+def _names(conn: sqlite3.Connection, people: set[str]) -> dict[str, str]:
+    """The display name of each of [people]; never a sign-in name beyond what a person's own display name holds."""
+    found: dict[str, str] = {}
+    for person in people:
+        row = conn.execute("SELECT display_name FROM person WHERE id = ?", (person,)).fetchone()
+        if row is not None:
+            found[person] = str(row["display_name"])
+    return found
+
+
+def forget_in_playlists(conn: sqlite3.Connection, person: str) -> None:
+    """Called before [person]'s account is removed, in that transaction (N-56).
+
+    A song they added to somebody else's playlist is that playlist's: it stays, and counts as its maker's from now on. Their places as a member go.
+    The members of THEIR playlists lose those with the account: they are told here, and once the rows are gone the feed answers them as gone."""
+    for row in conn.execute("SELECT id FROM playlist WHERE owner = ?", (person,)).fetchall():
+        for member in members(conn, row["id"]):
+            _touch(conn, member, "playlist", row["id"])
+    joined = [
+        row["playlist"] for row in conn.execute("SELECT playlist FROM playlist_member WHERE person = ?", (person,)).fetchall()
+    ]
+    theirs = conn.execute(
+        "SELECT e.id AS entry, e.playlist AS playlist, p.owner AS owner FROM playlist_entry e JOIN playlist p ON p.id = e.playlist"
+        " WHERE e.added_by = ? AND p.owner <> ?",
+        (person, person),
+    ).fetchall()
+    conn.execute("DELETE FROM playlist_member WHERE person = ?", (person,))
+    for row in theirs:
+        conn.execute("UPDATE playlist_entry SET added_by = ? WHERE id = ?", (row["owner"], row["entry"]))
+        _tell(conn, row["playlist"], "entry", row["entry"])
+    for playlist_id in joined:
+        _count_shared(conn, playlist_id)
+        _tell(conn, playlist_id, "playlist", playlist_id)
+
+
+def playlist_json(conn: sqlite3.Connection, row: sqlite3.Row, viewer: str, *, with_entries: bool = False) -> dict[str, Any]:
+    """The playlist as [viewer] (its maker or a member) sees it: `role` is theirs; `people` is the maker and the members of a shared one."""
+    mine = row["owner"] == viewer
+    others = members(conn, row["id"]) if row["deleted_at"] is None else []
+    names = _names(conn, {row["owner"], *others})
     out: dict[str, Any] = {
         "id": row["id"],
         "name": row["name"],
         "cover": row["cover"],
         "comment": row["comment"],
-        "collaborative": bool(row["collaborative"]),
-        "sourceId": row["source_id"],
+        "collaborative": bool(others),
+        # The maker's own playlist in their music server, for their phone alone (`finishMove`).
+        "sourceId": row["source_id"] if mine else None,
+        "role": OWNER if mine else EDITOR,
+        "ownerName": names.get(row["owner"], ""),
+        "people": [
+            {"id": person, "name": names.get(person, ""), "role": OWNER if person == row["owner"] else EDITOR}
+            for person in ([row["owner"], *others] if others else [])
+        ],
         "createdAt": row["created_at"],
         "updatedAt": row["updated_at"],
         "deleted": row["deleted_at"] is not None,
     }
     if with_entries:
-        out["entries"] = [entry_json(e) for e in _entries(conn, row["id"])]
+        entries = _entries(conn, row["id"])
+        added = _names(conn, {e["added_by"] for e in entries})
+        out["entries"] = [entry_json(e, added) for e in entries]
     return out
 
 
-def entry_json(row: sqlite3.Row) -> dict[str, Any]:
+def entry_json(row: sqlite3.Row, names: dict[str, str]) -> dict[str, Any]:
     return {
+        "addedBy": {"id": row["added_by"], "name": names.get(row["added_by"], "")},
         "id": row["id"],
         "playlist": row["playlist"],
         "ref": row["ref"],
@@ -374,12 +536,17 @@ def entry_json(row: sqlite3.Row) -> dict[str, Any]:
 
 
 def list_playlists(conn: sqlite3.Connection, person: str) -> list[dict[str, Any]]:
-    rows = conn.execute("SELECT * FROM playlist WHERE owner = ? AND deleted_at IS NULL ORDER BY created_at", (person,))
-    return [playlist_json(conn, row) for row in rows]
+    """The person's own playlists and the ones they were let into."""
+    rows = conn.execute(
+        "SELECT * FROM playlist WHERE deleted_at IS NULL AND (owner = :person OR id IN"
+        " (SELECT playlist FROM playlist_member WHERE person = :person AND removed_at IS NULL)) ORDER BY created_at",
+        {"person": person},
+    ).fetchall()
+    return [playlist_json(conn, row, person) for row in rows]
 
 
 def get_playlist(conn: sqlite3.Connection, person: str, playlist_id: str) -> dict[str, Any]:
-    return playlist_json(conn, _own_playlist(conn, person, playlist_id), with_entries=True)
+    return playlist_json(conn, _open_playlist(conn, person, playlist_id), person, with_entries=True)
 
 
 # ----------------------------------------------------------------------------------------------- plays
@@ -490,6 +657,7 @@ _VISIBLE = """
     OR EXISTS (SELECT 1 FROM library_item li WHERE li.person = :person AND li.kind = 'like' AND li.target = :ref)
     OR EXISTS (SELECT 1 FROM saved_album_ref s WHERE s.person = :person AND s.ref = :ref)
     OR EXISTS (SELECT 1 FROM playlist_entry pe JOIN playlist pl ON pl.id = pe.playlist WHERE pe.ref = :ref AND (pe.added_by = :person OR pl.owner = :person))
+    OR EXISTS (SELECT 1 FROM playlist_member pm JOIN playlist_entry pe ON pe.playlist = pm.playlist WHERE pm.person = :person AND pm.removed_at IS NULL AND pe.ref = :ref)
     OR EXISTS (SELECT 1 FROM import_entry ie JOIN import im ON im.id = ie.import WHERE ie.ref = :ref AND im.person = :person)
     OR EXISTS (SELECT 1 FROM work_item wi JOIN work_item_person wp ON wp.item = wi.id WHERE wi.ref = :ref AND wp.person = :person)
     OR EXISTS (SELECT 1 FROM playback_state ps WHERE ps.person = :person AND (ps.ref = :ref OR instr(ps.queue, :ref) > 0))
@@ -598,26 +766,34 @@ def changes(conn: sqlite3.Connection, person: str, since: int) -> dict[str, Any]
     albums = [_set_state(conn, person, "saved_album", t) for t in sorted(touched.get("saved_album", ()))]
     follows = [_set_state(conn, person, "follow_artist", t) for t in sorted(touched.get("follow_artist", ()))]
 
-    # A thing the log names is answered with the state it is in now. One that is [person]'s is answered as it is (a deleted one with `deleted: true`: its
-    # row is its tombstone). One whose row exists but is somebody else's (a member of a collaborative playlist reads its owner's rows) is NOT answered: the
-    # phone must never be told a live shared playlist was deleted. Only when NO row with that id exists at all, whoever owns it, is it told deleted: a
-    # purged entry (`tombstone_purge`), the one case that exists today. `change_log` is never pruned, which is what makes this answer reach a phone that
+    # A thing the log names is answered with the state it is in now. One that is [person]'s, or that they are a member of, is answered as it is (a
+    # deleted one with `deleted: true`: its row is its tombstone). A playlist they were taken out of (or left) is answered as gone, with its id and
+    # nothing else. Any other row that exists but is somebody else's is NOT answered: the phone must never be told a live shared playlist was deleted.
+    # Only when NO row with that id exists at all, whoever owns it, is it told deleted: a purged entry (`tombstone_purge`) or a removed account's. `change_log` is never pruned, which is what makes this answer reach a phone that
     # was away for any time: if it ever is, a phone whose cursor is older than the oldest row needs a way to know (docs/18 "change_log").
     playlists: list[dict[str, Any]] = []
     for target in sorted(touched.get("playlist", ())):
-        row = conn.execute("SELECT * FROM playlist WHERE id = ? AND owner = ?", (target, person)).fetchone()
-        if row is not None:
-            playlists.append(playlist_json(conn, row))
-        elif conn.execute("SELECT 1 FROM playlist WHERE id = ?", (target,)).fetchone() is None:
+        row = conn.execute("SELECT * FROM playlist WHERE id = ?", (target,)).fetchone()
+        if row is None:
+            playlists.append({"id": target, "deleted": True})
+        elif role_of(conn, person, row) is not None:
+            playlists.append(playlist_json(conn, row, person))
+        elif conn.execute(
+            "SELECT 1 FROM playlist_member WHERE playlist = ? AND person = ? AND removed_at IS NOT NULL", (target, person)
+        ).fetchone():
             playlists.append({"id": target, "deleted": True})
     entries: list[dict[str, Any]] = []
+    names: dict[str, str] = {}
     for target in sorted(touched.get("entry", ())):
         row = conn.execute(
-            "SELECT e.* FROM playlist_entry e JOIN playlist p ON p.id = e.playlist WHERE e.id = ? AND p.owner = ?",
-            (target, person),
+            "SELECT e.* FROM playlist_entry e JOIN playlist p ON p.id = e.playlist WHERE e.id = :id AND (p.owner = :person OR EXISTS"
+            " (SELECT 1 FROM playlist_member m WHERE m.playlist = p.id AND m.person = :person AND m.removed_at IS NULL))",
+            {"id": target, "person": person},
         ).fetchone()
         if row is not None:
-            entries.append(entry_json(row))
+            if row["added_by"] not in names:
+                names.update(_names(conn, {row["added_by"]}))
+            entries.append(entry_json(row, names))
         elif conn.execute("SELECT 1 FROM playlist_entry WHERE id = ?", (target,)).fetchone() is None:
             gone: dict[str, Any] = {"id": target}
             if target in playlist_of_entry:
