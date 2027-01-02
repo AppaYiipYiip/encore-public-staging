@@ -1,0 +1,9 @@
+{
+ "id": "20270102T204751Z-agent-816d",
+ "item": "N-18",
+ "role": "agent",
+ "by": "Claude (GLM worker)",
+ "at": "2027-01-02T20:47:51Z",
+ "type": "note",
+ "body": "paused at the owner's word: the fault is proven (both demonstration tests fail on today's script: no terminal -> /dev/tty fails -> 'nothing was changed'), the fix (--yes) is NOT made yet. Draft PR #395; the tests commit is blocked on this PC by main's own flutter analyze fault (shared_playlists.dart, #381) and waits in the worktree D:/encore-work/wt/n18-ssh-away."
+}
