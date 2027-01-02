@@ -15,19 +15,19 @@ BASE_TASKS = (
     "## P1-03 — C — Size L\n* **Order.** Needs: P1-02 [i]. Why: it says so.\n"
 )
 GOOD_ORDER = ["P1-01", "P1-02", "P1-03"]
-ROAD = "# roadmap\n" + rp.BEGIN + "\n" + rp.END + "\n"        # the explanation, with the markers where the generated list goes
 ITEMS = {"P1-01": {"title": "A", "kind": "feature"}, "P1-02": {"title": "B", "kind": "feature"}, "P1-03": {"title": "C", "kind": "feature"}}
 
 
-def tree(tasks: str = BASE_TASKS, order: list | None = None, status: dict | None = None, items: dict | None = None, road: str | None = None, proposed: str | None = None) -> Path:
+def tree(tasks: str = BASE_TASKS, order: list | None = None, status: dict | None = None, items: dict | None = None, proposed: str | None = None) -> Path:
     d = Path(tempfile.mkdtemp())
     (d / "docs/tasks").mkdir(parents=True)
     (d / "docs/roadmap").mkdir(parents=True)
     (d / "docs/tasks/P1.md").write_text(tasks, encoding="utf-8")
     if proposed is not None:
         (d / "docs/tasks/PROPOSED.md").write_text(proposed, encoding="utf-8")
-    (d / "docs/08-roadmap.md").write_text(road or ROAD, encoding="utf-8")
     (d / "docs/roadmap/items.json").write_text(json.dumps(items or ITEMS), encoding="utf-8")
-    (d / "docs/roadmap/status.json").write_text(json.dumps(status or {}), encoding="utf-8")
+    (d / "docs/roadmap/status").mkdir()
+    for tid, entry in (status or {}).items():
+        (d / "docs/roadmap/status" / f"{tid}.json").write_text(json.dumps(entry), encoding="utf-8")
     rp.write_order(d, order if order is not None else GOOD_ORDER)
     return d

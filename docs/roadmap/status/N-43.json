@@ -1,0 +1,6 @@
+{
+ "state": "built",
+ "evidence": "PRs #136 (server: ImportWatch pushes import.progress when a song of an import is stored; info lists import-kept; tests/test_import_kept_push.py, five mutants red) and #137 (app: the phone asks every 10 s only on a server that does not list import-kept; tests/features/import_watch_test.dart, two mutants red). Built, not walked: not deployed to VM 108 nor installed on the A35.",
+ "at": "2026-11-26T08:50:31Z",
+ "by": "Claude"
+}

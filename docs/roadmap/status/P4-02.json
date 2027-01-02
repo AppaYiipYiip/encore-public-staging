@@ -1,0 +1,6 @@
+{
+ "state": "built",
+ "evidence": "Built in part (not walked): Jam server module, live channel, app switch, and ended page (4 Dec); Add to queue plays next in Jam (https://github.com/AppaYiipYiip/encore-public-staging/pull/322); opening Jam leaves playing song alone, empty Jam takes no lease, codeRev and join-code fixes (https://github.com/AppaYiipYiip/encore-public-staging/pull/332). Left: Start a Jam menu, host playback-control lock, added-by names in queue list, next-up on Jam page, app Jam link/QR lobby handling, join play-or-control prompt, one-room volume, guest Leave across own devices, adding song after last finished, and two-phone walk.",
+ "at": "2026-12-26T16:06:39Z",
+ "by": "agent"
+}

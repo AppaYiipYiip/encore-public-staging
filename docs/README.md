@@ -38,7 +38,7 @@ There are five kinds of document, and each has one rule. A new document, or a ne
 |------|------|----------|
 | **Truth** | Says how things are and how they must be, in the present tense. **No dates, no "the owner said on...", no history, no status.** If a fact has a reason that matters, the reason is a decision ID. | `03`, `04`, `15`, `17`, `18`, `21`, `22`, `31` to `34`, the guides |
 | **Decision** | A log: what was decided, why, the options, the date. Each decision is written **once**, here, and cited by its ID (`D-61`, `ADR-R7`) from everywhere else. | `10`, `11` |
-| **Plan** | **Only the board** (`docs/roadmap/`: `order.json`, `items.json`, `status.json`, `notes/`) says what is planned and how far it is. The task files hold the definition of each task (what, why, acceptance, its needs) and nothing about how far it is. | `docs/roadmap/`, `docs/tasks/P*.md` |
+| **Plan** | **Only the board** (`docs/roadmap/`: `order.json`, `items.json`, `status/`, `notes/`) says what is planned and how far it is. The task files hold the definition of each task (what, why, acceptance, its needs) and nothing about how far it is. | `docs/roadmap/`, `docs/tasks/P*.md` |
 | **State** | There is no state document. **`python tools/roadmap.py brief --role agent`** is the state: who is working on what, what the owner reported, what is next. Do not write a "where we are" page. | the board |
 | **History** | Dated records of what happened. Append-only, **never instructions**; where one disagrees with a truth document the truth wins. | `docs/history/`, `docs/evidence/` |
 
@@ -73,7 +73,7 @@ Rules that follow from this:
 
 ## How a task file is written
 
-A task has an **Order line** (`* **Order.** Needs: P2-08 [d], ...`: its place in the one list; `python -I tools/check_order.py` must pass and `--write` refreshes the table in `08`), then **Why** (the finding or story it serves), **Context** (files, measured numbers, gotchas), **Do** (the steps, in order), **Don't** (the traps), **Acceptance** (what a person sees, with numbers and the setup of `07` section 2), **Tests** (the levels of `07` section 6, the journeys of section 7), **Evidence in the PR**, **Depends on** and **Size** (S up to a day, M two to three, L four to five; split anything bigger). It holds the definition and nothing about how far it is: that is the board. Before any task: work in this repository; the test server is VM 108 `encore-install-test`, the owner's homelab is hands off; test accounts' login files are in `..\local\logins\` and a password is typed only with `python -I tools/journeys/ui.py typefile PATH` and never printed or photographed.
+A task has an **Order line** (`* **Order.** Needs: P2-08 [d], ...`: its place in the one list; `python -I tools/check_order.py` must pass and `--table` prints the plan), then **Why** (the finding or story it serves), **Context** (files, measured numbers, gotchas), **Do** (the steps, in order), **Don't** (the traps), **Acceptance** (what a person sees, with numbers and the setup of `07` section 2), **Tests** (the levels of `07` section 6, the journeys of section 7), **Evidence in the PR**, **Depends on** and **Size** (S up to a day, M two to three, L four to five; split anything bigger). It holds the definition and nothing about how far it is: that is the board. Before any task: work in this repository; the test server is VM 108 `encore-install-test`, the owner's homelab is hands off; test accounts' login files are in `..\local\logins\` and a password is typed only with `python -I tools/journeys/ui.py typefile PATH` and never printed or photographed.
 
 ## Who does what
 
@@ -102,7 +102,7 @@ Kinds: `entry`, `truth`, `decision`, `plan`, `history`, `evidence`, `guide`, `re
 | `.github/pull_request_template.md` | meta | What a pull request says | keep |
 | `AGENTS.md` | entry | The rules for everyone who changes the repository (read first) | keep |
 | `CONTRIBUTING.md` | entry | How somebody from outside contributes: fork, draft pull request, what never goes in, the words to give a coding agent. The set-up steps are in `docs/guides/getting-started-for-developers.md` | keep |
-| `CHANGELOG.md` | record | What changed for a person, newest first | keep |
+| `CHANGELOG.md` | record | What changed for a person, newest first; entries since the last release are one file each in `changelog/` (`python tools/changelog.py` prints them; those files need no row here) | keep |
 | `CLAUDE.md` | entry | A pointer to AGENTS.md | keep |
 | `PRIVACY.md` | policy | The privacy statement | keep |
 | `README.md` | entry | What Encore is, in one screen | keep |
@@ -116,7 +116,7 @@ Kinds: `entry`, `truth`, `decision`, `plan`, `history`, `evidence`, `guide`, `re
 | `docs/05-repo-and-file-structure.md` | truth | Every folder with a verdict, the target layout, the new repo, GitHub, commit-and-push rules | clean on touch (dated narrative) |
 | `docs/06-sdlc-and-agent-workflow.md` | truth | Life of a change, review, tracking, CI, doc rules, live-environment safety | keep |
 | `docs/07-testing-and-device-matrix.md` | truth | How to test like people use phones: profiles, conditions, journeys, test data, charters, checklist | keep |
-| `docs/08-roadmap.md` | plan | The plan explained, and the generated list (`tools/check_order.py --write`); the plan itself is `docs/roadmap/order.json` | generated part stays; the prose is cleaned on touch |
+| `docs/08-roadmap.md` | plan | The plan explained (`tools/check_order.py --table` prints the tables); the plan itself is `docs/roadmap/order.json` | prose is cleaned on touch |
 | `docs/09-research-and-measurements.md` | history | Every number and external fact, with setup and sources | read-only; not instructions |
 | `docs/10-decisions-needed.md` | decision | The owner's decisions (D-xx) and the open experiments; a decision is recorded once, here | keep; dated by nature (it is a log) |
 | `docs/11-decision-log.md` | decision | The architecture decisions (ADR-R1 and later) with the options compared | keep; dated by nature (it is a log) |
