@@ -207,7 +207,8 @@ class FakeJamServer implements JamServer {
       _next('change $jam plays=$plays');
 
   @override
-  Future<Result<JamAnswer>> leave(String jam) => _next('leave $jam');
+  Future<Result<JamAnswer>> leave(String jam, {bool everywhere = false}) =>
+      _next(everywhere ? 'leave $jam everywhere' : 'leave $jam');
 
   @override
   Future<Result<JamAnswer>> send(String jam, JamPress press) {

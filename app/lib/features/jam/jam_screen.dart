@@ -389,11 +389,17 @@ class _InJam extends ConsumerWidget {
             onPressed: () => _leave(context, controller),
             child: const Text('Leave on this phone'),
           ),
-      ] else
+      ] else ...[
         OutlinedButton(
-          onPressed: () => _leave(context, controller),
+          onPressed: () => _leave(context, controller, everywhere: true),
           child: const Text('Leave Jam'),
         ),
+        if ((session.me?.devices.length ?? 1) > 1)
+          TextButton(
+            onPressed: () => _leave(context, controller),
+            child: const Text('Leave on this phone'),
+          ),
+      ],
     ];
     // The stage runs from edge to edge; everything under it keeps the page's gutter.
     return LayoutBuilder(
@@ -412,9 +418,10 @@ class _InJam extends ConsumerWidget {
   }
 
   /// Leaving is done with the page: it goes Home. (The way Home is taken first: the page has nothing to build from once the Jam is left.)
-  void _leave(BuildContext context, JamController controller) {
+  void _leave(BuildContext context, JamController controller,
+      {bool everywhere = false}) {
     final router = GoRouter.of(context);
-    unawaited(controller.leave());
+    unawaited(controller.leave(everywhere: everywhere));
     router.go('/home');
   }
 
@@ -450,17 +457,8 @@ class _InJam extends ConsumerWidget {
 }
 
 /// Why this phone is quiet in a Jam, said under its switch: it is a remote, or the host chose one device and it is another.
-String? _quietBecause(JamSnapshot jam, JamDevice mine, JamIdent? me) {
-  if (!mine.plays) return 'This phone is a remote.';
-  final one = jam.oneDevice;
-  if (one == null || one == mine.device) return null;
-  final owner = jam.memberWith(one.id);
-  final name = jam.device(one.id)?.name;
-  if (owner == null || name == null) return null;
-  return owner.person == me
-      ? 'Quiet for now: the Jam plays only on your $name.'
-      : "Quiet for now: the Jam plays only on ${owner.name}'s $name.";
-}
+String? _quietBecause(JamSnapshot jam, JamDevice mine, JamIdent? me) =>
+    mine.plays ? jamOnlyElsewhereSentence(jam, mine, me) : kJamRemoteSentence;
 
 class _CodeCard extends StatelessWidget {
   const _CodeCard({required this.code});
@@ -492,6 +490,10 @@ class _CodeCard extends StatelessWidget {
                 const SizedBox(height: Space.xs),
                 Text(
                   'Friends open Encore, tap Jam, then Join, and type it.',
+                  style: context.text.bodySmall?.copyWith(color: c.onBgMuted),
+                ),
+                Text(
+                  'A Jam nobody uses for six hours ends, and its code with it.',
                   style: context.text.bodySmall?.copyWith(color: c.onBgMuted),
                 ),
               ],
