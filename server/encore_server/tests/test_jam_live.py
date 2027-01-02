@@ -670,3 +670,18 @@ def test_the_first_song_added_leaves_a_chosen_speaker_that_is_there(client: Test
         assert plays == {ids["Phone"]: False, ids["Tablet"]: True}
     else:
         assert add() == {ids["Phone"]: True, ids["Tablet"]: False}
+
+
+def test_leaving_everywhere_takes_all_of_a_persons_devices_out(client: TestClient) -> None:
+    """A guest's "Leave Jam" is the person leaving; their other devices are told and the Jam goes on for the host."""
+    phone, hers, made = two_in_a_jam(client)
+    jm = made["jam"]["id"]
+    tablet = sign_in(client, "nina", "Her tablet")
+    assert client.post(f"{V1}/jams/{jm}/me", headers=tablet, json=REMOTE).status_code == 200
+    with ear(client, tablet) as other:
+        other.heard()
+        left = client.delete(f"{V1}/jams/{jm}/me", params={"everywhere": "true"}, headers=hers)
+        assert left.status_code == 200 and left.json()["jam"] is None
+        assert other.heard() == [{"type": "jam.ended", "id": jm, "why": "left"}]
+    assert current(client, tablet)["jam"] is None
+    assert len(current(client, phone)["jam"]["members"]) == 1
