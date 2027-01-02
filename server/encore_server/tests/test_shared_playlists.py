@@ -14,6 +14,7 @@ from encore_server.accounts import Accounts
 from encore_server.db import Database
 from encore_server.errors import ApiError
 from encore_server.ids import new_id, now_ms
+from encore_server.tombstone_purge import TombstonePurge
 from tests.conftest import creds, resolve, song
 from tests.test_files_feed import feed, kept
 from tests.test_keep_triggers import Rig, rig  # noqa: F401 - `rig` is a fixture: a server that keeps songs
@@ -296,34 +297,88 @@ def test_the_file_feed_says_nothing_of_a_shared_playlist_to_somebody_who_is_not_
     assert _files(client, "mia") == set(), "taken out of the playlist"
 
 
-def test_on_a_server_that_keeps_songs_the_feed_is_silent_too(rig: Rig) -> None:  # noqa: F811 - the fixture
-    """Adding a song, or downloading the playlist, asks the server to keep it. That request must not outlive the place in the playlist."""
+def _shared_on(rig: Rig, *titles: str) -> tuple[str, str, list[str]]:  # noqa: F811 - the rig, not the fixture
+    """On a server that keeps songs: nina's playlist with mia in it, mia's id, and [titles] as songs the server knows."""
     client = rig.client
     for who in ("nina", "mia"):
         client.get(f"{V1}/playlists", params=creds(who))
-    added, downloaded = [str(r["id"]) for r in resolve(client, "nina", song("Made Up One"), song("Made Up Two"))]
+    refs = [str(r["id"]) for r in resolve(client, "nina", *[song(title) for title in titles])]
     playlist = new_id("pl")
     client.post(f"{V1}/playlists", params=creds("nina"), json={"id": playlist, "name": "Road trip"})
     code = client.post(f"{V1}/playlists/{playlist}/invite", params=creds("nina")).json()["code"]
     assert client.post(f"{V1}/playlists/join", params=creds("mia"), json={"code": code}).status_code == 200
+    return playlist, str(client.get(f"{V1}/me", params=creds("mia")).json()["id"]), refs
 
-    def add(who: str, ref: str) -> None:
-        answer = client.post(
-            f"{V1}/playlists/{playlist}/entries", params=creds(who), json={"songs": [{"ref": ref, "id": new_id("pe")}]}
-        )
-        assert answer.status_code == 201, answer.text
 
-    add("mia", added)
-    add("nina", downloaded)
+def _add(rig: Rig, who: str, playlist: str, *refs: str) -> list[str]:  # noqa: F811 - the rig, not the fixture
+    ids = [new_id("pe") for _ in refs]
+    songs = [{"ref": ref, "id": i} for ref, i in zip(refs, ids, strict=True)]
+    answer = rig.client.post(f"{V1}/playlists/{playlist}/entries", params=creds(who), json={"songs": songs})
+    assert answer.status_code == 201, answer.text
+    return ids
+
+
+def _asked_for_by(rig: Rig, ref: str) -> set[str]:  # noqa: F811 - the rig, not the fixture
+    with rig.svc.db.read() as conn:
+        rows = conn.execute(
+            "SELECT p.navidrome_user AS who FROM work_item w JOIN work_item_person wp ON wp.item = w.id"
+            " JOIN person p ON p.id = wp.person WHERE w.ref = ? AND w.kind = 'keep'",
+            (ref,),
+        ).fetchall()
+    return {row["who"] for row in rows}
+
+
+def test_songs_a_member_adds_wait_in_the_members_turn_not_the_makers(rig: Rig) -> None:  # noqa: F811 - the fixture
+    """The keeper takes turns between the people who wait (scheduler.py): many songs added by a friend must not hold up the maker's own."""
+    playlist, _, refs = _shared_on(rig, "Made Up One", "Made Up Two", "Made Up Three", "Made Up Mine")
+    *friends, mine = refs
+    _add(rig, "mia", playlist, *friends)
+    assert rig.client.put(f"{V1}/likes/{mine}", params=creds("nina")).status_code == 200
+    assert [_asked_for_by(rig, ref) for ref in refs] == [{"mia"}, {"mia"}, {"mia"}, {"nina"}]
+
+    assert rig.svc.scheduler.drain(limit=2) == 2
+    assert rig.file_of(mine, "nina") is not None, "the second turn is the maker's, whatever the friend has waiting"
+
+
+@pytest.mark.parametrize("how", ["taken out", "left", "deleted"])
+@pytest.mark.parametrize("fetched_first", [True, False], ids=["already fetched", "still waiting"])
+def test_on_a_server_that_keeps_songs_the_feed_is_silent_too(rig: Rig, how: str, fetched_first: bool) -> None:  # noqa: F811
+    """Adding a song, or downloading the playlist, asks the server to keep it. That request must not outlive the place in the playlist, and
+    letting go of it must not stop the song from being fetched."""
+    client = rig.client
+    playlist, mia, (added, downloaded) = _shared_on(rig, "Made Up One", "Made Up Two")
+    _add(rig, "mia", playlist, added)
+    _add(rig, "nina", playlist, downloaded)
     asked = client.post(f"{V1}/keep/ask", params=creds("mia"), json={"groups": [{"kind": "playlist", "id": playlist}]})
     assert asked.status_code == 200, asked.text
-    rig.drain()
-    assert _files(client, "mia") == {added, downloaded} == _files(client, "nina")
+    if fetched_first:
+        rig.drain()
+        assert _files(client, "mia") == {added, downloaded}
 
-    mia = str(client.get(f"{V1}/me", params=creds("mia")).json()["id"])
-    assert client.delete(f"{V1}/playlists/{playlist}/people/{mia}", params=creds("nina")).json()["removed"] is True
+    if how == "taken out":
+        assert client.delete(f"{V1}/playlists/{playlist}/people/{mia}", params=creds("nina")).json()["removed"] is True
+    elif how == "left":
+        assert client.delete(f"{V1}/playlists/{playlist}", params=creds("mia")).json()["changed"] is True
+    else:
+        assert client.delete(f"{V1}/playlists/{playlist}", params=creds("nina")).json()["changed"] is True
+    assert _asked_for_by(rig, added) | _asked_for_by(rig, downloaded) <= {"nina"}
+    rig.drain()
+
     assert _files(client, "mia") == set()
-    assert _files(client, "nina") == {added, downloaded}
+    assert rig.file_of(added, "nina") is not None and rig.file_of(downloaded, "nina") is not None
+
+
+def test_a_request_for_a_song_taken_out_long_ago_shows_a_former_member_nothing(rig: Rig) -> None:  # noqa: F811
+    """A removed entry is cleared away after 90 days; after that nothing says the song was ever in the playlist, so the request goes with it."""
+    playlist, mia, (added,) = _shared_on(rig, "Made Up One")
+    (entry,) = _add(rig, "mia", playlist, added)
+    rig.drain()
+    gone = rig.client.request("DELETE", f"{V1}/playlists/{playlist}/entries", params=creds("nina"), json={"entryIds": [entry]})
+    assert gone.status_code == 200
+    TombstonePurge(rig.svc.db, clock=lambda: now_ms() + 91 * 24 * 3600 * 1000).run_once()
+    assert rig.client.delete(f"{V1}/playlists/{playlist}/people/{mia}", params=creds("nina")).json()["removed"] is True
+
+    assert _files(rig.client, "mia") == set()
 
 
 def test_a_playlist_somebody_is_not_in_any_more_does_not_feed_their_suggestions(db: Database) -> None:

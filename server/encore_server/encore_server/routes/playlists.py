@@ -180,9 +180,7 @@ def add_entries(
         made = library.add_entries(conn, p.person_id, playlist_id, songs, after=after if isinstance(after, str) else None)
         # The songs to keep are the survivors of any that were merged into another (N-11).
         wanted = refs.canonical_many(conn, [str(s.get("ref")) for s in songs])
-        # Kept because the playlist holds it, so it is its maker's ask, whoever added it (N-56): a member who leaves keeps no claim.
-        owner = conn.execute("SELECT owner FROM playlist WHERE id = ?", (playlist_id,)).fetchone()["owner"]
-        want_kept(svc, conn, owner, list(wanted.values()))
+        want_kept(svc, conn, p.person_id, list(wanted.values()))
         return made
 
     added, cursor = _write_playlist(request, p, playlist_id, add)

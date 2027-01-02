@@ -299,7 +299,7 @@ def delete_playlist(conn: sqlite3.Connection, person: str, playlist_id: str) -> 
     conn.execute("UPDATE playlist SET deleted_at = ?, updated_at = ? WHERE id = ?", (now_ms(), now_ms(), playlist_id))
     conn.execute("DELETE FROM playlist_invite WHERE playlist = ?", (playlist_id,))
     for member in members(conn, playlist_id):
-        _hand_over_asks(conn, playlist_id, member, person)
+        _release_asks(conn, playlist_id, member)
     _tell(conn, playlist_id, "playlist", playlist_id)
     return True
 
@@ -321,25 +321,36 @@ def remove_member(conn: sqlite3.Connection, person: str, playlist_id: str, who: 
         return False
     if who != person:
         conn.execute("DELETE FROM playlist_invite WHERE playlist = ?", (playlist_id,))
-    _hand_over_asks(conn, playlist_id, who, str(row["owner"]))
+    _release_asks(conn, playlist_id, who)
     _count_shared(conn, playlist_id)
     _touch(conn, who, "playlist", playlist_id)  # answered to them as gone (`changes`)
     _tell(conn, playlist_id, "playlist", playlist_id)
     return True
 
 
-def _hand_over_asks(conn: sqlite3.Connection, playlist_id: str, member: str, maker: str) -> None:
-    """What [member] asked the server to work on among this playlist's songs (a download of it, a play) is the maker's ask from now on.
+def _release_asks(conn: sqlite3.Connection, playlist_id: str, member: str) -> None:
+    """Lets go of what [member] asked the server to work on among this playlist's songs (an add, a download of it, a play).
 
-    A person is told of the files of songs they asked for ([_VISIBLE]), so the ask of somebody who is out of the playlist must not stay
-    theirs. The work itself goes on: the songs are still in the maker's playlist. Songs taken out of it earlier count too."""
-    asked = (
-        "SELECT wp.item AS item FROM work_item_person wp JOIN work_item wi ON wi.id = wp.item"
-        " WHERE wp.person = :member AND wi.ref IN (SELECT ref FROM playlist_entry WHERE playlist = :playlist)"
+    A person is told of the files of songs they asked for ([_VISIBLE]), so a request must not outlive their place in the playlist. The work
+    itself stays queued, as nobody's (`scheduler._pick` gives that a turn of its own): the songs are still wanted. Songs taken out of the
+    playlist earlier count too."""
+    conn.execute(
+        "DELETE FROM work_item_person WHERE person = ? AND item IN (SELECT w.id FROM work_item w JOIN playlist_entry e ON e.ref = w.ref"
+        " WHERE e.playlist = ?)",
+        (member, playlist_id),
     )
-    names = {"member": member, "maker": maker, "playlist": playlist_id}
-    conn.execute(f"INSERT OR IGNORE INTO work_item_person (item, person) SELECT item, :maker FROM ({asked})", names)  # noqa: S608 - fixed text
-    conn.execute(f"DELETE FROM work_item_person WHERE person = :member AND item IN ({asked})", names)  # noqa: S608 - fixed text
+
+
+def release_asks_of_purged(conn: sqlite3.Connection, entry_ids: list[str]) -> None:
+    """Called before removed entries are deleted for good (`tombstone_purge`): after that nothing says which songs a playlist ever held,
+    so what its members, and those who were, asked for among them is let go here ([_release_asks])."""
+    for entry_id in entry_ids:
+        conn.execute(
+            "DELETE FROM work_item_person WHERE person IN (SELECT m.person FROM playlist_entry e JOIN playlist_member m"
+            " ON m.playlist = e.playlist WHERE e.id = :entry) AND item IN (SELECT w.id FROM work_item w JOIN playlist_entry e"
+            " ON e.ref = w.ref WHERE e.id = :entry)",
+            {"entry": entry_id},
+        )
 
 
 def _count_shared(conn: sqlite3.Connection, playlist_id: str) -> None:
