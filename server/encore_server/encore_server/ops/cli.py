@@ -51,6 +51,7 @@ USAGE = (
     "usage: op addon list [--json] | op addon set ID STATE [--risk-version N] [--json]"
     " | op reset-password NAME [--info] | op recovery-key [NAME] | op library --check | op seen --check"
     " | op soulseek status|warning|on|off|connect ADDRESS|setup --share S [--folder F] [--name N]|find WORDS|get REF"
+    " | op artist-repair [--apply|--undo]"
 )
 
 
@@ -80,7 +81,7 @@ def command(
     as_json = "--json" in argv
     argv = [a for a in argv if a != "--json"]
     head = argv[0] if argv else ""
-    if head not in ("addon", "reset-password", "recovery-key", "library", "seen", "soulseek"):
+    if head not in ("addon", "reset-password", "recovery-key", "library", "seen", "soulseek", "artist-repair"):
         print(USAGE, file=err)
         return 2
     settings = settings or Settings.from_env()
@@ -94,6 +95,15 @@ def command(
         return _library(argv, db, out)
     if head == "seen":
         return _seen(argv, db, out, err)
+    if head == "artist-repair":
+        from .. import artist_repair
+
+        apply_now = "--apply" in argv
+        undo_now = "--undo" in argv
+        code, lines = artist_repair.command_lines(db, apply_now=apply_now, undo_now=undo_now)
+        for text in lines:
+            print(text, file=out if code == 0 else err)
+        return code
     if head == "soulseek":
         try:
             return _soulseek(argv[1:], db, settings, stdin or sys.stdin, out, err)

@@ -423,8 +423,9 @@ def test_KNOWN_LEFTOVER_an_official_video_with_no_credited_artist_has_no_artist(
 
 def test_KNOWN_LEFTOVER_an_upload_whose_title_names_nobody_is_filed_under_its_uploader_and_flagged() -> None:
     """Unknowable (U1): `Metallica One Music Video with Lyrics HQ` by the account "David C" looks the same whether the account is the band's or a fan's.
-    The uploader stays the visible artist, as YouTube Music shows it, flagged `channel` so that slices 2 and 3 can keep it out of pictures and pages."""
-    assert reading_of("c5qbpWOgGzw") == ("David C", "Metallica One Music Video with Lyrics HQ", "channel")
+    The uploader stays the visible artist, as YouTube Music shows it, flagged `channel` so that slices 2 and 3 can keep it out of pictures and pages.
+    The lyric decoration is dropped from the song title so lyrics can be looked up."""
+    assert reading_of("c5qbpWOgGzw") == ("David C", "Metallica One Music Video", "channel")
 
 
 def test_KNOWN_LEFTOVER_a_title_that_names_the_song_first_is_read_artist_first_when_the_channel_does_not_say() -> None:
@@ -462,7 +463,7 @@ def test_an_unknown_kind_of_video_is_an_upload_and_never_promotes_its_uploader_t
     entry = playlist_entry("kGJwMhVICg0", videoType="MUSIC_VIDEO_TYPE_SOMETHING_NEW")
     assert reading_of_entry(entry) == ("Tinariwen", "Full Performance (Live on KEXP)", "title")
     no_dash = playlist_entry("c5qbpWOgGzw", videoType="MUSIC_VIDEO_TYPE_SOMETHING_NEW")
-    assert reading_of_entry(no_dash) == ("David C", "Metallica One Music Video with Lyrics HQ", "channel")
+    assert reading_of_entry(no_dash) == ("David C", "Metallica One Music Video", "channel")
 
 
 def test_an_available_entry_with_no_video_type_and_no_album_is_an_upload() -> None:
