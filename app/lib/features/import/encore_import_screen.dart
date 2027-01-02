@@ -340,6 +340,8 @@ class _EncoreImportState extends ConsumerState<EncoreImportScreen> {
                   ? null
                   : () => Nav.playlist(context, job.playlistId!),
               onStop: job.isRunning ? () => unawaited(_stop(job)) : null,
+              stalled: job.isRunning &&
+                  ref.watch(importWatchProvider).stalled.contains(job.id),
             ),
         ],
       ],
@@ -369,9 +371,13 @@ String importSummary(EncoreImport job) {
 }
 
 class _ImportTile extends StatelessWidget {
-  const _ImportTile({required this.job, this.onOpen, this.onStop});
+  const _ImportTile(
+      {required this.job, this.onOpen, this.onStop, this.stalled = false});
 
   final EncoreImport job;
+
+  /// Running, and nothing about it has changed for half an hour (REQ-IMP-07: said here once, by no notification).
+  final bool stalled;
   final VoidCallback? onOpen;
   final VoidCallback? onStop;
 
@@ -395,6 +401,9 @@ class _ImportTile extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(importSummary(job)),
+          if (stalled)
+            const Text(
+                'No change for 30 minutes. Your server may still be working.'),
           if (job.isRunning) ...[
             const SizedBox(height: Space.xs),
             LinearProgressIndicator(value: fraction),

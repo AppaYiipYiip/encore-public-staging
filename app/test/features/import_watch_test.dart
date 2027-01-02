@@ -11,6 +11,7 @@ import 'package:encore/features/import/import_watch.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../support/fake_encore_server.dart';
 
@@ -52,6 +53,7 @@ void main() {
       };
 
   setUp(() {
+    SharedPreferences.setMockInitialValues({});
     server = FakeEncoreServer();
     api = EncoreApi(
       dio: Dio()..httpClientAdapter = server.adapter,
@@ -539,6 +541,20 @@ void main() {
     await c.read(importWatchProvider.notifier).stop('im_1');
 
     expect(c.read(importWatchProvider).stoppedHere, {'im_1'});
+  });
+
+  test('a stop pressed here is still ours after the app is started again',
+      () async {
+    SharedPreferences.setMockInitialValues({});
+    server.importRows.add(row('im_1'));
+    final before = start(poll: const Duration(hours: 1));
+    await settle();
+    await before.read(importWatchProvider.notifier).stop('im_1');
+
+    final after = start(poll: const Duration(hours: 1));
+    await settle();
+
+    expect(after.read(importWatchProvider).stoppedHere, {'im_1'});
   });
 
   test('on a server that is not an Encore server there is nothing to watch',

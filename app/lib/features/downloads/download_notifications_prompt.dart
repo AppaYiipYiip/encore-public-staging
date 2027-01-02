@@ -17,15 +17,15 @@ import '../common/system_bar.dart';
 ///
 /// The navigator is taken first, synchronously: the sheet or menu the person pressed Download in may close before the question is shown, and
 /// its own context would be gone.
-Future<void> askAboutDownloadNotifications(
-    BuildContext context, WidgetRef ref) async {
+Future<void> askAboutDownloadNotifications(BuildContext context, WidgetRef ref,
+    {bool forImport = false}) async {
   final navigator = Navigator.of(context, rootNavigator: true);
   final notifications = ref.read(localNotificationsProvider);
   await askForDownloadNotificationsOnce(notifications, explain: () async {
     if (!navigator.mounted) return false;
     final allow = await navigator.push<bool>(EncorePageRoute<bool>(
       fullscreenDialog: true,
-      builder: (_) => const DownloadNotificationsPage(),
+      builder: (_) => DownloadNotificationsPage(forImport: forImport),
     ));
     return allow ?? false;
   });
@@ -33,7 +33,14 @@ Future<void> askAboutDownloadNotifications(
 
 /// Our sentence, before the phone's own question (S-92). "Allow" answers `true`; "Not now" and going back answer `false`.
 class DownloadNotificationsPage extends StatefulWidget {
-  const DownloadNotificationsPage({super.key});
+  const DownloadNotificationsPage({super.key, this.forImport = false});
+
+  /// Asked at a first Import (still once for the whole app, at whichever of the two comes first).
+  final bool forImport;
+
+  static const String importTitle = 'Show import progress?';
+  static const String importMessage =
+      'While your server saves this playlist, Encore can show one notification with how far it has got. No news or alerts are sent unless you switch them on in Settings.';
 
   static const String title = 'Show download progress?';
   static const String message =
@@ -61,7 +68,7 @@ class _DownloadNotificationsPageState extends State<DownloadNotificationsPage> {
     return Scaffold(
       appBar: AppBar(
         automaticallyImplyLeading: false,
-        title: const Text('Download'),
+        title: Text(widget.forImport ? 'Import' : 'Download'),
       ),
       body: SafeArea(
         child: Padding(
@@ -87,12 +94,18 @@ class _DownloadNotificationsPageState extends State<DownloadNotificationsPage> {
                         const SizedBox(height: Space.xl),
                         Semantics(
                           header: true,
-                          child: Text(DownloadNotificationsPage.title,
+                          child: Text(
+                              widget.forImport
+                                  ? DownloadNotificationsPage.importTitle
+                                  : DownloadNotificationsPage.title,
                               style: context.text.titleLarge,
                               textAlign: TextAlign.center),
                         ),
                         const SizedBox(height: Space.md),
-                        Text(DownloadNotificationsPage.message,
+                        Text(
+                            widget.forImport
+                                ? DownloadNotificationsPage.importMessage
+                                : DownloadNotificationsPage.message,
                             style: context.text.bodyMedium
                                 ?.copyWith(color: c.onBgMuted, height: 1.4),
                             textAlign: TextAlign.center),

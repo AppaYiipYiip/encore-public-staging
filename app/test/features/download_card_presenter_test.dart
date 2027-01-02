@@ -68,6 +68,7 @@ CardJob _job(
   CardJobKind kind = CardJobKind.download,
   String? importRoute,
   bool starting = false,
+  String? importId,
 }) {
   final bar = downloadBar(songs: songs, onPhone: onPhone, ready: ready);
   return CardJob(
@@ -84,6 +85,7 @@ CardJob _job(
     kind: kind,
     importRoute: importRoute,
     starting: starting,
+    importId: importId,
     progressDone: bar.done,
     progressOf: bar.of,
   );
@@ -105,6 +107,79 @@ void main() {
     );
   });
   tearDown(() => presenter.dispose());
+
+  group('an import that ends while nobody watches it (N-42)', () {
+    late InMemoryResultCardStore memory;
+    DownloadCardPresenter run() => DownloadCardPresenter(
+        sink: sink, now: () => now, memory: memory, minGap: Duration.zero);
+    Future<void> look(DownloadCardPresenter p, List<CardJob> jobs) =>
+        p.update(jobs: jobs, foreground: true, pinned: const {}, account: '1');
+    CardJob import(CardPhase phase) => _job('import:im_1', 'Prog snob',
+        kind: CardJobKind.import,
+        phase: phase,
+        inLibrary: 214,
+        songs: 214,
+        importId: 'im_1');
+
+    setUp(() => memory = InMemoryResultCardStore());
+
+    test('ended while the app was not running: one card, then never again',
+        () async {
+      final first = run();
+      await look(first, [import(CardPhase.running)]);
+      first.dispose();
+
+      // The app is started again: the first thing it sees is an import that is over.
+      final second = run();
+      await look(second, [import(CardPhase.ready)]);
+      expect(sink.results.map((p) => p.spec.title), ['“Prog snob” is ready']);
+      second.dispose();
+
+      final third = run();
+      addTearDown(third.dispose);
+      await look(third, [import(CardPhase.ready)]);
+      expect(sink.results, hasLength(1));
+    });
+
+    test('an import that was never seen running is history: no card', () async {
+      final p = run();
+      addTearDown(p.dispose);
+      await look(p, [import(CardPhase.ready)]);
+      expect(sink.results, isEmpty);
+    });
+
+    test('stopped elsewhere while the Download of its playlist goes on',
+        () async {
+      final p = run();
+      addTearDown(p.dispose);
+      final download = _job('pin:playlist:pl_1', 'Prog snob', importId: 'im_1');
+      await look(p, [download]);
+      await look(p,
+          [_job('pin:playlist:pl_1', 'Prog snob'), import(CardPhase.stopped)]);
+
+      expect(sink.results.map((p) => p.spec.title), ['Import stopped']);
+    });
+
+    test('an import the Download covered to its end gets no card of its own',
+        () async {
+      final p = run();
+      addTearDown(p.dispose);
+      await look(p, [_job('pin:playlist:pl_1', 'Prog snob', importId: 'im_1')]);
+      await look(p, [
+        const CardJob(
+            key: 'pin:playlist:pl_1',
+            name: 'Prog snob',
+            text: '',
+            songs: 214,
+            importId: 'im_1',
+            importOver: true)
+      ]);
+      // The Download is removed afterwards and the import's own job comes back, over.
+      await look(p, [import(CardPhase.ready)]);
+
+      expect(sink.results, isEmpty);
+    });
+  });
 
   group('the permission', () {
     test('with the notification permission refused nothing is posted',

@@ -54,6 +54,8 @@ class CardJob {
     this.progressOf = 0,
     this.importRoute,
     this.serverTotal,
+    this.importId,
+    this.importOver = false,
   });
 
   /// Which job: the same download or import is the same key from one moment to the next (an import and the Download of its playlist are ONE job).
@@ -99,6 +101,13 @@ class CardJob {
   /// How many songs the server is going to hold when the job is not all of [songs] (an import: the songs it found, not the songs it was given),
   /// for "150 of 214 were ready"; `null` is [songs].
   final int? serverTotal;
+
+  /// The import this job is, or (a download) the import that made its playlist: what the phone remembers having followed, so that an end it did
+  /// not see happen is still said (N-42). `null` is a job no import has to do with.
+  final String? importId;
+
+  /// A download whose import is over: the download's own card covers it.
+  final bool importOver;
 
   bool get running => phase == CardPhase.running;
 }
@@ -315,12 +324,24 @@ abstract interface class ResultCardStore {
   Future<void> clear();
   Future<Map<String, String>> readTold();
   Future<void> writeTold(Map<String, String> told);
+
+  /// The imports that were seen running and whose end has not been said yet (N-42), oldest first.
+  Future<List<String>> readFollowed();
+  Future<void> writeFollowed(List<String> followed);
 }
 
 /// For tests and previews (and a run with nowhere to keep it).
 class InMemoryResultCardStore implements ResultCardStore {
   Map<String, CardResult> kept = {};
   Map<String, String> told = {};
+  List<String> followed = [];
+
+  @override
+  Future<List<String>> readFollowed() async => List.of(followed);
+
+  @override
+  Future<void> writeFollowed(List<String> followed) async =>
+      this.followed = List.of(followed);
 
   @override
   Future<Map<String, String>> readTold() async => Map.of(told);
@@ -521,6 +542,10 @@ List<CardResult> resultsBetween(
   }
   return results;
 }
+
+/// The card for a job that is over, `null` while it runs.
+CardResult? resultOf(CardJob job, DownloadCardWords words) =>
+    _resultOf(job, words);
 
 CardResult? _resultOf(CardJob job, DownloadCardWords words) {
   final isImport = job.kind == CardJobKind.import;

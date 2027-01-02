@@ -75,7 +75,7 @@ void main() {
 
     await tester.tap(find.text('Import'));
     await tester.pumpAndSettle();
-    expect(find.text(DownloadNotificationsPage.title), findsOneWidget);
+    expect(find.text(DownloadNotificationsPage.importTitle), findsOneWidget);
     expect(notifications.asked, 0, reason: 'not before "Allow"');
     expect(_Watch.resyncs, 1);
 
