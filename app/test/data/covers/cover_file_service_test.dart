@@ -57,11 +57,12 @@ void main() {
                 )),
         onUnauthorized: refused.add);
 
-    final response = await service.get(
-        'http://home.test:4540/encore/cover/ar-1?size=256&p=pn_x&e=9&sig=old');
-
-    expect(response.statusCode, 401,
-        reason: 'the cache manager still fails it');
+    await expectLater(
+      service.get(
+          'http://home.test:4540/encore/cover/ar-1?size=256&p=pn_x&e=9&sig=old'),
+      throwsA(isA<HttpExceptionWithStatus>()
+          .having((e) => e.statusCode, 'status', 401)),
+    );
     expect(refused.single.queryParameters['sig'], 'old');
   });
 
@@ -79,7 +80,8 @@ void main() {
 
     await service.get('http://home.test/encore/cover/al-1');
     status = 404;
-    await service.get('http://home.test/encore/cover/al-2');
+    await expectLater(service.get('http://home.test/encore/cover/al-2'),
+        throwsA(isA<HttpExceptionWithStatus>()));
 
     expect(refused, isEmpty);
   });

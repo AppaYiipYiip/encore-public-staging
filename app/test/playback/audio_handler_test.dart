@@ -292,6 +292,107 @@ void main() {
     });
   });
 
+  // Two servers can use the same track id: nothing of the old one's may stay under the new one's.
+  group('after a switch to another server', () {
+    PlaybackSnapshot playing(String title) => PlaybackSnapshot(
+          track: NowPlayingTrack(
+            id: 't1',
+            title: title,
+            duration: const Duration(minutes: 3),
+            coverArt: 'al1',
+          ),
+          isPlaying: true,
+          duration: const Duration(minutes: 3),
+        );
+
+    Future<void> switchTo(String title) async {
+      handler.attach(FakePlaybackFacade()..emit(playing(title)),
+          coverArt: (id) async => Uri.file('/new/$id'));
+      await pumpEventQueue();
+    }
+
+    test('a slow cover of the old server does not replace the new one',
+        () async {
+      final old = Completer<Uri?>();
+      handler.attach(facade, coverArt: (_) => old.future);
+      facade.emit(playing('Old Song'));
+      await pumpEventQueue();
+      await switchTo('New Song');
+      old.complete(Uri.file('/old/al1'));
+      await pumpEventQueue();
+
+      expect(handler.mediaItem.value?.artUri, Uri.file('/new/al1'));
+    });
+
+    test('a cover and title already shown are not kept for the same id',
+        () async {
+      handler.attach(facade, coverArt: (id) async => Uri.file('/old/$id'));
+      facade.emit(playing('Old Song'));
+      await pumpEventQueue();
+      await switchTo('New Song');
+
+      expect(handler.mediaItem.value?.title, 'New Song');
+      expect(handler.mediaItem.value?.artUri, Uri.file('/new/al1'));
+    });
+  });
+
+  group('covers on the queue of the car', () {
+    QueueItem song(String id) =>
+        QueueItem(uid: id.codeUnits.first, id: id, title: id, coverArt: id);
+
+    PlaybackSnapshot playing(String id, int index) => PlaybackSnapshot(
+          track: NowPlayingTrack(id: id, title: id),
+          isPlaying: true,
+          queueIndex: index,
+          queueLength: 2,
+        );
+
+    late Completer<Uri?> slow;
+    late EncoreAudioHandler car;
+
+    setUp(() {
+      slow = Completer<Uri?>();
+      car = EncoreAudioHandler()
+        ..attach(facade,
+            coverArt: (id) => id.startsWith('slow')
+                ? slow.future
+                : Future.value(Uri.file('/covers/$id')));
+    });
+
+    test('a slow older queue never replaces a newer one', () async {
+      facade
+          .emitQueue(QueueSnapshot(items: [song('slow-old')], currentIndex: 0));
+      await pumpEventQueue();
+      facade.emitQueue(QueueSnapshot(items: [song('new')], currentIndex: 0));
+      await pumpEventQueue();
+      slow.complete(Uri.file('/covers/slow-old'));
+      await pumpEventQueue();
+
+      expect(car.queue.value.map((i) => i.id), ['new']);
+    });
+
+    test(
+        'the queue and its highlight are there before its covers, which follow',
+        () async {
+      facade.emitQueue(
+          QueueSnapshot(items: [song('a'), song('b')], currentIndex: 0));
+      facade.emit(playing('a', 0));
+      await pumpEventQueue();
+      facade.emitQueue(QueueSnapshot(
+          items: [song('c'), song('d'), song('slow-e')], currentIndex: 1));
+      facade.emit(playing('d', 1));
+      await pumpEventQueue();
+
+      final shown = car.playbackState.value.queueIndex!;
+      expect(car.queue.value[shown].id, 'd');
+
+      slow.complete(Uri.file('/covers/slow-e'));
+      await pumpEventQueue();
+      expect(car.queue.value.map((i) => i.artUri),
+          [Uri.file('/covers/d'), Uri.file('/covers/slow-e')]);
+    });
+  });
+
   group('the queue shown in the car (B16)', () {
     List<QueueItem> songs(int n) => [
           for (var i = 0; i < n; i++)

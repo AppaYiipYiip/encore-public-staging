@@ -10,6 +10,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path_provider/path_provider.dart';
 
 import '../../app/providers.dart';
+import '../../core/cover_sizes.dart';
 import '../../core/logger.dart';
 import '../../data/covers/cover_file_service.dart';
 import '../../data/covers/pinning_cache.dart';
@@ -143,10 +144,16 @@ class CoverArt extends ConsumerWidget {
           );
         }
 
-        Widget address(String url, Widget Function() otherwise) =>
-            CachedNetworkImage(
-              imageUrl: url,
-              cacheKey: 'url:$url',
+        Widget address(String outsideUrl, Widget Function() otherwise) {
+          if (resolver != null) {
+            final r = resolver.resolve(outsideUrl, px);
+            // A placeholder address is not asked: the fallback until the ticket arrives. A picture already cached still shows by key
+            // on a phone, where the library path below keeps that; a catalogue address has no other id to fall back to.
+            if (!r.ready && kIsWeb) return otherwise();
+            return CachedNetworkImage(
+              key: ValueKey(r.url.toString()),
+              imageUrl: r.url.toString(),
+              cacheKey: r.cacheKey,
               cacheManager: coverCacheManager,
               imageRenderMethodForWeb: ImageRenderMethodForWeb.HttpGet,
               fit: fit,
@@ -155,17 +162,35 @@ class CoverArt extends ConsumerWidget {
               fadeOutDuration: Duration.zero,
               placeholder: (_, __) =>
                   ColoredBox(color: context.colors.surfaceHigh),
-              errorWidget: (_, __, ___) => otherwise(),
+              errorWidget: (_, __, error) =>
+                  kIsWeb || error is NoPictureException
+                      ? otherwise()
+                      : _CachedOtherSize(
+                          cacheKey: resolver.alternateKey(outsideUrl, px),
+                          fit: fit,
+                          px: px,
+                          fallback: otherwise,
+                        ),
             );
+          }
+          return CachedNetworkImage(
+            imageUrl: outsideUrl,
+            cacheKey: CoverSize.key(0, outsideUrl, CoverArtResolver.bucket(px)),
+            cacheManager: coverCacheManager,
+            imageRenderMethodForWeb: ImageRenderMethodForWeb.HttpGet,
+            fit: fit,
+            memCacheWidth: CoverArtResolver.bucket(px),
+            fadeInDuration: const Duration(milliseconds: 150),
+            fadeOutDuration: Duration.zero,
+            placeholder: (_, __) =>
+                ColoredBox(color: context.colors.surfaceHigh),
+            errorWidget: (_, __, ___) => otherwise(),
+          );
+        }
 
         final id = coverArtId;
         final wanted = imageUrl;
-        final direct = !kIsWeb || wanted == null || wanted.isEmpty
-            ? wanted
-            : resolver
-                ?.outside(wanted, size: CoverArtResolver.bucket(px))
-                ?.toString();
-        final hasDirect = direct != null && direct.isNotEmpty;
+        final hasDirect = wanted != null && wanted.isNotEmpty;
         Widget library(Widget Function() fallback) {
           if (id == null || id.isEmpty || resolver == null) return fallback();
 
@@ -200,13 +225,13 @@ class CoverArt extends ConsumerWidget {
         }
 
         if (preferImageUrl && hasDirect) {
-          return address(direct, () => library(generic));
+          return address(wanted, () => library(generic));
         }
         if ((id == null || id.isEmpty) && hasDirect) {
-          return address(direct, generic);
+          return address(wanted, generic);
         }
         // The library's own picture comes first (it shows offline); when it cannot be had, the direct one still can.
-        return library(hasDirect ? () => address(direct, generic) : generic);
+        return library(hasDirect ? () => address(wanted, generic) : generic);
       },
     );
 
@@ -285,17 +310,20 @@ class _CatalogueCover extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    var url = ref.watch(coverFallbackProvider((artist, title))).value;
-    if (kIsWeb && url != null) {
-      url = ref
-          .watch(coverArtResolverProvider)
-          ?.outside(url, size: CoverArtResolver.bucket(px))
-          ?.toString();
+    final found = ref.watch(coverFallbackProvider((artist, title))).value;
+    if (found == null) return placeholder;
+    final resolver = ref.watch(coverArtResolverProvider);
+    if (resolver != null) {
+      return CoverArt(
+        coverArtId: found,
+        fit: fit,
+        fallbackLabel: title,
+        radius: 0,
+      );
     }
-    if (url == null) return placeholder;
     return CachedNetworkImage(
-      imageUrl: url,
-      cacheKey: 'url:$url',
+      imageUrl: found,
+      cacheKey: CoverSize.key(0, found, CoverArtResolver.bucket(px)),
       cacheManager: coverCacheManager,
       imageRenderMethodForWeb: ImageRenderMethodForWeb.HttpGet,
       fit: fit,
