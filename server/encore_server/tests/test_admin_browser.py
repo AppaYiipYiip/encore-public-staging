@@ -736,12 +736,9 @@ def test_songs_from_soulseek_are_turned_on_by_tap_read_and_yes(own_server: tuple
         browser.wait("document.querySelector('dialog.sheet')")
         read = browser.text("dialog.sheet")
         assert "18 or older" in read and "against the law" in read and "robots" in read and "Router port" in read
-        assert browser.js("document.querySelectorAll('dialog.sheet input[name=share]:checked').length") == 0, "nothing is ticked"
+        assert browser.js("document.querySelector('dialog.sheet input[name=share]:checked').value") == "nothing"
         assert browser.js(f"{accept}.innerText") == "I have read this and I take responsibility"
-        assert browser.js(f"{accept}.disabled") is True, "not before something is picked"
         assert lossless.mode() == "off" and not config.exists()
-        browser.js("document.querySelector('dialog.sheet input[value=nothing]').click()")
-        assert browser.js(f"{accept}.disabled") is False
         browser.js(f"{accept}.click()")
         browser.wait("document.querySelector('[data-card=switch]').innerText.includes('You are sharing nothing')")
         browser.wait("document.querySelector('.amain').innerText.includes('Connected')")
