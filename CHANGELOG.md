@@ -6,6 +6,7 @@ User-visible changes, newest first. One line per change, in plain words.
 
 Everything below is built and tested but **not yet walked on a phone** (`docs/tasks/RELEASE-CANDIDATE.md`, the definition of pass); nothing here is released.
 
+* **What the server keeps is readable by the server only.** Its data folders are closed to the other accounts on the computer it runs on; the administrator still reads them. New installs start that way and `sudo encore update` does it for yours; what an earlier `encore restore` set aside is closed at the next backup. Your music, backup and download folders are left as they are. (Server; built, not walked.)
 * **Setup can use the Soulseek program you already run.** The card, the setup pages and the terminal ask whether Encore runs Soulseek or you connect your own slskd by its address and API key; with your own, Encore does not set up or start its own. It is asked first: a wrong key is said, and nothing is saved or changed. Songs arrive once Encore can read slskd's download folder (`sudo encore soulseek downloads FOLDER`). (Server; built, not tried against a real slskd.)
 * **New music shows up in the app within minutes.** An album you drop in the music folder, or a song Encore fetches, appears while the app is open without you pulling to refresh. The server does not rescan the whole library every minute, and a phone in the background is not woken. (Built, not walked.)
 

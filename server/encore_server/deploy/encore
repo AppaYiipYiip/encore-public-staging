@@ -376,6 +376,14 @@ mark_update_finished() {
 # and the deployment file stay, because .env may name the tag and the person may still be running that program. Never moves
 # ENCORE_IMAGE or ENCORE_TAG: a restore is not an update.
 forget_way_back() { rm -f -- "$UPDATE_RECORD"; }
+# The folders `encore restore` sets the old data aside in hold both databases. New ones are made closed to this computer's other accounts; this closes the ones made
+# before, found by the exact shape of their names, and nothing else (a link with such a name is not followed).
+close_old_restores() {
+    local folder
+    for folder in "$DIR"/before-restore-[0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9]-[0-9][0-9][0-9][0-9][0-9][0-9]; do
+        if [ -d "$folder" ] && [ ! -L "$folder" ]; then chmod 700 "$folder" || note "$folder could not be closed to this computer's other accounts."; fi
+    done
+}
 backups_in() { find "$1" -maxdepth 1 \( -name 'encore-backup-*.tar.gz' -o -name 'encore-backup-*.tar.gz.age' \) -printf '%T@ %p\n' 2>/dev/null | sort -rn | cut -d' ' -f2-; }
 backups_newest_first() { find "$BACKUP_DIR" -maxdepth 1 \( -name 'encore-backup-*.tar.gz' -o -name 'encore-backup-*.tar.gz.age' \) -printf '%T@ %p\n' 2>/dev/null | sort -rn | cut -d' ' -f2-; }
 newest_backup() { backups_newest_first | head -1 || true; }
@@ -766,6 +774,7 @@ cmd_update() {
         esac
     done
     take_update_lock
+    close_old_restores
     before="$(server_version)"
     image="$(env_value ENCORE_IMAGE)"; image="${image:-ghcr.io/appayiipyiip/encore-server}"
     tag="$(env_value ENCORE_TAG)"; tag="${tag:-main}"
@@ -1153,6 +1162,7 @@ cmd_backup() {
         case "$arg" in --quiet | -q) quiet=1 ;; --pool=helper) pool="$HELPER_POOL"; keep="$HELPER_KEEP" ;; *) die "Unknown option: $arg" ;; esac
     done
     take_update_lock
+    close_old_restores
     if [ "$pool" != "$BACKUP_DIR" ]; then
         local last now
         mkdir -p "$pool"; chmod 700 "$pool"
@@ -1310,6 +1320,7 @@ cmd_restore() {
     stamp="$(date -u +%Y%m%d-%H%M%S)"
     aside="$DIR/before-restore-$stamp"
     dc stop >/dev/null 2>&1 || die "Encore could not be stopped."
+    mkdir -p "$aside" && chmod 700 "$aside"
     mkdir -p "$aside/data" "$aside/navidrome"
     for f in encore.db encore.db-wal encore.db-shm; do if [ -e "$DIR/data/$f" ]; then mv -- "$DIR/data/$f" "$aside/data/$f"; fi; done
     for f in navidrome.db navidrome.db-wal navidrome.db-shm; do if [ -e "$DIR/navidrome/$f" ]; then mv -- "$DIR/navidrome/$f" "$aside/navidrome/$f"; fi; done
@@ -1324,7 +1335,7 @@ cmd_restore() {
     # Only the music server's administrator login and its password key come from the backup: the rest of the settings (port, music folder, name) belong to this computer.
     # The accounts in the copy are locked with the backup's key, so that key replaces this install's and is proved again by the start below.
     if grep -q '^ENCORE_PASSWORD_KEY=' <<<"$keep"; then rm -f "$KEY_MARK"; fi
-    settings_after_restore "$keep" >"$DIR/.env.new"
+    (umask 077 && settings_after_restore "$keep" >"$DIR/.env.new")
     chmod 600 "$DIR/.env.new"
     mv -- "$DIR/.env.new" "$DIR/.env"
     dc_up || die "Encore could not be started again. The data from before is in $aside."
@@ -2180,6 +2191,7 @@ cmd_secure() {
     for arg in "$@"; do
         case "$arg" in --check) check=1 ;; --installer) installer=1 ;; *) die "Use:  encore secure [--check]" ;; esac
     done
+    close_old_restores
     if [ "$check" = 1 ]; then
         backup_is_locked || die "There is no backup key yet: run  sudo encore secure  first."
         local typed
