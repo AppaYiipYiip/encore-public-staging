@@ -1,0 +1,1 @@
+* **Invite somebody of your server into a Jam.** An owner in a Jam taps "Invite someone here"; the person finds it in What's new and accepts without a code, or declines. Nothing is sent to the phone's notifications. Members still invite with the code. (Phone and server; built, not walked.)

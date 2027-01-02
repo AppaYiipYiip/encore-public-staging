@@ -19,6 +19,7 @@ import pytest
 from encore_server.addons.lossless import ACCEPT_LABEL, ADDON
 from encore_server.config import Settings
 from encore_server.errors import ApiError
+from encore_server.helper import HelperAnswer
 from encore_server.host_settings import HostSettings, addon_key
 from encore_server.lossless import managed
 from encore_server.lossless.service import RUN_KEY, RUN_NAME, RUN_PASSWORD, Lossless
@@ -52,7 +53,7 @@ class Own:
         sign.write_text("idle\n")
         os.utime(sign, (self.rig.clock.now, self.rig.clock.now))
 
-    def make(self) -> Lossless:
+    def make(self, helper: Any = None) -> Lossless:
         def answer(request: httpx.Request) -> httpx.Response:
             if not self.answering:
                 raise httpx.ConnectError("nothing there")
@@ -79,6 +80,7 @@ class Own:
             clock=self.rig.clock,
             slskd_dir=self.folder,
             resolves=lambda server: self.found,
+            helper=helper,
         )
 
     def setup(self, **over: Any) -> None:
@@ -255,10 +257,10 @@ def test_the_same_choice_again_leaves_the_file_as_it_is(own: Own) -> None:
 
 def test_setup_says_in_words_when_the_program_is_not_here(tmp_path: Path) -> None:
     own = Own(tmp_path, there=False)
-    with pytest.raises(ApiError, match="sudo encore update"):
+    with pytest.raises(ApiError, match="sudo encore soulseek program"):
         own.setup()
     status = own.service.status()["run"]
-    assert status["available"] is False and "sudo encore update" in status["unavailable"]
+    assert status["available"] is False and "sudo encore soulseek program" in status["unavailable"]
     old = Lossless(own.rig.db, own.rig.music, None, own.rig.navidrome)  # type: ignore[arg-type]
     with pytest.raises(ApiError, match="Connect your own slskd instead"):
         old.setup(risk_version=VERSION, name=None, password=None, share="nothing", by="x")
@@ -267,6 +269,74 @@ def test_setup_says_in_words_when_the_program_is_not_here(tmp_path: Path) -> Non
     own.rig.clock.now += managed.ALIVE_S + 1
     with pytest.raises(ApiError, match="not running"):
         own.setup()  # a sign of life that is old is none
+
+
+class Computer:
+    """The helper of the computer: it notes what it was asked, and answers [answer]."""
+
+    def __init__(self, answer: HelperAnswer | None = None) -> None:
+        self.asked: list[str] = []
+        self.answer = answer or HelperAnswer(done="The Soulseek program is being downloaded and started.")
+
+    def available(self) -> bool:
+        return True
+
+    def call(self, action: str) -> HelperAnswer:
+        self.asked.append(action)
+        return self.answer
+
+
+def test_choosing_encores_own_on_a_page_asks_the_computer_for_the_program(tmp_path: Path) -> None:
+    own = Own(tmp_path, there=False)
+    computer = Computer()
+    own.service = own.make(computer)
+    assert own.service.status()["run"]["available"] is True and computer.asked == [], "offered, and nothing is downloaded yet"
+    with pytest.raises(ApiError):
+        own.setup(share="everything")
+    assert computer.asked == [], "an answer that cannot be downloads nothing"
+    own.setup()
+    assert computer.asked == ["soulseek.start"] and own.service.mode() == "runs"
+    assert own.service.connection().state == "starting" and "Getting" in own.service.connection().words
+    own.service.reconcile()
+    assert own.config_is_there(), "the program reads it when it arrives"
+
+
+def test_a_computer_that_will_not_get_the_program_leaves_nothing_saved(tmp_path: Path) -> None:
+    own = Own(tmp_path, there=False)
+    own.service = own.make(Computer(HelperAnswer(failed="Another request is running. Try again in a minute.")))
+    with pytest.raises(ApiError, match="Another request is running"):
+        own.setup()
+    assert HostSettings(own.rig.db).get(RUN_NAME) is None and own.service.mode() == "off"
+
+
+def test_switching_a_saved_account_on_again_asks_for_the_program_only_after_the_yes(tmp_path: Path) -> None:
+    own = Own(tmp_path, there=False)
+    computer = Computer()
+    own.service = own.make(computer)
+    own.service.bring_program(VERSION, by="p_owner")
+    assert computer.asked == [], "no account is saved: the switch itself will say so"
+    HostSettings(own.rig.db).put_many({RUN_NAME: "somebody", RUN_PASSWORD: "secret"}, "x")
+    own.service.bring_program(None, by="p_owner")
+    assert computer.asked == []
+    own.service.bring_program(VERSION, by="p_owner")
+    assert computer.asked == ["soulseek.start"]
+    assert own.service.status()["mode"] == "off"
+
+
+def test_the_command_says_what_is_chosen(own: Own) -> None:
+    """`encore` reads this after an update to know whether Encore's own program is wanted."""
+    settings = Settings(
+        data_dir=own.rig.db.path.parent, music_dir=own.rig.music, navidrome_url="http://navidrome.invalid", slskd_dir=own.folder
+    )
+
+    def mode() -> list[str]:
+        out = io.StringIO()
+        assert cli.command(["soulseek", "mode"], settings=settings, out=out, err=io.StringIO()) == 0
+        return out.getvalue().split()
+
+    assert mode() == ["mode=off", "on=yours"]
+    own.setup()
+    assert mode() == ["mode=runs", "on=runs"]
 
 
 @pytest.mark.parametrize(

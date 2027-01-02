@@ -582,12 +582,9 @@ say "  … Downloading the music server (about 95 MB the first time)"
 dc pull navidrome >>"$LOG" 2>&1 || die "The music server could not be downloaded. See the log."
 ok "Music server downloaded"
 log "music server downloaded after $(since) s"
-# The Soulseek program (off until the owner turns it on) is the one download Encore does without: a failure here never stops the install.
-say "  … Downloading the Soulseek program (about 105 MB the first time)"
-if dc pull slskd >>"$LOG" 2>&1; then ok "Soulseek program downloaded"; else note "The Soulseek program could not be downloaded; Encore is installed without it for now. Run  sudo encore update  later."; fi
-log "soulseek program downloaded after $(since) s"
 say "  … Starting Encore"
-dc up -d >>"$LOG" 2>&1 || dc up -d navidrome encore-server encore-discovery >>"$LOG" 2>&1 || die "Encore could not be started. See the log."
+# The Soulseek program (slskd) is not started here, so it is not downloaded: only a person who chooses Encore's own gets it (`encore`, docs/35).
+dc up -d navidrome encore-server encore-discovery >>"$LOG" 2>&1 || die "Encore could not be started. See the log."
 
 for _ in $(seq 1 90); do
     [ "$(curl -s -m 4 -o /dev/null -w '%{http_code}' "http://127.0.0.1:${PORT}/encore/api/v1/info" 2>/dev/null)" = 200 ] && break
@@ -633,6 +630,12 @@ fi
 # Its output is NOT redirected to the log: the secret half goes to this screen only.
 if ! ENCORE_DIR="$DIR" /usr/local/bin/encore secure --installer; then
     die "The keys of this install could not be made. Run  $ENCORE_CALL secure  to try again."
+fi
+
+# A run over an existing install: the Soulseek program for a person who chose Encore's own (a newer one, or one an earlier run could not download). A new install
+# has chosen nothing yet.
+if [ "$FRESH" != 1 ]; then
+    ENCORE_DIR="$DIR" /usr/local/bin/encore soulseek program --if-wanted >>"$LOG" 2>&1 || note "The Soulseek program could not be checked; run  sudo encore start  if you use it."
 fi
 
 # The command finds this install again by itself: whatever --dir chose, a plain `encore` later must be about THIS install. One line, the folder

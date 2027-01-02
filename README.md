@@ -43,7 +43,7 @@ There is **no public APK or app store listing yet**. Build a debug APK from [`ap
 
 Encore is in early (`0.1.0`) development:
 
-* **Phone walks & mobile-data proof:** Recent changes in [`CHANGELOG.md`](CHANGELOG.md) are **built, not walked** end-to-end on real phones, and away-from-home Tailscale Funnel streaming has not yet been walked over mobile data.
+* **Phone walks & mobile-data proof:** Recent changes ([`changelog/`](changelog/) and [`CHANGELOG.md`](CHANGELOG.md)) are **built, not walked** end-to-end on real phones, and away-from-home Tailscale Funnel streaming has not yet been walked over mobile data.
 * **Public release & updates:** No signed public APK releases, in-app self-updater, or public GHCR server image yet.
 * **Features & platforms in progress:**
   * Phone UI for server-side recommendations (`Made for you` / `Suggestions` exists on the server; app screens come later).

@@ -1,0 +1,6 @@
+{
+ "state": "walked",
+ "evidence": "7 Nov 2026, docs/evidence/README.md#e03: pair: server image 579dfea (VM 108; updated from the clean install of 9c09a7a) + APK build 131 from the same commit, emulators B and A and the owner's Samsung A35. On the A35 all five ways of pressing Play after a finished list (page Play, Shuffle, mini player, full player, media key) restarted the list and played it to its end; 162 of 164 PLAYING samples had real audio, the other 2 are in the last second of a list. Lock-screen widget not re-walked on build 131 (phone must stay unlocked).",
+ "at": "2026-11-07T05:16:19Z",
+ "by": "Claude (Sonnet 5.5)"
+}

@@ -1,0 +1,6 @@
+{
+ "state": "built",
+ "evidence": "PR #45 (audit B-122, the fix of B-38): a failed search is search_failed, a retryable 502 on a tap and a 300 s wait in the keeper and the imports, not a permanent 'removed'; 4 tests seen failing first; on main the probe 'python -X utf8 docs/evidence/scripts/audit_probes.py transient' ends 'wanted: a Retry, not a GiveUp -> PASS' (14 Nov 2026). The stored-upload re-search is N-13 (PR #53). Not walked. | 26 Dec updates (built, not walked): rate-limit and transient errors retried and playlist videos recovered hourly (https://github.com/AppaYiipYiip/encore-public-staging/pull/337); server carries Deno/yt-dlp-ejs solver and classifies age-restricted songs cleanly (https://github.com/AppaYiipYiip/encore-public-staging/pull/341). Left: real YouTube/device walk, CI image build / ARM timing, second-lookup cost measurement.",
+ "at": "2026-12-26T16:06:36Z",
+ "by": "agent"
+}

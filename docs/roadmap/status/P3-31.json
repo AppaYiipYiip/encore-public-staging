@@ -1,0 +1,6 @@
+{
+ "state": "built",
+ "evidence": "built in the P3-31 PR: api.py split into routes/ (13 modules), route + OpenAPI dump identical before and after, tests/test_route_table.py pins every route and its module; a pure move, nothing to walk",
+ "at": "2026-11-26T19:20:40Z",
+ "by": "Claude"
+}

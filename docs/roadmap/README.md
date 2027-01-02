@@ -18,11 +18,11 @@ It prints: uncommitted board changes, **what the owner checked or reported**, wh
 |------|-------|---------------|
 | What a task is, its size, what it needs | `docs/tasks/P*.md` (`* **Order.** Needs: ...`) | agents, in the PR of the work |
 | **Now** (`order`: one flat list of ids, no phases) and **Later** (`later`: future work to keep in mind, D-58) | `order.json` | the owner, by dragging on the board (a move carries what the item needs) |
-| `todo` / `built` / `walked`, the proof, `at`, `by` | `status.json` | **agents only**, with `roadmap.py mark`, in the PR of the work |
+| `todo` / `built` / `walked`, the proof, `at`, `by` | `status/<ID>.json` | **agents only**, with `roadmap.py mark`, in the PR of the work |
 | Plain-words titles, kinds, `judge` flags, proposals and ideas | `items.json` | agents; the board adds an idea the owner types |
 | **Notes, details, the owner's checks and reports** (and a general thread `_board`) | `notes/<ITEM>/<time>-<role>-<4 hex>.json` | anyone; the owner through the board |
 | **Working now**: what Claude sessions announced | `<clone>/.git/encore-working/*.json` (never committed) | the Claude sessions |
-| The explanation, and the generated list | `docs/08-roadmap.md` | text by hand / list by `tools/check_order.py --write` |
+| The explanation | `docs/08-roadmap.md` | text by hand; the tables are printed by `tools/check_order.py --table`, never committed |
 
 ## The three thresholds (D-61)
 
@@ -51,7 +51,7 @@ python tools/roadmap.py mark P2-22 built  --evidence "built in #141, waits for t
 python tools/roadmap.py mark P2-22 walked --evidence "walked, record b12"        # refuses a missing proof (the rule: docs/tasks/RELEASE-CANDIDATE.md section 1); takes the item out of order.json
 ```
 
-* `mark` is the **one writer** of `status.json`. It stamps `at` and `by`, and when the owner has checked the item himself it cites that check in the proof.
+* `mark` is the **one writer** of `status/`. It stamps `at` and `by`, and when the owner has checked the item himself it cites that check in the proof.
 * **The owner's buttons never prove an engineering item** (he is not the tester; "built, not walked" is the word until proven). They write **notes** (type `check` or `problem`), and the state the board and `brief` show is **derived** from `status.json` plus those notes:
   * *I did this*: only on an item that needs him (kind `owner`: protect `main`, the keystore). His word is the proof; the item leaves the list and `brief` tells you to record it with `mark`.
   * *I checked it*: only on an item flagged `judge` in `items.json` (his own judgement is part of the acceptance: "does Home know me", the 5-day field test, approving drawings). It is recorded and cited; it does not prove the item.
@@ -91,7 +91,7 @@ python tools/roadmap.py inbox --role agent                                      
 * **One board at a time.** A second start never opens a second server: it opens the running one if it is the same code from the same folder, and otherwise refuses and says which window to close (an old board writes old-format files). On Windows the port is taken exclusively for this reason.
 * The page tells you when it is running **old code** and when changes exist **only on this computer** (not in git yet).
 * **Titles are plain words, and CI enforces it (D-59):** a "Behind the scenes:" title is invisible work (kind `plumbing` or `process`) and nothing else is; no item id and none of the jargon words in `BANNED_IN_TITLES` (`tools/roadmap_plan.py`) in a title; more than 16 words only warns. An item only the owner can do (kind `owner`) costs 0 Claude-days (his own steps are not in the numbers) and says "Nothing to do yet" until it is next.
-* The estimate is a range from a stated method, never a date (`docs/08-roadmap.md`, "How long").
+* The estimate is a range from a stated method, never a date (`docs/08-roadmap.md`, "How long"). The counts and ranges are printed by `tools/check_order.py --table` and shown on the board; none are committed.
 
 ## Running and testing
 
