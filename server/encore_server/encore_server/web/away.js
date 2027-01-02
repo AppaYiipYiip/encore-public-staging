@@ -78,6 +78,7 @@ export async function renderAway(main) {
             el("h2", {}, "On"),
             el("p", { class: "muted" }, "Outside your home, phones use this address:"),
             el("p", { class: "keybox addr", id: "away-address" }, answer.address),
+            el("p", { class: "muted" }, "To check it, switch Wi-Fi off on your phone and play a song."),
             answer.keyExpiresAt ? el("p", { class: "muted" }, keyWords(answer.keyExpiresAt)) : null,
           ),
         );
@@ -126,11 +127,13 @@ export async function renderAway(main) {
         const toggle = answer.address
           ? el("button", { type: "button", id: "away-off" }, "Turn off")
           : el("button", { type: "button", class: "primary", id: "away-on" }, "Turn on");
+        const typed = answer.address ? null : fold("Or type it on that computer", el("p", { class: "keybox addr" }, answer.how));
         toggle.addEventListener("click", () => {
           toggle.disabled = true;
           return answer.address ? act("/admin/away/off", "Turning it off…") : act("/admin/away/on", "Turning it on…");
         });
         nodes.push(el("div", { class: "row" }, toggle));
+        if (typed) nodes.push(typed);
       }
       body.replaceChildren(...nodes);
     } catch (error) {

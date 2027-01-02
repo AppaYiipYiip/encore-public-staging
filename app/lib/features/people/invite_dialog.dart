@@ -4,6 +4,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../app/open_page.dart';
+import '../../app/providers.dart';
 import '../../app/share_out.dart';
 import '../../core/logger.dart';
 import '../../data/encore/encore_people.dart' show EncorePeopleApi;
@@ -33,6 +35,9 @@ class _ServiceInviteState extends ConsumerState<ServiceInviteDialog> {
   bool _busy = false;
   List<InviteRow>? _rows;
   PersonRole _role = PersonRole.guest;
+
+  /// Why the admin pages did not open, said under the button.
+  String? _pageNote;
 
   @override
   void initState() {
@@ -81,6 +86,28 @@ class _ServiceInviteState extends ConsumerState<ServiceInviteDialog> {
     final api = await ref.read(peopleApiProvider.future);
     await api?.revokeInvite(id);
     if (mounted) await _load();
+  }
+
+  /// The server's Away from home page, where the address is set up (REQ-ACC-14). [invitation] is a home-only link here, so its address
+  /// is the server at home, where alone the admin pages answer.
+  Future<void> _openAwayPage(Uri invitation) async {
+    String? note;
+    if (ref.read(networkKindProvider).value == NetworkKind.mobile) {
+      note = 'The admin pages open only on your home Wi-Fi.';
+    } else {
+      final page = Uri(
+        scheme: invitation.scheme,
+        host: invitation.host,
+        port: invitation.hasPort ? invitation.port : null,
+        path: invitation.path
+            .replaceFirst(RegExp(r'/encore/join/.*$'), '/encore/admin'),
+        fragment: '/away',
+      );
+      if (!await ref.read(pageOpenerProvider)(page)) {
+        note = 'Open $page in a browser on your home Wi-Fi.';
+      }
+    }
+    if (mounted) setState(() => _pageNote = note);
   }
 
   static const _months = [
@@ -216,11 +243,9 @@ class _ServiceInviteState extends ConsumerState<ServiceInviteDialog> {
                     // music server cannot, and has no `encore` command.
                     Text(
                       encore
-                          ? 'Tailscale, which is free, can give it one. On the '
-                              'computer that runs your server, run "encore funnel on" '
-                              'and sign in to Tailscale when it asks. Then open '
-                              'Encore again: it learns the new address by itself, '
-                              'and the next invitation uses it.'
+                          ? 'Tailscale, which is free, can give it one. Set it up '
+                              'on your server\'s Away from home page, then make a '
+                              'new invitation.'
                           : 'Tailscale, which is free, can give it one. Install it '
                               'on the computer that runs your server, then add the '
                               'address it gives you under Your server > Add an '
@@ -228,6 +253,14 @@ class _ServiceInviteState extends ConsumerState<ServiceInviteDialog> {
                       style:
                           context.text.bodySmall?.copyWith(color: c.onBgMuted),
                     ),
+                    if (encore)
+                      TextButton(
+                        onPressed: () =>
+                            unawaited(_openAwayPage(Uri.parse(made.url))),
+                        child: const Text('Open Away from home'),
+                      ),
+                    if (_pageNote != null)
+                      SelectableText(_pageNote!, style: context.text.bodySmall),
                   ],
                 ),
               ],

@@ -16,6 +16,7 @@ class InviteLink {
     this.behindPeoplePrefix = true,
     this.encore = false,
     this.serverId,
+    this.home,
   });
 
   /// The front door of the server: scheme, host, port and any path in front of
@@ -37,6 +38,19 @@ class InviteLink {
   /// The key of the server that made the invitation (`?id=` on the link, docs/11 ADR-R40): the phone checks that the address answers with
   /// this key before it sends the new person's name and password there. `null` for a link from before keys.
   final String? serverId;
+
+  /// The same server's home-network address (`&home=` on an Encore link, REQ-ONB-15): [server] is then its address on the internet.
+  /// Only ever tried for a server that proves [serverId].
+  final Uri? home;
+
+  /// The same invitation, asked of [address].
+  InviteLink at(Uri address) => InviteLink(
+      server: address,
+      code: code,
+      behindPeoplePrefix: behindPeoplePrefix,
+      encore: encore,
+      serverId: serverId,
+      home: home);
 
   /// Who invited, what the server is called, until when: asked before the
   /// person chooses a name.
@@ -77,11 +91,12 @@ class InviteLink {
       other.code == code &&
       other.behindPeoplePrefix == behindPeoplePrefix &&
       other.encore == encore &&
-      other.serverId == serverId;
+      other.serverId == serverId &&
+      other.home == home;
 
   @override
   int get hashCode =>
-      Object.hash(server, code, behindPeoplePrefix, encore, serverId);
+      Object.hash(server, code, behindPeoplePrefix, encore, serverId, home);
 
   @override
   String toString() => 'InviteLink($server, $code)';
@@ -90,8 +105,8 @@ class InviteLink {
 // `scheme://host[:port][/some/path]` then the join path, then the code.
 const _front = r'(https?)://([^\s/?#]+)((?:/[^\s/?#]+)*?)';
 const _code = r'([A-Za-z0-9_-]+)';
-final RegExp _encoreForm =
-    RegExp('$_front/encore/join/$_code${r'(?:\?id=([^\s&#]*))?'}');
+final RegExp _encoreForm = RegExp(
+    '$_front/encore/join/$_code${r'(?:\?id=([^\s&#]*)(?:&home=([^\s&#]*))?)?'}');
 final RegExp _serverKey = RegExp(r'^[a-z2-7]{26}$');
 final RegExp _publicForm = RegExp('$_front/people/join/$_code');
 final RegExp _homeForm = RegExp('$_front/join/$_code');
@@ -118,9 +133,26 @@ InviteLink? findInviteLink(String text) {
         code: m.group(4)!,
         behindPeoplePrefix: prefixed,
         encore: encore,
-        serverId: named);
+        serverId: named,
+        home: named != null ? _homeAddress(m.group(6)) : null);
   }
   return null;
+}
+
+/// The `home=` of a link, or null when it is not an address a password may be sent to: the link then stands without it.
+Uri? _homeAddress(String? written) {
+  if (written == null) return null;
+  try {
+    final home = Uri.parse(Uri.decodeQueryComponent(written));
+    final web = home.scheme == 'http' || home.scheme == 'https';
+    return web && home.host.isNotEmpty && cleartextProblem(home) == null
+        ? home
+        : null;
+  } on FormatException {
+    return null;
+  } on ArgumentError {
+    return null; // a broken %-escape
+  }
 }
 
 /// The link to a playlist somebody shares (N-56):
