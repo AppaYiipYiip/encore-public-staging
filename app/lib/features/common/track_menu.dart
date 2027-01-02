@@ -41,7 +41,7 @@ Future<void> showTrackMenu(
   ({String playlistId, String playlistName, int position})? fromPlaylist,
   List<MenuAction> extraActions = const [],
 }) {
-  return showEncoreSheet<void>(
+  return showEncoreMenu<void>(
     context: context,
     builder: (sheetContext) => _TrackMenu(
       track: track,
@@ -68,7 +68,7 @@ Future<void> showActionsMenu(
   List<MenuAction> actions, {
   String? note,
 }) {
-  return showEncoreSheet<void>(
+  return showEncoreMenu<void>(
     context: context,
     builder: (sheetContext) => SafeArea(
       child: Column(
@@ -155,242 +155,230 @@ class _TrackMenu extends ConsumerWidget {
     }
 
     return SafeArea(
-      child: SingleChildScrollView(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(
-                  Space.gutter, Space.sm, Space.gutter, Space.md),
-              child: Row(
-                children: [
-                  SizedBox.square(
-                    dimension: 56,
-                    child: CoverArt(
-                      coverArtId: track.coverArt,
-                      fallbackLabel: realAlbumName(track.album) ?? track.title,
-                      fallbackArtist: realAlbumName(track.album) == null
-                          ? null
-                          : track.artist,
-                    ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(
+                Space.gutter, Space.sm, Space.gutter, Space.md),
+            child: Row(
+              children: [
+                SizedBox.square(
+                  dimension: 56,
+                  child: CoverArt(
+                    coverArtId: track.coverArt,
+                    fallbackLabel: realAlbumName(track.album) ?? track.title,
+                    fallbackArtist: realAlbumName(track.album) == null
+                        ? null
+                        : track.artist,
                   ),
-                  const SizedBox(width: Space.md),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(track.title,
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                            style: context.text.titleMedium),
-                        Text(
-                          mark != null
-                              ? markWords(mark)
-                              : [
-                                  if (track.artist != null) track.artist!,
-                                  if (quality.isNotEmpty) quality,
-                                ].join(' • '),
-                          maxLines: 1,
+                ),
+                const SizedBox(width: Space.md),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(track.title,
+                          maxLines: 2,
                           overflow: TextOverflow.ellipsis,
-                          style: context.text.bodyMedium,
-                        ),
-                      ],
-                    ),
+                          style: context.text.titleMedium),
+                      Text(
+                        mark != null
+                            ? markWords(mark)
+                            : [
+                                if (track.artist != null) track.artist!,
+                                if (quality.isNotEmpty) quality,
+                              ].join(' • '),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: context.text.bodyMedium,
+                      ),
+                    ],
                   ),
-                ],
-              ),
+                ),
+              ],
             ),
-            Divider(color: c.outline),
+          ),
+          Divider(color: c.outline),
+          _Action(
+            icon:
+                liked ? Icons.favorite_rounded : Icons.favorite_border_rounded,
+            iconColor: liked ? c.accent : null,
+            label: liked ? 'Remove from Liked Songs' : 'Add to Liked Songs',
+            enabled: session != null,
+            onTap: () {
+              HapticFeedback.mediumImpact();
+              session!.mutations.setTrackStarred(track.id, !liked);
+              close();
+              toast(
+                  liked ? 'Removed from Liked Songs' : 'Added to Liked Songs');
+            },
+          ),
+          _Action(
+            icon: Icons.playlist_add_rounded,
+            label: 'Add to playlist',
+            onTap: () {
+              close();
+              unawaited(showAddToPlaylistSheet(
+                parent,
+                trackIds: [track.id],
+              ));
+            },
+          ),
+          if (canRemove)
             _Action(
-              icon: liked
-                  ? Icons.favorite_rounded
-                  : Icons.favorite_border_rounded,
-              iconColor: liked ? c.accent : null,
-              label: liked ? 'Remove from Liked Songs' : 'Add to Liked Songs',
+              icon: Icons.arrow_circle_down_rounded,
+              iconColor: c.accent,
+              label: 'Remove download',
+              onTap: () async {
+                final repo = ref.read(downloadsRepositoryProvider);
+                final remove = ref.read(releaseSavesProvider.notifier);
+                close();
+                await remove.removeSongDownload(track.id);
+                // Another pin (a downloaded playlist or album) may still want it: then it did not leave the phone.
+                final stays = hasFile &&
+                    repo != null &&
+                    (await repo.desired()).containsKey(track.id);
+                toast(stays
+                    ? '"${track.title}" stays on this phone: it is part of a downloaded playlist or album.'
+                    : 'Removed "${track.title}" from this phone');
+              },
+            )
+          else if (onPhone)
+            const _Action(
+              icon: Icons.arrow_circle_down_rounded,
+              label: 'Downloaded',
+              subtitle: 'It is on this phone with its playlist or album.',
+              enabled: false,
+              onTap: _noop,
+            )
+          else if (!kIsWeb) // a browser keeps nothing for offline
+            _Action(
+              icon: Icons.arrow_circle_down_outlined,
+              label: 'Download',
+              onTap: () {
+                if (mark != null) {
+                  close();
+                  toast(mark.sentence);
+                  return;
+                }
+                unawaited(ref
+                    .read(downloadActionsProvider)
+                    .pin(PinTargetType.track, track.id));
+                // A pin that failed keeps its back-off (10 min after the first failure): a tap on Download
+                // means now, so it takes the same path as "Try again now" for this song.
+                if (pinState.failed > 0) {
+                  unawaited(ref.read(retryDownloadProvider)(
+                      DownloadTarget.pin(PinTargetType.track, track.id)));
+                }
+                // Before the menu closes: the question takes the root navigator now, because the menu's own context is gone a moment later.
+                unawaited(askAboutDownloadNotifications(context, ref));
+                close();
+                toast(downloadPressWords(
+                    'Downloading "${track.title}" for offline listening',
+                    ref.read(downloadsWaitProvider)));
+              },
+            ),
+          if (fromPlaylist != null)
+            _Action(
+              icon: Icons.remove_circle_outline_rounded,
+              label: 'Remove from this playlist',
               enabled: session != null,
-              onTap: () {
-                HapticFeedback.mediumImpact();
-                session!.mutations.setTrackStarred(track.id, !liked);
+              onTap: () async {
+                final from = fromPlaylist!;
                 close();
-                toast(liked
-                    ? 'Removed from Liked Songs'
-                    : 'Added to Liked Songs');
+                final ok = await session!.playlists
+                    .removeAt(from.playlistId, from.position);
+                toast(ok
+                    ? 'Removed from "${from.playlistName}"'
+                    : 'Could not remove it');
               },
             ),
-            _Action(
-              icon: Icons.playlist_add_rounded,
-              label: 'Add to playlist',
-              onTap: () {
+          _Action(
+            icon: Icons.playlist_play_rounded,
+            label: words.playNext,
+            onTap: () {
+              if (mark != null) {
                 close();
-                unawaited(showAddToPlaylistSheet(
-                  parent,
-                  trackIds: [track.id],
-                ));
-              },
-            ),
-            if (canRemove)
-              _Action(
-                icon: Icons.arrow_circle_down_rounded,
-                iconColor: c.accent,
-                label: 'Remove download',
-                onTap: () async {
-                  final repo = ref.read(downloadsRepositoryProvider);
-                  final remove = ref.read(releaseSavesProvider.notifier);
-                  close();
-                  await remove.removeSongDownload(track.id);
-                  // Another pin (a downloaded playlist or album) may still want it: then it did not leave the phone.
-                  final stays = hasFile &&
-                      repo != null &&
-                      (await repo.desired()).containsKey(track.id);
-                  toast(stays
-                      ? '"${track.title}" stays on this phone: it is part of a downloaded playlist or album.'
-                      : 'Removed "${track.title}" from this phone');
-                },
-              )
-            else if (onPhone)
-              const _Action(
-                icon: Icons.arrow_circle_down_rounded,
-                label: 'Downloaded',
-                subtitle: 'It is on this phone with its playlist or album.',
-                enabled: false,
-                onTap: _noop,
-              )
-            else if (!kIsWeb) // a browser keeps nothing for offline
-              _Action(
-                icon: Icons.arrow_circle_down_outlined,
-                label: 'Download',
-                onTap: () {
-                  if (mark != null) {
-                    close();
-                    toast(mark.sentence);
-                    return;
-                  }
-                  unawaited(ref
-                      .read(downloadActionsProvider)
-                      .pin(PinTargetType.track, track.id));
-                  // A pin that failed keeps its back-off (10 min after the first failure): a tap on Download
-                  // means now, so it takes the same path as "Try again now" for this song.
-                  if (pinState.failed > 0) {
-                    unawaited(ref.read(retryDownloadProvider)(
-                        DownloadTarget.pin(PinTargetType.track, track.id)));
-                  }
-                  // Before the menu closes: the question takes the root navigator now, because the menu's own context is gone a moment later.
-                  unawaited(askAboutDownloadNotifications(context, ref));
-                  close();
-                  toast(downloadPressWords(
-                      'Downloading "${track.title}" for offline listening',
-                      ref.read(downloadsWaitProvider)));
-                },
-              ),
-            if (fromPlaylist != null)
-              _Action(
-                icon: Icons.remove_circle_outline_rounded,
-                label: 'Remove from this playlist',
-                enabled: session != null,
-                onTap: () async {
-                  final from = fromPlaylist!;
-                  close();
-                  final ok = await session!.playlists
-                      .removeAt(from.playlistId, from.position);
-                  toast(ok
-                      ? 'Removed from "${from.playlistName}"'
-                      : 'Could not remove it');
-                },
-              ),
+                toast(mark.sentence);
+                return;
+              }
+              final messenger = ScaffoldMessenger.of(parent);
+              final queueing = facade.playNext(track);
+              close();
+              sayQueued(messenger, queueing, words.willPlayNext, words);
+            },
+          ),
+          _Action(
+            icon: Icons.queue_music_rounded,
+            label: words.addToQueue,
+            onTap: () {
+              if (mark != null) {
+                close();
+                toast(mark.sentence);
+                return;
+              }
+              final messenger = ScaffoldMessenger.of(parent);
+              final queueing = facade.addToQueue(track);
+              close();
+              sayQueued(messenger, queueing, words.added, words);
+            },
+          ),
+          if (radioOffered)
             _Action(
-              icon: Icons.playlist_play_rounded,
-              label: words.playNext,
+              icon: Icons.sensors_rounded,
+              label: 'Start radio',
               onTap: () {
                 if (mark != null) {
                   close();
                   toast(mark.sentence);
                   return;
                 }
+                // Taken before the menu closes: its own `ref` is gone a moment later.
+                final container = ProviderScope.containerOf(parent);
                 final messenger = ScaffoldMessenger.of(parent);
-                final queueing = facade.playNext(track);
                 close();
-                sayQueued(messenger, queueing, words.willPlayNext, words);
+                unawaited(startSongRadio(container, messenger, track));
               },
             ),
+          if (track.albumId != null)
             _Action(
-              icon: Icons.queue_music_rounded,
-              label: words.addToQueue,
+              icon: Icons.album_outlined,
+              label: 'Go to album',
               onTap: () {
-                if (mark != null) {
-                  close();
-                  toast(mark.sentence);
-                  return;
-                }
-                final messenger = ScaffoldMessenger.of(parent);
-                final queueing = facade.addToQueue(track);
                 close();
-                sayQueued(messenger, queueing, words.added, words);
+                Nav.album(parent, track.albumId!);
               },
             ),
-            if (radioOffered)
-              _Action(
-                icon: Icons.sensors_rounded,
-                label: 'Start radio',
-                onTap: () {
-                  if (mark != null) {
-                    close();
-                    toast(mark.sentence);
-                    return;
-                  }
-                  // Taken before the menu closes: its own `ref` is gone a moment later.
-                  final container = ProviderScope.containerOf(parent);
-                  final messenger = ScaffoldMessenger.of(parent);
-                  close();
-                  unawaited(startSongRadio(container, messenger, track));
-                },
-              ),
-            if (track.albumId != null)
-              _Action(
-                icon: Icons.album_outlined,
-                label: 'Go to album',
-                onTap: () {
-                  close();
-                  Nav.album(parent, track.albumId!);
-                },
-              ),
-            if (artists.length > 1)
-              for (final name in artists)
-                _Action(
-                  icon: Icons.person_outline_rounded,
-                  label: 'Go to $name',
-                  // The sheet's own `ref` is gone once it closes, so it closes just before the artist's page opens (as the player does).
-                  onTap: () => unawaited(
-                      openArtistByName(parent, ref, name, beforeOpen: close)),
-                )
-            else if (track.artistId != null)
+          if (artists.length > 1)
+            for (final name in artists)
               _Action(
                 icon: Icons.person_outline_rounded,
-                label: 'Go to artist',
-                onTap: () {
-                  close();
-                  Nav.artist(parent, track.artistId!);
-                },
-              ),
-            // "Made for you": say no to this song or its artist, only on a server with the feature.
-            if (ref.watch(recsOfferedProvider))
-              for (final a in recsMenuActions(
-                ProviderScope.containerOf(parent),
-                ScaffoldMessenger.of(parent),
-                ref: track.isRef ? track.id : null,
-                title: track.title,
-                artists: artists.isNotEmpty
-                    ? artists
-                    : [if (track.artist != null) track.artist!],
-              ))
-                _Action(
-                  icon: a.icon,
-                  label: a.label,
-                  onTap: () {
-                    close();
-                    a.onTap();
-                  },
-                ),
-            for (final a in extraActions)
+                label: 'Go to $name',
+                // The sheet's own `ref` is gone once it closes, so it closes just before the artist's page opens (as the player does).
+                onTap: () => unawaited(
+                    openArtistByName(parent, ref, name, beforeOpen: close)),
+              )
+          else if (track.artistId != null)
+            _Action(
+              icon: Icons.person_outline_rounded,
+              label: 'Go to artist',
+              onTap: () {
+                close();
+                Nav.artist(parent, track.artistId!);
+              },
+            ),
+          // "Made for you": say no to this song or its artist, only on a server with the feature.
+          if (ref.watch(recsOfferedProvider))
+            for (final a in recsMenuActions(
+              ProviderScope.containerOf(parent),
+              ScaffoldMessenger.of(parent),
+              ref: track.isRef ? track.id : null,
+              title: track.title,
+              artists: artists.isNotEmpty
+                  ? artists
+                  : [if (track.artist != null) track.artist!],
+            ))
               _Action(
                 icon: a.icon,
                 label: a.label,
@@ -399,9 +387,17 @@ class _TrackMenu extends ConsumerWidget {
                   a.onTap();
                 },
               ),
-            const SizedBox(height: Space.md),
-          ],
-        ),
+          for (final a in extraActions)
+            _Action(
+              icon: a.icon,
+              label: a.label,
+              onTap: () {
+                close();
+                a.onTap();
+              },
+            ),
+          const SizedBox(height: Space.md),
+        ],
       ),
     );
   }

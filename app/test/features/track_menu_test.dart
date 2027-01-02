@@ -73,6 +73,8 @@ void main() {
     await openAlbum(tester);
     await openFirstTrackMenu(tester);
 
+    await tester.ensureVisible(find.text('Go to artist'));
+    await settle(tester);
     await tester.tap(find.text('Go to artist'));
     await settle(tester);
 
@@ -141,6 +143,8 @@ void main() {
     expect(find.text('Go to artist'), findsNothing,
         reason: 'one line per artist, not one for the first');
 
+    await tester.ensureVisible(find.text('Go to Opeth'));
+    await settle(tester);
     await tester.tap(find.text('Go to Opeth'));
     await settle(tester);
 

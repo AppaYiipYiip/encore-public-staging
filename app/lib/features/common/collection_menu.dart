@@ -29,7 +29,7 @@ Future<void> showCollectionMenu(
   PlaylistRow? playlist,
   bool leaveAfterDelete = false,
 }) {
-  return showEncoreSheet<void>(
+  return showEncoreMenu<void>(
     context: context,
     builder: (sheet) => _CollectionMenu(
       title: title,

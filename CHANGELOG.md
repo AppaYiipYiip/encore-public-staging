@@ -6,6 +6,7 @@ User-visible changes, newest first. One line per change, in plain words.
 
 Everything below is built and tested but **not yet walked on a phone** (`docs/tasks/RELEASE-CANDIDATE.md`, the definition of pass); nothing here is released.
 
+* **Every line of a menu can be reached.** Song and playlist menus open over the mini player and the tab bar, about half the screen high, and pull up for the rest; before, what did not fit was hidden under the mini player. A screen reader can open a song's menu from its three dots again.
 * **The phone stops asking a lyrics service that does not answer, song after song.** While it fetches the lyrics of your downloads, it now waits half a minute, then two, then ten, before it asks again, and carries on as soon as one answer comes.
 * **An invitation link lets the person choose a name and password and land signed in.** The owner sends the link; the person opens it, chooses their own name and password, and is signed in. The owner never sees that password. An invitation works once, lasts 7 days, can be withdrawn, never makes an owner, and is not open sign-up. (Server and browser; built, not walked.)
 * **A playlist download keeps going after you leave or swipe the app away.** One quiet progress card stays in the shade. While the copy is held, the media service stays started so a swipe cannot throw away the download isolate, including when nothing has played yet. Wi-Fi only and the storage limit still apply. (Phone; built, not walked.)
