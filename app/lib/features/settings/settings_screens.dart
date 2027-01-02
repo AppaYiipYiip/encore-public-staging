@@ -82,7 +82,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         'Playback',
         'Quality, equalizer, volume levelling',
         '/settings/playback',
-        'gapless quality stream transcode flac opus replaygain normalise loudness volume equalizer eq sound bass data saver mobile data metered cellular'),
+        'gapless crossfade quality stream transcode flac opus replaygain normalise loudness volume equalizer eq sound bass data saver mobile data metered cellular'),
     _Group(
         Icons.download_for_offline_outlined,
         'Downloads & storage',

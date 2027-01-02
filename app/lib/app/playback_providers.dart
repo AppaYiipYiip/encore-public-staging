@@ -211,6 +211,7 @@ final playbackEngineProvider = FutureProvider<PlaybackEngine?>((ref) async {
         allowBoost: s.replayGainBoost,
       );
     },
+    crossfadeSeconds: ref.read(settingsProvider).crossfadeSeconds,
   );
   // Registered before anything can fail: a start that throws after this point
   // (restore, the database, the session) must still let its engine go, or the
@@ -239,6 +240,14 @@ final playbackEngineProvider = FutureProvider<PlaybackEngine?>((ref) async {
   tryWhatWaitedWhenTheServerIsBack(ref, engine);
   // The preferred speed applies to everything, including after a restart.
   unawaited(engine.setSpeed(ref.read(settingsProvider).playbackSpeed));
+  unawaited(
+      engine.setCrossfadeSeconds(ref.read(settingsProvider).crossfadeSeconds));
+  ref.listen(
+    settingsProvider.select((s) => s.crossfadeSeconds),
+    (_, seconds) {
+      unawaited(engine.setCrossfadeSeconds(seconds));
+    },
+  );
   ref.listen(
     settingsProvider.select((s) => s.playbackSpeed),
     (_, speed) {

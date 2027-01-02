@@ -501,5 +501,11 @@
   "evidence": "Built, not walked: Home mood playlists Calm, Energetic, Sad and Focus from the person's plays, likes and library genre tags; blocked artists and No AI music applied on read. Server tests test_recs_moods.py. Phone reuses the existing mix shelf.",
   "at": "2026-12-26T21:20:13Z",
   "by": "Claude"
+ },
+ "P4-23": {
+  "state": "built",
+  "evidence": "Settings Playback Crossfade Off or 1-12 seconds, off by default, kept on the phone; album tracks stay gapless; second player slot behind AudioBackend.crossfadeTo; crossfade_test.dart and playback_engine_test.dart passed on encore-tests; not walked",
+  "at": "2026-12-26T22:36:46Z",
+  "by": "Grok"
  }
 }
