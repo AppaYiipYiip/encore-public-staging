@@ -22,7 +22,9 @@ pytestmark = pytest.mark.skipif(BASH is None, reason="needs bash")
 ENTRYPOINT = Path(__file__).resolve().parent.parent / "entrypoint.sh"
 
 
-def run(tmp_path: Path, uid: str, gid: str | None, data: Path | None = None) -> tuple[subprocess.CompletedProcess[str], list[str]]:
+def run(
+    tmp_path: Path, uid: str, gid: str | None, data: Path | None = None
+) -> tuple[subprocess.CompletedProcess[str], list[str]]:
     bin_dir = tmp_path / "bin"
     bin_dir.mkdir()
     log = tmp_path / "setpriv.log"
