@@ -211,6 +211,7 @@ class _TrackListState extends ConsumerState<_TrackList> {
           entryId: id,
           trackId: trackId,
           occurrence: occurrence,
+          copies: widget.tracks.where((t) => t.id == trackId).length,
         );
       }
     });

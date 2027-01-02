@@ -10,11 +10,13 @@ import 'outbox.dart';
 
 /// One song the person picked, named so a later rewrite of the playlist
 /// cannot point at a different row. [entryId] when the row had one;
-/// otherwise [occurrence] is how many copies of [trackId] sat above it.
+/// otherwise [occurrence] is how many copies of [trackId] sat above it, of
+/// [copies] in the whole list.
 typedef PlaylistSelection = ({
   String? entryId,
   String trackId,
   int occurrence,
+  int copies,
 });
 
 /// Positions, in the playlist as it is now, of the rows [selected] named.
@@ -51,7 +53,10 @@ Future<List<int>> currentPositionsOfSelection(
           break;
         }
       }
-    } else {
+    } else if (rows.where((r) => r.trackId == item.trackId).length ==
+        item.copies) {
+      // With no entry id, copies of one song can only be told apart while
+      // their number is what the person saw.
       var seen = 0;
       for (final row in rows) {
         if (row.trackId != item.trackId) continue;
@@ -227,10 +232,18 @@ class PlaylistMutations implements PlaylistEditor {
   /// Removes the entry at [position] (0-based, as shown on the page).
   @override
   Future<bool> removeAt(String playlistId, int position) async {
+    final removed = await _removeRow(playlistId, position);
+    if (removed) _onQueued?.call();
+    return removed;
+  }
+
+  /// [removeAt] without telling the outbox, so that it can run inside a wider
+  /// transaction.
+  Future<bool> _removeRow(String playlistId, int position) async {
     final row = await _editable(playlistId);
     if (row == null) return false;
 
-    final removed = await _db.transaction<bool>(() async {
+    return _db.transaction<bool>(() async {
       final entry = await (_db.select(_db.playlistEntries)
             ..where((e) =>
                 e.serverId.equals(serverId) &
@@ -274,8 +287,6 @@ class PlaylistMutations implements PlaylistEditor {
       );
       return true;
     });
-    if (removed) _onQueued?.call();
-    return removed;
   }
 
   @override
@@ -297,16 +308,22 @@ class PlaylistMutations implements PlaylistEditor {
   ) async {
     if (selected.isEmpty) return 0;
     if (await _editable(playlistId) == null) return 0;
-    final positions = await currentPositionsOfSelection(
-      _db,
-      serverId: serverId,
-      playlistId: playlistId,
-      selected: selected,
-    );
-    var removed = 0;
-    for (final position in positions) {
-      if (await removeAt(playlistId, position)) removed++;
-    }
+    // One transaction: a sync cannot move a row between finding it and
+    // removing it.
+    final removed = await _db.transaction<int>(() async {
+      final positions = await currentPositionsOfSelection(
+        _db,
+        serverId: serverId,
+        playlistId: playlistId,
+        selected: selected,
+      );
+      var count = 0;
+      for (final position in positions) {
+        if (await _removeRow(playlistId, position)) count++;
+      }
+      return count;
+    });
+    if (removed > 0) _onQueued?.call();
     return removed;
   }
 
